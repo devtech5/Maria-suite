@@ -25,6 +25,9 @@ export const NATURES_PIECE = [
   "lettre_motivation",
   "autre",
   "contrat_travail",
+  "reglement_interieur",
+  "carte_consulaire",
+  "certificat_residence",
 ] as const;
 
 export type NaturePiece = (typeof NATURES_PIECE)[number];
@@ -70,10 +73,24 @@ export const PIECES: Record<NaturePiece, DefinitionPiece> = {
     remplacable: false,
     groupe: "contrat",
   },
+  // Le règlement intérieur signé par le collaborateur, numérisé : une
+  // version par signature, elles s'accumulent.
+  reglement_interieur: {
+    libelle: "Règlement intérieur signé",
+    precision: "Version (numéro ou date d'effet)",
+    delivrance: true,
+    libelleDelivrance: "Signé le",
+    expiration: false,
+    fichierRequis: true,
+    remplacable: false,
+    groupe: "contrat",
+  },
   cni: { libelle: "Carte nationale d'identité", numero: "N° de la carte", organisme: "Délivrée par", delivrance: true, expiration: true, fichierRequis: false, remplacable: true, groupe: "identite" },
   passeport: { libelle: "Passeport", numero: "N° du passeport", organisme: "Délivré par", delivrance: true, expiration: true, fichierRequis: false, remplacable: true, groupe: "identite" },
-  permis: { libelle: "Permis de conduire", numero: "N° du permis", precision: "Catégories (B, C, D…)", delivrance: true, expiration: true, fichierRequis: false, remplacable: true, groupe: "identite" },
-  extrait_naissance: { libelle: "Extrait d'acte de naissance", numero: "N° de l'acte", organisme: "Mairie ou sous-préfecture", delivrance: true, expiration: false, fichierRequis: false, remplacable: true, groupe: "identite" },
+  carte_consulaire: { libelle: "Carte consulaire", numero: "N° de la carte", organisme: "Consulat ou ambassade", delivrance: true, expiration: true, fichierRequis: false, remplacable: true, groupe: "identite" },
+  permis: { libelle: "Permis de conduire", numero: "N° du permis", precision: "Catégories", delivrance: true, expiration: true, fichierRequis: false, remplacable: true, groupe: "identite" },
+  extrait_naissance: { libelle: "Extrait d'acte de naissance", numero: "N° de l'acte", organisme: "Mairie ou sous-préfecture", delivrance: true, expiration: true, libelleExpiration: "Valable jusqu'au (si l'on en exige un récent)", fichierRequis: false, remplacable: true, groupe: "identite" },
+  certificat_residence: { libelle: "Certificat de résidence", organisme: "Mairie, sous-préfecture ou commissariat", delivrance: true, expiration: true, fichierRequis: false, remplacable: true, groupe: "identite" },
   casier_judiciaire: { libelle: "Casier judiciaire", organisme: "Tribunal", delivrance: true, expiration: true, fichierRequis: false, remplacable: true, groupe: "identite" },
   cmu: { libelle: "Carte CMU", numero: "N° CMU", delivrance: true, expiration: true, fichierRequis: false, remplacable: true, groupe: "social" },
   assurance: { libelle: "Assurance", numero: "N° de police", organisme: "Assureur", precision: "Garantie (santé, accident…)", delivrance: true, expiration: true, fichierRequis: false, remplacable: false, groupe: "social" },
@@ -86,7 +103,7 @@ export const PIECES: Record<NaturePiece, DefinitionPiece> = {
 };
 
 export const GROUPES_PIECE: { cle: DefinitionPiece["groupe"]; libelle: string }[] = [
-  { cle: "contrat", libelle: "Contrat de travail" },
+  { cle: "contrat", libelle: "Contrat et règlement intérieur" },
   { cle: "identite", libelle: "Identité" },
   { cle: "social", libelle: "Santé et assurance" },
   { cle: "banque", libelle: "Banque" },
@@ -154,6 +171,19 @@ function plusRecente(a: PieceDatee, b: PieceDatee): boolean {
   return a.creeLe.getTime() > b.creeLe.getTime();
 }
 
+/** Ce qui vaut pièce d'identité au dossier : choisi à l'embauche, présenté au contrôle. */
+export const PIECES_IDENTITE = ["cni", "passeport", "carte_consulaire", "permis"] as const satisfies readonly NaturePiece[];
+export type PieceIdentite = (typeof PIECES_IDENTITE)[number];
+
+/** Catégories du permis de conduire ivoirien. */
+export const CATEGORIES_PERMIS = ["A", "B", "C", "D", "E"] as const;
+
+/** Les catégories cochées, dans l'ordre du permis : « B, C ». Rien de coché : `null`. */
+export function categoriesPermis(cochees: readonly string[]): string | null {
+  const retenues = CATEGORIES_PERMIS.filter((c) => cochees.includes(c));
+  return retenues.length ? retenues.join(", ") : null;
+}
+
 /**
  * Ce qu'un dossier de collaborateur doit au minimum contenir.
  *
@@ -163,7 +193,7 @@ function plusRecente(a: PieceDatee, b: PieceDatee): boolean {
  */
 export function piecesManquantes(natures: ReadonlySet<NaturePiece>, aPhoto: boolean): string[] {
   const manque: string[] = [];
-  if (!natures.has("cni") && !natures.has("passeport")) manque.push("pièce d'identité (CNI ou passeport)");
+  if (!PIECES_IDENTITE.some((n) => natures.has(n))) manque.push("pièce d'identité (CNI, passeport, carte consulaire ou permis)");
   if (!natures.has("cmu")) manque.push("carte CMU");
   if (!natures.has("rib")) manque.push("RIB");
   if (!natures.has("cv")) manque.push("CV");
@@ -194,4 +224,57 @@ export const TAILLE_MAX_PHOTO_DATA_URL = 131_072;
 /** Photo recevable : image en data URL, sous la borne de la base. */
 export function photoValide(photo: string): boolean {
   return photo.length <= TAILLE_MAX_PHOTO_DATA_URL && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo);
+}
+
+// ------------------------------------------------- documents administratifs
+
+/**
+ * Documents administratifs que tout collaborateur doit fournir, souvent
+ * après l'embauche : on suit, pour chacun, s'il est fourni, sa date
+ * d'émission et sa date de péremption. Un document périmé se redemande.
+ */
+export const DOCUMENTS_ADMINISTRATIFS = ["casier_judiciaire", "certificat_residence", "extrait_naissance", "cmu"] as const satisfies readonly NaturePiece[];
+export type DocumentAdministratif = (typeof DOCUMENTS_ADMINISTRATIFS)[number];
+
+export type EtatDocument = "a_fournir" | "fourni" | "sans_peremption" | "a_renouveler" | "perime";
+
+export const LIBELLES_ETAT_DOCUMENT: Record<EtatDocument, string> = {
+  a_fournir: "À fournir",
+  fourni: "Fourni",
+  sans_peremption: "Fourni, péremption non saisie",
+  a_renouveler: "À renouveler",
+  perime: "Périmé",
+};
+
+export interface SuiviDocument {
+  nature: DocumentAdministratif;
+  etat: EtatDocument;
+  /** Pièce retenue : la plus récente de la nature. */
+  pieceId: string | null;
+  emisLe: string | null;
+  perimeLe: string | null;
+  /** Jours avant péremption ; négatif, périmé depuis. */
+  jours: number | null;
+}
+
+/**
+ * Où en est un collaborateur de ses documents administratifs. Pour chaque
+ * document, la pièce la plus récente compte ; sans pièce, il est à fournir.
+ * À 30 jours de sa péremption, il est à renouveler.
+ */
+export function suiviDocuments(pieces: readonly PieceDatee[], aujourdhui: string): SuiviDocument[] {
+  return DOCUMENTS_ADMINISTRATIFS.map((nature) => {
+    const candidates = pieces.filter((p) => p.nature === nature);
+    if (candidates.length === 0) return { nature, etat: "a_fournir", pieceId: null, emisLe: null, perimeLe: null, jours: null };
+    const retenue = candidates.reduce((a, b) => (plusRecente(b, a) ? b : a));
+    if (!retenue.expireLe) return { nature, etat: "sans_peremption", pieceId: retenue.id, emisLe: retenue.delivreeLe, perimeLe: null, jours: null };
+    const restant = jours(aujourdhui, retenue.expireLe);
+    const etat: EtatDocument = restant < 0 ? "perime" : restant <= SEUIL_EXPIRATION_JOURS ? "a_renouveler" : "fourni";
+    return { nature, etat, pieceId: retenue.id, emisLe: retenue.delivreeLe, perimeLe: retenue.expireLe, jours: restant };
+  });
+}
+
+/** Un document qui demande une action : à fournir, à renouveler ou périmé. */
+export function documentEnAttente(etat: EtatDocument): boolean {
+  return etat === "a_fournir" || etat === "a_renouveler" || etat === "perime";
 }

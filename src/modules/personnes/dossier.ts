@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { tracerPour } from "@/lib/audit";
@@ -8,11 +8,13 @@ import { newId } from "@/lib/ids";
 import { cheminDe, deposer, supprimer } from "@/lib/stockage";
 
 import {
+  DOCUMENTS_ADMINISTRATIFS,
   PIECES,
   TAILLE_MAX_PIECE,
   TYPES_PIECE,
   etatsPieces,
   type NaturePiece,
+  type PieceDatee,
 } from "./pieces";
 import { formeUneBoucle } from "./calcul";
 import { postesRetenus } from "./postes";
@@ -73,6 +75,28 @@ export async function piecesDuSalarie(organizationId: string, employeeId: string
       ),
     )
     .orderBy(asc(piecesEmploye.nature), asc(piecesEmploye.createdAt));
+}
+
+/**
+ * Documents administratifs des collaborateurs en poste (casier, certificat de
+ * résidence, extrait de naissance, CMU) : les pièces de ces natures, rangées
+ * par collaborateur, pour le suivi d'ensemble.
+ */
+export async function documentsDesSalaries(organizationId: string): Promise<{ id: string; nom: string; matricule: string; poste: string; service: string | null; pieces: PieceDatee[] }[]> {
+  const [salaries, pieces] = await Promise.all([
+    db
+      .select({ id: employees.id, nom: employees.nom, matricule: employees.matricule, poste: employees.poste, service: employees.service })
+      .from(employees)
+      .where(and(eq(employees.organizationId, organizationId), eq(employees.actif, true), isNull(employees.deletedAt)))
+      .orderBy(asc(employees.nom)),
+    db
+      .select({ id: piecesEmploye.id, employeeId: piecesEmploye.employeeId, nature: piecesEmploye.nature, delivreeLe: piecesEmploye.delivreeLe, expireLe: piecesEmploye.expireLe, creeLe: piecesEmploye.createdAt })
+      .from(piecesEmploye)
+      .where(and(eq(piecesEmploye.organizationId, organizationId), isNull(piecesEmploye.deletedAt), inArray(piecesEmploye.nature, [...DOCUMENTS_ADMINISTRATIFS]))),
+  ]);
+  const parSalarie = new Map<string, PieceDatee[]>();
+  for (const p of pieces) parSalarie.set(p.employeeId, [...(parSalarie.get(p.employeeId) ?? []), { id: p.id, nature: p.nature, delivreeLe: p.delivreeLe, expireLe: p.expireLe, creeLe: p.creeLe }]);
+  return salaries.map((s) => ({ ...s, pieces: parSalarie.get(s.id) ?? [] }));
 }
 
 /** Contrôle d'un fichier de pièce : format reconnu, taille tenable. */
@@ -269,6 +293,8 @@ export async function modifierEtatCivilPour(
 /** État professionnel modifiable. Matricule, contrat et dates d'entrée n'en font pas partie : ils viennent de l'embauche. */
 export interface EtatProfessionnel {
   emailProfessionnel: string | null;
+  /** Numéro utilisé pour l'entreprise, distinct du personnel. Absent : inchangé. */
+  telephoneProfessionnel?: string | null;
   /** Poste principal. */
   poste: string;
   /** Postes occupés en plus du principal. */
@@ -335,6 +361,7 @@ export async function modifierEtatProfessionnelPour(
       .update(employees)
       .set({
         emailProfessionnel: etat.emailProfessionnel,
+        ...(etat.telephoneProfessionnel !== undefined ? { telephoneProfessionnel: etat.telephoneProfessionnel } : {}),
         service: etat.service,
         superieurId: etat.superieurId,
         finPeriodeEssai: etat.finPeriodeEssai,

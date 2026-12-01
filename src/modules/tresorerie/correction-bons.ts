@@ -233,3 +233,38 @@ export async function supprimerBonDans(tx: Transaction, organizationId: string, 
   await journaliser(tx, organizationId, acteur.userId, "bon_caisse.supprimer", b.id, null, { numero: b.numero, ...resume(b), contrepassee });
   return { numero: b.numero, montant: b.montant, contrepassee };
 }
+
+/**
+ * Annule le décaissement d'un bon : l'écriture du décaissement est
+ * contrepassée, datée du jour — l'argent revient en caisse —, et le bon
+ * redevient « approuvé, à décaisser ». Son approbation et son justificatif
+ * restent. Motif obligatoire. Réservé à qui tient la caisse, approuve ou
+ * administre les bons.
+ */
+export async function annulerDecaissementDans(
+  tx: Transaction,
+  organizationId: string,
+  id: string,
+  motif: string,
+  acteur: { userId: string; tient: boolean; approuve: boolean; administre: boolean },
+): Promise<{ numero: string; montant: number; contrepassee: string }> {
+  if (!acteur.tient && !acteur.approuve && !acteur.administre) throw new Error("Seul qui tient la caisse, approuve ou administre les bons peut annuler un décaissement.");
+  if (motif.trim().length < 3) throw new Error("Indiquez le motif de l'annulation du décaissement.");
+  const b = await bonVerrouille(tx, organizationId, id);
+  if (b.statut !== "decaisse") throw new Error(`${b.numero} n'est pas décaissé.`);
+  const piece = await pieceSuivante(tx, organizationId, b);
+  const origine = await ecritureDuBon(tx, organizationId, b);
+  const contrepassee = await passer(
+    tx,
+    organizationId,
+    acteur.userId,
+    b.id,
+    contrepasser(origine, piece(0), `Bon ${b.numero} — décaissement annulé (écriture ${b.ecriture})`, aujourdhui()),
+  );
+  await tx
+    .update(bonsCaisse)
+    .set({ statut: "approuve", decaisseParUserId: null, decaisseLe: null, ecriture: null, updatedAt: new Date(), version: sql`${bonsCaisse.version} + 1` })
+    .where(eq(bonsCaisse.id, b.id));
+  await journaliser(tx, organizationId, acteur.userId, "bon_caisse.annuler_decaissement", b.id, { numero: b.numero, ...resume(b) }, { numero: b.numero, statut: "approuve", motif: motif.trim(), contrepassee });
+  return { numero: b.numero, montant: b.montant, contrepassee };
+}

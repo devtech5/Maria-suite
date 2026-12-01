@@ -8,6 +8,7 @@ import { SITUATIONS } from "@/components/personnes/dossier";
 import { Fenetre } from "@/components/ui/fenetre";
 import { Champ, CLASSE_CHAMP, CLASSE_CHAMP_COMPACT } from "@/components/ui/primitives";
 import { embaucherSalarie, type EtatSalarie } from "@/modules/personnes/actions";
+import { CATEGORIES_PERMIS, PIECES_IDENTITE, type PieceIdentite } from "@/modules/personnes/pieces";
 import {
   CIVILITES,
   DUREE_CONTRAT_MAX_MOIS,
@@ -345,6 +346,56 @@ function ChampsCivilite() {
 }
 
 /** Coordonnées de paiement, dont l'exemple suit le mode choisi. */
+/**
+ * Pièce d'identité à l'embauche : sa nature et son numéro ; un permis de
+ * conduire demande ensuite ses catégories. Le scan se joint depuis la fiche.
+ */
+function ChampPieceIdentite() {
+  const [nature, setNature] = useState<PieceIdentite>("cni");
+  return (
+    <div>
+      <Champ libelle="Pièce d'identité" precision="Le scan se joint ensuite depuis la fiche.">
+        <span className="flex gap-2">
+          <select
+            name="pieceNature"
+            value={nature}
+            onChange={(e) => setNature(e.target.value as PieceIdentite)}
+            aria-label="Nature de la pièce"
+            className={`${CLASSE_CHAMP_COMPACT} w-44 shrink-0`}
+          >
+            {PIECES_IDENTITE.map((n) => (
+              <option key={n} value={n}>
+                {LIBELLES_PIECE_IDENTITE[n]}
+              </option>
+            ))}
+          </select>
+          <input name="pieceNumero" maxLength={40} placeholder="CI0012345678" aria-label="Numéro de la pièce" className={`${CLASSE_CHAMP} min-w-0 chiffres`} />
+        </span>
+      </Champ>
+      {nature === "permis" && (
+        <fieldset className="mt-2">
+          <legend className="mb-1 text-xs font-medium text-[var(--encre-douce)]">Catégories du permis</legend>
+          <span className="flex flex-wrap gap-3 text-sm">
+            {CATEGORIES_PERMIS.map((c) => (
+              <label key={c} className="flex items-center gap-1.5">
+                <input type="checkbox" name="pieceCategories" value={c} className="size-4 accent-marque-600" /> {c}
+              </label>
+            ))}
+          </span>
+        </fieldset>
+      )}
+    </div>
+  );
+}
+
+/** Libellés courts de la liste « Pièce d'identité ». */
+const LIBELLES_PIECE_IDENTITE: Record<PieceIdentite, string> = {
+  cni: "CNI",
+  passeport: "Passeport",
+  carte_consulaire: "Carte consulaire",
+  permis: "Permis de conduire",
+};
+
 function ChampsPaiement() {
   const [mode, setMode] = useState("");
   return (
@@ -469,22 +520,15 @@ export function FormulaireSalarie({
               <Champ libelle="Enfants à charge" precision="Compte dans les parts de l'impôt sur salaire.">
                 <input name="enfantsACharge" type="number" min={0} max={30} defaultValue="0" className={`${CLASSE_CHAMP} chiffres`} />
               </Champ>
-              {dossier && (
-                <Champ libelle="Pièce d'identité" precision="Le scan se joint ensuite depuis la fiche.">
-                  <span className="flex gap-2">
-                    <select name="pieceNature" defaultValue="cni" aria-label="Nature de la pièce" className={`${CLASSE_CHAMP_COMPACT} w-32 shrink-0`}>
-                      <option value="cni">CNI</option>
-                      <option value="passeport">Passeport</option>
-                    </select>
-                    <input name="pieceNumero" maxLength={40} placeholder="CI0012345678" aria-label="Numéro de la pièce" className={`${CLASSE_CHAMP} min-w-0 chiffres`} />
-                  </span>
-                </Champ>
-              )}
+              {dossier && <ChampPieceIdentite />}
             </Section>
 
             <Section titre="Contact">
-              <Champ libelle="Téléphone">
+              <Champ libelle="Téléphone personnel">
                 <input name="telephone" type="tel" maxLength={30} placeholder="+225 07 00 00 00 00" className={`${CLASSE_CHAMP} chiffres`} />
+              </Champ>
+              <Champ libelle="Contact professionnel" precision="Le numéro utilisé pour l'entreprise ; visible de toute l'équipe.">
+                <input name="telephoneProfessionnel" type="tel" maxLength={30} placeholder="+225 05 00 00 00 00" className={`${CLASSE_CHAMP} chiffres`} />
               </Champ>
               <Champ libelle="E-mail">
                 <input name="email" type="email" maxLength={120} className={CLASSE_CHAMP} />

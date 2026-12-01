@@ -95,16 +95,26 @@ export function emailPersonnelVisible(email: string | null | undefined, peutVoir
 }
 
 /**
- * Les numéros d'un collaborateur : ceux de l'annuaire, plus celui de sa
- * fiche s'il n'y figure pas déjà. Le numéro de la fiche est personnel
+ * Les numéros d'un collaborateur : ceux de l'annuaire, plus ceux de sa
+ * fiche s'ils n'y figurent pas déjà. Le téléphone de la fiche est personnel
  * (c'est celui que le collaborateur a donné à l'embauche), tant que
- * l'annuaire ne le porte pas comme professionnel.
+ * l'annuaire ne le porte pas comme professionnel ; son « contact
+ * professionnel » est, lui, professionnel.
  */
-export function fusionnerNumeros(annuaire: readonly NumeroAffiche[], numeroFiche: string | null | undefined): NumeroAffiche[] {
-  const propre = (numeroFiche ?? "").trim();
-  if (!propre || annuaire.some((n) => memeNumero(n.numero, propre))) return [...annuaire];
-  const normalise = normaliserTelephone(propre);
-  return [...annuaire, { numero: normalise ?? propre, nature: "mobile", usage: "personnel", origine: "fiche" }];
+export function fusionnerNumeros(
+  annuaire: readonly NumeroAffiche[],
+  numeroFiche: string | null | undefined,
+  numeroProfessionnel?: string | null,
+): NumeroAffiche[] {
+  const tous = [...annuaire];
+  const ajouter = (brut: string | null | undefined, usage: UsageNumero) => {
+    const propre = (brut ?? "").trim();
+    if (!propre || tous.some((n) => memeNumero(n.numero, propre))) return;
+    tous.push({ numero: normaliserTelephone(propre) ?? propre, nature: "mobile", usage, origine: "fiche" });
+  };
+  ajouter(numeroProfessionnel, "professionnel");
+  ajouter(numeroFiche, "personnel");
+  return tous;
 }
 
 // -------------------------------------------------------------- affectation

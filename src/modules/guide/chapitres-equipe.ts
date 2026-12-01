@@ -604,6 +604,8 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         texte: [
           "La liste des collaborateurs ouvre chaque dossier : état civil, contrat, poste et service, pièces jointes, paiement du salaire. L'embauche se saisit dans une grande fenêtre, étape par étape.",
           "Un collaborateur a un bulletin de paie ; un maçon payé à la journée n'en a pas : c'est un intervenant, tenu à part.",
+          "La fiche distingue le téléphone personnel du « contact professionnel », le numéro utilisé pour l'entreprise : seul ce dernier se montre à toute l'équipe dans l'annuaire. La pièce d'identité saisie à l'embauche peut être une CNI, un passeport, une carte consulaire ou un permis de conduire, dont on coche alors les catégories.",
+          "Au dossier : « Joindre le contrat », « Joindre le règlement intérieur » (signé, numérisé) et « Ajouter une pièce d'identité », qui ouvre sur la CNI et propose toutes les autres pièces.",
         ],
         capture: {
           fichier: "personnel",
@@ -620,6 +622,15 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         titre: "Services et postes",
         chemin: "/rh/services",
         texte: ["Chaque poste se range dans un service (Direction générale, Ressources humaines, Travaux…). Changer le service d'un poste met à jour les fiches des collaborateurs qui l'occupent."],
+      },
+      {
+        ancre: "documents",
+        titre: "Documents administratifs",
+        chemin: "/rh/documents",
+        texte: [
+          "Casier judiciaire, certificat de résidence, extrait de naissance et carte CMU se fournissent souvent après l'embauche. Chaque fiche les suit : à fournir, fourni, à renouveler 30 jours avant péremption, ou périmé, avec leurs dates d'émission et de péremption ; « Fournir » ou « Renouveler » les joint d'un clic.",
+          "L'onglet Documents donne la vue d'ensemble : un collaborateur par ligne, un document par colonne, et le filtre « Avec un document en attente » pour relancer ceux qui doivent encore quelque chose.",
+        ],
       },
       {
         ancre: "paie",

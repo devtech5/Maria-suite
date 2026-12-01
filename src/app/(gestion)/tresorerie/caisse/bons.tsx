@@ -5,12 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useApercu } from "@/components/ui/apercu";
-import { confirmer } from "@/components/ui/dialogues";
+import { confirmer, saisir } from "@/components/ui/dialogues";
 import { ChoixFichiers } from "@/components/ui/fichiers";
 import { FormulaireRepliable, Retour, type Resultat } from "@/components/ui/operations";
 import { CLASSE_CHAMP, Pastille, type TonPastille } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
-import { annulerBon, decaisserBon, deciderBon, modifierBon, ouvrirJustificatif, supprimerBon } from "@/modules/tresorerie/actions";
+import { annulerBon, annulerDecaissement, decaisserBon, deciderBon, modifierBon, ouvrirJustificatif, supprimerBon } from "@/modules/tresorerie/actions";
 import { NATURES_BON, type NatureBon } from "@/modules/tresorerie/calcul";
 
 import { ChampsBon, type ChoixBon } from "./champs-bon";
@@ -102,6 +102,8 @@ export function ListeBons({
           // Décaissé, l'argent est sorti : seul qui approuve ou administre le corrige ou le supprime, et l'écriture est contrepassée.
           const peutToucher = edition !== null && (b.statut === "decaisse" ? responsable : b.demandeParUserId === moi || responsable);
           const peutModifier = peutToucher && b.statut !== "annule";
+          // Annuler le décaissement : qui tient la caisse, approuve ou administre.
+          const peutAnnulerDecaissement = b.statut === "decaisse" && (droits.decaisser || responsable);
           const libre = panneau?.id !== b.id;
           return (
             <li key={b.id} className="px-4 py-3">
@@ -177,6 +179,27 @@ export function ListeBons({
                         valeurs={{ caisseId: b.caisseId, nature: b.nature, montant: b.montant, beneficiaireRef: b.beneficiaireRef, beneficiaire: b.beneficiaire, motif: b.motif }}
                       />
                     </FormulaireRepliable>
+                  )}
+                  {peutAnnulerDecaissement && libre && (
+                    <button
+                      type="button"
+                      disabled={enCours}
+                      onClick={async () => {
+                        const motif = await saisir({
+                          titre: `Annuler le décaissement du bon ${b.numero} ?`,
+                          detail: `L'écriture ${b.ecriture ?? ""} est contrepassée, datée du jour : ${fmt(b.montant)} F reviennent en caisse. Le bon redevient « approuvé, à décaisser » ; son approbation et son justificatif restent.`,
+                          libelle: "Motif",
+                          placeholder: "Argent non remis, mauvaise caisse, décaissé par erreur…",
+                          minimum: 3,
+                          maximum: 300,
+                          action: "Annuler le décaissement",
+                        });
+                        if (motif !== null) lancer(() => annulerDecaissement(b.id, motif));
+                      }}
+                      className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-danger-600 hover:bg-danger-50 disabled:opacity-50"
+                    >
+                      Annuler le décaissement
+                    </button>
                   )}
                   {peutAnnuler && libre && (
                     <button

@@ -17,7 +17,7 @@ import {
   retirerPiecePour,
 } from "./dossier";
 import { lienUrgenceConnu } from "./calcul";
-import { NATURES_PIECE, photoValide } from "./pieces";
+import { categoriesPermis, NATURES_PIECE, photoValide } from "./pieces";
 
 export type Resultat = { ok: true; message: string } | { ok: false; message: string };
 
@@ -56,7 +56,8 @@ export async function ajouterPiece(employeeId: string, donnees: FormData): Promi
     nature: texte(donnees, "nature"),
     numero: texte(donnees, "numero"),
     organisme: texte(donnees, "organisme"),
-    precision: texte(donnees, "precision"),
+    // Un permis dit ses catégories par cases à cocher : « B, C ».
+    precision: texte(donnees, "nature") === "permis" ? categoriesPermis(donnees.getAll("categories").map(String)) : texte(donnees, "precision"),
     delivreeLe: texte(donnees, "delivreeLe"),
     expireLe: texte(donnees, "expireLe"),
     notes: texte(donnees, "notes"),
@@ -168,6 +169,7 @@ const schemaEtatProfessionnel = z.object({
     .max(120)
     .refine((v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), "Adresse e-mail professionnelle invalide.")
     .nullable(),
+  telephoneProfessionnel: z.string().trim().max(30).nullable(),
   poste: z.string({ error: "La fonction est obligatoire." }).trim().min(1, "La fonction est obligatoire.").max(120),
   postesAutres: z.array(z.string().trim().max(120)).max(20, "Vingt postes au plus."),
   service: z.string().trim().max(120).nullable(),
@@ -186,6 +188,7 @@ export async function modifierEtatProfessionnel(employeeId: string, donnees: For
   const analyse = schemaEtatProfessionnel.safeParse({
     postesAutres: donnees.getAll("postesAutres").filter((v) => typeof v === "string" && v.trim() !== ""),
     emailProfessionnel: texte(donnees, "emailProfessionnel"),
+    telephoneProfessionnel: texte(donnees, "telephoneProfessionnel"),
     poste: texte(donnees, "poste"),
     service: texte(donnees, "service"),
     superieurId: texte(donnees, "superieurId"),

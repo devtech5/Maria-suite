@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, count, eq, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { auditLogs, memberships, users } from "@/db/schema";
@@ -11,6 +11,7 @@ import { prochainNumero, type Transaction } from "@/lib/sequences";
 import { cheminDe, deposer, supprimer } from "@/lib/stockage";
 import { estNomComplet, MESSAGE_NOM_COMPLET } from "./beneficiaire";
 import { enregistrerEcritureDans, type OrigineEcriture } from "@/modules/comptabilite/enregistrement";
+import { ecritures } from "@/modules/comptabilite/schema";
 import { employees, workers } from "@/modules/personnes/schema";
 import { tiers } from "@/modules/tiers/schema";
 
@@ -548,14 +549,14 @@ export async function decaisserBonPour(
       if (b.statut !== "approuve") throw new Error(`${b.numero} n'est pas approuvé : il ne se décaisse pas.`);
       const caisse = await compteDe(tx, organizationId, b.caisseId);
       await exigerProvision(tx, organizationId, caisse, b.montant);
-      const ecriture = await passer(
-        tx,
-        organizationId,
-        userId,
-        "bon_caisse",
-        b.id,
-        ecritureBon({ numero: b.numero, date: aujourdhui(), caisse, nature: b.nature, montant: b.montant, beneficiaire: b.beneficiaire }),
-      );
+      // Redécaissé après une annulation : la pièce prend le rang suivant, une pièce ne se comptabilise qu'une fois.
+      const [deja] = await tx
+        .select({ n: count() })
+        .from(ecritures)
+        .where(and(eq(ecritures.organizationId, organizationId), eq(ecritures.origine, "bon_caisse"), eq(ecritures.pieceId, b.id)));
+      const passees = Number(deja?.n ?? 0);
+      const ecrite = ecritureBon({ numero: b.numero, date: aujourdhui(), caisse, nature: b.nature, montant: b.montant, beneficiaire: b.beneficiaire });
+      const ecriture = await passer(tx, organizationId, userId, "bon_caisse", b.id, passees ? { ...ecrite, piece: `${b.numero}-${passees + 1}` } : ecrite);
       await tx
         .update(bonsCaisse)
         .set({

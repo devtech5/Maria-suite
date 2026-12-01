@@ -37,7 +37,7 @@ import {
   type NouvelleAvance,
 } from "./creation";
 import { annulerAvanceDans, modifierAvanceDans, supprimerAvanceDans } from "./correction-avances";
-import { modifierBonDans, supprimerBonDans } from "./correction-bons";
+import { annulerDecaissementDans, modifierBonDans, supprimerBonDans } from "./correction-bons";
 import { bonsCaisse, comptesTresorerie } from "./schema";
 import { notifierDetenteurs } from "@/modules/communication/notifications";
 
@@ -352,6 +352,20 @@ export async function supprimerBon(id: string): Promise<Resultat> {
     const s = await db.transaction((tx) => supprimerBonDans(tx, organizationId, id, { userId, approuve, administre, estProprietaire }));
     if (s.contrepassee) return { ok: true, message: `${s.numero} supprimé : écriture ${s.contrepassee} de contre-passation, ${fr(s.montant)} F reviennent en caisse.` };
     return { ok: true, message: `${s.numero} supprimé.` };
+  });
+}
+
+/**
+ * Annule le décaissement d'un bon, motif obligatoire : contre-passation,
+ * l'argent revient en caisse, le bon redevient à décaisser. Qui tient la
+ * caisse, approuve ou administre les bons.
+ */
+export async function annulerDecaissement(id: string, motif: string): Promise<Resultat> {
+  return operer(["tresorerie.caisse.tenir", "tresorerie.bon.approuver", "tresorerie.bon.administrer"], async ({ organizationId, userId }) => {
+    if (!UUID.test(id)) return { ok: false, message: "Bon introuvable." };
+    const [tient, approuve, administre] = await Promise.all([peut("tresorerie.caisse.tenir"), peut("tresorerie.bon.approuver"), peut("tresorerie.bon.administrer")]);
+    const r = await db.transaction((tx) => annulerDecaissementDans(tx, organizationId, id, motif ?? "", { userId, tient, approuve, administre }));
+    return { ok: true, message: `Décaissement de ${r.numero} annulé : écriture ${r.contrepassee} de contre-passation, ${fr(r.montant)} F reviennent en caisse. Le bon est de nouveau à décaisser.` };
   });
 }
 

@@ -6,6 +6,7 @@ import { auditLogs } from "@/db/schema";
 import { creerSalariePour } from "@/modules/personnes/creation";
 import {
   ajouterPiecePour,
+  documentsDesSalaries,
   changerPhotoPour,
   collegues,
   etatDossiers,
@@ -123,5 +124,23 @@ describe("dossier du collaborateur en base", () => {
     await expect(db.update(employees).set({ superieurId: chef }).where(eq(employees.id, chef))).rejects.toThrow();
 
     expect((await collegues(o, adjoint)).map((c) => c.nom)).toEqual(["Kouassi Yao"]);
+  });
+});
+
+describe("documents administratifs, pièces nouvelles et contact professionnel", () => {
+  it("garde carte consulaire, certificat de résidence et règlement intérieur ; suit les documents de tous ; enregistre le contact pro", async () => {
+    const { id } = await creerSalariePour(org, { nom: "Fanta Doumbia", poste: "Assistante", debut: "2026-01-05", salaireBase: 200_000, telephone: "07 07 00 00 01", telephoneProfessionnel: "05 05 00 00 09" }, user);
+    const [fiche] = await db.select().from(employees).where(eq(employees.id, id));
+    expect(fiche).toMatchObject({ telephone: "07 07 00 00 01", telephoneProfessionnel: "05 05 00 00 09" });
+
+    await ajouterPiecePour(org, user, id, { nature: "carte_consulaire", numero: "CC-778", organisme: "Consulat du Mali", delivreeLe: "2025-03-01", expireLe: "2030-03-01" }, null);
+    await ajouterPiecePour(org, user, id, { nature: "certificat_residence", organisme: "Mairie de Cocody", delivreeLe: "2026-10-01", expireLe: "2027-01-01" }, null);
+    await ajouterPiecePour(org, user, id, { nature: "casier_judiciaire", organisme: "Tribunal d'Abidjan", delivreeLe: "2026-05-01", expireLe: "2026-08-01" }, null);
+    // Le règlement intérieur signé est un document : sans fichier, refusé.
+    await expect(ajouterPiecePour(org, user, id, { nature: "reglement_interieur", precision: "Version 2026", delivreeLe: "2026-01-05" }, null)).rejects.toThrow(/joignez le document/);
+
+    const tous = await documentsDesSalaries(org);
+    const fanta = tous.find((s) => s.id === id)!;
+    expect(fanta.pieces.map((p) => p.nature).sort()).toEqual(["casier_judiciaire", "certificat_residence"]);
   });
 });

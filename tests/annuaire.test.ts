@@ -94,6 +94,18 @@ describe("numéros de téléphone", () => {
     expect(fusion[1]).toMatchObject({ numero: "2250505000002", usage: "personnel", origine: "fiche" });
     expect(fusionnerNumeros([], "  ")).toEqual([]);
   });
+
+  it("ajoute le contact professionnel de la fiche comme numéro professionnel, visible de tous", () => {
+    const fusion = fusionnerNumeros([], "07 07 00 00 01", "05 05 00 00 09");
+    expect(fusion.map((n) => [n.numero, n.usage])).toEqual([
+      ["2250505000009", "professionnel"],
+      ["2250707000001", "personnel"],
+    ]);
+    expect(numerosVisibles(fusion, false).map((n) => n.numero)).toEqual(["2250505000009"]);
+    // Déjà dans l'annuaire : pas de doublon.
+    const annuaire: NumeroAffiche[] = [{ numero: "2250505000009", nature: "fixe", usage: "professionnel", origine: "annuaire" }];
+    expect(fusionnerNumeros(annuaire, null, "05 05 00 00 09")).toHaveLength(1);
+  });
 });
 
 describe("adresse e-mail personnelle", () => {

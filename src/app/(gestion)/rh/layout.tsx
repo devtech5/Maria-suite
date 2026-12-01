@@ -14,6 +14,7 @@ import { moduleOuvert } from "@/lib/modules/garde";
  */
 const SECTIONS = [
   { href: "/rh", libelle: "Collaborateurs" },
+  { href: "/rh/documents", libelle: "Documents", dossier: true },
   { href: "/rh/intervenants", libelle: "Intervenants" },
   { href: "/rh/paie", libelle: "Paie" },
   { href: "/rh/services", libelle: "Services" },
@@ -26,10 +27,13 @@ export default async function LayoutRh({
   if (!moduleOuvert("personnes")) return <ModuleEnPreparation cle="personnes" />;
 
   if (!(await peut("personnes.consulter"))) return <AccesRefuse droit="personnes.consulter" />;
+  // Le suivi des documents ne se montre qu'à qui voit les dossiers.
+  const dossiers = (await peut("personnes.dossier.consulter")) || (await peut("personnes.dossier.gerer"));
+  const entrees = SECTIONS.filter((s) => !s.dossier || dossiers).map(({ href, libelle }) => ({ href, libelle }));
 
   return (
     <>
-      <SousNavigation entrees={SECTIONS} rapports={await lienRapports("personnes")} />
+      <SousNavigation entrees={entrees} rapports={await lienRapports("personnes")} />
       {children}
     </>
   );
