@@ -509,6 +509,17 @@ facture ET son avoir à la corbeille (le CA des commissions reste juste).
 Toute somme de `reglements_piece` filtre `annule_le IS NULL`. Règle :
 `gestesFactureClient` (`calcul.ts`).
 
+## Devis : administrer
+
+Même module (`correction-factures.ts`, `annulerDevisDans`,
+`modifierDevisDans`, `supprimerDevisDans`). `commercial.piece.gerer`
+annule un devis envoyé, pas encore accepté. Droit
+`commercial.devis.administrer` : modifier un devis envoyé, accepté ou
+refusé (nouvelle version émise sous le numéro suivant, `remplace_id` ;
+l'ancienne passe annulée, « Remplacé par … »), annuler, supprimer
+(corbeille). Un devis converti (facturé) ne se touche plus. Règle :
+`gestesDevis` (`calcul.ts`).
+
 ## Point des charges fixes
 
 `charges_recurrentes.genre` (abonnement, facture, loyer, assurance, autre ;

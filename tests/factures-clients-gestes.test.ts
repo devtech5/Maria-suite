@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { gestesFactureClient } from "@/modules/facturation/calcul";
+import { gestesDevis, gestesFactureClient } from "@/modules/facturation/calcul";
 
 const annuler = { annuler: true, administrer: false };
 const administrer = { annuler: false, administrer: true };
@@ -18,5 +18,20 @@ describe("gestesFactureClient", () => {
     expect(gestesFactureClient({ nature: "facture", statut: "brouillon", regle: 0 }, administrer)).toEqual({ modifier: false, annuler: false, supprimer: false });
     expect(gestesFactureClient({ nature: "devis", statut: "emise", regle: 0 }, administrer)).toEqual({ modifier: false, annuler: false, supprimer: false });
     expect(gestesFactureClient({ nature: "avoir", statut: "emise", regle: 0 }, administrer)).toEqual({ modifier: false, annuler: false, supprimer: false });
+  });
+});
+
+describe("gestesDevis", () => {
+  const gerer = { gerer: true, administrer: false };
+  const administrer = { gerer: false, administrer: true };
+  it("qui établit les pièces annule un devis envoyé, rien d'autre", () => {
+    expect(gestesDevis({ nature: "devis", statut: "emise" }, gerer)).toEqual({ modifier: false, annuler: true, supprimer: false });
+    expect(gestesDevis({ nature: "devis", statut: "acceptee" }, gerer)).toEqual({ modifier: false, annuler: false, supprimer: false });
+  });
+  it("qui administre modifie, annule et supprime tant qu'il n'est pas facturé", () => {
+    expect(gestesDevis({ nature: "devis", statut: "refusee" }, administrer)).toEqual({ modifier: true, annuler: true, supprimer: true });
+    expect(gestesDevis({ nature: "devis", statut: "annulee" }, administrer)).toEqual({ modifier: false, annuler: false, supprimer: true });
+    expect(gestesDevis({ nature: "devis", statut: "convertie" }, administrer)).toEqual({ modifier: false, annuler: false, supprimer: false });
+    expect(gestesDevis({ nature: "facture", statut: "emise" }, administrer)).toEqual({ modifier: false, annuler: false, supprimer: false });
   });
 });

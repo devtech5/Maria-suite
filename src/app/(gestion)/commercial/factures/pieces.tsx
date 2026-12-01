@@ -9,7 +9,10 @@ import { formaterQuantite, type CodeUnite } from "@/lib/quantite";
 import {
   annulerFacture,
   convertirDevis,
+  annulerDevis,
   corrigerFacture,
+  modifierDevis,
+  supprimerDevis,
   deciderDevis,
   emettrePiece,
   encaisserFacture,
@@ -18,8 +21,8 @@ import {
   type Resultat,
 } from "@/modules/facturation/actions";
 import { envoyerPiece } from "@/modules/communication/actions";
-import { gestesFactureClient, resteDu, totaliserPiece } from "@/modules/facturation/calcul";
-import { confirmer } from "@/components/ui/dialogues";
+import { gestesDevis, gestesFactureClient, resteDu, totaliserPiece } from "@/modules/facturation/calcul";
+import { confirmer, saisir } from "@/components/ui/dialogues";
 import { ChoixCompteTresorerie } from "@/components/tresorerie/choix-compte";
 import type {
   LignePieceVue,
@@ -88,7 +91,7 @@ export function PiecesCommerciales({
   reglements: Record<string, ReglementVue[]>;
   options: OptionsPiece;
   aujourdHui: string;
-  droits: { gerer: boolean; annuler: boolean; encaisser: boolean; envoyer: boolean; administrer: boolean };
+  droits: { gerer: boolean; annuler: boolean; encaisser: boolean; envoyer: boolean; administrer: boolean; administrerDevis: boolean };
   /** Pièce à ouvrir d'emblée, demandée depuis la fiche d'un client. */
   ouvrir?: { nature: "devis" | "facture"; clientId: string };
 }) {
@@ -110,7 +113,7 @@ export function PiecesCommerciales({
   );
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
   /** Facture émise en cours de rectification : l'éditeur émet avoir et facture rectificative. */
-  const [rectifiee, setRectifiee] = useState<{ id: string; numero: string } | null>(null);
+  const [rectifiee, setRectifiee] = useState<{ id: string; numero: string; devis: boolean } | null>(null);
   const [enCours, demarrer] = useTransition();
   const routeur = useRouter();
 
@@ -148,7 +151,15 @@ export function PiecesCommerciales({
       <EditeurPiece
         options={options}
         initiale={edition}
-        rectification={rectifiee ? { numero: rectifiee.numero, enregistrer: (b) => corrigerFacture(rectifiee.id, b) } : undefined}
+        rectification={
+          rectifiee
+            ? {
+                numero: rectifiee.numero,
+                devis: rectifiee.devis,
+                enregistrer: (b) => (rectifiee.devis ? modifierDevis(rectifiee.id, b) : corrigerFacture(rectifiee.id, b)),
+              }
+            : undefined
+        }
         onAnnuler={() => {
           setEdition(null);
           setRectifiee(null);
@@ -277,9 +288,10 @@ export function PiecesCommerciales({
               enCours={enCours}
               agir={agir}
               onRectifier={() => {
-                setRectifiee({ id: selection.id, numero: selection.numero ?? "" });
+                const devis = selection.nature === "devis";
+                setRectifiee({ id: selection.id, numero: selection.numero ?? "", devis });
                 setEdition({
-                  nature: "facture",
+                  nature: devis ? "devis" : "facture",
                   clientId: selection.clientId,
                   projetId: selection.projetId,
                   datePiece: aujourdHui,
@@ -343,7 +355,7 @@ function DetailPiece({
   lignes: LignePieceVue[];
   reglements: ReglementVue[];
   aujourdHui: string;
-  droits: { gerer: boolean; annuler: boolean; encaisser: boolean; envoyer: boolean; administrer: boolean };
+  droits: { gerer: boolean; annuler: boolean; encaisser: boolean; envoyer: boolean; administrer: boolean; administrerDevis: boolean };
   enCours: boolean;
   agir: (action: () => Promise<Resultat>, apres?: (r: Resultat) => void) => void;
   onModifier: () => void;
@@ -367,6 +379,7 @@ function DetailPiece({
 
   const factureOuverte = piece.nature === "facture" && piece.statut === "emise";
   const gestes = gestesFactureClient(piece, droits);
+  const gestesD = gestesDevis(piece, { gerer: droits.gerer, administrer: droits.administrerDevis });
 
   return (
     <section className="min-w-0 rounded-xl border border-[var(--filet)] bg-[var(--surface)]">
@@ -510,9 +523,44 @@ function DetailPiece({
           </BoutonAction>
         )}
 
-        {gestes.modifier && (
+        {(gestes.modifier || gestesD.modifier) && (
           <BoutonAction disabled={enCours} onClick={onRectifier}>
             Modifier
+          </BoutonAction>
+        )}
+
+        {gestesD.annuler && (
+          <BoutonAction
+            danger
+            disabled={enCours}
+            onClick={async () => {
+              const motif = await saisir({
+                titre: `Annuler le devis ${piece.numero} ?`,
+                detail: "Il garde son numéro, reste visible, barré, et ne pourra plus être converti en facture.",
+                libelle: "Motif de l'annulation",
+                placeholder: "Client injoignable, offre retirée…",
+                minimum: 3,
+                maximum: 300,
+                action: "Annuler le devis",
+              });
+              if (motif !== null) agir(() => annulerDevis(piece.id, motif));
+            }}
+          >
+            Annuler le devis
+          </BoutonAction>
+        )}
+
+        {gestesD.supprimer && (
+          <BoutonAction
+            danger
+            disabled={enCours}
+            onClick={async () => {
+              if (await confirmer(`Supprimer le devis ${piece.numero} ? Il sort des listes ; son numéro n'est jamais réattribué.`)) {
+                agir(() => supprimerDevis(piece.id));
+              }
+            }}
+          >
+            Supprimer
           </BoutonAction>
         )}
 

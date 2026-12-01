@@ -220,3 +220,78 @@ export async function supprimerFactureClientDans(
   await journaliser(tx, organizationId, acteur.userId, "facture.supprimer", id, resume(piece), { numero: piece.numero, supprimee: true, avoir });
   return { numero: piece.numero!, avoir };
 }
+
+// ------------------------------------------------------------------- devis
+
+export interface ActeurDevis {
+  userId: string;
+  /** Droit « commercial.piece.gerer » : annule un devis envoyé, pas encore accepté. */
+  gere: boolean;
+  /** Droit « commercial.devis.administrer » : modifie, annule, supprime tout devis non facturé. */
+  administre: boolean;
+}
+
+async function devisEmis(tx: Transaction, organizationId: string, id: string) {
+  const lu = await lirePiece(tx, organizationId, id);
+  if (lu.piece.nature !== "devis") throw new Error("Cette pièce n'est pas un devis.");
+  if (lu.piece.statut === "brouillon") throw new Error("Un brouillon se modifie et se supprime directement.");
+  if (lu.piece.statut === "convertie") throw new Error(`${lu.piece.numero} est déjà facturé : corrigez la facture.`);
+  return lu;
+}
+
+/**
+ * Annule un devis, motif obligatoire. Rien en comptabilité : le devis garde
+ * son numéro, reste visible, barré, et ne se convertit plus.
+ */
+export async function annulerDevisDans(tx: Transaction, organizationId: string, id: string, motif: string, acteur: ActeurDevis): Promise<{ numero: string }> {
+  if (motif.trim().length < 3) throw new Error("Indiquez le motif de l'annulation.");
+  const { piece } = await devisEmis(tx, organizationId, id);
+  if (piece.statut === "annulee") throw new Error(`${piece.numero} est déjà annulé.`);
+  if (!acteur.administre && !(acteur.gere && piece.statut === "emise")) {
+    throw new Error("Un devis accepté ou refusé ne s'annule que par qui administre les devis.");
+  }
+  await tx
+    .update(piecesCommerciales)
+    .set({ statut: "annulee", motifAnnulation: motif.trim().slice(0, 300), updatedAt: new Date(), version: sql`${piecesCommerciales.version} + 1` })
+    .where(eq(piecesCommerciales.id, id));
+  await journaliser(tx, organizationId, acteur.userId, "devis.annuler", id, resume(piece), { statut: "annulee", motif: motif.trim() });
+  return { numero: piece.numero! };
+}
+
+/**
+ * Modifie un devis envoyé, accepté ou refusé : il a été montré au client, il
+ * ne se réécrit pas. Une nouvelle version est émise sous le numéro suivant
+ * (`remplace_id`) et l'ancienne passe annulée, son motif nommant la nouvelle.
+ */
+export async function modifierDevisDans(
+  tx: Transaction,
+  organizationId: string,
+  id: string,
+  demande: Omit<BrouillonDemande, "id" | "nature">,
+  acteur: ActeurDevis,
+): Promise<{ ancien: string; nouveau: string; nouveauId: string }> {
+  if (!acteur.administre) throw new Error("Seul qui administre les devis les modifie une fois envoyés.");
+  const { piece } = await devisEmis(tx, organizationId, id);
+  if (piece.statut === "annulee") throw new Error(`${piece.numero} est annulé : il ne se modifie plus.`);
+  const { id: nouveauId } = await enregistrerBrouillonDans(tx, organizationId, { ...demande, nature: "devis" }, acteur.userId);
+  await tx.update(piecesCommerciales).set({ remplaceId: id }).where(eq(piecesCommerciales.id, nouveauId));
+  const { numero: nouveau } = await emettreDans(tx, organizationId, nouveauId, acteur.userId);
+  await tx
+    .update(piecesCommerciales)
+    .set({ statut: "annulee", motifAnnulation: `Remplacé par ${nouveau}`, updatedAt: new Date(), version: sql`${piecesCommerciales.version} + 1` })
+    .where(eq(piecesCommerciales.id, id));
+  await journaliser(tx, organizationId, acteur.userId, "devis.modifier", id, resume(piece), { nouveau });
+  return { ancien: piece.numero!, nouveau, nouveauId };
+}
+
+/** Met un devis non facturé à la corbeille, réservé à qui administre. Le numéro n'est jamais réattribué. */
+export async function supprimerDevisDans(tx: Transaction, organizationId: string, id: string, acteur: ActeurDevis): Promise<{ numero: string }> {
+  if (!acteur.administre) throw new Error("Seul qui administre les devis les supprime.");
+  const { piece } = await devisEmis(tx, organizationId, id);
+  await tx
+    .update(piecesCommerciales)
+    .set({ deletedAt: new Date(), updatedAt: new Date(), version: sql`${piecesCommerciales.version} + 1` })
+    .where(eq(piecesCommerciales.id, id));
+  await journaliser(tx, organizationId, acteur.userId, "devis.supprimer", id, resume(piece), { numero: piece.numero, supprime: true });
+  return { numero: piece.numero! };
+}

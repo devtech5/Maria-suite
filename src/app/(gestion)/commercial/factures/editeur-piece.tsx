@@ -84,7 +84,7 @@ export function EditeurPiece({
    * Rectification d'une facture émise : l'enregistrement émet l'avoir et la
    * facture rectificative au lieu d'un brouillon. Client et nature figés.
    */
-  rectification?: { numero: string; enregistrer: (brouillon: BrouillonEntrant) => Promise<Resultat> };
+  rectification?: { numero: string; devis?: boolean; enregistrer: (brouillon: BrouillonEntrant) => Promise<Resultat> };
 }) {
   const [nature, setNature] = useState(initiale.nature);
   const [clientId, setClientId] = useState(initiale.clientId);
@@ -198,7 +198,11 @@ export function EditeurPiece({
     <section className="rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-4">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold">
-          {rectification ? `Rectifier la facture ${rectification.numero}` : initiale.id ? "Modifier le brouillon" : "Nouvelle pièce"}
+          {rectification
+            ? `${rectification.devis ? "Modifier le devis" : "Rectifier la facture"} ${rectification.numero}`
+            : initiale.id
+              ? "Modifier le brouillon"
+              : "Nouvelle pièce"}
         </h2>
         <button
           type="button"
@@ -208,7 +212,13 @@ export function EditeurPiece({
           Fermer
         </button>
       </div>
-      {rectification && (
+      {rectification?.devis && (
+        <p className="mb-4 rounded-lg bg-[var(--surface-creuse)] px-3 py-2 text-xs text-[var(--encre-douce)]">
+          Le devis {rectification.numero} a déjà été envoyé : il ne se réécrit pas. À l&apos;enregistrement, une nouvelle version est
+          émise sous le numéro suivant et l&apos;ancienne passe annulée.
+        </p>
+      )}
+      {rectification && !rectification.devis && (
         <p className="mb-4 rounded-lg bg-[var(--surface-creuse)] px-3 py-2 text-xs text-[var(--encre-douce)]">
           Une facture émise ne se réécrit pas. À l&apos;enregistrement, la facture {rectification.numero} est annulée par un avoir et
           une facture rectificative est émise sous le numéro suivant ; les règlements déjà reçus y sont reportés, datés du jour.
@@ -495,7 +505,7 @@ export function EditeurPiece({
           disabled={enCours}
           className="h-cible rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white hover:bg-marque-700 disabled:opacity-50"
         >
-          {enCours ? "Enregistrement…" : rectification ? "Émettre l'avoir et la facture rectificative" : "Enregistrer le brouillon"}
+          {enCours ? "Enregistrement…" : rectification ? (rectification.devis ? "Émettre la nouvelle version" : "Émettre l'avoir et la facture rectificative") : "Enregistrer le brouillon"}
         </button>
       </div>
     </section>
