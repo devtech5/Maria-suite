@@ -27,14 +27,19 @@ export const metadata: Metadata = { title: "Bons de commande internes" };
  */
 export default async function PageCommandesInternes() {
   const session = await exigerEntreprise();
-  const [consulter, demander, approuver] = await Promise.all([peut("tresorerie.consulter"), peut("tresorerie.bon.demander"), peut("tresorerie.bon.approuver")]);
-  if (!demander && !consulter && !approuver) return <AccesRefuse droit="tresorerie.bon.demander" />;
-  const voitTout = consulter || approuver;
+  const [consulter, demander, approuver, administrer] = await Promise.all([
+    peut("tresorerie.consulter"),
+    peut("tresorerie.bon.demander"),
+    peut("tresorerie.bon.approuver"),
+    peut("tresorerie.commande.administrer"),
+  ]);
+  if (!demander && !consulter && !approuver && !administrer) return <AccesRefuse droit="tresorerie.bon.demander" />;
+  const voitTout = consulter || approuver || administrer;
 
   const [commandes, services, beneficiaires] = await Promise.all([
     listerCommandesInternes(session.organizationId, session.userId, voitTout),
-    demander ? servicesActifs(session.organizationId) : Promise.resolve([]),
-    demander ? beneficiairesProposes(session.organizationId) : Promise.resolve({ fournisseurs: [], personnel: [], intervenants: [], comptes: [] }),
+    demander || administrer ? servicesActifs(session.organizationId) : Promise.resolve([]),
+    demander || administrer ? beneficiairesProposes(session.organizationId) : Promise.resolve({ fournisseurs: [], personnel: [], intervenants: [], comptes: [] }),
   ]);
   const choix: ChoixCommande = {
     services,
@@ -88,8 +93,8 @@ export default async function PageCommandesInternes() {
           motifRejet: c.motifRejet,
         }))}
         moi={session.userId}
-        droits={{ approuver, estProprietaire: session.estProprietaire }}
-        edition={demander ? choix : null}
+        droits={{ approuver, administrer, estProprietaire: session.estProprietaire }}
+        edition={demander || administrer ? choix : null}
       />
     </>
   );

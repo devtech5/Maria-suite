@@ -53,7 +53,8 @@ export function ListeCommandes({
 }: {
   commandes: CommandeAffichee[];
   moi: string;
-  droits: { approuver: boolean; estProprietaire: boolean };
+  /** `administrer` : touche à tous les bons, sans les approuver. */
+  droits: { approuver: boolean; administrer: boolean; estProprietaire: boolean };
   /** Services et bénéficiaires proposés ; nul pour qui ne peut pas demander, donc pas modifier. */
   edition: ChoixCommande | null;
 }) {
@@ -84,10 +85,11 @@ export function ListeCommandes({
       <ul className="divide-y divide-[var(--filet)] overflow-hidden rounded-xl border border-[var(--filet)] bg-[var(--surface)]">
         {commandes.map((c) => {
           const peutDecider = droits.approuver && c.statut === "demande" && (c.demandeParUserId !== moi || droits.estProprietaire);
-          const peutAnnuler = (c.statut === "demande" || c.statut === "approuve") && (c.demandeParUserId === moi || droits.approuver);
+          const responsable = droits.approuver || droits.administrer;
+          const peutAnnuler = (c.statut === "demande" || c.statut === "approuve") && (c.demandeParUserId === moi || responsable);
           const peutModifier = edition !== null && peutAnnuler;
           // Approuvé, il engage l'entreprise : il s'annule d'abord.
-          const peutSupprimer = edition !== null && c.statut !== "approuve" && (c.demandeParUserId === moi || droits.approuver);
+          const peutSupprimer = edition !== null && c.statut !== "approuve" && (c.demandeParUserId === moi || responsable);
           return (
             <li key={c.id} className="px-4 py-3">
               <div className="flex flex-wrap items-start gap-3">
@@ -111,7 +113,7 @@ export function ListeCommandes({
                     target="_blank"
                     className="rounded-lg border border-[var(--filet)] px-2.5 py-1.5 text-xs font-semibold hover:bg-[var(--surface-creuse)]"
                   >
-                    Voir le bon
+                    Afficher
                   </Link>
                   {edition && peutModifier && refus?.id !== c.id && (
                     <FormulaireRepliable libelle="Modifier" titre={`Modifier le bon ${c.numero}`} action={modifierCommandeInterne} variante="discret">

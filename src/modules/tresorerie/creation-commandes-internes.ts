@@ -87,7 +87,7 @@ export async function modifierCommandeInterneDans(
   organizationId: string,
   id: string,
   c: NouvelleCommandeInterne,
-  acteur: { userId: string; approuve: boolean },
+  acteur: { userId: string; approuve: boolean; administre?: boolean },
 ): Promise<CommandeModifiee> {
   const lignes = lireLignes(c.lignes);
   if (typeof lignes === "string") throw new Error(lignes);
@@ -95,7 +95,7 @@ export async function modifierCommandeInterneDans(
   if (!c.fiche && !estNomComplet(c.beneficiaire)) throw new Error(MESSAGE_NOM_COMPLET);
   const b = await commandeVerrouillee(tx, organizationId, id);
   if (b.statut !== "demande" && b.statut !== "approuve") throw new Error(`${b.numero} ne se modifie plus.`);
-  if (b.demandeParUserId !== acteur.userId && !acteur.approuve) throw new Error("Seul le demandeur, ou qui approuve, peut modifier ce bon.");
+  if (b.demandeParUserId !== acteur.userId && !acteur.approuve && !acteur.administre) throw new Error("Seul le demandeur, qui approuve ou qui administre les bons, peut modifier ce bon.");
   const qui = await resoudreBeneficiaire(tx, organizationId, c.fiche, c.beneficiaire);
   const approbationRetiree = b.statut === "approuve";
   const apres = {
@@ -177,11 +177,11 @@ export async function annulerCommandeInterneDans(
   tx: Transaction,
   organizationId: string,
   id: string,
-  acteur: { userId: string; approuve: boolean },
+  acteur: { userId: string; approuve: boolean; administre?: boolean },
 ): Promise<{ numero: string }> {
   const c = await commandeVerrouillee(tx, organizationId, id);
   if (c.statut !== "demande" && c.statut !== "approuve") throw new Error(`${c.numero} ne s'annule plus.`);
-  if (c.demandeParUserId !== acteur.userId && !acteur.approuve) throw new Error("Seul le demandeur, ou qui approuve, peut annuler ce bon.");
+  if (c.demandeParUserId !== acteur.userId && !acteur.approuve && !acteur.administre) throw new Error("Seul le demandeur, qui approuve ou qui administre les bons, peut annuler ce bon.");
   await tx
     .update(bonsCommandeInterne)
     .set({ statut: "annule", updatedAt: new Date(), version: sql`${bonsCommandeInterne.version} + 1` })
@@ -199,11 +199,11 @@ export async function supprimerCommandeInterneDans(
   tx: Transaction,
   organizationId: string,
   id: string,
-  acteur: { userId: string; approuve: boolean },
+  acteur: { userId: string; approuve: boolean; administre?: boolean },
 ): Promise<{ numero: string }> {
   const c = await commandeVerrouillee(tx, organizationId, id);
   if (c.statut === "approuve") throw new Error(`${c.numero} est approuvé : annulez-le avant de le supprimer.`);
-  if (c.demandeParUserId !== acteur.userId && !acteur.approuve) throw new Error("Seul le demandeur, ou qui approuve, peut supprimer ce bon.");
+  if (c.demandeParUserId !== acteur.userId && !acteur.approuve && !acteur.administre) throw new Error("Seul le demandeur, qui approuve ou qui administre les bons, peut supprimer ce bon.");
   await tx
     .update(bonsCommandeInterne)
     .set({ deletedAt: new Date(), updatedAt: new Date(), version: sql`${bonsCommandeInterne.version} + 1` })

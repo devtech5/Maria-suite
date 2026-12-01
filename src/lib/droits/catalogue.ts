@@ -1014,6 +1014,14 @@ export const DROITS = [
       "modifie repasse à l'approbation.",
   },
   {
+    cle: "tresorerie.commande.administrer",
+    moduleKey: "tresorerie",
+    libelle: "Administrer les bons de commande internes",
+    description:
+      "Voir tous les bons de commande internes, les modifier, les annuler ou les supprimer, quel que soit leur " +
+      "demandeur. N'approuve pas : un bon approuvé qu'il modifie repasse à l'approbation.",
+  },
+  {
     cle: "tresorerie.avance.administrer",
     moduleKey: "tresorerie",
     libelle: "Administrer les avances au personnel",
