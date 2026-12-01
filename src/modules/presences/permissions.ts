@@ -106,6 +106,42 @@ export function permissionsSeChevauchent(
   return a.heureDebut < b.heureFin && b.heureDebut < a.heureFin;
 }
 
+/** Statuts d'une demande encore en vigueur : elle se modifie ou s'annule. Refusée ou annulée, elle ne peut plus que se supprimer. */
+export const STATUTS_EN_COURS_PERMISSION = ["demande", "approuve"] as const;
+
+export interface GestesPermission {
+  decider: boolean;
+  modifier: boolean;
+  annuler: boolean;
+  supprimer: boolean;
+}
+
+/**
+ * Ce que la session peut faire d'une demande. Le même calcul sert à l'écran
+ * (quels boutons) et à l'action (qui refuse) : un bouton caché ne protège rien.
+ *
+ * - `valider` (conges.valider) accorde ou refuse, et annule toute demande en cours ;
+ * - `administrer` (conges.permission.administrer) modifie, annule et supprime
+ *   n'importe laquelle, même accordée ou entamée ;
+ * - le collaborateur retire la sienne tant qu'elle attend, ou tant que le jour
+ *   accordé n'est pas venu.
+ */
+export function gestesPermission(
+  p: { statut: string; debut: string; sienne: boolean },
+  droits: { valider: boolean; administrer: boolean },
+  aujourdhui: string,
+): GestesPermission {
+  const enCours = (STATUTS_EN_COURS_PERMISSION as readonly string[]).includes(p.statut);
+  const responsable = droits.valider || droits.administrer;
+  const retraitPersonnel = p.sienne && (p.statut === "demande" || (p.statut === "approuve" && p.debut > aujourdhui));
+  return {
+    decider: droits.valider && p.statut === "demande",
+    modifier: droits.administrer && enCours,
+    annuler: enCours && (responsable || retraitPersonnel),
+    supprimer: droits.administrer,
+  };
+}
+
 export function formatNumeroPermission(annee: string): { cle: string; prefix: string; padding: number; periode: string } {
   return { cle: "permission", prefix: `PERM-${annee}-`, padding: 5, periode: annee };
 }

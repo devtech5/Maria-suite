@@ -25,6 +25,7 @@ import {
   minutesEntre,
   permissionsSeChevauchent,
   refusPermission,
+  STATUTS_EN_COURS_PERMISSION,
   type GenrePermission,
   type MotifPermission,
   type TraitementPermission,
@@ -32,8 +33,8 @@ import {
 import { oublierContextePresence } from "./pointage";
 import { ajustementsConge, conges, demandesPermission, joursFeries, presences, reglagesPresence } from "./schema";
 
-async function journaliser(tx: Transaction | typeof db, organizationId: string, userId: string, action: string, entityType: string, entityId: string, apres: unknown) {
-  await tx.insert(auditLogs).values({ id: newId(), organizationId, userId, action, entityType, entityId, after: apres });
+async function journaliser(tx: Transaction | typeof db, organizationId: string, userId: string, action: string, entityType: string, entityId: string, apres: unknown, avant?: unknown) {
+  await tx.insert(auditLogs).values({ id: newId(), organizationId, userId, action, entityType, entityId, after: apres, before: avant });
 }
 
 // --------------------------------------------------------------- réglages
@@ -542,17 +543,24 @@ export async function deciderPermissionPour(
 
 /**
  * Annule une demande. Le collaborateur retire la sienne tant qu'elle attend, ou
- * tant que le jour n'est pas venu ; un responsable annule n'importe laquelle.
+ * tant que le jour n'est pas venu ; un responsable (qui accorde, ou qui
+ * administre les permissions) annule n'importe laquelle.
  */
-export async function annulerPermissionPour(organizationId: string, userId: string, id: string, responsable: boolean, aujourdhui: string): Promise<{ numero: string }> {
+export async function annulerPermissionPour(
+  organizationId: string,
+  userId: string,
+  id: string,
+  responsable: boolean,
+  aujourdhui: string,
+): Promise<{ numero: string; nom: string; salarieUserId: string | null }> {
   const [p] = await db
     .select({ id: demandesPermission.id, numero: demandesPermission.numero, statut: demandesPermission.statut, debut: demandesPermission.debut, employeeId: demandesPermission.employeeId })
     .from(demandesPermission)
     .where(and(eq(demandesPermission.id, id), eq(demandesPermission.organizationId, organizationId), isNull(demandesPermission.deletedAt)));
   if (!p) throw new Error("Demande introuvable.");
   if (p.statut === "annule" || p.statut === "refuse") throw new Error("Cette demande n'est plus en cours.");
+  const salarie = await salarieDe(db, organizationId, p.employeeId);
   if (!responsable) {
-    const salarie = await salarieDe(db, organizationId, p.employeeId);
     if (salarie.userId !== userId) throw new Error("Vous ne pouvez annuler que vos propres demandes.");
     if (p.statut === "approuve" && p.debut <= aujourdhui) throw new Error("Cette permission est entamée : demandez à votre responsable de l'annuler.");
   }
@@ -560,6 +568,167 @@ export async function annulerPermissionPour(organizationId: string, userId: stri
     .update(demandesPermission)
     .set({ statut: "annule", centiemesDeduits: 0, updatedAt: new Date(), version: sql`${demandesPermission.version} + 1` })
     .where(and(eq(demandesPermission.id, p.id), ne(demandesPermission.statut, "annule")));
-  await journaliser(db, organizationId, userId, "permission.annule", "demande_permission", p.id, { numero: p.numero });
-  return { numero: p.numero };
+  await journaliser(db, organizationId, userId, "permission.annule", "demande_permission", p.id, { numero: p.numero, statut: "annule" }, { statut: p.statut });
+  return { numero: p.numero, nom: salarie.nom, salarieUserId: salarie.userId };
+}
+
+export interface ModificationPermission {
+  genre: GenrePermission;
+  debut: string;
+  fin: string;
+  heureDebut: string | null;
+  heureFin: string | null;
+  motif: MotifPermission;
+  precision: string | null;
+  /** Exigé pour une permission accordée ; sans effet sur une demande en attente, que la décision traitera. */
+  traitement: TraitementPermission | null;
+  /** Nouveau justificatif déposé ; absent, l'actuel reste. */
+  justificatif?: string | null;
+}
+
+/** Ce que le journal retient d'une demande, avant et après un geste. */
+function etatJournalise(p: typeof demandesPermission.$inferSelect) {
+  return {
+    numero: p.numero,
+    statut: p.statut,
+    genre: p.genre,
+    debut: p.debut,
+    fin: p.fin,
+    heureDebut: p.heureDebut,
+    heureFin: p.heureFin,
+    minutes: p.minutes,
+    joursCentiemes: p.joursCentiemes,
+    motif: p.motif,
+    precision: p.precision,
+    traitement: p.traitement,
+    centiemesDeduits: p.centiemesDeduits,
+    justificatif: Boolean(p.justificatif),
+  };
+}
+
+/**
+ * Corrige une demande en cours (en attente ou accordée), même entamée : dates,
+ * heures, motif, justificatif et, pour une permission accordée, son
+ * traitement. Le numéro, le collaborateur et la décision restent ; les
+ * centièmes déduits du solde sont recalculés.
+ *
+ * Mêmes contrôles qu'une saisie de responsable (jours travaillés, contrat,
+ * chevauchements), la demande elle-même mise à part. Réservé à qui administre
+ * les permissions : l'action le vérifie.
+ */
+export async function modifierPermissionPour(
+  organizationId: string,
+  userId: string,
+  id: string,
+  s: ModificationPermission,
+): Promise<{ numero: string; nom: string; salarieUserId: string | null; ancienJustificatif: string | null }> {
+  const heureDebut = s.genre === "heures" ? s.heureDebut : null;
+  const heureFin = s.genre === "heures" ? s.heureFin : null;
+  const fin = s.genre === "heures" ? s.debut : s.fin;
+  // Un administrateur n'est pas tenu par le délai de régularisation : `pourAutrui`.
+  const refus = refusPermission({ genre: s.genre, debut: s.debut, fin, heureDebut, heureFin }, s.debut, true);
+  if (refus) throw new Error(refus);
+
+  const r = await reglagesDe(organizationId);
+  const jours = await decompterDans(organizationId, { debut: s.debut, fin, debutDemi: false, finDemi: false });
+  if (jours === 0) throw new Error(s.genre === "heures" ? "Ce jour n'est pas travaillé." : "Aucun jour travaillé sur cette période : jours fériés ou de repos seulement.");
+  const minutes = s.genre === "heures" ? minutesEntre(heureDebut!, heureFin!) : 0;
+  const joursCentiemes = s.genre === "journees" ? jours : 0;
+  const plage = { debut: s.debut, fin, heureDebut, heureFin };
+
+  return db.transaction(async (tx) => {
+    const [p] = await tx
+      .select()
+      .from(demandesPermission)
+      .where(and(eq(demandesPermission.id, id), eq(demandesPermission.organizationId, organizationId), isNull(demandesPermission.deletedAt)))
+      .for("update");
+    if (!p) throw new Error("Demande introuvable.");
+    if (!(STATUTS_EN_COURS_PERMISSION as readonly string[]).includes(p.statut)) {
+      throw new Error("Une demande refusée ou annulée ne se modifie plus : supprimez-la si elle est erronée.");
+    }
+    const accordee = p.statut === "approuve";
+    if (accordee && !s.traitement) throw new Error("Choisissez comment ce temps est traité : payé, à récupérer, déduit des congés ou non payé.");
+
+    const salarie = await salarieDe(tx, organizationId, p.employeeId);
+    if (s.debut < salarie.debut) throw new Error("La date précède l'embauche.");
+    if (salarie.fin && fin > salarie.fin) throw new Error("La date déborde la fin du contrat.");
+
+    const congesCroises = await tx
+      .select({ numero: conges.numero })
+      .from(conges)
+      .where(and(eq(conges.organizationId, organizationId), eq(conges.employeeId, salarie.id), inArray(conges.statut, ["demande", "approuve"]), lte(conges.debut, fin), gte(conges.fin, s.debut), isNull(conges.deletedAt)));
+    if (congesCroises[0]) throw new Error(`Cette période est déjà couverte par le congé ${congesCroises[0].numero}.`);
+
+    const autres = await tx
+      .select({ numero: demandesPermission.numero, debut: demandesPermission.debut, fin: demandesPermission.fin, heureDebut: demandesPermission.heureDebut, heureFin: demandesPermission.heureFin })
+      .from(demandesPermission)
+      .where(
+        and(
+          eq(demandesPermission.organizationId, organizationId),
+          eq(demandesPermission.employeeId, salarie.id),
+          ne(demandesPermission.id, p.id),
+          inArray(demandesPermission.statut, ["demande", "approuve"]),
+          lte(demandesPermission.debut, fin),
+          gte(demandesPermission.fin, s.debut),
+          isNull(demandesPermission.deletedAt),
+        ),
+      );
+    const conflit = autres.find((a) => permissionsSeChevauchent(a, plage));
+    if (conflit) throw new Error(`Cette plage croise la demande ${conflit.numero}.`);
+
+    const traitement = accordee ? s.traitement : null;
+    const remplace = s.justificatif !== undefined && s.justificatif !== null;
+    const [apres] = await tx
+      .update(demandesPermission)
+      .set({
+        genre: s.genre,
+        debut: s.debut,
+        fin,
+        heureDebut,
+        heureFin,
+        minutes,
+        joursCentiemes,
+        motif: s.motif,
+        precision: s.precision,
+        traitement,
+        centiemesDeduits: traitement ? centiemesADeduire(traitement, { genre: s.genre, minutes, joursCentiemes }, r) : 0,
+        ...(remplace ? { justificatif: s.justificatif } : {}),
+        updatedAt: new Date(),
+        version: sql`${demandesPermission.version} + 1`,
+      })
+      .where(eq(demandesPermission.id, p.id))
+      .returning();
+    await journaliser(tx, organizationId, userId, "permission.modifier", "demande_permission", p.id, etatJournalise(apres), etatJournalise(p));
+    return { numero: p.numero, nom: salarie.nom, salarieUserId: salarie.userId, ancienJustificatif: remplace ? p.justificatif : null };
+  });
+}
+
+/**
+ * Met une demande à la corbeille (`deleted_at`), quel que soit son statut :
+ * elle sort des listes, du registre et des soldes — les centièmes qu'elle
+ * déduisait reviennent. Le numéro n'est jamais réattribué, le justificatif
+ * reste au dépôt et la console des données la restaure. Réservé à qui
+ * administre les permissions : l'action le vérifie.
+ */
+export async function supprimerPermissionPour(
+  organizationId: string,
+  userId: string,
+  id: string,
+): Promise<{ numero: string; nom: string; salarieUserId: string | null; statut: string }> {
+  return db.transaction(async (tx) => {
+    const [p] = await tx
+      .select()
+      .from(demandesPermission)
+      .where(and(eq(demandesPermission.id, id), eq(demandesPermission.organizationId, organizationId), isNull(demandesPermission.deletedAt)))
+      .for("update");
+    if (!p) throw new Error("Demande introuvable.");
+    const maintenant = new Date();
+    await tx
+      .update(demandesPermission)
+      .set({ deletedAt: maintenant, updatedAt: maintenant, version: sql`${demandesPermission.version} + 1` })
+      .where(eq(demandesPermission.id, p.id));
+    await journaliser(tx, organizationId, userId, "permission.supprimer", "demande_permission", p.id, { numero: p.numero, supprimee: true }, etatJournalise(p));
+    const salarie = await salarieDe(tx, organizationId, p.employeeId);
+    return { numero: p.numero, nom: salarie.nom, salarieUserId: salarie.userId, statut: p.statut };
+  });
 }

@@ -1,14 +1,20 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { and, eq } from "drizzle-orm";
+
 import type { db as Db } from "@/db";
+import { auditLogs } from "@/db/schema";
 import { creerSalariePour } from "@/modules/personnes/creation";
 import {
   annulerPermissionPour,
   deciderPermissionPour,
   demanderCongePour,
   demanderPermissionPour,
+  modifierPermissionPour,
   reglagesDe,
+  supprimerPermissionPour,
 } from "@/modules/presences/creation";
+import { demandesPermission } from "@/modules/presences/schema";
 import { listerPermissions, registre, soldesConges } from "@/modules/presences/requetes";
 
 import { ouvrirBaseDeTest, semerEntreprise } from "./base";
@@ -109,5 +115,94 @@ describe("permissions et absences en base", () => {
     await expect(demanderPermissionPour(org, user, saisie, { aujourdhui: AUJOURDHUI, accorder: null })).rejects.toThrow(/30 jours/);
     const cree = await demanderPermissionPour(org, user, saisie, { aujourdhui: AUJOURDHUI, accorder: "a_recuperer" });
     expect(cree.numero).toMatch(/^PERM-2026-\d{5}$/);
+  });
+
+  it("modifie une demande en cours, même accordée, recalcule le solde, trace avant et après", async () => {
+    const { id: salarie } = await creerSalariePour(org, { nom: "Yao Technicien", poste: "Technicien", debut: "2025-01-06", salaireBase: 200_000 }, user);
+    const base = { employeeId: salarie, motif: "medical" as const, precision: null };
+    const r = await reglagesDe(org);
+    const [depart] = await soldesConges(org, r, AUJOURDHUI, [salarie]);
+
+    // Accordée d'office, déduite des congés : 2 h sur 9 h = 0,22 jour.
+    const p = await demanderPermissionPour(
+      org,
+      user,
+      { ...base, genre: "heures", debut: "2026-10-13", fin: "2026-10-13", heureDebut: "08:00", heureFin: "10:00" },
+      { aujourdhui: AUJOURDHUI, accorder: "deduite_conges" },
+    );
+    const voisine = await demanderPermissionPour(
+      org,
+      user,
+      { ...base, genre: "heures", debut: "2026-10-14", fin: "2026-10-14", heureDebut: "14:00", heureFin: "15:00" },
+      { aujourdhui: AUJOURDHUI, accorder: null },
+    );
+    expect((await soldesConges(org, r, AUJOURDHUI, [salarie]))[0].pris).toBe(depart.pris + 22);
+
+    // Accordée : le traitement reste exigé ; une plage qui croise une autre demande est refusée.
+    const modif = { genre: "heures" as const, debut: "2026-10-13", fin: "2026-10-13", heureDebut: "08:00", heureFin: "12:30", motif: "administratif" as const, precision: "Préfecture" };
+    await expect(modifierPermissionPour(org, user, p.id, { ...modif, traitement: null })).rejects.toThrow(/traité/);
+    await expect(modifierPermissionPour(org, user, p.id, { ...modif, debut: "2026-10-14", fin: "2026-10-14", heureDebut: "13:00", heureFin: "16:00", traitement: "payee" })).rejects.toThrow(
+      voisine.numero,
+    );
+
+    // 4 h 30 sur 9 h = 0,50 jour ; le numéro et la décision restent, sa propre plage ne la gêne pas.
+    const m = await modifierPermissionPour(org, user, p.id, { ...modif, traitement: "deduite_conges" });
+    expect(m.numero).toBe(p.numero);
+    const [lue] = await db.select().from(demandesPermission).where(eq(demandesPermission.id, p.id));
+    expect(lue).toMatchObject({ statut: "approuve", minutes: 270, centiemesDeduits: 50, motif: "administratif", precision: "Préfecture", version: 2 });
+    expect((await soldesConges(org, r, AUJOURDHUI, [salarie]))[0].pris).toBe(depart.pris + 50);
+
+    // Passée en absence de deux jours, payée : plus rien ne sort du solde.
+    await modifierPermissionPour(org, user, p.id, { genre: "journees", debut: "2026-10-15", fin: "2026-10-16", heureDebut: "08:00", heureFin: "09:00", motif: "familial", precision: null, traitement: "payee" });
+    const [absence] = await db.select().from(demandesPermission).where(eq(demandesPermission.id, p.id));
+    expect(absence).toMatchObject({ genre: "journees", heureDebut: null, joursCentiemes: 200, minutes: 0, traitement: "payee", centiemesDeduits: 0 });
+    expect((await soldesConges(org, r, AUJOURDHUI, [salarie]))[0].pris).toBe(depart.pris);
+
+    // En attente : le traitement saisi est ignoré, la demande reste à décider.
+    await modifierPermissionPour(org, user, voisine.id, { genre: "heures", debut: "2026-10-14", fin: "2026-10-14", heureDebut: "15:00", heureFin: "16:00", motif: "enfant", precision: null, traitement: "payee" });
+    const [attente] = await db.select().from(demandesPermission).where(eq(demandesPermission.id, voisine.id));
+    expect(attente).toMatchObject({ statut: "demande", traitement: null, heureDebut: "15:00" });
+
+    // Annulée : elle ne se modifie plus.
+    await annulerPermissionPour(org, user, voisine.id, true, AUJOURDHUI);
+    await expect(modifierPermissionPour(org, user, voisine.id, { genre: "heures", debut: "2026-10-14", fin: "2026-10-14", heureDebut: "15:00", heureFin: "16:00", motif: "enfant", precision: null, traitement: null })).rejects.toThrow(
+      /supprimez/,
+    );
+
+    const traces = await db.select().from(auditLogs).where(and(eq(auditLogs.entityId, p.id), eq(auditLogs.action, "permission.modifier")));
+    expect(traces).toHaveLength(2);
+    expect(traces.some((t) => (t.before as { minutes: number }).minutes === 120 && (t.after as { minutes: number }).minutes === 270)).toBe(true);
+  });
+
+  it("supprime une demande, quel que soit son statut : elle sort des listes et des soldes, son numéro n'est pas réattribué", async () => {
+    const { id: salarie } = await creerSalariePour(org, { nom: "Ama Assistante", poste: "Assistante", debut: "2025-01-06", salaireBase: 180_000 }, user);
+    const r = await reglagesDe(org);
+    const [depart] = await soldesConges(org, r, AUJOURDHUI, [salarie]);
+    const p = await demanderPermissionPour(
+      org,
+      user,
+      { employeeId: salarie, motif: "personnel", precision: null, genre: "journees", debut: "2026-10-20", fin: "2026-10-20", heureDebut: null, heureFin: null },
+      { aujourdhui: AUJOURDHUI, accorder: "deduite_conges" },
+    );
+    expect((await soldesConges(org, r, AUJOURDHUI, [salarie]))[0].pris).toBe(depart.pris + 100);
+
+    const s = await supprimerPermissionPour(org, user, p.id);
+    expect(s).toMatchObject({ numero: p.numero, statut: "approuve" });
+    expect((await listerPermissions(org, { employeeId: salarie })).map((l) => l.id)).not.toContain(p.id);
+    expect((await soldesConges(org, r, AUJOURDHUI, [salarie]))[0].pris).toBe(depart.pris);
+    await expect(supprimerPermissionPour(org, user, p.id)).rejects.toThrow(/introuvable/);
+
+    // La ligne reste en base, à la corbeille, et le jour se redemande sous un autre numéro.
+    const [corbeille] = await db.select().from(demandesPermission).where(eq(demandesPermission.id, p.id));
+    expect(corbeille.deletedAt).not.toBeNull();
+    const nouvelle = await demanderPermissionPour(
+      org,
+      user,
+      { employeeId: salarie, motif: "personnel", precision: null, genre: "journees", debut: "2026-10-20", fin: "2026-10-20", heureDebut: null, heureFin: null },
+      { aujourdhui: AUJOURDHUI, accorder: null },
+    );
+    expect(nouvelle.numero).not.toBe(p.numero);
+    const [trace] = await db.select().from(auditLogs).where(and(eq(auditLogs.entityId, p.id), eq(auditLogs.action, "permission.supprimer")));
+    expect(trace.before).toMatchObject({ numero: p.numero, statut: "approuve" });
   });
 });

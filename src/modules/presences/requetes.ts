@@ -376,6 +376,11 @@ export interface LignePermission {
   commentaire: string | null;
   salarieUserId: string | null;
   aJustificatif: boolean;
+  creeLe: Date;
+  modifieLe: Date;
+  demandeParNom: string | null;
+  decideParNom: string | null;
+  decideLe: Date | null;
 }
 
 const libelleMotifSql = sql`(case ${demandesPermission.motif} ${sql.join(
@@ -406,6 +411,8 @@ export async function listerPermissions(
     );
     if (recherche) conditions.push(recherche);
   }
+  const demandeur = sql<string | null>`(select ${users.fullName} from ${users} where ${users.id} = ${demandesPermission.demandeParUserId})`;
+  const decideur = sql<string | null>`(select ${users.fullName} from ${users} where ${users.id} = ${demandesPermission.decideParUserId})`;
   const lignes = await db
     .select({
       id: demandesPermission.id,
@@ -427,6 +434,11 @@ export async function listerPermissions(
       commentaire: demandesPermission.commentaire,
       salarieUserId: employees.userId,
       justificatif: demandesPermission.justificatif,
+      creeLe: demandesPermission.createdAt,
+      modifieLe: demandesPermission.updatedAt,
+      demandeParNom: demandeur,
+      decideParNom: decideur,
+      decideLe: demandesPermission.decideLe,
     })
     .from(demandesPermission)
     .innerJoin(employees, eq(employees.id, demandesPermission.employeeId))

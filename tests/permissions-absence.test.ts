@@ -5,6 +5,7 @@ import {
   centiemesDeMinutes,
   formatDuree,
   formatNumeroPermission,
+  gestesPermission,
   minutesEntre,
   permissionsSeChevauchent,
   refusPermission,
@@ -90,5 +91,36 @@ describe("registre : absence autorisée", () => {
     expect(etatDuJour({ ...base, permission: true })).toEqual({ etat: "permission" });
     expect(etatDuJour({ ...base, permission: true, conge: "paye" })).toEqual({ etat: "conge", nature: "paye" });
     expect(etatDuJour({ ...base, permission: true, presence: { arrivee: "08:00", derniere: "17:00" } }).etat).toBe("present");
+  });
+});
+
+describe("permissions : gestes permis", () => {
+  const AUJOURDHUI = "2026-12-01";
+  const aucun = { valider: false, administrer: false };
+  const valideur = { valider: true, administrer: false };
+  const administrateur = { valider: false, administrer: true };
+
+  it("le collaborateur retire la sienne tant qu'elle attend ou que le jour n'est pas venu, rien d'autre", () => {
+    expect(gestesPermission({ statut: "demande", debut: "2026-11-20", sienne: true }, aucun, AUJOURDHUI)).toEqual({ decider: false, modifier: false, annuler: true, supprimer: false });
+    expect(gestesPermission({ statut: "approuve", debut: "2026-12-02", sienne: true }, aucun, AUJOURDHUI).annuler).toBe(true);
+    // Entamée : le jour est venu.
+    expect(gestesPermission({ statut: "approuve", debut: "2026-12-01", sienne: true }, aucun, AUJOURDHUI).annuler).toBe(false);
+    // Celle d'un autre : rien.
+    expect(gestesPermission({ statut: "demande", debut: "2026-12-05", sienne: false }, aucun, AUJOURDHUI)).toEqual({ decider: false, modifier: false, annuler: false, supprimer: false });
+  });
+
+  it("qui accorde décide et annule une demande en cours, sans modifier ni supprimer", () => {
+    expect(gestesPermission({ statut: "demande", debut: "2026-11-20", sienne: false }, valideur, AUJOURDHUI)).toEqual({ decider: true, modifier: false, annuler: true, supprimer: false });
+    expect(gestesPermission({ statut: "approuve", debut: "2026-11-20", sienne: false }, valideur, AUJOURDHUI)).toEqual({ decider: false, modifier: false, annuler: true, supprimer: false });
+    expect(gestesPermission({ statut: "refuse", debut: "2026-11-20", sienne: false }, valideur, AUJOURDHUI).annuler).toBe(false);
+  });
+
+  it("qui administre modifie et annule toute demande en cours, même entamée, et supprime quel que soit le statut", () => {
+    expect(gestesPermission({ statut: "approuve", debut: "2026-11-20", sienne: false }, administrateur, AUJOURDHUI)).toEqual({ decider: false, modifier: true, annuler: true, supprimer: true });
+    expect(gestesPermission({ statut: "demande", debut: "2026-12-10", sienne: false }, administrateur, AUJOURDHUI)).toEqual({ decider: false, modifier: true, annuler: true, supprimer: true });
+    // Refusée ou annulée : elle ne se modifie ni ne s'annule plus, elle se supprime.
+    for (const statut of ["refuse", "annule"]) {
+      expect(gestesPermission({ statut, debut: "2026-11-20", sienne: false }, administrateur, AUJOURDHUI)).toEqual({ decider: false, modifier: false, annuler: false, supprimer: true });
+    }
   });
 });

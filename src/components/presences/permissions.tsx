@@ -1,17 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { useApercu } from "@/components/ui/apercu";
+import { confirmer } from "@/components/ui/dialogues";
+import { Fenetre } from "@/components/ui/fenetre";
 import { FormulaireRepliable, Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP, Champ } from "@/components/ui/primitives";
-import { annulerPermission, deciderPermission, demanderPermission, ouvrirJustificatifPermission } from "@/modules/presences/actions";
+import {
+  annulerPermission,
+  deciderPermission,
+  demanderPermission,
+  modifierPermission,
+  ouvrirJustificatifPermission,
+  supprimerPermission,
+} from "@/modules/presences/actions";
 import {
   GENRES_PERMISSION,
   MOTIFS_PERMISSION,
   REGULARISATION_JOURS,
   TRAITEMENTS_PERMISSION,
   type GenrePermission,
+  type GestesPermission,
+  type MotifPermission,
   type TraitementPermission,
 } from "@/modules/presences/permissions";
 
@@ -19,12 +30,22 @@ import type { OptionSalarie } from "./formulaires";
 
 const BOUTON = "h-9 rounded-lg px-3 text-sm font-semibold disabled:opacity-50";
 
-function ChoixTraitement({ name = "traitement", value, onChange }: { name?: string; value?: string; onChange?: (v: TraitementPermission) => void }) {
+function ChoixTraitement({
+  name = "traitement",
+  value,
+  defaut,
+  onChange,
+}: {
+  name?: string;
+  value?: string;
+  defaut?: TraitementPermission | null;
+  onChange?: (v: TraitementPermission) => void;
+}) {
   return (
     <select
       name={name}
       required
-      {...(onChange ? { value, onChange: (e) => onChange(e.target.value as TraitementPermission) } : { defaultValue: "" })}
+      {...(onChange ? { value, onChange: (e) => onChange(e.target.value as TraitementPermission) } : { defaultValue: defaut ?? "" })}
       className={CLASSE_CHAMP}
     >
       <option value="" disabled>
@@ -39,19 +60,44 @@ function ChoixTraitement({ name = "traitement", value, onChange }: { name?: stri
   );
 }
 
+/** Ce qu'une demande existante remet dans le formulaire de modification. */
+export interface ValeursPermission {
+  id: string;
+  numero: string;
+  statut: "demande" | "approuve" | "refuse" | "annule";
+  genre: GenrePermission;
+  debut: string;
+  fin: string;
+  heureDebut: string | null;
+  heureFin: string | null;
+  motif: MotifPermission;
+  precision: string | null;
+  traitement: TraitementPermission | null;
+  aJustificatif: boolean;
+}
+
 /**
- * Demande de permission (quelques heures) ou d'absence (journées) ; avec la
- * liste des collaborateurs, saisie par un responsable, accordée d'office.
+ * Champs d'une permission ou d'une absence : durée, dates ou heures, motif,
+ * justificatif et, pour un responsable, traitement. Servent à la demande, à
+ * la saisie d'un responsable et à la modification.
  */
-export function FormulairePermission({ salaries, aujourdhui, debutMin }: { salaries?: OptionSalarie[]; aujourdhui: string; debutMin: string }) {
-  const [genre, setGenre] = useState<GenrePermission>("heures");
-  const [motif, setMotif] = useState<keyof typeof MOTIFS_PERMISSION>("medical");
+function ChampsPermission({
+  salaries,
+  valeurs,
+  aujourdhui,
+  debutMin,
+  avecTraitement,
+}: {
+  salaries?: OptionSalarie[];
+  valeurs?: ValeursPermission;
+  aujourdhui: string;
+  debutMin?: string;
+  avecTraitement: boolean;
+}) {
+  const [genre, setGenre] = useState<GenrePermission>(valeurs?.genre ?? "heures");
+  const [motif, setMotif] = useState<MotifPermission>(valeurs?.motif ?? "medical");
   return (
-    <FormulaireRepliable
-      libelle={salaries ? "Saisir une permission" : "Demander une permission"}
-      titre={salaries ? "Saisir une permission ou une absence (accordée d'office)" : "Demander une permission ou une absence"}
-      action={demanderPermission}
-    >
+    <>
       <fieldset className="mb-3 grid gap-2 sm:grid-cols-2">
         <legend className="sr-only">Durée</legend>
         {(Object.keys(GENRES_PERMISSION) as GenrePermission[]).map((g) => (
@@ -90,22 +136,22 @@ export function FormulairePermission({ salaries, aujourdhui, debutMin }: { salar
         {genre === "heures" ? (
           <>
             <Champ libelle="Jour">
-              <input name="debut" type="date" required defaultValue={aujourdhui} min={salaries ? undefined : debutMin} className={CLASSE_CHAMP} />
+              <input name="debut" type="date" required defaultValue={valeurs?.debut ?? aujourdhui} min={debutMin} className={CLASSE_CHAMP} />
             </Champ>
             <Champ libelle="Départ">
-              <input name="heureDebut" type="time" required className={CLASSE_CHAMP} />
+              <input name="heureDebut" type="time" required defaultValue={valeurs?.heureDebut ?? undefined} className={CLASSE_CHAMP} />
             </Champ>
             <Champ libelle="Retour">
-              <input name="heureFin" type="time" required className={CLASSE_CHAMP} />
+              <input name="heureFin" type="time" required defaultValue={valeurs?.heureFin ?? undefined} className={CLASSE_CHAMP} />
             </Champ>
           </>
         ) : (
           <>
             <Champ libelle="Du">
-              <input name="debut" type="date" required min={salaries ? undefined : debutMin} className={CLASSE_CHAMP} />
+              <input name="debut" type="date" required defaultValue={valeurs?.debut} min={debutMin} className={CLASSE_CHAMP} />
             </Champ>
             <Champ libelle="Au (inclus)">
-              <input name="fin" type="date" required className={CLASSE_CHAMP} />
+              <input name="fin" type="date" required defaultValue={valeurs?.fin} className={CLASSE_CHAMP} />
             </Champ>
           </>
         )}
@@ -113,7 +159,7 @@ export function FormulairePermission({ salaries, aujourdhui, debutMin }: { salar
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Champ libelle="Motif">
-          <select name="motif" value={motif} onChange={(e) => setMotif(e.target.value as keyof typeof MOTIFS_PERMISSION)} className={CLASSE_CHAMP}>
+          <select name="motif" value={motif} onChange={(e) => setMotif(e.target.value as MotifPermission)} className={CLASSE_CHAMP}>
             {Object.entries(MOTIFS_PERMISSION).map(([cle, l]) => (
               <option key={cle} value={cle}>
                 {l}
@@ -122,17 +168,40 @@ export function FormulairePermission({ salaries, aujourdhui, debutMin }: { salar
           </select>
         </Champ>
         <Champ libelle={motif === "autre" ? "Précision" : "Précision (facultatif)"}>
-          <input name="precision" maxLength={300} required={motif === "autre"} placeholder="Clinique, mairie, école…" className={CLASSE_CHAMP} />
+          <input
+            name="precision"
+            maxLength={300}
+            required={motif === "autre"}
+            defaultValue={valeurs?.precision ?? undefined}
+            placeholder="Clinique, mairie, école…"
+            className={CLASSE_CHAMP}
+          />
         </Champ>
-        <Champ libelle="Justificatif (facultatif)">
+        <Champ libelle={valeurs?.aJustificatif ? "Remplacer le justificatif (facultatif)" : "Justificatif (facultatif)"}>
           <input name="justificatif" type="file" accept="image/*,application/pdf" className={`${CLASSE_CHAMP} py-1.5`} />
         </Champ>
-        {salaries && (
+        {avecTraitement && (
           <Champ libelle="Traitement">
-            <ChoixTraitement />
+            <ChoixTraitement defaut={valeurs?.traitement} />
           </Champ>
         )}
       </div>
+    </>
+  );
+}
+
+/**
+ * Demande de permission (quelques heures) ou d'absence (journées) ; avec la
+ * liste des collaborateurs, saisie par un responsable, accordée d'office.
+ */
+export function FormulairePermission({ salaries, aujourdhui, debutMin }: { salaries?: OptionSalarie[]; aujourdhui: string; debutMin: string }) {
+  return (
+    <FormulaireRepliable
+      libelle={salaries ? "Saisir une permission" : "Demander une permission"}
+      titre={salaries ? "Saisir une permission ou une absence (accordée d'office)" : "Demander une permission ou une absence"}
+      action={demanderPermission}
+    >
+      <ChampsPermission salaries={salaries} aujourdhui={aujourdhui} debutMin={salaries ? undefined : debutMin} avecTraitement={Boolean(salaries)} />
       <p className="mt-2 text-xs text-[var(--encre-faible)]">
         {salaries
           ? "Accordée d'office. « Déduite des congés » retire ce temps du solde du collaborateur."
@@ -142,9 +211,27 @@ export function FormulairePermission({ salaries, aujourdhui, debutMin }: { salar
   );
 }
 
-export function ActionsPermission({ id, peutDecider, peutAnnuler, aJustificatif }: { id: string; peutDecider: boolean; peutAnnuler: boolean; aJustificatif: boolean }) {
+/**
+ * Gestes sur une ligne : afficher la fiche, ouvrir le justificatif, accorder
+ * ou refuser, modifier, annuler, supprimer. L'écran ne propose que ce que
+ * `gestesPermission` permet ; chaque action le revérifie.
+ */
+export function ActionsPermission({
+  valeurs,
+  gestes,
+  fiche,
+  aujourdhui,
+}: {
+  valeurs: ValeursPermission;
+  gestes: GestesPermission;
+  /** Le détail de la demande, rendu par la page. */
+  fiche: ReactNode;
+  aujourdhui: string;
+}) {
+  const { id, numero } = valeurs;
   const op = useOperation();
   const [mode, setMode] = useState<"accorder" | "refuser" | null>(null);
+  const [ficheOuverte, setFicheOuverte] = useState(false);
   const [traitement, setTraitement] = useState<TraitementPermission | "">("");
   const [commentaire, setCommentaire] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
@@ -153,31 +240,45 @@ export function ActionsPermission({ id, peutDecider, peutAnnuler, aJustificatif 
     setMode(null);
     setCommentaire("");
   };
+  const ouvrirJustificatif = () => {
+    setErreur(null);
+    apercu.ouvrir({
+      titre: `Justificatif de ${numero}`,
+      signer: async () => {
+        const r = await ouvrirJustificatifPermission(id);
+        if (r.ok) return r.url;
+        setErreur(r.message);
+        return null;
+      },
+    });
+  };
+  const annuler = async () => {
+    if (!(await confirmer(`Annuler la demande ${numero} ? Elle reste dans l'historique, au statut « Annulée ». Déduite des congés, le temps revient au solde.`))) return;
+    op.lancer(() => annulerPermission(id));
+  };
+  const supprimer = async () => {
+    if (
+      !(await confirmer(
+        `Supprimer la demande ${numero} ? Elle sort des listes, du registre et des soldes ; son numéro n'est pas réattribué. Le geste est tracé et la console des données peut la restaurer.`,
+      ))
+    )
+      return;
+    op.lancer(() => supprimerPermission(id));
+  };
+  const lien = "text-sm hover:underline disabled:opacity-50";
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="flex flex-wrap justify-end gap-1.5">
-        {aJustificatif && (
-          <button
-            type="button"
-            className="text-sm text-marque-600 hover:underline"
-            onClick={() => {
-              setErreur(null);
-              apercu.ouvrir({
-                titre: "Justificatif de permission",
-                signer: async () => {
-                  const r = await ouvrirJustificatifPermission(id);
-                  if (r.ok) return r.url;
-                  setErreur(r.message);
-                  return null;
-                },
-              });
-            }}
-          >
+      <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5">
+        <button type="button" className={`${lien} text-marque-600`} onClick={() => setFicheOuverte(true)}>
+          Afficher
+        </button>
+        {valeurs.aJustificatif && (
+          <button type="button" className={`${lien} text-marque-600`} onClick={ouvrirJustificatif}>
             Justificatif
           </button>
         )}
-        {peutDecider && !mode && (
+        {gestes.decider && !mode && (
           <>
             <button type="button" disabled={op.enCours} onClick={() => setMode("accorder")} className={`${BOUTON} bg-valide-600 text-white`}>
               Accorder
@@ -187,9 +288,26 @@ export function ActionsPermission({ id, peutDecider, peutAnnuler, aJustificatif 
             </button>
           </>
         )}
-        {peutAnnuler && !mode && (
-          <button type="button" disabled={op.enCours} onClick={() => op.lancer(() => annulerPermission(id))} className="text-sm text-danger-600 hover:underline">
+        {gestes.modifier && !mode && (
+          <FormulaireRepliable libelle="Modifier" titre={`Modifier la demande ${numero}`} action={modifierPermission} variante="discret">
+            <input type="hidden" name="id" value={id} />
+            <p className="mb-3 rounded-lg bg-[var(--surface-creuse)] px-3 py-2 text-xs text-[var(--encre-douce)]">
+              {valeurs.statut === "approuve"
+                ? "Permission accordée : la décision reste, le temps déduit du solde est recalculé. Le collaborateur est prévenu."
+                : "Demande en attente : elle reste à décider. Le collaborateur est prévenu."}
+            </p>
+            {/* La clé suit les valeurs : rouvert après une modification, le formulaire repart de la demande corrigée. */}
+            <ChampsPermission key={JSON.stringify(valeurs)} valeurs={valeurs} aujourdhui={aujourdhui} avecTraitement={valeurs.statut === "approuve"} />
+          </FormulaireRepliable>
+        )}
+        {gestes.annuler && !mode && (
+          <button type="button" disabled={op.enCours} onClick={annuler} className={`${lien} text-danger-600`}>
             Annuler
+          </button>
+        )}
+        {gestes.supprimer && !mode && (
+          <button type="button" disabled={op.enCours} onClick={supprimer} className={`${lien} font-semibold text-danger-600`}>
+            Supprimer
           </button>
         )}
       </div>
@@ -226,6 +344,19 @@ export function ActionsPermission({ id, peutDecider, peutAnnuler, aJustificatif 
       {erreur && <p className="text-xs text-danger-600">{erreur}</p>}
       <Retour resultat={op.resultat} />
       {apercu.fenetre}
+      <Fenetre ouverte={ficheOuverte} titre={`Demande ${numero}`} onFermer={() => setFicheOuverte(false)}>
+        <div className="px-5 py-4 text-sm">{fiche}</div>
+        <div className="sticky bottom-0 flex justify-end gap-2 border-t border-[var(--filet)] bg-[var(--surface)] px-5 py-3">
+          {valeurs.aJustificatif && (
+            <button type="button" onClick={ouvrirJustificatif} className="h-cible rounded-lg border border-[var(--filet)] px-3.5 text-sm font-semibold hover:bg-[var(--surface-creuse)]">
+              Ouvrir le justificatif
+            </button>
+          )}
+          <button type="button" onClick={() => setFicheOuverte(false)} className="h-cible rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white hover:bg-marque-700">
+            Fermer
+          </button>
+        </div>
+      </Fenetre>
     </div>
   );
 }
