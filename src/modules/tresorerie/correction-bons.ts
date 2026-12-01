@@ -30,6 +30,8 @@ export interface ActeurBon {
   userId: string;
   /** Détient le droit d'approuver les bons. */
   approuve: boolean;
+  /** Détient le droit d'administrer les bons : touche à tous, sans les approuver. */
+  administre?: boolean;
   estProprietaire: boolean;
 }
 
@@ -40,13 +42,17 @@ async function journaliser(tx: Transaction, organizationId: string, userId: stri
   await tx.insert(auditLogs).values({ id: newId(), organizationId, userId, action, entityType: "bon_caisse", entityId: entiteId, before: avant, after: apres });
 }
 
-/** Qui peut toucher au bon : son demandeur, ou qui approuve ; décaissé, seul qui approuve. */
+/**
+ * Qui peut toucher au bon : son demandeur, qui approuve ou qui administre les
+ * bons ; décaissé, seul qui approuve ou administre.
+ */
 function exigerDroitSur(b: Bon, acteur: ActeurBon, geste: "modifier" | "supprimer") {
-  if (b.statut === "decaisse" && !acteur.approuve) {
-    throw new Error(`${b.numero} est décaissé : seul qui approuve les bons peut le ${geste}.`);
+  const responsable = acteur.approuve || Boolean(acteur.administre);
+  if (b.statut === "decaisse" && !responsable) {
+    throw new Error(`${b.numero} est décaissé : seul qui approuve ou administre les bons peut le ${geste}.`);
   }
-  if (b.demandeParUserId !== acteur.userId && !acteur.approuve) {
-    throw new Error(`Seul le demandeur, ou qui approuve, peut ${geste} ce bon.`);
+  if (b.demandeParUserId !== acteur.userId && !responsable) {
+    throw new Error(`Seul le demandeur, qui approuve ou qui administre les bons, peut ${geste} ce bon.`);
   }
 }
 

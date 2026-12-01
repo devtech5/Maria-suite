@@ -16,8 +16,8 @@ import { lienRapports } from "@/lib/rapports/registre";
 export default async function LayoutTresorerie({ children }: LayoutProps<"/tresorerie">) {
   if (!moduleOuvert("tresorerie")) return <ModuleEnPreparation cle="tresorerie" />;
 
-  const [consulter, demander] = await Promise.all([peut("tresorerie.consulter"), peut("tresorerie.bon.demander")]);
-  if (!consulter && !demander) return <AccesRefuse droit="tresorerie.consulter" />;
+  const [consulter, demander, administrer] = await Promise.all([peut("tresorerie.consulter"), peut("tresorerie.bon.demander"), peut("tresorerie.bon.administrer")]);
+  if (!consulter && !demander && !administrer) return <AccesRefuse droit="tresorerie.consulter" />;
 
   const sections = consulter
     ? [

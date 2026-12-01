@@ -59,7 +59,8 @@ export function ListeBons({
 }: {
   bons: BonAffiche[];
   moi: string;
-  droits: { approuver: boolean; decaisser: boolean; estProprietaire: boolean };
+  /** `administrer` : touche à tous les bons, même décaissés, sans les approuver. */
+  droits: { approuver: boolean; administrer: boolean; decaisser: boolean; estProprietaire: boolean };
   /** Caisses et bénéficiaires proposés ; nul pour qui ne peut pas demander, donc pas modifier. */
   edition: ChoixBon | null;
 }) {
@@ -96,9 +97,10 @@ export function ListeBons({
         {bons.map((b) => {
           const peutDecider = droits.approuver && b.statut === "demande" && (b.demandeParUserId !== moi || droits.estProprietaire);
           const peutDecaisser = droits.decaisser && b.statut === "approuve";
-          const peutAnnuler = (b.statut === "demande" || b.statut === "approuve") && (b.demandeParUserId === moi || droits.approuver);
-          // Décaissé, l'argent est sorti : seul qui approuve le corrige ou le supprime, et l'écriture est contrepassée.
-          const peutToucher = edition !== null && (b.statut === "decaisse" ? droits.approuver : b.demandeParUserId === moi || droits.approuver);
+          const responsable = droits.approuver || droits.administrer;
+          const peutAnnuler = (b.statut === "demande" || b.statut === "approuve") && (b.demandeParUserId === moi || responsable);
+          // Décaissé, l'argent est sorti : seul qui approuve ou administre le corrige ou le supprime, et l'écriture est contrepassée.
+          const peutToucher = edition !== null && (b.statut === "decaisse" ? responsable : b.demandeParUserId === moi || responsable);
           const peutModifier = peutToucher && b.statut !== "annule";
           const libre = panneau?.id !== b.id;
           return (
@@ -131,7 +133,7 @@ export function ListeBons({
                     target="_blank"
                     className="rounded-lg border border-[var(--filet)] px-2.5 py-1.5 text-xs font-semibold hover:bg-[var(--surface-creuse)]"
                   >
-                    Voir le bon
+                    Afficher
                   </Link>
                   {b.avecJustificatif && (
                     <button type="button" onClick={() => voir(b)} className="rounded-lg border border-[var(--filet)] px-2.5 py-1.5 text-xs font-semibold hover:bg-[var(--surface-creuse)]">

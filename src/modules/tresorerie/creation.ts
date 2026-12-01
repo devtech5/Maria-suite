@@ -584,11 +584,11 @@ export async function annulerBonDans(
   tx: Transaction,
   organizationId: string,
   id: string,
-  acteur: { userId: string; approuve: boolean },
+  acteur: { userId: string; approuve: boolean; administre?: boolean },
 ): Promise<{ numero: string }> {
   const b = await bonVerrouille(tx, organizationId, id);
   if (b.statut !== "demande" && b.statut !== "approuve") throw new Error(`${b.numero} ne s'annule plus.`);
-  if (b.demandeParUserId !== acteur.userId && !acteur.approuve) throw new Error("Seul le demandeur, ou qui approuve, peut annuler ce bon.");
+  if (b.demandeParUserId !== acteur.userId && !acteur.approuve && !acteur.administre) throw new Error("Seul le demandeur, qui approuve ou qui administre les bons, peut annuler ce bon.");
   await tx.update(bonsCaisse).set({ statut: "annule", updatedAt: new Date(), version: sql`${bonsCaisse.version} + 1` }).where(eq(bonsCaisse.id, b.id));
   await journaliser(tx, organizationId, acteur.userId, "bon_caisse.annuler", b.id, { numero: b.numero });
   return { numero: b.numero };

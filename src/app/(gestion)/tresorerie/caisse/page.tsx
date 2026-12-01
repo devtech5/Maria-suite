@@ -31,13 +31,14 @@ const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit"
 export default async function PageCaisseDepenses({ searchParams }: PageProps<"/tresorerie/caisse">) {
   const session = await exigerEntreprise();
   const filtres = lireFiltresListe(await searchParams);
-  const [consulter, demander, approuver, tenir] = await Promise.all([
+  const [consulter, demander, approuver, tenir, administrer] = await Promise.all([
     peut("tresorerie.consulter"),
     peut("tresorerie.bon.demander"),
     peut("tresorerie.bon.approuver"),
     peut("tresorerie.caisse.tenir"),
+    peut("tresorerie.bon.administrer"),
   ]);
-  const voitTout = consulter || approuver;
+  const voitTout = consulter || approuver || administrer;
 
   // Les indicateurs portent sur les bons en cours ; seul le tableau des bons suit la recherche.
   const [comptes, bons, trouves, avances, arretes, beneficiaires] = await Promise.all([
@@ -46,7 +47,7 @@ export default async function PageCaisseDepenses({ searchParams }: PageProps<"/t
     filtres.actif ? listerBons(session.organizationId, session.userId, voitTout, filtres) : null,
     consulter ? listerAvances(session.organizationId) : Promise.resolve([]),
     consulter ? listerArretes(session.organizationId) : Promise.resolve([]),
-    demander || tenir
+    demander || tenir || administrer
       ? beneficiairesProposes(session.organizationId)
       : Promise.resolve({ fournisseurs: [], personnel: [], intervenants: [], comptes: [] }),
   ]);
@@ -176,8 +177,8 @@ export default async function PageCaisseDepenses({ searchParams }: PageProps<"/t
                   beneficiaireRef: b.beneficiaireRef,
                 }))}
                 moi={session.userId}
-                droits={{ approuver, decaisser: tenir, estProprietaire: session.estProprietaire }}
-                edition={demander ? choixBon : null}
+                droits={{ approuver, administrer, decaisser: tenir, estProprietaire: session.estProprietaire }}
+                edition={demander || administrer ? choixBon : null}
               />
             )}
           </section>
