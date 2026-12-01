@@ -324,6 +324,11 @@ export interface AvanceVue {
   remiseLe: Date;
   ecriture: string;
   regularisations: { type: "justification" | "remboursement"; montant: number; nature: NatureBon | null; libelle: string | null; ecriture: string; le: Date }[];
+  caisseId: string;
+  remisePar: string | null;
+  annuleLe: Date | null;
+  motifAnnulation: string | null;
+  annulationEcriture: string | null;
 }
 
 export async function listerAvances(organizationId: string): Promise<AvanceVue[]> {
@@ -340,17 +345,23 @@ export async function listerAvances(organizationId: string): Promise<AvanceVue[]
     cree_le: string | Date;
     ecriture: string;
     regularisations: AvanceVue["regularisations"] | string | null;
+    caisse_id: string;
+    remise_par: string | null;
+    annule_le: string | Date | null;
+    motif_annulation: string | null;
+    annulation_ecriture: string | null;
   }>(sql`
     select a.id, a.numero, c.nom as caisse, coalesce(e.nom, a.beneficiaire) as beneficiaire, e.poste as beneficiaire_qualite, a.montant, a.motif, a.echeance, a.statut,
-           a.created_at as cree_le, a.ecriture,
+           a.created_at as cree_le, a.ecriture, a.caisse_id, u.full_name as remise_par, a.annule_le, a.motif_annulation, a.annulation_ecriture,
            (select coalesce(json_agg(json_build_object('type', r.type, 'montant', r.montant, 'nature', r.nature,
                     'libelle', r.libelle, 'ecriture', r.ecriture, 'le', r.created_at) order by r.created_at), '[]'::json)
               from regularisations_avance r where r.avance_id = a.id and r.deleted_at is null) as regularisations
     from avances_tresorerie a join comptes_tresorerie c on c.id = a.caisse_id
       left join employees e on e.id = a.beneficiaire_employe_id
+      left join users u on u.id = a.remise_par_user_id
     where a.organization_id = ${organizationId} and a.deleted_at is null
-      and (a.statut = 'ouverte' or a.updated_at > now() - interval '60 days')
-    order by case a.statut when 'ouverte' then 0 else 1 end, a.echeance nulls last, a.created_at desc
+      and ((a.statut = 'ouverte' and a.annule_le is null) or a.updated_at > now() - interval '60 days')
+    order by case when a.annule_le is not null then 2 when a.statut = 'ouverte' then 0 else 1 end, a.echeance nulls last, a.created_at desc
     limit 300
   `);
   return lignes.map((l) => {
@@ -378,6 +389,11 @@ export async function listerAvances(organizationId: string): Promise<AvanceVue[]
       remiseLe: enDate(l.cree_le),
       ecriture: l.ecriture,
       regularisations,
+      caisseId: l.caisse_id,
+      remisePar: l.remise_par,
+      annuleLe: l.annule_le ? enDate(l.annule_le) : null,
+      motifAnnulation: l.motif_annulation,
+      annulationEcriture: l.annulation_ecriture,
     };
   });
 }
@@ -580,7 +596,7 @@ export async function etatTresorerie(organizationId: string): Promise<EtatTresor
       select count(*) as nombre,
              coalesce(sum(a.montant - coalesce((select sum(r.montant) from regularisations_avance r where r.avance_id = a.id and r.deleted_at is null), 0)), 0) as montant
       from avances_tresorerie a
-      where a.organization_id = ${organizationId} and a.statut = 'ouverte' and a.deleted_at is null
+      where a.organization_id = ${organizationId} and a.statut = 'ouverte' and a.annule_le is null and a.deleted_at is null
         and coalesce(a.echeance, (a.created_at + interval '30 days')::date) < current_date
     `),
     // Trois jours en route, c'est le délai d'un versement en banque : au-delà, il faut aller voir.

@@ -31,12 +31,13 @@ const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit"
 export default async function PageCaisseDepenses({ searchParams }: PageProps<"/tresorerie/caisse">) {
   const session = await exigerEntreprise();
   const filtres = lireFiltresListe(await searchParams);
-  const [consulter, demander, approuver, tenir, administrer] = await Promise.all([
+  const [consulter, demander, approuver, tenir, administrer, administrerAvances] = await Promise.all([
     peut("tresorerie.consulter"),
     peut("tresorerie.bon.demander"),
     peut("tresorerie.bon.approuver"),
     peut("tresorerie.caisse.tenir"),
     peut("tresorerie.bon.administrer"),
+    peut("tresorerie.avance.administrer"),
   ]);
   const voitTout = consulter || approuver || administrer;
 
@@ -45,7 +46,7 @@ export default async function PageCaisseDepenses({ searchParams }: PageProps<"/t
     listerComptes(session.organizationId),
     listerBons(session.organizationId, session.userId, voitTout),
     filtres.actif ? listerBons(session.organizationId, session.userId, voitTout, filtres) : null,
-    consulter ? listerAvances(session.organizationId) : Promise.resolve([]),
+    consulter || administrerAvances ? listerAvances(session.organizationId) : Promise.resolve([]),
     consulter ? listerArretes(session.organizationId) : Promise.resolve([]),
     demander || tenir || administrer
       ? beneficiairesProposes(session.organizationId)
@@ -183,7 +184,7 @@ export default async function PageCaisseDepenses({ searchParams }: PageProps<"/t
             )}
           </section>
 
-          {consulter && (
+          {(consulter || administrerAvances) && (
             <section className="mb-6">
               <h2 className="mb-2 text-base font-semibold">Avances au personnel</h2>
               <ListeAvances
@@ -201,9 +202,15 @@ export default async function PageCaisseDepenses({ searchParams }: PageProps<"/t
                   remiseLeIso: a.remiseLe.toISOString(),
                   ecriture: a.ecriture,
                   regularisations: a.regularisations.map((r) => ({ type: r.type, montant: r.montant, nature: r.nature, libelle: r.libelle, ecriture: r.ecriture })),
+                  caisseId: a.caisseId,
+                  remisePar: a.remisePar,
+                  annuleLeIso: a.annuleLe?.toISOString() ?? null,
+                  motifAnnulation: a.motifAnnulation,
+                  annulationEcriture: a.annulationEcriture,
                 }))}
                 caisses={caisses}
                 regulariser={tenir}
+                administrer={administrerAvances}
                 aujourdhui={aujourdhui}
               />
             </section>

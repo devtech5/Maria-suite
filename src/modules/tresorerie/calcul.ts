@@ -550,3 +550,30 @@ export function planTresorerie(
 
   return { semaines: resultat, premierDecouvert, horsHorizon: flux.filter((f) => f.date > fin).length };
 }
+
+// ------------------------------------------------- avances : corriger
+
+/**
+ * Ce que la session peut faire d'une avance au personnel. Même calcul pour
+ * l'écran et l'action. Annulée, elle ne se modifie ni ne s'annule plus ;
+ * elle peut encore partir à la corbeille.
+ */
+export function gestesAvance(a: { annulee: boolean }, droits: { administrer: boolean }): { modifier: boolean; annuler: boolean; supprimer: boolean } {
+  return {
+    modifier: droits.administrer && !a.annulee,
+    annuler: droits.administrer && !a.annulee,
+    supprimer: droits.administrer,
+  };
+}
+
+/**
+ * Le nouveau montant d'une avance couvre-t-il ce qui est déjà justifié ou
+ * rendu ? Rend le motif du refus, ou `null`.
+ */
+export function refusMontantAvance(montant: number, regularise: number): string | null {
+  if (!montantValide(montant)) return "Montant invalide.";
+  if (montant < regularise) {
+    return `${regularise.toLocaleString("fr-FR")} F sont déjà justifiés ou rendus : l'avance ne peut pas descendre en dessous.`;
+  }
+  return null;
+}

@@ -1014,6 +1014,15 @@ export const DROITS = [
       "modifie repasse à l'approbation.",
   },
   {
+    cle: "tresorerie.avance.administrer",
+    moduleKey: "tresorerie",
+    libelle: "Administrer les avances au personnel",
+    description:
+      "Voir les avances au personnel, les modifier (caisse, montant, motif, échéance), les annuler ou les supprimer. " +
+      "Un montant ou une caisse changés, une annulation ou une suppression contrepassent les écritures, datées du jour ; " +
+      "le numéro n'est jamais réattribué.",
+  },
+  {
     cle: "tresorerie.caisse.tenir",
     moduleKey: "tresorerie",
     libelle: "Tenir la caisse de dépenses",

@@ -778,6 +778,13 @@
       "when": 1796122362411,
       "tag": "0110_bons_paiement_annulation",
       "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1796124864566,
+      "tag": "0111_avances_annulation",
+      "breakpoints": true
     }
   ]
 }

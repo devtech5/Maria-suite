@@ -658,6 +658,7 @@ export async function regulariserAvanceDans(
     .where(and(eq(avancesTresorerie.id, avanceId), eq(avancesTresorerie.organizationId, organizationId), isNull(avancesTresorerie.deletedAt)))
     .for("update");
   if (!a) throw new Error("Avance introuvable.");
+  if (a.annuleLe) throw new Error(`${a.numero} est annulée.`);
   if (a.statut !== "ouverte") throw new Error(`${a.numero} est déjà soldée.`);
 
   const passees = await tx.select({ montant: regularisationsAvance.montant }).from(regularisationsAvance).where(and(eq(regularisationsAvance.avanceId, a.id), isNull(regularisationsAvance.deletedAt)));

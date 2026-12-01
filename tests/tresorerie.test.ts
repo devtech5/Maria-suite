@@ -20,8 +20,10 @@ import {
   lireDate,
   lireMontant,
   lireReleve,
+  gestesAvance,
   planTresorerie,
   rapprocherAuto,
+  refusMontantAvance,
   refusRegularisation,
   resteAvance,
   type CompteRef,
@@ -323,3 +325,15 @@ describe("branchements avec le reste de l'application", () => {
   });
 });
 
+
+describe("avances au personnel : gestes et montant", () => {
+  it("qui administre modifie et annule une avance en vigueur, supprime toujours ; le montant couvre le régularisé", () => {
+    expect(gestesAvance({ annulee: false }, { administrer: true })).toEqual({ modifier: true, annuler: true, supprimer: true });
+    expect(gestesAvance({ annulee: true }, { administrer: true })).toEqual({ modifier: false, annuler: false, supprimer: true });
+    expect(gestesAvance({ annulee: false }, { administrer: false })).toEqual({ modifier: false, annuler: false, supprimer: false });
+    expect(refusMontantAvance(50_000, 30_000)).toBeNull();
+    expect(refusMontantAvance(30_000, 30_000)).toBeNull();
+    expect(refusMontantAvance(20_000, 30_000)).toMatch(/déjà justifiés/);
+    expect(refusMontantAvance(0, 0)).toMatch(/invalide/);
+  });
+});
