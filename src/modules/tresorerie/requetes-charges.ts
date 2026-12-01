@@ -9,11 +9,15 @@ import type { Flux } from "./calcul";
 import {
   echeancesEnAttente,
   equivalentMensuel,
+  etatEcheanceDuMois,
   familleDuCompte,
+  genreConnu,
   libelleMois,
   prochaineEcheance,
   type Echeance,
+  type EtatEcheanceMois,
   type FamilleCharge,
+  type GenreCharge,
   type MouvementCharge,
   type Periodicite,
 } from "./charges";
@@ -132,6 +136,7 @@ export async function budgetsParFamille(organizationId: string): Promise<Map<str
 export interface ChargeRecurrenteVue {
   id: string;
   libelle: string;
+  genre: GenreCharge;
   categorie: string;
   libelleCategorie: string;
   montant: number;
@@ -168,6 +173,7 @@ export async function listerChargesRecurrentes(organizationId: string, aujourdhu
     db.execute<{
       id: string;
       libelle: string;
+      genre: string;
       categorie: string;
       montant: string;
       periodicite: Periodicite;
@@ -175,7 +181,7 @@ export async function listerChargesRecurrentes(organizationId: string, aujourdhu
       fournisseur: string | null;
       actif: boolean;
     }>(sql`
-      select c.id, c.libelle, c.categorie, c.montant, c.periodicite, c.premiere_echeance, c.actif,
+      select c.id, c.libelle, c.genre, c.categorie, c.montant, c.periodicite, c.premiere_echeance, c.actif,
              coalesce(t.nom, c.fournisseur_libelle) as fournisseur
       from charges_recurrentes c
       left join tiers t on t.id = c.fournisseur_id
@@ -193,6 +199,7 @@ export async function listerChargesRecurrentes(organizationId: string, aujourdhu
     return {
       id: c.id,
       libelle: c.libelle,
+      genre: genreConnu(c.genre) ? c.genre : "autre",
       categorie: c.categorie,
       libelleCategorie: categorieConnue(c.categorie) ? CATEGORIES_DEPENSE[c.categorie].libelle : c.categorie,
       montant,
@@ -235,4 +242,85 @@ export async function fluxChargesRecurrentes(organizationId: string, jusquA: str
     }
   }
   return flux;
+}
+
+// ------------------------------------------------- point des charges fixes
+
+export interface ChargeFixeDuMois extends ChargeRecurrenteVue {
+  /** L'échéance du mois choisi : son état et sa date. */
+  etatMois: EtatEcheanceMois;
+  dateMois: string | null;
+  depenseMois: string | null;
+}
+
+/**
+ * Les charges fixes actives et ce que le mois choisi en attend : échéance à
+ * préparer, en retard, préparée, payée, écartée — ou pas d'échéance ce mois-là.
+ */
+export async function chargesFixesDuMois(organizationId: string, mois: string, aujourdhui: string): Promise<ChargeFixeDuMois[]> {
+  const [charges, traitees] = await Promise.all([listerChargesRecurrentes(organizationId, aujourdhui), echeancesTraitees(organizationId)]);
+  return charges
+    .filter((c) => c.actif)
+    .map((c) => {
+      const traitee = (traitees.get(c.id) ?? []).find((t) => t.periode === mois) ?? null;
+      const { etat, date } = etatEcheanceDuMois(c, mois, traitee ? { ignoree: traitee.ignoree, statut: traitee.statut } : null, aujourdhui);
+      return { ...c, etatMois: etat, dateMois: date, depenseMois: traitee?.numero ?? null };
+    });
+}
+
+export interface SalairesDuMois {
+  /** Paie du mois, si elle est préparée ou validée. */
+  paie: {
+    statut: "preparation" | "validee";
+    bulletins: number;
+    payes: number;
+    brut: number;
+    net: number;
+    chargesPatronales: number;
+    coutEmployeur: number;
+    netPaye: number;
+  } | null;
+  /** Collaborateurs en poste et leurs salaires de base : l'ordre de grandeur, paie ou pas. */
+  enPoste: number;
+  salairesDeBase: number;
+}
+
+/**
+ * Les salaires du mois : la paie si elle existe (bulletins non annulés), et
+ * toujours la somme des salaires de base des collaborateurs en poste.
+ */
+export async function salairesDuMois(organizationId: string, mois: string): Promise<SalairesDuMois> {
+  const [[p], [e]] = await Promise.all([
+    db.execute<{ statut: "preparation" | "validee"; bulletins: string; payes: string; brut: string; net: string; patronal: string; cout: string; net_paye: string }>(sql`
+      select p.statut, count(b.id) as bulletins, count(b.id) filter (where b.paye_le is not null) as payes,
+             coalesce(sum(b.brut), 0) as brut, coalesce(sum(b.net), 0) as net,
+             coalesce(sum(b.cnps_patronal + b.prestations_familiales + b.accident_travail), 0) as patronal,
+             coalesce(sum(b.cout_total), 0) as cout,
+             coalesce(sum(b.net) filter (where b.paye_le is not null), 0) as net_paye
+      from periodes_paie p
+        left join bulletins_paie b on b.periode_id = p.id and b.deleted_at is null and b.annule_le is null
+      where p.organization_id = ${organizationId} and p.mois = ${mois} and p.deleted_at is null
+      group by p.id
+    `),
+    db.execute<{ nombre: string; base: string }>(sql`
+      select count(*) as nombre, coalesce(sum(salaire_base), 0) as base
+      from employees where organization_id = ${organizationId} and actif and deleted_at is null
+    `),
+  ]);
+  return {
+    paie: p
+      ? {
+          statut: p.statut,
+          bulletins: Number(p.bulletins),
+          payes: Number(p.payes),
+          brut: Number(p.brut),
+          net: Number(p.net),
+          chargesPatronales: Number(p.patronal),
+          coutEmployeur: Number(p.cout),
+          netPaye: Number(p.net_paye),
+        }
+      : null,
+    enPoste: Number(e?.nombre ?? 0),
+    salairesDeBase: Number(e?.base ?? 0),
+  };
 }

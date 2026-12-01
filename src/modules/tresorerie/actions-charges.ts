@@ -10,7 +10,7 @@ import { estDoublon } from "@/lib/erreurs-pg";
 import { notifierDetenteurs } from "@/modules/communication/notifications";
 import { CATEGORIES_DEPENSE, type CategorieDepense } from "@/modules/projets/calcul";
 
-import { familleConnue, libelleMois, PERIODICITES, type Periodicite } from "./charges";
+import { familleConnue, GENRES_CHARGE, libelleMois, PERIODICITES, type GenreCharge, type Periodicite } from "./charges";
 import {
   basculerChargeDans,
   creerChargeDans,
@@ -68,6 +68,7 @@ const PERIODICITES_CLES = Object.keys(PERIODICITES) as [Periodicite, ...Periodic
 
 const schemaCharge = z.object({
   libelle: z.string({ error: "Donnez un libellé à la charge." }).trim().min(2, "Donnez un libellé à la charge.").max(120),
+  genre: z.enum(Object.keys(GENRES_CHARGE) as [GenreCharge, ...GenreCharge[]], { error: "Choisissez le type de charge." }),
   categorie: z.enum(CATEGORIES, { error: "Choisissez la nature de la charge." }),
   montant: z.number({ error: "Indiquez le montant." }).int("Montant en francs entiers.").positive("Le montant doit être positif."),
   periodicite: z.enum(PERIODICITES_CLES, { error: "Choisissez la périodicité." }),
@@ -79,6 +80,7 @@ export async function creerChargeRecurrente(donnees: FormData): Promise<Resultat
   return operer(async ({ organizationId, userId }) => {
     const analyse = schemaCharge.safeParse({
       libelle: texte(donnees, "libelle"),
+      genre: texte(donnees, "genre") ?? "autre",
       categorie: texte(donnees, "categorie"),
       montant: montant(texte(donnees, "montant")),
       periodicite: texte(donnees, "periodicite"),

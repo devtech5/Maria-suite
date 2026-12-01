@@ -135,6 +135,13 @@ export default async function PageCharges({ searchParams }: { searchParams: Prom
         titre="Charges"
         sousTitre="Ce que l'entreprise dépense, par nature et par mois — tiré de la comptabilité, toutes origines confondues"
         actions={
+          <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/tresorerie/charges/fixes${mois === courant ? "" : `?mois=${mois}`}`}
+            className="h-cible inline-flex items-center rounded-lg bg-marque-600 px-3.5 text-sm font-semibold text-white hover:bg-marque-700"
+          >
+            Charges fixes
+          </Link>
           <nav className="flex items-center gap-1" aria-label="Changer de mois">
             <Link href={lien({ mois: precedent })} scroll={false} className="h-cible inline-flex items-center rounded-lg border border-[var(--filet)] px-3 text-sm hover:bg-[var(--surface-creuse)]" aria-label="Mois précédent">
               ‹
@@ -150,6 +157,7 @@ export default async function PageCharges({ searchParams }: { searchParams: Prom
               </span>
             )}
           </nav>
+          </div>
         }
       />
 
@@ -260,9 +268,12 @@ export default async function PageCharges({ searchParams }: { searchParams: Prom
       <section className="mb-6">
         <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold">Charges récurrentes</h2>
+            <h2 className="text-base font-semibold">Charges fixes et récurrentes</h2>
             <p className="text-sm text-[var(--encre-douce)]">
-              Loyer, électricité, internet, assurance : rappelées à chaque échéance et comptées dans le plan de trésorerie.
+              Abonnements, factures récurrentes, loyer, assurance : rappelés à chaque échéance et comptés dans le plan de trésorerie.{" "}
+              <Link href="/tresorerie/charges/fixes" className="font-semibold text-marque-600 hover:underline">
+                Faire le point
+              </Link>
             </p>
           </div>
           {gerer && <FormulaireCharge fournisseurs={fournisseurs.map((f) => ({ id: f.id, nom: f.nom }))} aujourdhui={aujourdhui} />}

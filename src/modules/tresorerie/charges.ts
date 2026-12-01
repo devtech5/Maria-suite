@@ -264,3 +264,70 @@ export function prochaineEcheance(
 export function equivalentMensuel(montant: number, periodicite: Periodicite): number {
   return divideMoney(montant, PERIODICITES[periodicite].mois);
 }
+
+// ------------------------------------------------------- charges fixes
+
+/** Ce qu'est une charge fixe : sert à faire le point, par type. */
+export const GENRES_CHARGE = {
+  abonnement: "Abonnement",
+  facture: "Facture récurrente",
+  loyer: "Loyer",
+  assurance: "Assurance",
+  autre: "Autre charge fixe",
+} as const;
+export type GenreCharge = keyof typeof GENRES_CHARGE;
+export const GENRES_CHARGE_PLURIEL: Record<GenreCharge, string> = {
+  abonnement: "Abonnements",
+  facture: "Factures récurrentes",
+  loyer: "Loyers",
+  assurance: "Assurances",
+  autre: "Autres charges fixes",
+};
+export const genreConnu = (v: string): v is GenreCharge => Object.hasOwn(GENRES_CHARGE, v);
+
+export type EtatEcheanceMois = "sans_echeance" | "a_preparer" | "en_retard" | "preparee" | "payee" | "ecartee";
+
+export const LIBELLES_ETAT_ECHEANCE: Record<EtatEcheanceMois, string> = {
+  sans_echeance: "Pas d'échéance ce mois-ci",
+  a_preparer: "À préparer",
+  en_retard: "En retard",
+  preparee: "Préparée, à payer",
+  payee: "Payée",
+  ecartee: "Écartée",
+};
+
+/**
+ * Où en est l'échéance d'une charge pour un mois donné : pas d'échéance ce
+ * mois-là, à préparer, en retard (date passée, rien de préparé), préparée
+ * (dépense en cours), payée, ou écartée.
+ */
+export function etatEcheanceDuMois(
+  charge: { premiereEcheance: string; periodicite: Periodicite },
+  mois: string,
+  traitee: { ignoree: boolean; statut: string | null } | null,
+  aujourdhui: string,
+): { etat: EtatEcheanceMois; date: string | null } {
+  const fin = `${mois}-${String(dernierJour(Number(mois.slice(0, 4)), Number(mois.slice(5, 7)))).padStart(2, "0")}`;
+  const echeance = echeancesCharge(charge, fin).find((e) => e.periode === mois) ?? null;
+  if (!echeance) return { etat: "sans_echeance", date: null };
+  if (traitee?.ignoree) return { etat: "ecartee", date: echeance.date };
+  if (traitee) return { etat: traitee.statut === "payee" ? "payee" : "preparee", date: echeance.date };
+  return { etat: echeance.date < aujourdhui ? "en_retard" : "a_preparer", date: echeance.date };
+}
+
+/** Totaux du point des charges fixes : par type, en équivalent mensuel, et ce que le mois doit. */
+export function totauxChargesFixes(
+  charges: readonly { genre: GenreCharge; equivalentMensuel: number; montant: number; etat: EtatEcheanceMois }[],
+): { parGenre: Record<GenreCharge, number>; mensuel: number; duCeMois: number; payeCeMois: number; resteCeMois: number } {
+  const parGenre = Object.fromEntries(Object.keys(GENRES_CHARGE).map((g) => [g, 0])) as Record<GenreCharge, number>;
+  let duCeMois = 0;
+  let payeCeMois = 0;
+  for (const c of charges) {
+    parGenre[c.genre] += c.equivalentMensuel;
+    if (c.etat === "sans_echeance" || c.etat === "ecartee") continue;
+    duCeMois += c.montant;
+    if (c.etat === "payee") payeCeMois += c.montant;
+  }
+  const mensuel = Object.values(parGenre).reduce((s, v) => s + v, 0);
+  return { parGenre, mensuel, duCeMois, payeCeMois, resteCeMois: duCeMois - payeCeMois };
+}

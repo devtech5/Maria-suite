@@ -460,6 +460,16 @@ Droit `tresorerie.commande.administrer`, même logique que
 commande interne quel que soit le demandeur (`administre` dans l'acteur de
 `creation-commandes-internes.ts`), sans approuver ; voit tous les bons.
 
+## Point des charges fixes
+
+`charges_recurrentes.genre` (abonnement, facture, loyer, assurance, autre ;
+`GENRES_CHARGE`). Bouton « Charges fixes » de `/tresorerie/charges` vers
+`/tresorerie/charges/fixes` (`tresorerie.consulter`) : salaires du mois
+(`salairesDuMois` : paie non annulée si elle existe, sinon somme des salaires
+de base en poste), charges fixes actives par type avec l'état de l'échéance
+du mois (`etatEcheanceDuMois`), totaux dû / payé / reste
+(`totauxChargesFixes`).
+
 ## Avances au personnel : corriger
 
 `src/modules/tresorerie/correction-avances.ts`. Droit

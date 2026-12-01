@@ -1,0 +1,2 @@
+ALTER TABLE "charges_recurrentes" ADD COLUMN "genre" text DEFAULT 'autre' NOT NULL;--> statement-breakpoint
+ALTER TABLE "charges_recurrentes" ADD CONSTRAINT "charges_recurrentes_genre" CHECK ("charges_recurrentes"."genre" IN ('abonnement', 'facture', 'loyer', 'assurance', 'autre'));
