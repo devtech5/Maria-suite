@@ -62,6 +62,7 @@ export interface CollaborateurAffectable extends CollaborateurRef {
   emailProfessionnel: string | null;
   emailPersonnel: string | null;
   telephone: string | null;
+  telephoneProfessionnel: string | null;
 }
 
 /** Les collaborateurs en poste. */
@@ -76,6 +77,7 @@ export async function collaborateursDe(organizationId: string): Promise<Collabor
       emailProfessionnel: employees.emailProfessionnel,
       emailPersonnel: employees.email,
       telephone: employees.telephone,
+      telephoneProfessionnel: employees.telephoneProfessionnel,
     })
     .from(employees)
     .where(and(eq(employees.organizationId, organizationId), eq(employees.actif, true), isNull(employees.deletedAt)))
@@ -156,7 +158,7 @@ export async function annuaireDe(organizationId: string, voirPersonnels: boolean
   return collaborateurs.map((c) => {
     const fiche = adresseProValide(c.emailProfessionnel ?? "");
     const emails = [...new Set([...(adressesPar.get(c.id) ?? []), ...(fiche.ok ? [fiche.adresse] : [])])];
-    const tous = fusionnerNumeros(numeros.get(c.id) ?? [], c.telephone);
+    const tous = fusionnerNumeros(numeros.get(c.id) ?? [], c.telephone, c.telephoneProfessionnel);
     return {
       id: c.id,
       nom: c.nom,
@@ -173,12 +175,12 @@ export async function annuaireDe(organizationId: string, voirPersonnels: boolean
 /** Les numéros d'UN collaborateur, personnels compris : pour la fenêtre de gestion. */
 export async function numerosDe(organizationId: string, employeeId: string): Promise<NumeroAffiche[]> {
   const [c] = await db
-    .select({ telephone: employees.telephone })
+    .select({ telephone: employees.telephone, telephoneProfessionnel: employees.telephoneProfessionnel })
     .from(employees)
     .where(and(eq(employees.organizationId, organizationId), eq(employees.id, employeeId), isNull(employees.deletedAt)));
   if (!c) return [];
   const numeros = await numerosPar(organizationId, [employeeId]);
-  return fusionnerNumeros(numeros.get(employeeId) ?? [], c.telephone);
+  return fusionnerNumeros(numeros.get(employeeId) ?? [], c.telephone, c.telephoneProfessionnel);
 }
 
 // ---------------------------------------------------------------- adresses

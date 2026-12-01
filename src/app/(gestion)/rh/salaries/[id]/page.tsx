@@ -19,7 +19,8 @@ import { peut } from "@/lib/droits/garde";
 import { fmt } from "@/lib/format";
 import { stockageConfigure } from "@/lib/stockage";
 import { collegues, piecesDuSalarie, salarieDe } from "@/modules/personnes/dossier";
-import { etatsPieces, piecesManquantes } from "@/modules/personnes/pieces";
+import { etatsPieces, piecesManquantes, suiviDocuments } from "@/modules/personnes/pieces";
+import { DocumentsAdministratifs } from "@/components/personnes/documents-administratifs";
 import { postesActifs, postesDuSalarie } from "@/modules/personnes/referentiel-postes";
 import { servicesActifs } from "@/modules/personnes/referentiel-services";
 import {
@@ -93,6 +94,10 @@ export default async function PageFicheSalarie({ params }: { params: Promise<{ i
     jours: etats.get(p.id)?.jours ?? null,
   }));
   const manque = piecesManquantes(new Set(pieces.map((p) => p.nature)), Boolean(salarie.photo));
+  const documents = suiviDocuments(
+    pieces.map((p) => ({ id: p.id, nature: p.nature, delivreeLe: p.delivreeLe, expireLe: p.expireLe, creeLe: p.createdAt })),
+    aujourdhui,
+  );
 
   if (voitLeDossier) {
     await tracer({ action: "salarie.dossier.consulter", entite: "employe", entiteId: id, apres: { salarie: salarie.nom } });
@@ -158,7 +163,7 @@ export default async function PageFicheSalarie({ params }: { params: Promise<{ i
               ["Sexe", etatCivil.sexe === "F" ? "Femme" : etatCivil.sexe === "M" ? "Homme" : null],
               ["Situation familiale", etatCivil.situationFamiliale ? SITUATIONS[etatCivil.situationFamiliale] : null],
               ["Enfants à charge", etatCivil.enfantsACharge?.toString()],
-              ["Téléphone", etatCivil.telephone],
+              ["Téléphone personnel", etatCivil.telephone],
               ["Adresse électronique", etatCivil.email],
               ["Numéro CNPS", etatCivil.numeroCnps],
               ["Adresse", etatCivil.adresse],
@@ -230,6 +235,7 @@ export default async function PageFicheSalarie({ params }: { params: Promise<{ i
               services={services}
               initial={{
                 emailProfessionnel: salarie.emailProfessionnel,
+                telephoneProfessionnel: salarie.telephoneProfessionnel,
                 poste: salarie.poste,
                 postesAutres,
                 service: salarie.service,
@@ -243,6 +249,7 @@ export default async function PageFicheSalarie({ params }: { params: Promise<{ i
             <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
               {[
                 ["Adresse e-mail professionnelle", salarie.emailProfessionnel],
+                ["Contact professionnel", salarie.telephoneProfessionnel],
                 ["Poste principal", salarie.poste],
                 ["Autres postes", postesAutres.join(", ")],
                 ["Service", salarie.service],
@@ -285,6 +292,13 @@ export default async function PageFicheSalarie({ params }: { params: Promise<{ i
                 libelle="Joindre le contrat"
                 secondaire
               />
+              <FormulairePiece
+                employeeId={id}
+                depotActif={stockageConfigure()}
+                natureInitiale="reglement_interieur"
+                libelle="Joindre le règlement intérieur"
+                secondaire
+              />
               <FormulairePiece employeeId={id} depotActif={stockageConfigure()} />
             </div>
           )}
@@ -301,6 +315,13 @@ export default async function PageFicheSalarie({ params }: { params: Promise<{ i
                 À compléter : {manque.join(", ")}.
               </p>
             )}
+            <div className="mb-6">
+              <h3 className="mb-1 text-sm font-semibold">Documents administratifs</h3>
+              <p className="mb-2 text-xs text-[var(--encre-faible)]">
+                À fournir, souvent après l&apos;embauche. Chacun garde sa date d&apos;émission et de péremption ; il est signalé 30 jours avant d&apos;être périmé.
+              </p>
+              <DocumentsAdministratifs employeeId={id} suivi={documents} peutGerer={gerer} depotActif={stockageConfigure()} />
+            </div>
             <ListePieces pieces={affichees} peutGerer={gerer} />
           </>
         )}

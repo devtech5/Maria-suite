@@ -20,7 +20,7 @@ import {
 } from "./creation";
 import { annulerBonPaiementDans, modifierBonPaiementDans, supprimerBonPaiementDans } from "./correction-bons-paiement";
 import { ajouterPiecePour, changerPhotoPour, fichierDe } from "./dossier";
-import { photoValide } from "./pieces";
+import { categoriesPermis, photoValide, PIECES_IDENTITE, type PieceIdentite } from "./pieces";
 import { DUREE_CONTRAT_MAX_MOIS, lienUrgenceConnu, nomComplet, termeApresDuree } from "./calcul";
 import { postesRetenus } from "./postes";
 import { postesActifs } from "./referentiel-postes";
@@ -74,10 +74,11 @@ const schemaSalarie = z.object({
   nationalite: facultatif(80),
   situationFamiliale: z.enum(["celibataire", "marie", "divorce", "veuf", "union_libre"]).optional(),
   enfantsACharge: z.coerce.number().int().min(0, "Nombre d'enfants invalide.").max(30, "Nombre d'enfants invalide.").optional(),
-  pieceNature: z.enum(["cni", "passeport"]).optional(),
+  pieceNature: z.enum(PIECES_IDENTITE).optional(),
   pieceNumero: facultatif(40),
 
   telephone: facultatif(30),
+  telephoneProfessionnel: facultatif(30),
   email: z
     .string()
     .trim()
@@ -162,6 +163,7 @@ export async function embaucherSalarie(
           salaireBase: valeurs.salaireBase,
           numeroCnps: valeurs.numeroCnps ?? null,
           telephone: valeurs.telephone ?? null,
+          telephoneProfessionnel: valeurs.telephoneProfessionnel ?? null,
           email: valeurs.email ?? null,
           adresse: valeurs.adresse ?? null,
           notes: valeurs.notes ?? null,
@@ -218,7 +220,10 @@ async function joindreAEmbauche(
   const lettre = await fichierDe(donnees, "lettre");
   const contrat = await fichierDe(donnees, "contrat");
   const pieceNumero = texte(donnees, "pieceNumero");
-  const pieceNature = texte(donnees, "pieceNature") === "passeport" ? "passeport" : "cni";
+  const choisie = texte(donnees, "pieceNature");
+  const pieceNature: PieceIdentite = PIECES_IDENTITE.find((n) => n === choisie) ?? "cni";
+  // Le permis dit ses catégories : « B, C ».
+  const categories = pieceNature === "permis" ? categoriesPermis(donnees.getAll("pieceCategories").map(String)) : null;
   if (!photo && !cv && !lettre && !contrat && !pieceNumero) return undefined;
   if (!(await peut("personnes.dossier.gerer"))) {
     return "Collaborateur embauché, mais les pièces jointes n'ont pas été gardées : votre rôle ne permet pas de tenir les dossiers du personnel.";
@@ -236,7 +241,7 @@ async function joindreAEmbauche(
   // le scan s'y joint ensuite depuis la fiche.
   if (pieceNumero) {
     try {
-      await ajouterPiecePour(organizationId, userId, employeeId, { nature: pieceNature, numero: pieceNumero }, null);
+      await ajouterPiecePour(organizationId, userId, employeeId, { nature: pieceNature, numero: pieceNumero, precision: categories }, null);
     } catch (erreur) {
       refus.push(erreur instanceof Error ? erreur.message : "pièce d'identité refusée");
     }

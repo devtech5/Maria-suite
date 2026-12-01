@@ -7,7 +7,7 @@ import { newId } from "@/lib/ids";
 import { ecritures } from "@/modules/comptabilite/schema";
 import { annulerBonDans, creerCompteDans, decaisserBonPour, deciderBonDans, demanderBonDans, soldeDuCompte, type NouveauBon } from "@/modules/tresorerie/creation";
 import { enregistrerMouvementDans } from "@/modules/tresorerie/creation-mouvements";
-import { modifierBonDans, supprimerBonDans } from "@/modules/tresorerie/correction-bons";
+import { annulerDecaissementDans, modifierBonDans, supprimerBonDans } from "@/modules/tresorerie/correction-bons";
 import { bonCaisse, listerBons } from "@/modules/tresorerie/requetes";
 import { bonsCaisse } from "@/modules/tresorerie/schema";
 
@@ -216,5 +216,32 @@ describe("qui administre les bons de caisse", () => {
     const s = await db.transaction((tx) => supprimerBonDans(tx, org, id, parAdministrateur()));
     expect(s.contrepassee).not.toBeNull();
     expect(await solde()).toBe(avant);
+  });
+});
+
+describe("annuler un décaissement", () => {
+  it("contrepasse l'écriture, rend l'argent à la caisse et remet le bon à décaisser ; il se redécaisse", async () => {
+    const { id, numero } = await demander({ montant: 35_000 });
+    await approuver(id);
+    const avant = await solde();
+    await expect(db.transaction((tx) => annulerDecaissementDans(tx, org, id, "Erreur", { userId: pdg, tient: true, approuve: true, administre: false }))).rejects.toThrow(/pas décaissé/);
+    await decaisserBonPour(org, id, null, pdg);
+    expect(await solde()).toBe(avant - 35_000);
+
+    // Ni la caisse, ni l'approbation, ni l'administration : refusé. Sans motif : refusé.
+    await expect(db.transaction((tx) => annulerDecaissementDans(tx, org, id, "Erreur", { userId: demandeur, tient: false, approuve: false, administre: false }))).rejects.toThrow(/Seul qui tient la caisse/);
+    await expect(db.transaction((tx) => annulerDecaissementDans(tx, org, id, " ", { userId: pdg, tient: true, approuve: false, administre: false }))).rejects.toThrow(/motif/);
+
+    const r = await db.transaction((tx) => annulerDecaissementDans(tx, org, id, "Argent non remis", { userId: pdg, tient: true, approuve: false, administre: false }));
+    expect(await solde()).toBe(avant);
+    expect(await ligne(id)).toMatchObject({ statut: "approuve", ecriture: null, decaisseLe: null });
+    const passees = await ecrituresDu(id);
+    expect(passees.map((e) => e.piece)).toEqual([numero, `${numero}-2`]);
+    expect(passees[1].numero).toBe(r.contrepassee);
+
+    // De nouveau à décaisser : la pièce suivante prend le rang suivant.
+    await decaisserBonPour(org, id, null, pdg);
+    expect(await solde()).toBe(avant - 35_000);
+    expect((await ligne(id)).statut).toBe("decaisse");
   });
 });

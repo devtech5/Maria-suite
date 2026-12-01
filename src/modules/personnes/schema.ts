@@ -150,6 +150,12 @@ export const employees = pgTable(
     // ce qu'il est à l'état civil. Facultatif, complété après l'embauche.
     /** Adresse de travail, distincte de l'adresse personnelle (`email`). */
     emailProfessionnel: text("email_professionnel"),
+    /**
+     * Numéro que le collaborateur utilise pour l'entreprise (flotte,
+     * standard), distinct de son numéro personnel (`telephone`). Il se
+     * montre à toute l'équipe ; le personnel, non.
+     */
+    telephoneProfessionnel: text("telephone_professionnel"),
     /** Service ou département : Comptabilité, Logistique, Chantier de Cocody. */
     service: text("service"),
     /**

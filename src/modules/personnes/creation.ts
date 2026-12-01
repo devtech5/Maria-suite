@@ -38,6 +38,8 @@ export interface NouveauSalarie {
   salaireBase: number;
   numeroCnps?: string | null;
   telephone?: string | null;
+  /** Numéro utilisé pour l'entreprise, distinct du personnel. */
+  telephoneProfessionnel?: string | null;
   email?: string | null;
   adresse?: string | null;
   notes?: string | null;
@@ -102,6 +104,7 @@ export async function creerSalarieDans(
     salaireBase: donnees.salaireBase,
     numeroCnps: donnees.numeroCnps ?? null,
     telephone: donnees.telephone ?? null,
+    telephoneProfessionnel: donnees.telephoneProfessionnel ?? null,
     email: donnees.email ?? null,
     adresse: donnees.adresse ?? null,
     notes: donnees.notes ?? null,

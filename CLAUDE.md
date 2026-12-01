@@ -466,6 +466,29 @@ contre-passations d'abord si elle n'était pas annulée). Pièces de correction
 `AV-AAAA-NNNNN-C1`, `-C2`… Toute requête sur les avances ouvertes filtre
 `annule_le IS NULL`. Règle : `gestesAvance` (`calcul.ts`).
 
+## Dossier du collaborateur : pièces et documents administratifs
+
+Natures de pièce (`src/modules/personnes/pieces.ts`, enum
+`nature_piece_employe`) : en plus des anciennes, `reglement_interieur`
+(signé, fichier exigé, bouton « Joindre le règlement intérieur »),
+`carte_consulaire`, `certificat_residence`. Pièce d'identité à l'embauche :
+`PIECES_IDENTITE` (CNI, passeport, carte consulaire, permis) ; un permis
+porte ses catégories en `precision` (`categoriesPermis`, cases A à E).
+`employees.telephone_professionnel` : le « contact professionnel », distinct
+du téléphone personnel ; `fusionnerNumeros` le range en « professionnel »,
+donc visible de tous dans l'annuaire.
+
+Documents administratifs (`DOCUMENTS_ADMINISTRATIFS` : casier judiciaire,
+certificat de résidence, extrait de naissance, carte CMU) : `suiviDocuments`
+dit, pour chacun, à fournir / fourni / à renouveler (30 jours) / périmé /
+sans péremption saisie, sur la pièce la plus récente. Fiche du collaborateur
+(section du dossier) et vue d'ensemble `/rh/documents` (droits du dossier).
+
+Bons de caisse : « Annuler le décaissement » (`annulerDecaissementDans`, qui
+tient la caisse, approuve ou administre ; motif) contrepasse l'écriture, rend
+l'argent à la caisse et remet le bon à « approuvé » ; redécaissé, sa pièce
+prend le rang suivant (`BC-…-N`).
+
 ## Anniversaires des collaborateurs
 
 `src/modules/personnes/anniversaires.ts` (règles pures) et

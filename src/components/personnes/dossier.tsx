@@ -21,6 +21,7 @@ import {
   retirerPiece,
 } from "@/modules/personnes/actions-dossier";
 import {
+  CATEGORIES_PERMIS,
   GROUPES_PIECE,
   NATURES_PIECE,
   PIECES,
@@ -158,7 +159,7 @@ export function FormulairePiece({
   employeeId,
   depotActif,
   natureInitiale = "cni",
-  libelle = "Ajouter une pièce",
+  libelle = "Ajouter une pièce d'identité",
   secondaire = false,
 }: {
   employeeId: string;
@@ -218,10 +219,23 @@ export function FormulairePiece({
                 ))}
               </select>
             </Champ>
-            {def.precision && (
-              <Champ libelle={def.precision}>
-                <input name="precision" required={nature === "autre"} className={CLASSE_CHAMP} />
-              </Champ>
+            {nature === "permis" ? (
+              <fieldset>
+                <legend className="mb-1.5 block text-sm font-medium">Catégories du permis</legend>
+                <span className="flex h-cible flex-wrap items-center gap-3 text-sm">
+                  {CATEGORIES_PERMIS.map((c) => (
+                    <label key={c} className="flex items-center gap-1.5">
+                      <input type="checkbox" name="categories" value={c} className="size-4 accent-marque-600" /> {c}
+                    </label>
+                  ))}
+                </span>
+              </fieldset>
+            ) : (
+              def.precision && (
+                <Champ libelle={def.precision}>
+                  <input name="precision" required={nature === "autre"} className={CLASSE_CHAMP} />
+                </Champ>
+              )
             )}
             {def.numero && (
               <Champ libelle={def.numero}>
@@ -399,6 +413,7 @@ export function FormulaireEtatCivil({ employeeId, initial }: { employeeId: strin
 
 export interface EtatProfessionnelAffiche {
   emailProfessionnel: string | null;
+  telephoneProfessionnel: string | null;
   poste: string;
   postesAutres: string[];
   service: string | null;
@@ -443,6 +458,9 @@ export function FormulaireEtatProfessionnel({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Champ libelle="Adresse e-mail professionnelle" precision="Celle de l'entreprise, distincte de l'adresse personnelle.">
           <input name="emailProfessionnel" type="email" defaultValue={v("emailProfessionnel")} placeholder="prenom.nom@maria-groupe.com" className={CLASSE_CHAMP} />
+        </Champ>
+        <Champ libelle="Contact professionnel" precision="Le numéro utilisé pour l'entreprise, distinct du numéro personnel ; visible de toute l'équipe.">
+          <input name="telephoneProfessionnel" type="tel" maxLength={30} defaultValue={v("telephoneProfessionnel")} placeholder="+225 05 00 00 00 00" className={`${CLASSE_CHAMP} chiffres`} />
         </Champ>
         <ChoixPostes postes={optionsPoste(postes, [initial.poste, ...initial.postesAutres])} principal={initial.poste} autres={initial.postesAutres} />
         <Champ libelle="Service">
