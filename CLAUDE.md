@@ -453,6 +453,13 @@ approuvé qu'il modifie repasse à l'approbation (`peutApprouver` ne lit que
 `approuve`). Passé en `administre` dans l'acteur (`exigerDroitSur`,
 `annulerBonDans`). Voit tous les bons, entre en Trésorerie par la caisse.
 
+## Bons de commande internes : administrer
+
+Droit `tresorerie.commande.administrer`, même logique que
+`tresorerie.bon.administrer` : modifier, annuler, supprimer tout bon de
+commande interne quel que soit le demandeur (`administre` dans l'acteur de
+`creation-commandes-internes.ts`), sans approuver ; voit tous les bons.
+
 ## Avances au personnel : corriger
 
 `src/modules/tresorerie/correction-avances.ts`. Droit

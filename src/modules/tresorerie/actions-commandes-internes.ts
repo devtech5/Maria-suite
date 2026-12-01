@@ -27,9 +27,11 @@ export type Resultat = { ok: true; message: string } | { ok: false; message: str
 
 type Contexte = { organizationId: string; userId: string; estProprietaire: boolean };
 
-async function operer(droit: Droit, travail: (ctx: Contexte) => Promise<Resultat>): Promise<Resultat> {
+/** Un droit, ou plusieurs dont un suffit : le refus nomme le premier. */
+async function operer(droit: Droit | readonly Droit[], travail: (ctx: Contexte) => Promise<Resultat>): Promise<Resultat> {
   const session = await exigerEntreprise();
-  const refus = await refusDroit(droit);
+  const droits = typeof droit === "string" ? [droit] : droit;
+  const refus = (await Promise.all(droits.map((d) => peut(d)))).some(Boolean) ? null : await refusDroit(droits[0]);
   if (refus) return { ok: false, message: refus.erreur };
   try {
     const r = await travail({ organizationId: session.organizationId, userId: session.userId, estProprietaire: session.estProprietaire });
@@ -106,14 +108,22 @@ export async function demanderCommandeInterne(donnees: FormData): Promise<Result
   });
 }
 
+/** Demander un bon, ou administrer les bons de commande internes. */
+const CORRECTION: readonly Droit[] = ["tresorerie.bon.demander", "tresorerie.commande.administrer"];
+
+async function acteurDe(userId: string) {
+  const [approuve, administre] = await Promise.all([peut("tresorerie.bon.approuver"), peut("tresorerie.commande.administrer")]);
+  return { userId, approuve, administre };
+}
+
 export async function modifierCommandeInterne(donnees: FormData): Promise<Resultat> {
-  return operer("tresorerie.bon.demander", async ({ organizationId, userId }) => {
+  return operer(CORRECTION, async ({ organizationId, userId }) => {
     const id = texte(donnees, "id") ?? "";
     if (!UUID.test(id)) return { ok: false, message: "Bon introuvable." };
     const saisie = await lireSaisie(donnees, organizationId);
     if (typeof saisie === "string") return { ok: false, message: saisie };
-    const approuve = await peut("tresorerie.bon.approuver");
-    const { numero, total, beneficiaire, approbationRetiree } = await db.transaction((tx) => modifierCommandeInterneDans(tx, organizationId, id, saisie, { userId, approuve }));
+    const acteur = await acteurDe(userId);
+    const { numero, total, beneficiaire, approbationRetiree } = await db.transaction((tx) => modifierCommandeInterneDans(tx, organizationId, id, saisie, acteur));
     await notifierDetenteurs(
       organizationId,
       "tresorerie.bon.approuver",
@@ -150,19 +160,19 @@ export async function deciderCommandeInterne(id: string, approuve: boolean, moti
 }
 
 export async function annulerCommandeInterne(id: string): Promise<Resultat> {
-  return operer("tresorerie.bon.demander", async ({ organizationId, userId }) => {
+  return operer(CORRECTION, async ({ organizationId, userId }) => {
     if (!UUID.test(id)) return { ok: false, message: "Bon introuvable." };
-    const approuve = await peut("tresorerie.bon.approuver");
-    const { numero } = await db.transaction((tx) => annulerCommandeInterneDans(tx, organizationId, id, { userId, approuve }));
+    const acteur = await acteurDe(userId);
+    const { numero } = await db.transaction((tx) => annulerCommandeInterneDans(tx, organizationId, id, acteur));
     return { ok: true, message: `${numero} annulé.` };
   });
 }
 
 export async function supprimerCommandeInterne(id: string): Promise<Resultat> {
-  return operer("tresorerie.bon.demander", async ({ organizationId, userId }) => {
+  return operer(CORRECTION, async ({ organizationId, userId }) => {
     if (!UUID.test(id)) return { ok: false, message: "Bon introuvable." };
-    const approuve = await peut("tresorerie.bon.approuver");
-    const { numero } = await db.transaction((tx) => supprimerCommandeInterneDans(tx, organizationId, id, { userId, approuve }));
+    const acteur = await acteurDe(userId);
+    const { numero } = await db.transaction((tx) => supprimerCommandeInterneDans(tx, organizationId, id, acteur));
     return { ok: true, message: `${numero} supprimé.` };
   });
 }

@@ -164,3 +164,14 @@ describe("bon de commande interne", () => {
     expect(tous.some((c) => c.demandeParUserId === pdg)).toBe(true);
   });
 });
+
+describe("qui administre les bons de commande internes", () => {
+  it("modifie, annule et supprime le bon d'un autre sans pouvoir l'approuver", async () => {
+    const administrateur = { userId: newId(), approuve: false, administre: true };
+    const { id } = await db.transaction((tx) => demanderCommandeInterneDans(tx, org, EQUIPEMENT, demandeur));
+    await db.transaction((tx) => modifierCommandeInterneDans(tx, org, id, EQUIPEMENT, administrateur));
+    await db.transaction((tx) => annulerCommandeInterneDans(tx, org, id, administrateur));
+    await db.transaction((tx) => supprimerCommandeInterneDans(tx, org, id, administrateur));
+    await expect(db.transaction((tx) => demanderCommandeInterneDans(tx, org, EQUIPEMENT, demandeur)).then(({ id: autre }) => db.transaction((tx) => annulerCommandeInterneDans(tx, org, autre, { userId: newId(), approuve: false })))).rejects.toThrow(/Seul le demandeur/);
+  });
+});

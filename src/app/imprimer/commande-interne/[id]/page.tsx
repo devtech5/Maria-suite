@@ -44,8 +44,13 @@ export default async function ImpressionCommandeInterne({ params }: { params: Pr
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const session = await exigerEntreprise();
-  const [consulter, approuver, demander] = await Promise.all([peut("tresorerie.consulter"), peut("tresorerie.bon.approuver"), peut("tresorerie.bon.demander")]);
-  const voitTout = consulter || approuver;
+  const [consulter, approuver, demander, administrer] = await Promise.all([
+    peut("tresorerie.consulter"),
+    peut("tresorerie.bon.approuver"),
+    peut("tresorerie.bon.demander"),
+    peut("tresorerie.commande.administrer"),
+  ]);
+  const voitTout = consulter || approuver || administrer;
   if (!voitTout && !demander) notFound();
 
   const [c, identite] = await Promise.all([commandeInterne(session.organizationId, session.userId, voitTout, id), identiteEntreprise(session.organizationId)]);
