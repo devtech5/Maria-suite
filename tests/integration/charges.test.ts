@@ -9,7 +9,8 @@ import {
   ignorerEcheanceDans,
   preparerEcheanceDans,
 } from "@/modules/tresorerie/creation-charges";
-import { budgetsParFamille, fluxChargesRecurrentes, listerChargesRecurrentes } from "@/modules/tresorerie/requetes-charges";
+import { creerSalariePour } from "@/modules/personnes/creation";
+import { budgetsParFamille, chargesFixesDuMois, fluxChargesRecurrentes, listerChargesRecurrentes, salairesDuMois } from "@/modules/tresorerie/requetes-charges";
 
 import { ouvrirBaseDeTest, semerEntreprise } from "./base";
 
@@ -81,5 +82,24 @@ describe("charges récurrentes en base", () => {
     await db.transaction((tx) => definirBudgetDans(tx, org, "energie", 70_000, user));
     expect((await budgetsParFamille(org)).get("energie")).toBe(70_000);
     await expect(db.transaction((tx) => definirBudgetDans(tx, org, "inconnue", 1, user))).rejects.toThrow(/inconnue/);
+  });
+});
+
+describe("point des charges fixes en base", () => {
+  it("range les charges par type, dit l'état de l'échéance du mois, et donne les salaires de base sans paie", async () => {
+    await db.transaction((tx) =>
+      creerChargeDans(tx, org, { ...loyer, libelle: "Abonnement Orange Fibre", genre: "abonnement", categorie: "telecom", montant: 35_000, premiereEcheance: "2026-12-10" }, user, "2026-12-01"),
+    );
+    await expect(
+      db.transaction((tx) => creerChargeDans(tx, org, { ...loyer, genre: "inconnu" as "autre" }, user, "2026-12-01")),
+    ).rejects.toThrow(/Type de charge inconnu/);
+    const fixes = await chargesFixesDuMois(org, "2026-12", "2026-12-15");
+    const fibre = fixes.find((c) => c.libelle === "Abonnement Orange Fibre")!;
+    expect(fibre).toMatchObject({ genre: "abonnement", etatMois: "en_retard", dateMois: "2026-12-10", equivalentMensuel: 35_000 });
+
+    await creerSalariePour(org, { nom: "Awa Comptable", poste: "Comptable", debut: "2025-01-06", salaireBase: 300_000 }, user);
+    await creerSalariePour(org, { nom: "Koffi Magasinier", poste: "Magasinier", debut: "2025-01-06", salaireBase: 150_000 }, user);
+    const s = await salairesDuMois(org, "2026-12");
+    expect(s).toMatchObject({ paie: null, enPoste: 2, salairesDeBase: 450_000 });
   });
 });

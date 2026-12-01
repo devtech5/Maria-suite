@@ -6,6 +6,7 @@ import {
   consommationBudget,
   echeancesCharge,
   equivalentMensuel,
+  etatEcheanceDuMois,
   evolutionBp,
   familleDuCompte,
   moisGlissants,
@@ -14,6 +15,7 @@ import {
   moyenneMensuelle,
   prochaineEcheance,
   regrouperCharges,
+  totauxChargesFixes,
 } from "@/modules/tresorerie/charges";
 
 describe("familles de charges", () => {
@@ -133,5 +135,31 @@ describe("charges récurrentes", () => {
     expect(equivalentMensuel(120_000, "annuelle")).toBe(10_000);
     expect(equivalentMensuel(100_000, "trimestrielle")).toBe(33_333);
     expect(equivalentMensuel(45_000, "mensuelle")).toBe(45_000);
+  });
+});
+
+describe("point des charges fixes", () => {
+  const loyer = { premiereEcheance: "2026-10-05", periodicite: "mensuelle" as const };
+  const assurance = { premiereEcheance: "2026-03-15", periodicite: "annuelle" as const };
+
+  it("dit où en est l'échéance du mois : à préparer, en retard, préparée, payée, écartée, ou aucune", () => {
+    expect(etatEcheanceDuMois(loyer, "2026-12", null, "2026-12-01")).toEqual({ etat: "a_preparer", date: "2026-12-05" });
+    expect(etatEcheanceDuMois(loyer, "2026-12", null, "2026-12-10")).toEqual({ etat: "en_retard", date: "2026-12-05" });
+    expect(etatEcheanceDuMois(loyer, "2026-12", { ignoree: false, statut: "approuvee" }, "2026-12-10").etat).toBe("preparee");
+    expect(etatEcheanceDuMois(loyer, "2026-12", { ignoree: false, statut: "payee" }, "2026-12-10").etat).toBe("payee");
+    expect(etatEcheanceDuMois(loyer, "2026-12", { ignoree: true, statut: null }, "2026-12-10").etat).toBe("ecartee");
+    expect(etatEcheanceDuMois(assurance, "2026-12", null, "2026-12-10")).toEqual({ etat: "sans_echeance", date: null });
+    expect(etatEcheanceDuMois(loyer, "2026-09", null, "2026-12-10").etat).toBe("sans_echeance");
+  });
+
+  it("totalise par type en équivalent mensuel, et ce que le mois doit, payé et reste", () => {
+    const t = totauxChargesFixes([
+      { genre: "loyer", equivalentMensuel: 150_000, montant: 150_000, etat: "payee" },
+      { genre: "abonnement", equivalentMensuel: 25_000, montant: 25_000, etat: "en_retard" },
+      { genre: "assurance", equivalentMensuel: 10_000, montant: 120_000, etat: "sans_echeance" },
+      { genre: "facture", equivalentMensuel: 40_000, montant: 40_000, etat: "ecartee" },
+    ]);
+    expect(t.parGenre).toEqual({ abonnement: 25_000, facture: 40_000, loyer: 150_000, assurance: 10_000, autre: 0 });
+    expect(t).toMatchObject({ mensuel: 225_000, duCeMois: 175_000, payeCeMois: 150_000, resteCeMois: 25_000 });
   });
 });

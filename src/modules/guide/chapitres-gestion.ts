@@ -552,6 +552,15 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         chemin: "/tresorerie/previsions",
         texte: ["Les charges récurrentes (loyer, abonnements) se déclarent une fois ; le plan de trésorerie montre les treize semaines à venir."],
       },
+      {
+        ancre: "charges-fixes",
+        titre: "Le point des charges fixes",
+        chemin: "/tresorerie/charges/fixes",
+        texte: [
+          "« Nouvelle charge fixe », sur l'écran Charges, déclare un abonnement, une facture récurrente, un loyer ou une assurance, avec son montant, sa fréquence et sa prochaine échéance.",
+          "Le bouton « Charges fixes » fait le point du mois : les salaires (coût employeur de la paie, ou salaires de base si elle n'est pas préparée), puis chaque charge fixe par type, avec l'état de son échéance — à préparer, en retard, préparée, payée — ce qui est déjà payé et ce qui reste.",
+        ],
+      },
     ],
     quiz: [],
   },

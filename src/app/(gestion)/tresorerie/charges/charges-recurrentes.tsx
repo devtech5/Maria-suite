@@ -12,11 +12,12 @@ import {
   preparerEcheance,
   supprimerChargeRecurrente,
 } from "@/modules/tresorerie/actions-charges";
-import { libelleMois, PERIODICITES, type Echeance, type Periodicite } from "@/modules/tresorerie/charges";
+import { GENRES_CHARGE, libelleMois, PERIODICITES, type Echeance, type GenreCharge, type Periodicite } from "@/modules/tresorerie/charges";
 
 export interface ChargeAffichee {
   id: string;
   libelle: string;
+  genre: GenreCharge;
   libelleCategorie: string;
   montant: number;
   equivalentMensuel: number;
@@ -95,7 +96,7 @@ export function ChargesRecurrentes({
                     {etat && <Pastille ton={etat.ton}>{etat.libelle}</Pastille>}
                   </p>
                   <p className="mt-0.5 text-sm text-[var(--encre-douce)]">
-                    {c.libelleCategorie}
+                    {GENRES_CHARGE[c.genre]} · {c.libelleCategorie}
                     {c.fournisseur && ` · ${c.fournisseur}`}
                     {c.periodicite !== "mensuelle" && <span className="chiffres"> · soit {fmt(c.equivalentMensuel)} F par mois</span>}
                   </p>
@@ -164,10 +165,19 @@ export function ChargesRecurrentes({
 /** Déclaration d'une charge récurrente. */
 export function FormulaireCharge({ fournisseurs, aujourdhui }: { fournisseurs: { id: string; nom: string }[]; aujourdhui: string }) {
   return (
-    <FormulaireRepliable libelle="Nouvelle charge récurrente" titre="Déclarer une charge récurrente" presentation="ample" action={creerChargeRecurrente}>
+    <FormulaireRepliable libelle="Nouvelle charge fixe" titre="Déclarer une charge fixe" presentation="ample" action={creerChargeRecurrente}>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Champ libelle="Libellé">
           <input name="libelle" required placeholder="Loyer boutique Yopougon" className={CLASSE_CHAMP} />
+        </Champ>
+        <Champ libelle="Type" precision="Pour faire le point : abonnements, factures récurrentes, loyers…">
+          <select name="genre" defaultValue="abonnement" className={CLASSE_CHAMP}>
+            {Object.entries(GENRES_CHARGE).map(([cle, l]) => (
+              <option key={cle} value={cle}>
+                {l}
+              </option>
+            ))}
+          </select>
         </Champ>
         <Champ libelle="Nature">
           <select name="categorie" defaultValue="location" className={CLASSE_CHAMP}>

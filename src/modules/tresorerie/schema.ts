@@ -479,6 +479,8 @@ export const chargesRecurrentes = pgTable(
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
     libelle: text("libelle").notNull(),
+    /** Type de charge fixe, pour faire le point : abonnement, facture récurrente, loyer, assurance, autre. */
+    genre: text("genre").notNull().default("autre"),
     /** Nature de la dépense préparée : décide du compte de charge. */
     categorie: text("categorie").notNull(),
     /** Montant TTC habituel, en francs entiers. Ajustable sur la dépense préparée. */
@@ -497,6 +499,7 @@ export const chargesRecurrentes = pgTable(
   },
   (t) => [
     check("charges_recurrentes_montant", sql`${t.montant} > 0 AND ${t.tauxTva} >= 0`),
+    check("charges_recurrentes_genre", sql`${t.genre} IN ('abonnement', 'facture', 'loyer', 'assurance', 'autre')`),
     index("charges_recurrentes_org_idx").on(t.organizationId, t.actif),
   ],
 );

@@ -12,10 +12,12 @@ import { tiers } from "@/modules/tiers/schema";
 import {
   echeancesCharge as calculerEcheances,
   familleConnue,
+  genreConnu,
   libelleMois,
   moisDe,
   moisGlissants,
   PERIODICITES,
+  type GenreCharge,
   type Periodicite,
 } from "./charges";
 import { budgetsCharges, chargesRecurrentes, echeancesCharge } from "./schema";
@@ -34,6 +36,8 @@ async function journaliser(tx: Transaction, organizationId: string, userId: stri
 
 export interface NouvelleCharge {
   libelle: string;
+  /** Abonnement, facture récurrente, loyer, assurance, autre. Absent : autre. */
+  genre?: GenreCharge;
   categorie: string;
   montant: number;
   tauxTva?: number;
@@ -52,6 +56,7 @@ export async function creerChargeDans(
 ): Promise<{ id: string }> {
   if (!c.libelle.trim()) throw new Error("Donnez un libellé à la charge.");
   if (!categorieConnue(c.categorie)) throw new Error("Nature de charge inconnue.");
+  if (c.genre !== undefined && !genreConnu(c.genre)) throw new Error("Type de charge inconnu.");
   if (!Number.isInteger(c.montant) || c.montant <= 0) throw new Error("Montant invalide.");
   if (!(c.periodicite in PERIODICITES)) throw new Error("Périodicité inconnue.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(c.premiereEcheance)) throw new Error("Date de première échéance invalide.");
@@ -74,6 +79,7 @@ export async function creerChargeDans(
     id,
     organizationId,
     libelle: c.libelle.trim(),
+    genre: c.genre ?? "autre",
     categorie: c.categorie,
     montant: c.montant,
     tauxTva: c.tauxTva ?? 0,
