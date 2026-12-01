@@ -17,6 +17,7 @@ import {
   enregistrerMouvementDans,
   transfererDans,
 } from "./creation";
+import { annulerMouvementDans, modifierMouvementDans, supprimerMouvementDans } from "./correction-mouvements";
 import { depots } from "./schema";
 import { estDoublon } from "@/lib/erreurs-pg";
 
@@ -324,4 +325,55 @@ export async function enregistrerMouvement(
     if (erreur instanceof Error) return { erreur: erreur.message };
     throw erreur;
   }
+}
+
+// ------------------------------------------------------- correction des mouvements
+
+export type ResultatCorrection = { ok: true; message: string } | { ok: false; message: string };
+
+async function corriger(travail: (organizationId: string, userId: string) => Promise<string>): Promise<ResultatCorrection> {
+  const session = await exigerEntreprise();
+  const refus = await refusDroit("stock.mouvement.administrer");
+  if (refus) return { ok: false, message: refus.erreur };
+  try {
+    const message = await travail(session.organizationId, session.userId);
+    revalidatePath("/stock", "layout");
+    return { ok: true, message };
+  } catch (erreur) {
+    const message = erreur instanceof Error ? erreur.message : "";
+    const lisible = message && !message.startsWith("Failed query") && message.length < 240;
+    if (!lisible) console.error("Stock : correction refusée", erreur);
+    return { ok: false, message: lisible ? message : "L'opération n'a pas abouti. Réessayez." };
+  }
+}
+
+/** Modifie un mouvement manuel : contre-mouvement, puis nouvelle saisie datée du jour. */
+export async function modifierMouvement(id: string, saisie: { quantite: string; coutUnitaire?: string; motif?: string }): Promise<ResultatCorrection> {
+  return corriger(async (organizationId, userId) => {
+    if (!UUID.test(id)) throw new Error("Mouvement introuvable.");
+    const quantite = quantiteSaisie.safeParse(saisie.quantite);
+    if (!quantite.success) throw new Error(quantite.error.issues[0].message);
+    const cout = saisie.coutUnitaire?.trim() ? montant.safeParse(saisie.coutUnitaire) : null;
+    if (cout && !cout.success) throw new Error("Coût unitaire invalide.");
+    const { piece } = await db.transaction((tx) =>
+      modifierMouvementDans(tx, organizationId, id, { quantite: quantite.data, coutUnitaire: cout?.data ?? null, motif: saisie.motif ?? null }, userId),
+    );
+    return `${piece} : mouvement annulé par contre-mouvement et ressaisi.`;
+  });
+}
+
+export async function annulerMouvement(id: string, motif: string): Promise<ResultatCorrection> {
+  return corriger(async (organizationId, userId) => {
+    if (!UUID.test(id)) throw new Error("Mouvement introuvable.");
+    const { piece } = await db.transaction((tx) => annulerMouvementDans(tx, organizationId, id, motif, userId));
+    return `${piece} annulé : un contre-mouvement le compense.`;
+  });
+}
+
+export async function supprimerMouvement(id: string): Promise<ResultatCorrection> {
+  return corriger(async (organizationId, userId) => {
+    if (!UUID.test(id)) throw new Error("Mouvement introuvable.");
+    const { piece } = await db.transaction((tx) => supprimerMouvementDans(tx, organizationId, id, userId));
+    return `${piece} supprimé avec son contre-mouvement : le stock ne bouge pas.`;
+  });
 }

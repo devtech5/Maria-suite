@@ -185,6 +185,10 @@ export interface LigneJournal {
   /** Autre dépôt d'un transfert. Nul partout ailleurs. */
   depotVersNom: string | null;
   auteur: string | null;
+  /** Pièce source en base (réception, facture…) ou annulation ; nul pour une saisie manuelle. */
+  origineType: string | null;
+  annule: boolean;
+  motifAnnulation: string | null;
 }
 
 /**
@@ -211,6 +215,9 @@ export async function listerMouvements(
     depot_type: TypeDepot;
     depot_vers_nom: string | null;
     auteur: string | null;
+    origine_type: string | null;
+    annule_le: Date | string | null;
+    motif_annulation: string | null;
   }>(sql`
     select
       m.id,
@@ -225,7 +232,10 @@ export async function listerMouvements(
       d.nom as depot_nom,
       d.type as depot_type,
       c.nom as depot_vers_nom,
-      u.full_name as auteur
+      u.full_name as auteur,
+      m.origine_type,
+      m.annule_le,
+      m.motif_annulation
     from mouvements_stock m
       join articles a on a.id = m.article_id
       join depots d on d.id = m.depot_id
@@ -251,6 +261,9 @@ export async function listerMouvements(
     depotType: ligne.depot_type,
     depotVersNom: ligne.depot_vers_nom,
     auteur: ligne.auteur,
+    origineType: ligne.origine_type,
+    annule: ligne.annule_le !== null,
+    motifAnnulation: ligne.motif_annulation,
   }));
 }
 

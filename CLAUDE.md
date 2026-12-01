@@ -554,6 +554,18 @@ les réceptions annulées ou supprimées), le statut de la commande est
 recalculé. Supprimer : annule d'abord, puis corbeille. Règle :
 `gestesReception` (`calcul.ts`).
 
+## Mouvements de stock : administrer
+
+`src/modules/stock/correction-mouvements.ts`, droit
+`stock.mouvement.administrer`, seulement pour une saisie manuelle
+(`origine_type` nul). Un mouvement reste immuable : annuler = contre-mouvement
+de quantité opposée (origine `mouvement_annule`, pièce `…-A`, daté du jour)
+et `annule_le` sur la ligne ; modifier = annuler puis ressaisir (pièce
+`…-M`, même article, dépôt et sens) ; supprimer = annuler puis corbeille de
+la ligne ET de son contre-mouvement. Un transfert se traite d'un bloc
+(`groupe_id`). Ce qui vient d'une pièce se corrige par la pièce. Règle :
+`gestesMouvement` (`gestes.ts`).
+
 ## Point des charges fixes
 
 `charges_recurrentes.genre` (abonnement, facture, loyer, assurance, autre ;
