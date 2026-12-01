@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { formaterQuantite, versQuantite } from "@/lib/quantite";
+import { gestesMouvement } from "@/modules/stock/gestes";
 import {
   joursRestants,
   quantiteSuggeree,
@@ -87,5 +88,14 @@ describe("quantiteSuggeree", () => {
     const vide = quantiteSuggeree(alerte({ quantite: 0 }));
     const fourni = quantiteSuggeree(alerte({ quantite: versQuantite(100) }));
     expect(vide).toBeGreaterThan(fourni);
+  });
+});
+
+describe("gestesMouvement", () => {
+  it("seule une saisie manuelle se corrige, par qui administre", () => {
+    expect(gestesMouvement({ origineType: null, annule: false }, { administrer: true })).toEqual({ modifier: true, annuler: true, supprimer: true });
+    expect(gestesMouvement({ origineType: null, annule: true }, { administrer: true })).toEqual({ modifier: false, annuler: false, supprimer: true });
+    expect(gestesMouvement({ origineType: "reception_achat", annule: false }, { administrer: true })).toEqual({ modifier: false, annuler: false, supprimer: false });
+    expect(gestesMouvement({ origineType: null, annule: false }, { administrer: false })).toEqual({ modifier: false, annuler: false, supprimer: false });
   });
 });

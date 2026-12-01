@@ -8,12 +8,15 @@ import {
   type TonPastille,
 } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
+import { peut } from "@/lib/droits/garde";
 import { fmt, fmtEntier } from "@/lib/format";
-import { formaterQuantite } from "@/lib/quantite";
+import { depuisQuantite, formaterQuantite } from "@/lib/quantite";
+import { gestesMouvement } from "@/modules/stock/gestes";
 import { listerArticles } from "@/modules/catalogue/requetes";
 import { listerDepots, listerMouvements } from "@/modules/stock/requetes";
 import type { TypeMouvement } from "@/modules/stock/schema";
 import { FormulaireMouvement } from "./formulaire-mouvement";
+import { GestesMouvement } from "./gestes-mouvement";
 
 export const metadata: Metadata = { title: "Mouvements de stock" };
 
@@ -55,10 +58,11 @@ const horodatage = new Intl.DateTimeFormat("fr-FR", {
 export default async function PageMouvements() {
   const session = await exigerEntreprise();
 
-  const [mouvements, depots, catalogue] = await Promise.all([
+  const [mouvements, depots, catalogue, administrer] = await Promise.all([
     listerMouvements(session.organizationId),
     listerDepots(session.organizationId),
     listerArticles(session.organizationId),
+    peut("stock.mouvement.administrer"),
   ]);
 
   const stockables = catalogue.filter((article) => article.suiviStock);
@@ -124,16 +128,21 @@ export default async function PageMouvements() {
               return (
                 <li
                   key={mouvement.id}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-3"
+                  className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-3 ${mouvement.annule ? "opacity-60" : ""}`}
                 >
                   <Pastille ton={TON[mouvement.type]}>
                     {LIBELLE[mouvement.type]}
                   </Pastille>
 
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">
+                    <p className={`truncate text-sm font-medium ${mouvement.annule ? "line-through" : ""}`}>
                       {mouvement.articleDesignation}
                     </p>
+                    {mouvement.annule && (
+                      <p className="text-xs text-danger-600">
+                        Annulé{mouvement.motifAnnulation ? ` — ${mouvement.motifAnnulation}` : ""}
+                      </p>
+                    )}
                     <p className="truncate text-xs text-[var(--encre-faible)]">
                       <span className="chiffres">{mouvement.piece}</span>
                       {" · "}
@@ -166,6 +175,15 @@ export default async function PageMouvements() {
                       {mouvement.coutUnitaire > 0 &&
                         ` · ${fmt(mouvement.coutUnitaire)} F l'unité`}
                     </p>
+                    <GestesMouvement
+                      id={mouvement.id}
+                      piece={mouvement.piece}
+                      quantite={String(depuisQuantite(Math.abs(mouvement.quantite))).replace(".", ",")}
+                      coutUnitaire={mouvement.coutUnitaire}
+                      motif={mouvement.motif}
+                      entree={entree}
+                      gestes={gestesMouvement(mouvement, { administrer })}
+                    />
                   </div>
                 </li>
               );
@@ -173,8 +191,8 @@ export default async function PageMouvements() {
           </ul>
 
           <p className="mt-3 max-w-[70ch] text-xs text-[var(--encre-faible)]">
-            Un mouvement ne se modifie pas : on en enregistre un autre qui
-            l&apos;annule. C&apos;est ce qui rend l&apos;inventaire explicable —
+            Un mouvement ne se réécrit pas : le corriger, c&apos;est en enregistrer un
+            autre qui l&apos;annule (droit « Administrer les mouvements de stock »). C&apos;est ce qui rend l&apos;inventaire explicable —
             et ce qui permettra à une caisse hors connexion de répliquer ses
             lignes sans conflit à résoudre.
           </p>

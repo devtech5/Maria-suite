@@ -89,6 +89,14 @@ export const DROITS = [
     libelle: "Saisir un mouvement de stock",
     description: "Entrée, sortie, transfert, correction d'inventaire.",
   },
+  {
+    cle: "stock.mouvement.administrer",
+    moduleKey: "stock",
+    libelle: "Administrer les mouvements de stock",
+    description:
+      "Modifier, annuler ou supprimer un mouvement saisi à la main : un contre-mouvement daté du jour le compense, " +
+      "jamais de réécriture. Un mouvement né d'une pièce (réception, facture) se corrige par sa pièce.",
+  },
 
   // --------------------------------------------------------- comptabilité
   {

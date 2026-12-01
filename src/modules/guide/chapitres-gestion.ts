@@ -248,6 +248,15 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         chemin: "/stock/mouvements",
         texte: ["Toute entrée, sortie, transfert entre dépôts ou ajustement d'inventaire est un mouvement daté et tracé : le stock n'est jamais saisi directement, il se déduit des mouvements. Il est valorisé au coût moyen pondéré."],
       },
+      {
+        ancre: "corriger-mouvement",
+        titre: "Modifier, annuler, supprimer un mouvement",
+        chemin: "/stock/mouvements",
+        texte: [
+          "Un mouvement saisi à la main se corrige avec le droit « Administrer les mouvements de stock ». Il ne se réécrit jamais : l'annuler enregistre un contre-mouvement de quantité opposée, daté du jour ; le modifier l'annule puis le ressaisit ; le supprimer retire du journal la ligne et son contre-mouvement, qui se compensent. Un transfert se corrige des deux côtés.",
+          "Un mouvement né d'une réception, d'une facture ou d'un avoir se corrige par sa pièce, jamais depuis le journal.",
+        ],
+      },
     ],
     quiz: [
       {

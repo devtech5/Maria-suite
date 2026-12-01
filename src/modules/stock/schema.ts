@@ -191,6 +191,13 @@ export const mouvementsStock = pgTable(
     userId: uuid("user_id"),
 
     /**
+     * Annulé : un contre-mouvement (origine `mouvement_annule`) l'a compensé.
+     * La ligne reste, barrée : le stock est la somme des deux, donc juste.
+     */
+    annuleLe: timestamp("annule_le", { withTimezone: true }),
+    motifAnnulation: text("motif_annulation"),
+
+    /**
      * Date d'effet, distincte de `created_at`. Une réception saisie le
      * lendemain matin porte la date du camion, pas celle de la saisie — et une
      * vente encaissée hors connexion garde l'heure de l'encaissement.
