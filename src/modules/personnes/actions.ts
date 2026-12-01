@@ -18,6 +18,7 @@ import {
   enregistrerBonPaiementDans,
   enregistrerPointageDans,
 } from "./creation";
+import { annulerBonPaiementDans, modifierBonPaiementDans, supprimerBonPaiementDans } from "./correction-bons-paiement";
 import { ajouterPiecePour, changerPhotoPour, fichierDe } from "./dossier";
 import { photoValide } from "./pieces";
 import { DUREE_CONTRAT_MAX_MOIS, lienUrgenceConnu, nomComplet, termeApresDuree } from "./calcul";
@@ -551,5 +552,83 @@ export async function reglerIntervenant(
   } catch (erreur) {
     if (erreur instanceof Error) return { erreur: erreur.message };
     throw erreur;
+  }
+}
+
+// --------------------------------------------- bons de paiement : corriger
+
+const schemaCorrectionBon = z.object({
+  montant,
+  moyen: z.enum(["especes", "mobile_money", "banque", "carte"]),
+  reference: z.string().trim().max(60).optional(),
+  notes: z.string().trim().max(200).optional(),
+});
+
+function revaliderBons() {
+  revalidatePath("/rh", "layout");
+  revalidatePath("/comptabilite", "layout");
+  revalidatePath("/tresorerie", "layout");
+}
+
+const lisibleBon = (erreur: unknown) => {
+  const message = erreur instanceof Error ? erreur.message : "";
+  if (message && !message.startsWith("Failed query") && message.length < 240) return message;
+  console.error("Bons de paiement", erreur);
+  return "L'opération n'a pas abouti. Réessayez.";
+};
+
+/** Modifie un bon de paiement. Droit « personnes.paiement.administrer ». */
+export async function modifierBonPaiement(donnees: FormData): Promise<{ ok: boolean; message: string }> {
+  const session = await exigerEntreprise();
+  const refus = await refusDroit("personnes.paiement.administrer");
+  if (refus) return { ok: false, message: refus.erreur };
+  const id = texte(donnees, "id") ?? "";
+  if (!UUID.test(id)) return { ok: false, message: "Bon introuvable." };
+  const analyse = schemaCorrectionBon.safeParse({
+    montant: String(donnees.get("montant") ?? "0"),
+    moyen: donnees.get("moyen") ?? "especes",
+    reference: texte(donnees, "reference"),
+    notes: texte(donnees, "notes"),
+  });
+  if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
+  if (analyse.data.montant <= 0) return { ok: false, message: "Indiquez le montant versé." };
+  try {
+    const r = await db.transaction((tx) =>
+      modifierBonPaiementDans(tx, session.organizationId, id, { montant: analyse.data.montant, moyen: analyse.data.moyen, reference: analyse.data.reference ?? null, notes: analyse.data.notes ?? null }, session.userId),
+    );
+    revaliderBons();
+    return { ok: true, message: r.correction ? `${r.numero} modifié : écriture ${r.correction.contrepassee} contrepassée, nouvelle écriture ${r.correction.nouvelle}.` : `${r.numero} modifié.` };
+  } catch (erreur) {
+    return { ok: false, message: lisibleBon(erreur) };
+  }
+}
+
+/** Annule un bon de paiement, motif obligatoire. Droit « personnes.paiement.administrer ». */
+export async function annulerBonPaiement(id: string, motif: string): Promise<{ ok: boolean; message: string }> {
+  const session = await exigerEntreprise();
+  const refus = await refusDroit("personnes.paiement.administrer");
+  if (refus) return { ok: false, message: refus.erreur };
+  if (!UUID.test(id)) return { ok: false, message: "Bon introuvable." };
+  try {
+    const r = await db.transaction((tx) => annulerBonPaiementDans(tx, session.organizationId, id, motif ?? "", session.userId));
+    revaliderBons();
+    return { ok: true, message: `${r.numero} annulé : écriture ${r.contrepassee} de contre-passation, ${r.montant.toLocaleString("fr-FR")} F reviennent en caisse.` };
+  } catch (erreur) {
+    return { ok: false, message: lisibleBon(erreur) };
+  }
+}
+
+/** Met un bon de paiement à la corbeille. Droit « personnes.paiement.administrer ». */
+export async function supprimerBonPaiement(id: string): Promise<{ ok: boolean; message: string }> {
+  const session = await exigerEntreprise();
+  const refus = await refusDroit("personnes.paiement.administrer");
+  if (refus) return { ok: false, message: refus.erreur };
+  if (!UUID.test(id)) return { ok: false, message: "Bon introuvable." };
+  try {
+    const r = await db.transaction((tx) => supprimerBonPaiementDans(tx, session.organizationId, id, session.userId));
+    revaliderBons();
+    return { ok: true, message: r.contrepassee ? `${r.numero} supprimé : écriture ${r.contrepassee} de contre-passation, ${r.montant.toLocaleString("fr-FR")} F reviennent en caisse.` : `${r.numero} supprimé.` };
+  } catch (erreur) {
+    return { ok: false, message: lisibleBon(erreur) };
   }
 }

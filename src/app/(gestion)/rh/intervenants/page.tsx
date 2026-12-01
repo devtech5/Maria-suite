@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 
 import {
   CarteIndicateur,
@@ -16,14 +17,17 @@ import { peut } from "@/lib/droits/garde";
 import { fmt, fmtCompact, fmtEntier } from "@/lib/format";
 import { depuisQuantite } from "@/lib/quantite";
 import { correspond, lireFiltresListe } from "@/lib/recherche";
-import { LIBELLE_MODE } from "@/modules/personnes/paie";
+import { listerBonsPaiement, type BonPaiementListe } from "@/modules/personnes/correction-bons-paiement";
+import { gestesBonPaiement, LIBELLE_MODE } from "@/modules/personnes/paie";
 import {
   listerIntervenants,
   type IntervenantAvecCompte,
 } from "@/modules/personnes/requetes";
 
+import { ActionsBonPaiement } from "./bons";
 import {
   FormulaireBonPaiement,
+  MOYENS,
   FormulaireIntervenant,
   FormulairePointage,
   type OptionIntervenant,
@@ -32,6 +36,89 @@ import {
 export const metadata: Metadata = { title: "Intervenants" };
 
 const SANS_CHANTIER = "Sans affectation";
+
+const JOUR_HEURE = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" });
+const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Africa/Abidjan" });
+const libelleMoyen = (m: string) => MOYENS.find((x) => x.valeur === m)?.libelle ?? m;
+
+/** Le détail d'un bon de paiement, ouvert par « Afficher ». */
+function FicheBon({ b }: { b: BonPaiementListe }) {
+  const lignes: [string, ReactNode][] = [
+    ["Intervenant", `${b.intervenant} · ${b.code}`],
+    ["Qualification", b.qualification],
+    ["Chantier", b.affectation ?? SANS_CHANTIER],
+    ["Montant versé", `${fmt(b.montant)} F`],
+    ["Moyen", libelleMoyen(b.moyen)],
+  ];
+  if (b.reference) lignes.push(["Référence", b.reference]);
+  if (b.notes) lignes.push(["Notes", b.notes]);
+  lignes.push(["Payé le", JOUR.format(b.payeLe)]);
+  if (b.ecritureNumero) lignes.push(["Écriture", b.ecritureNumero]);
+  lignes.push(["Saisi", `${JOUR_HEURE.format(b.creeLe)}${b.saisiPar ? `, par ${b.saisiPar}` : ""}`]);
+  if (b.modifieLe.getTime() - b.creeLe.getTime() > 1000) lignes.push(["Dernière écriture", JOUR_HEURE.format(b.modifieLe)]);
+  if (b.annuleLe) lignes.push(["Annulé", `${JOUR_HEURE.format(b.annuleLe)} — ${b.motifAnnulation ?? ""}${b.annulationEcriture ? ` (écriture ${b.annulationEcriture})` : ""}`]);
+  return (
+    <dl className="grid gap-x-6 gap-y-2.5 sm:grid-cols-[10rem_1fr]">
+      {lignes.map(([terme, valeur]) => (
+        <div key={terme} className="contents">
+          <dt className="text-[var(--encre-faible)]">{terme}</dt>
+          <dd className="font-medium">{valeur}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Les bons de paiement émis, annulés compris (barrés), avec leurs gestes. */
+function TableBons({ bons, administrer }: { bons: BonPaiementListe[]; administrer: boolean }) {
+  return (
+    <Tableau>
+      <thead>
+        <tr>
+          <Th>N°</Th>
+          <Th>Intervenant</Th>
+          <Th>Payé le</Th>
+          <Th>Moyen</Th>
+          <Th aligne="droite">Montant</Th>
+          <Th aligne="droite"> </Th>
+        </tr>
+      </thead>
+      <tbody>
+        {bons.map((b) => (
+          <tr key={b.id} className={b.annuleLe ? "opacity-60" : undefined}>
+            <Td chiffres>
+              {b.numero}
+              {b.annuleLe && (
+                <span className="ml-1.5 align-middle">
+                  <Pastille>Annulé</Pastille>
+                </span>
+              )}
+            </Td>
+            <Td fort>
+              {b.intervenant}
+              <span className="block text-xs font-normal text-[var(--encre-faible)]">{b.annuleLe ? b.motifAnnulation : (b.affectation ?? b.qualification)}</span>
+            </Td>
+            <Td chiffres>{JOUR.format(b.payeLe)}</Td>
+            <Td>
+              {libelleMoyen(b.moyen)}
+              {b.reference && <span className="chiffres block text-xs text-[var(--encre-faible)]">{b.reference}</span>}
+            </Td>
+            <Td aligne="droite" chiffres fort>
+              <span className={b.annuleLe ? "line-through" : undefined}>{fmt(b.montant)}</span>
+            </Td>
+            <Td aligne="droite">
+              <ActionsBonPaiement
+                valeurs={{ id: b.id, numero: b.numero, intervenant: b.intervenant, montant: b.montant, moyen: b.moyen, reference: b.reference, notes: b.notes }}
+                gestes={gestesBonPaiement({ annule: Boolean(b.annuleLe) }, { administrer })}
+                fiche={<FicheBon b={b} />}
+              />
+            </Td>
+          </tr>
+        ))}
+      </tbody>
+    </Tableau>
+  );
+}
 
 /**
  * Main-d'œuvre non collaboratrice.
@@ -50,7 +137,15 @@ export default async function PageIntervenants({ searchParams }: PageProps<"/rh/
   const session = await exigerEntreprise();
   // Ni pointage ni bon n'est listé ici : pas de date utile, la recherche seule.
   const { q } = lireFiltresListe(await searchParams);
-  const [gerer, supprimer] = await Promise.all([peut("personnes.intervenant.gerer"), peut("personnes.fiche.supprimer")]);
+  const [gerer, supprimer, regler, administrerBons] = await Promise.all([
+    peut("personnes.intervenant.gerer"),
+    peut("personnes.fiche.supprimer"),
+    peut("personnes.paiement.regler"),
+    peut("personnes.paiement.administrer"),
+  ]);
+  const voitBons = regler || administrerBons;
+  const tousBons = voitBons ? await listerBonsPaiement(session.organizationId) : [];
+  const bons = tousBons.filter((b) => correspond(q, [b.numero, b.intervenant, b.code, b.reference, b.notes, b.affectation, b.motifAnnulation]));
   // Qui peut réactiver voit aussi les intervenants en off.
   const intervenants = await listerIntervenants(session.organizationId, gerer);
   const gestes = gerer || supprimer;
@@ -242,6 +337,23 @@ export default async function PageIntervenants({ searchParams }: PageProps<"/rh/
             })}
           </div>
         </>
+      )}
+
+      {voitBons && tousBons.length > 0 && (
+        <section className="mt-8">
+          <h2 className="mb-1 text-sm font-semibold">
+            Bons de paiement <span className="chiffres font-normal text-[var(--encre-faible)]">{q ? `${fmtEntier(bons.length)} sur ${fmtEntier(tousBons.length)}` : fmtEntier(tousBons.length)}</span>
+          </h2>
+          <p className="mb-3 text-xs text-[var(--encre-faible)]">
+            Du plus récent au plus ancien. Un bon annulé reste visible, barré : il ne compte plus dans ce qui a été réglé.
+            {administrerBons ? " Modifier le montant ou le moyen, annuler ou supprimer contrepasse l'écriture, datée du jour." : ""}
+          </p>
+          {bons.length ? (
+            <TableBons bons={bons} administrer={administrerBons} />
+          ) : (
+            <EtatVide titre="Aucun bon ne répond" message="Cherchez par numéro, intervenant, référence ou chantier." />
+          )}
+        </section>
       )}
 
       <p className="mt-5 max-w-[70ch] text-xs text-[var(--encre-faible)]">

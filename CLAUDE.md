@@ -432,6 +432,17 @@ jamais ; en préparation, « Supprimer » le retire (suppression logique, qui
 tient à la préparation suivante). Unicité par collaborateur et par mois :
 index partiel sur les bulletins non annulés. Règle unique : `gestesBulletin`.
 
+## Bons de paiement des intervenants : corriger
+
+`src/modules/personnes/correction-bons-paiement.ts`. Droit
+`personnes.paiement.administrer` : modifier (montant ou moyen changés →
+contre-passation et nouvelle écriture, datées du jour ; référence et notes
+seules → aucune écriture, `bonToucheArgent`), annuler (motif, contre-passation,
+`annule_le` : le bon reste visible barré et sort du « réglé », donc du reste
+dû), supprimer (corbeille, contre-passation d'abord s'il n'était pas annulé).
+Toute somme de `bons_paiement` filtre `annule_le IS NULL`. Règle :
+`gestesBonPaiement` (`paie.ts`). Liste en bas de `/rh/intervenants`.
+
 ## Anniversaires des collaborateurs
 
 `src/modules/personnes/anniversaires.ts` (règles pures) et

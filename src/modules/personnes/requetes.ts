@@ -130,7 +130,7 @@ export async function listerIntervenants(
       left join (
         select worker_id, sum(montant) as regle
         from bons_paiement
-        where organization_id = ${organizationId} and deleted_at is null
+        where organization_id = ${organizationId} and deleted_at is null and annule_le is null
         group by worker_id
       ) b on b.worker_id = w.id
     where w.organization_id = ${organizationId}

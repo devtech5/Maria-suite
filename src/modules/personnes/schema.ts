@@ -497,11 +497,20 @@ export const bonsPaiement = pgTable(
     notes: text("notes"),
     userId: uuid("user_id"),
 
+    // Annulation : le bon garde son numéro et reste lisible, barré ; son
+    // écriture est contrepassée, l'argent revient en caisse, et il ne compte
+    // plus dans ce qui a été réglé à l'intervenant.
+    annuleLe: timestamp("annule_le", { withTimezone: true }),
+    annuleParUserId: uuid("annule_par_user_id"),
+    motifAnnulation: text("motif_annulation"),
+    annulationEcriture: text("annulation_ecriture"),
+
     ...timestamps,
     ...rowVersion,
   },
   (t) => [
     unique("bons_paiement_numero_unique").on(t.organizationId, t.numero),
+    check("bons_paiement_annulation", sql`${t.annuleLe} IS NULL OR (${t.motifAnnulation} IS NOT NULL AND ${t.annulationEcriture} IS NOT NULL)`),
     check("bons_paiement_montant_positif", sql`${t.montant} > 0`),
     check("bons_paiement_moyen_reel", sql`${t.moyen} <> 'credit'`),
     index("bons_paiement_worker_idx").on(t.organizationId, t.workerId),

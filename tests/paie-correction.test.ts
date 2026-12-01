@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { dateCorrectionPaie, gestesBulletin, refusAnnulationBulletin, totauxDuBulletin } from "@/modules/paie/calcul";
+import { bonToucheArgent, gestesBonPaiement } from "@/modules/personnes/paie";
 
 describe("bulletins : annulation et gestes", () => {
   const valide = { statut: "validee", cnpsVerseeLe: null, impotVerseLe: null };
@@ -33,5 +34,16 @@ describe("bulletins : annulation et gestes", () => {
     expect(gestesBulletin({ valide: true, annule: false }, { versee: false }, administrer)).toEqual({ modifier: true, supprimer: false, annuler: true });
     expect(gestesBulletin({ valide: true, annule: false }, { versee: true }, administrer)).toEqual({ modifier: false, supprimer: false, annuler: false });
     expect(gestesBulletin({ valide: true, annule: true }, { versee: false }, administrer)).toEqual({ modifier: false, supprimer: false, annuler: false });
+  });
+});
+
+describe("bons de paiement d'intervenant : gestes", () => {
+  it("qui administre modifie et annule un bon en vigueur, supprime toujours ; sans le droit, rien", () => {
+    expect(gestesBonPaiement({ annule: false }, { administrer: true })).toEqual({ modifier: true, annuler: true, supprimer: true });
+    expect(gestesBonPaiement({ annule: true }, { administrer: true })).toEqual({ modifier: false, annuler: false, supprimer: true });
+    expect(gestesBonPaiement({ annule: false }, { administrer: false })).toEqual({ modifier: false, annuler: false, supprimer: false });
+    expect(bonToucheArgent({ montant: 50_000, moyen: "especes" }, { montant: 50_000, moyen: "especes" })).toBe(false);
+    expect(bonToucheArgent({ montant: 50_000, moyen: "especes" }, { montant: 45_000, moyen: "especes" })).toBe(true);
+    expect(bonToucheArgent({ montant: 50_000, moyen: "especes" }, { montant: 50_000, moyen: "mobile_money" })).toBe(true);
   });
 });

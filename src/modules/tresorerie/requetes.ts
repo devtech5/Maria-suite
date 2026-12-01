@@ -510,7 +510,7 @@ export async function fluxPrevus(organizationId: string, aujourdhui: string): Pr
     db.execute<{ nom: string; du: string }>(sql`
       select w.nom,
              coalesce((select sum(p.montant) from pointages p where p.worker_id = w.id and p.deleted_at is null), 0)
-           - coalesce((select sum(b.montant) from bons_paiement b where b.worker_id = w.id and b.deleted_at is null), 0) as du
+           - coalesce((select sum(b.montant) from bons_paiement b where b.worker_id = w.id and b.deleted_at is null and b.annule_le is null), 0) as du
       from workers w where w.organization_id = ${organizationId} and w.deleted_at is null
     `),
     db.execute<{ numero: string; fournisseur: string; echeance: string | Date; reste: string }>(sql`
