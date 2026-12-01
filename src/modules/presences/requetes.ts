@@ -264,6 +264,10 @@ export interface LigneConge {
   salarieUserId: string | null;
   aJustificatif: boolean;
   creeLe: Date;
+  modifieLe: Date;
+  demandeParNom: string | null;
+  decideParNom: string | null;
+  decideLe: Date | null;
 }
 
 /** Libellé de la nature, en base : « payé » ou « maternité » se cherchent comme l'écran les affiche. */
@@ -291,6 +295,8 @@ export async function listerConges(
     );
     if (recherche) conditions.push(recherche);
   }
+  const demandeur = sql<string | null>`(select ${users.fullName} from ${users} where ${users.id} = ${conges.demandeParUserId})`;
+  const decideur = sql<string | null>`(select ${users.fullName} from ${users} where ${users.id} = ${conges.decideParUserId})`;
   const lignes = await db
     .select({
       id: conges.id,
@@ -309,6 +315,10 @@ export async function listerConges(
       salarieUserId: employees.userId,
       justificatif: conges.justificatif,
       creeLe: conges.createdAt,
+      modifieLe: conges.updatedAt,
+      demandeParNom: demandeur,
+      decideParNom: decideur,
+      decideLe: conges.decideLe,
     })
     .from(conges)
     .innerJoin(employees, eq(employees.id, conges.employeeId))
@@ -460,9 +470,6 @@ export interface CongeAImprimer extends LigneConge {
   matricule: string;
   poste: string;
   service: string | null;
-  demandeParNom: string | null;
-  decideParNom: string | null;
-  decideLe: Date | null;
 }
 
 export async function congeAImprimer(organizationId: string, id: string): Promise<CongeAImprimer | null> {
@@ -489,6 +496,7 @@ export async function congeAImprimer(organizationId: string, id: string): Promis
       salarieUserId: employees.userId,
       justificatif: conges.justificatif,
       creeLe: conges.createdAt,
+      modifieLe: conges.updatedAt,
       demandeParNom: demandeur,
       decideParNom: decideur,
       decideLe: conges.decideLe,

@@ -394,6 +394,13 @@ modifier (en attente ou accordée, même entamée : numéro et décision restent
 (`deleted_at`, tout statut). Qui peut quoi : `gestesPermission`, même calcul
 pour l'écran et l'action. Tracé avant/après, collaborateur prévenu.
 
+Même chose pour les congés, droit à part `conges.administrer` : modifier
+(nature, dates, demi-journées, motif, justificatif ; jours recomptés, pas
+de plafond de solde), annuler, mettre à la corbeille. Règle :
+`gestesConge` (`calcul.ts`). Un bulletin de paie déjà établi ne bouge pas :
+il a figé les congés du mois ; seules les paies suivantes voient le
+changement.
+
 ## Anniversaires des collaborateurs
 
 `src/modules/personnes/anniversaires.ts` (règles pures) et

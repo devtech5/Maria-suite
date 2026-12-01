@@ -261,6 +261,40 @@ export const STATUTS_CONGE = {
 } as const;
 export type StatutConge = keyof typeof STATUTS_CONGE;
 
+/** Statuts d'un congé encore en vigueur : il se modifie ou s'annule. Refusé ou annulé, il ne peut plus que se supprimer. */
+export const STATUTS_EN_COURS_CONGE = ["demande", "approuve"] as const;
+
+export interface GestesConge {
+  decider: boolean;
+  modifier: boolean;
+  annuler: boolean;
+  supprimer: boolean;
+}
+
+/**
+ * Ce que la session peut faire d'un congé. Le même calcul sert à l'écran
+ * (quels boutons) et à l'action (qui refuse) : un bouton caché ne protège rien.
+ *
+ * - `valider` (conges.valider) accorde ou refuse, et annule tout congé en cours ;
+ * - `administrer` (conges.administrer) modifie, annule et supprime n'importe
+ *   lequel, même accordé ou entamé ;
+ * - le collaborateur retire le sien tant qu'il n'a pas commencé.
+ */
+export function gestesConge(
+  c: { statut: string; debut: string; sien: boolean },
+  droits: { valider: boolean; administrer: boolean },
+  aujourdhui: string,
+): GestesConge {
+  const enCours = (STATUTS_EN_COURS_CONGE as readonly string[]).includes(c.statut);
+  const responsable = droits.valider || droits.administrer;
+  return {
+    decider: droits.valider && c.statut === "demande",
+    modifier: droits.administrer && enCours,
+    annuler: enCours && (responsable || (c.sien && c.debut > aujourdhui)),
+    supprimer: droits.administrer,
+  };
+}
+
 /** Deux périodes se chevauchent-elles ? Bornes incluses. */
 export function chevauche(a: { debut: string; fin: string }, b: { debut: string; fin: string }): boolean {
   return a.debut <= b.fin && b.debut <= a.fin;

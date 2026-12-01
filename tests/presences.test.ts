@@ -6,6 +6,7 @@ import {
   etatDuJour,
   feriesProposes,
   formatJours,
+  gestesConge,
   heureLocale,
   instantLocal,
   jourLocal,
@@ -169,5 +170,34 @@ describe("état d'un jour au registre", () => {
 
   it("une présence pointée l'emporte, même un jour férié", () => {
     expect(etatDuJour({ ...base, jour: "2026-08-07", presence: { arrivee: "09:00", derniere: "12:00" } }).etat).toBe("present");
+  });
+});
+
+describe("congés : gestes permis", () => {
+  const AUJOURDHUI = "2026-12-01";
+  const aucun = { valider: false, administrer: false };
+  const valideur = { valider: true, administrer: false };
+  const administrateur = { valider: false, administrer: true };
+
+  it("le collaborateur retire le sien tant qu'il n'a pas commencé, rien d'autre", () => {
+    expect(gestesConge({ statut: "demande", debut: "2026-12-02", sien: true }, aucun, AUJOURDHUI)).toEqual({ decider: false, modifier: false, annuler: true, supprimer: false });
+    expect(gestesConge({ statut: "approuve", debut: "2026-12-02", sien: true }, aucun, AUJOURDHUI).annuler).toBe(true);
+    // Commencé, même en attente : c'est au responsable.
+    expect(gestesConge({ statut: "demande", debut: "2026-12-01", sien: true }, aucun, AUJOURDHUI).annuler).toBe(false);
+    expect(gestesConge({ statut: "approuve", debut: "2026-12-05", sien: false }, aucun, AUJOURDHUI)).toEqual({ decider: false, modifier: false, annuler: false, supprimer: false });
+  });
+
+  it("qui accorde décide et annule un congé en cours, sans modifier ni supprimer", () => {
+    expect(gestesConge({ statut: "demande", debut: "2026-11-20", sien: false }, valideur, AUJOURDHUI)).toEqual({ decider: true, modifier: false, annuler: true, supprimer: false });
+    expect(gestesConge({ statut: "approuve", debut: "2026-11-20", sien: false }, valideur, AUJOURDHUI)).toEqual({ decider: false, modifier: false, annuler: true, supprimer: false });
+    expect(gestesConge({ statut: "refuse", debut: "2026-11-20", sien: false }, valideur, AUJOURDHUI).annuler).toBe(false);
+  });
+
+  it("qui administre modifie et annule tout congé en cours, même entamé, et supprime quel que soit le statut", () => {
+    expect(gestesConge({ statut: "approuve", debut: "2026-11-20", sien: false }, administrateur, AUJOURDHUI)).toEqual({ decider: false, modifier: true, annuler: true, supprimer: true });
+    expect(gestesConge({ statut: "demande", debut: "2026-12-10", sien: false }, administrateur, AUJOURDHUI)).toEqual({ decider: false, modifier: true, annuler: true, supprimer: true });
+    for (const statut of ["refuse", "annule"]) {
+      expect(gestesConge({ statut, debut: "2026-11-20", sien: false }, administrateur, AUJOURDHUI)).toEqual({ decider: false, modifier: false, annuler: false, supprimer: true });
+    }
   });
 });
