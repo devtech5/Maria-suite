@@ -26,7 +26,12 @@ const date = (iso: string) => JOUR.format(new Date(`${iso}T00:00:00Z`));
  */
 export default async function PagePaie({ searchParams }: PageProps<"/rh/paie">) {
   const session = await exigerEntreprise();
-  const [preparer, valider, payer] = await Promise.all([peut("personnes.paie.preparer"), peut("personnes.paie.valider"), peut("personnes.paie.payer")]);
+  const [preparer, valider, payer, administrer] = await Promise.all([
+    peut("personnes.paie.preparer"),
+    peut("personnes.paie.valider"),
+    peut("personnes.paie.payer"),
+    peut("personnes.paie.administrer"),
+  ]);
   const parametres = await searchParams;
   const { mois: demande } = parametres;
   // Recherche seule, sans période : le mois de paie choisi plus haut en tient lieu.
@@ -36,12 +41,15 @@ export default async function PagePaie({ searchParams }: PageProps<"/rh/paie">) 
   const [detail, comptes] = await Promise.all([periodeDetail(session.organizationId, mois), payer ? listerComptes(session.organizationId) : Promise.resolve([])]);
   const aujourdhui = new Date().toISOString().slice(0, 10);
 
-  const bulletins = detail?.bulletins ?? [];
+  const tousBulletins = detail?.bulletins ?? [];
+  // Un bulletin annulé reste affiché, barré, mais ne compte plus nulle part.
+  const bulletins = tousBulletins.filter((b) => !b.annuleLe);
+  const numeros = new Map(tousBulletins.map((b) => [b.id, b.numero]));
   const validee = detail?.periode.statut === "validee";
   const somme = (f: (b: (typeof bulletins)[number]) => number) => bulletins.reduce((s, b) => s + f(b), 0);
   const nonPayes = bulletins.filter((b) => !b.payeLe && b.net > 0);
   // Les totaux et les versements portent sur tout le mois ; seul le tableau suit la recherche.
-  const affiches = bulletins.filter((b) => correspond(filtres.q, [b.nom, b.matricule, b.numero, b.poste, b.numeroCnps]));
+  const affiches = tousBulletins.filter((b) => correspond(filtres.q, [b.nom, b.matricule, b.numero, b.poste, b.numeroCnps]));
 
   return (
     <>
@@ -148,10 +156,10 @@ export default async function PagePaie({ searchParams }: PageProps<"/rh/paie">) 
             valeur={filtres.q}
             placeholder="Collaborateur, matricule, n° de bulletin, poste…"
             filtres={<input type="hidden" name="mois" value={mois} />}
-            resultats={filtres.q ? `${fmtEntier(affiches.length)} sur ${fmtEntier(bulletins.length)}` : undefined}
+            resultats={filtres.q ? `${fmtEntier(affiches.length)} sur ${fmtEntier(tousBulletins.length)}` : undefined}
           />
 
-          {affiches.length === 0 && bulletins.length > 0 ? (
+          {affiches.length === 0 && tousBulletins.length > 0 ? (
             <EtatVide titre="Aucun résultat" message={`Aucun bulletin de ${libelleMois(mois)} ne répond à cette recherche.`} />
           ) : (
             <TableBulletins
@@ -177,9 +185,16 @@ export default async function PagePaie({ searchParams }: PageProps<"/rh/paie">) 
                 cnpsSalarie: b.cnpsSalarie,
                 impot: b.impot,
                 net: b.net,
+                chargesPatronales: b.cnpsPatronal + b.prestationsFamiliales + b.accidentTravail,
+                coutTotal: b.coutTotal,
                 payeLe: b.payeLe ? String(b.payeLe).slice(0, 10) : null,
+                annule: Boolean(b.annuleLe),
+                motifAnnulation: b.motifAnnulation,
+                remplace: b.remplaceId ? (numeros.get(b.remplaceId) ?? null) : null,
               }))}
-              modifiable={preparer && !validee}
+              validee={validee}
+              versee={Boolean(detail.periode.cnpsVerseeLe || detail.periode.impotVerseLe)}
+              droits={{ preparer, administrer }}
             />
           )}
         </>

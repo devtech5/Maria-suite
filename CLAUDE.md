@@ -141,6 +141,10 @@ travail, part en pull request vers `main` et se fusionne (squash) dès que la
 CI est verte — sans redemander à chaque fois. Un travail laissé dans l'arbre
 de travail se perd avec la session.
 
+**On ne rend compte qu'après la fusion.** Committer, pousser, attendre la CI
+verte et fusionner, PUIS annoncer l'avancée au propriétaire — pas avant : il
+teste sur la production, donc sur `main`. Si la CI échoue, corriger d'abord.
+
 Fusionner dans `main`, c'est mettre en production : Dokploy redéploie à
 chaque push sur `main` et applique les migrations au démarrage. D'où les
 garde-fous, eux non négociables : les vérifications ci-dessous passent
@@ -408,6 +412,25 @@ de plafond de solde), annuler, mettre à la corbeille. Règle :
 `gestesConge` (`calcul.ts`). Un bulletin de paie déjà établi ne bouge pas :
 il a figé les congés du mois ; seules les paies suivantes voient le
 changement.
+
+## Bulletins de paie : corriger après validation
+
+Une paie validée a numéroté ses bulletins (`BUL-AAAA-MM-NNNN`) et passé
+l'écriture du mois. Droit `personnes.paie.administrer` : ANNULER un bulletin
+validé (`annulerBulletinDans`) contrepasse sa part de l'écriture du mois — ou
+sa propre écriture s'il a été réédité — et son paiement s'il était payé ;
+il garde son numéro, reste visible barré (`annule_le`, motif obligatoire) et
+ne compte plus nulle part : toute requête qui cumule des bulletins filtre
+`annule_le IS NULL`. RÉÉDITER (`reediterBulletinDans`) émet un nouveau
+bulletin du même mois sous le numéro suivant, sur le barème appliqué ce
+mois-là, avec sa propre `ecriture` et `remplace_id`. « Modifier » un bulletin
+validé = annuler + rééditer, dans une transaction. Refusé dès que la CNPS ou
+l'impôt du mois sont versés (`refusAnnulationBulletin`) : on corrige alors par
+un rappel le mois suivant. Corrections datées du jour, jamais avant la fin du
+mois de paie (`dateCorrectionPaie`). Un bulletin numéroté ne se supprime
+jamais ; en préparation, « Supprimer » le retire (suppression logique, qui
+tient à la préparation suivante). Unicité par collaborateur et par mois :
+index partiel sur les bulletins non annulés. Règle unique : `gestesBulletin`.
 
 ## Anniversaires des collaborateurs
 

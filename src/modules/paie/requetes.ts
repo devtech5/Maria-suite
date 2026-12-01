@@ -11,7 +11,7 @@ export async function listerPeriodes(organizationId: string) {
   const periodes = await db.select().from(periodesPaie).where(and(eq(periodesPaie.organizationId, organizationId), isNull(periodesPaie.deletedAt))).orderBy(desc(periodesPaie.mois)).limit(36);
   const payes = await db.execute<{ periode_id: string; total: string; payes: string }>(sql`
     select periode_id, count(*) as total, count(*) filter (where paye_le is not null) as payes
-    from bulletins_paie where organization_id = ${organizationId} and deleted_at is null group by periode_id
+    from bulletins_paie where organization_id = ${organizationId} and deleted_at is null and annule_le is null group by periode_id
   `);
   const parPeriode = new Map(payes.map((p) => [p.periode_id, { total: Number(p.total), payes: Number(p.payes) }]));
   return periodes.map((p) => ({ ...p, bulletins: parPeriode.get(p.id)?.total ?? 0, payes: parPeriode.get(p.id)?.payes ?? 0 }));
@@ -56,7 +56,7 @@ export async function etatPaie(organizationId: string, aujourdhui: string): Prom
       select count(*) as nombre, coalesce(sum(b.net), 0) as montant
       from bulletins_paie b join periodes_paie p on p.id = b.periode_id
       where b.organization_id = ${organizationId} and p.statut = 'validee' and b.paye_le is null and b.net > 0
-        and b.deleted_at is null and p.deleted_at is null
+        and b.deleted_at is null and b.annule_le is null and p.deleted_at is null
     `),
     db
       .select({ mois: periodesPaie.mois, totalCnps: periodesPaie.totalCnps, totalImpot: periodesPaie.totalImpot, cnps: periodesPaie.cnpsVerseeLe, impot: periodesPaie.impotVerseLe })
@@ -89,7 +89,7 @@ export async function sortiesPaie(organizationId: string, aujourdhui: string): P
       .select({ mois: periodesPaie.mois, montant: sql<string>`coalesce(sum(${bulletinsPaie.net}), 0)` })
       .from(bulletinsPaie)
       .innerJoin(periodesPaie, eq(periodesPaie.id, bulletinsPaie.periodeId))
-      .where(and(eq(bulletinsPaie.organizationId, organizationId), eq(periodesPaie.statut, "validee"), isNull(bulletinsPaie.payeLe), isNull(bulletinsPaie.deletedAt), isNull(periodesPaie.deletedAt)))
+      .where(and(eq(bulletinsPaie.organizationId, organizationId), eq(periodesPaie.statut, "validee"), isNull(bulletinsPaie.payeLe), isNull(bulletinsPaie.annuleLe), isNull(bulletinsPaie.deletedAt), isNull(periodesPaie.deletedAt)))
       .groupBy(periodesPaie.mois),
     db.select().from(periodesPaie).where(and(eq(periodesPaie.organizationId, organizationId), eq(periodesPaie.statut, "validee"), isNull(periodesPaie.deletedAt))),
   ]);

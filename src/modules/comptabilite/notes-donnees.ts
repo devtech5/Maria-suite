@@ -60,6 +60,7 @@ async function massesDe(organizationId: string, exercice: string): Promise<Map<s
         eq(periodesPaie.organizationId, organizationId),
         eq(periodesPaie.statut, "validee"),
         like(periodesPaie.mois, `${exercice}-%`),
+        isNull(bulletinsPaie.annuleLe),
         isNull(bulletinsPaie.deletedAt),
         isNull(periodesPaie.deletedAt),
       ),

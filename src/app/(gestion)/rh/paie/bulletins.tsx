@@ -4,10 +4,13 @@ import Link from "next/link";
 import { Fragment, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
+import { confirmer, saisir } from "@/components/ui/dialogues";
+import { Fenetre } from "@/components/ui/fenetre";
 import { Retour, type Resultat } from "@/components/ui/operations";
-import { CLASSE_CHAMP_COMPACT, Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
+import { CLASSE_CHAMP, CLASSE_CHAMP_COMPACT, Champ, Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
-import { calculerRappel, modifierElements, retirerBulletin } from "@/modules/paie/actions";
+import { annulerBulletin, calculerRappel, corrigerBulletin, modifierElements, retirerBulletin } from "@/modules/paie/actions";
+import { gestesBulletin } from "@/modules/paie/calcul";
 import { formatJours } from "@/modules/presences/calcul";
 
 export interface BulletinAffiche {
@@ -34,7 +37,15 @@ export interface BulletinAffiche {
   cnpsSalarie: number;
   impot: number;
   net: number;
+  /** Parts patronales : retraite, prestations familiales, accident du travail. */
+  chargesPatronales: number;
+  coutTotal: number;
   payeLe: string | null;
+  /** Annulé : le numéro reste, barré ; plus rien ne le compte. */
+  annule: boolean;
+  motifAnnulation: string | null;
+  /** Numéro du bulletin annulé que celui-ci remplace. */
+  remplace: string | null;
 }
 
 const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
@@ -145,7 +156,18 @@ function LigneRappel({ b, edition, changer, colonnes }: { b: BulletinAffiche; ed
  * Bulletins du mois. En préparation, les éléments variables se saisissent sur
  * la ligne et le net se recalcule au serveur, avec le barème en vigueur.
  */
-export function TableBulletins({ bulletins, modifiable }: { bulletins: BulletinAffiche[]; modifiable: boolean }) {
+export function TableBulletins({
+  bulletins,
+  validee,
+  versee,
+  droits,
+}: {
+  bulletins: BulletinAffiche[];
+  validee: boolean;
+  /** CNPS ou impôt du mois déjà versés : les bulletins validés ne bougent plus. */
+  versee: boolean;
+  droits: { preparer: boolean; administrer: boolean };
+}) {
   const [edition, setEdition] = useState<Edition | null>(null);
   const [resultat, setResultat] = useState<Resultat | null>(null);
   const [enCours, demarrer] = useTransition();
@@ -181,7 +203,7 @@ export function TableBulletins({ bulletins, modifiable }: { bulletins: BulletinA
             <Th aligne="droite">Indemnités</Th>
             <Th aligne="droite">Retenues</Th>
             <Th aligne="droite">Net à payer</Th>
-            <Th>{modifiable ? "" : "Bulletin"}</Th>
+            <Th>{validee ? "Bulletin" : ""}</Th>
           </tr>
         </thead>
         <tbody>
@@ -255,7 +277,7 @@ export function TableBulletins({ bulletins, modifiable }: { bulletins: BulletinA
               <LigneRappel b={b} edition={edition} changer={setEdition} colonnes={11} />
               </Fragment>
             ) : (
-              <tr key={b.id}>
+              <tr key={b.id} className={b.annule ? "opacity-60" : undefined}>
                 <Td fort>
                   {b.nom}
                   <span className="block text-xs font-normal text-[var(--encre-faible)]">
@@ -287,29 +309,36 @@ export function TableBulletins({ bulletins, modifiable }: { bulletins: BulletinA
                 <Td aligne="droite" chiffres>− {fmt(b.impot)}</Td>
                 <Td aligne="droite" chiffres>{b.indemnitesNonImposables ? `+ ${fmt(b.indemnitesNonImposables)}` : "—"}</Td>
                 <Td aligne="droite" chiffres>{b.retenuesDiverses ? `− ${fmt(b.retenuesDiverses)}` : "—"}</Td>
-                <Td aligne="droite" chiffres fort>{fmt(b.net)}</Td>
+                <Td aligne="droite" chiffres fort>
+                  <span className={b.annule ? "line-through" : undefined}>{fmt(b.net)}</span>
+                </Td>
                 <Td>
-                  {modifiable ? (
-                    <span className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setEdition({ id: b.id, absences: saisieJours(b.joursAbsenceSaisis), rappel: b.rappel ? String(b.rappel) : "", rappelLibelle: b.rappelLibelle ?? "", primes: String(b.primesImposables), indemnites: String(b.indemnitesNonImposables), retenues: String(b.retenuesDiverses) })}
-                        className="text-xs font-semibold text-marque-600 hover:underline"
-                      >
-                        Éléments
-                      </button>
-                      <button type="button" disabled={enCours} onClick={() => lancer(() => retirerBulletin(b.id))} className="text-xs text-[var(--encre-faible)] hover:underline">
-                        Retirer
-                      </button>
-                    </span>
-                  ) : (
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      {b.payeLe ? <Pastille ton="valide">Payé le {JOUR.format(new Date(`${b.payeLe}T00:00:00Z`))}</Pastille> : <Pastille ton="alerte">À payer</Pastille>}
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    {validee &&
+                      (b.annule ? (
+                        <Pastille ton="neutre">Annulé</Pastille>
+                      ) : b.payeLe ? (
+                        <Pastille ton="valide">Payé le {JOUR.format(new Date(`${b.payeLe}T00:00:00Z`))}</Pastille>
+                      ) : (
+                        <Pastille ton="alerte">À payer</Pastille>
+                      ))}
+                    {b.numero && (
                       <Link href={`/rh/paie/bulletins/${b.id}`} className="text-xs font-semibold text-marque-600 hover:underline">
                         {b.numero}
                       </Link>
-                    </span>
-                  )}
+                    )}
+                  </span>
+                  {b.remplace && <span className="block text-xs text-[var(--encre-faible)]">remplace {b.remplace}</span>}
+                  {b.annule && b.motifAnnulation && <span className="block text-xs text-[var(--encre-faible)]">{b.motifAnnulation}</span>}
+                  <GestesBulletin
+                    b={b}
+                    gestes={gestesBulletin({ valide: validee, annule: b.annule }, { versee }, droits)}
+                    enCours={enCours}
+                    lancer={lancer}
+                    editer={() =>
+                      setEdition({ id: b.id, absences: saisieJours(b.joursAbsenceSaisis), rappel: b.rappel ? String(b.rappel) : "", rappelLibelle: b.rappelLibelle ?? "", primes: String(b.primesImposables), indemnites: String(b.indemnitesNonImposables), retenues: String(b.retenuesDiverses) })
+                    }
+                  />
                 </Td>
               </tr>
             ),
@@ -317,5 +346,207 @@ export function TableBulletins({ bulletins, modifiable }: { bulletins: BulletinA
         </tbody>
       </Tableau>
     </>
+  );
+}
+
+/** Le détail chiffré d'un bulletin, ouvert par « Afficher ». */
+function FicheBulletin({ b }: { b: BulletinAffiche }) {
+  const lignes: [string, string][] = [
+    ["Collaborateur", `${b.nom} · ${b.matricule}`],
+    ["Poste", b.poste],
+    ["N° CNPS", b.numeroCnps ?? "Non renseigné"],
+    ["Salaire de base", `${fmt(b.salaireBase)} F`],
+  ];
+  if (b.retenueAbsence) lignes.push(["Absences non payées", `− ${fmt(b.retenueAbsence)} F (${detailAbsences(b)})`]);
+  if (b.primesImposables) lignes.push(["Primes imposables", `${fmt(b.primesImposables)} F`]);
+  if (b.rappel) lignes.push(["Rappel", `${b.rappel > 0 ? "+" : "−"} ${fmt(Math.abs(b.rappel))} F${b.rappelLibelle ? ` — ${b.rappelLibelle}` : ""}`]);
+  lignes.push(["Salaire brut", `${fmt(b.brut)} F`], ["CNPS salarié", `− ${fmt(b.cnpsSalarie)} F`], ["Impôt sur salaire", `− ${fmt(b.impot)} F`]);
+  if (b.indemnitesNonImposables) lignes.push(["Indemnités non imposables", `+ ${fmt(b.indemnitesNonImposables)} F`]);
+  if (b.retenuesDiverses) lignes.push(["Retenues diverses", `− ${fmt(b.retenuesDiverses)} F`]);
+  lignes.push(["Net à payer", `${fmt(b.net)} F`], ["Charges patronales", `${fmt(b.chargesPatronales)} F`], ["Coût employeur", `${fmt(b.coutTotal)} F`]);
+  if (b.numero) lignes.push(["Numéro", b.numero]);
+  if (b.remplace) lignes.push(["Remplace", b.remplace]);
+  if (b.payeLe) lignes.push(["Payé le", JOUR.format(new Date(`${b.payeLe}T00:00:00Z`))]);
+  if (b.annule) lignes.push(["Annulé", b.motifAnnulation ?? "Oui"]);
+  return (
+    <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[12rem_1fr]">
+      {lignes.map(([terme, valeur]) => (
+        <div key={terme} className="contents">
+          <dt className="text-[var(--encre-faible)]">{terme}</dt>
+          <dd className="chiffres font-medium">{valeur}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * Gestes sur un bulletin. En préparation : modifier ses éléments, le retirer
+ * de la paie. Validé : le corriger (annulé, puis réédité sous un nouveau
+ * numéro) ou l'annuler, avec un motif. `gestesBulletin` décide ; chaque
+ * action revérifie.
+ */
+function GestesBulletin({
+  b,
+  gestes,
+  enCours,
+  lancer,
+  editer,
+}: {
+  b: BulletinAffiche;
+  gestes: { modifier: boolean; supprimer: boolean; annuler: boolean };
+  enCours: boolean;
+  lancer: (action: () => Promise<Resultat>) => void;
+  editer: () => void;
+}) {
+  const [fiche, setFiche] = useState(false);
+  const [correction, setCorrection] = useState(false);
+  const valide = Boolean(b.numero);
+  const lien = "text-xs font-semibold hover:underline disabled:opacity-50";
+
+  return (
+    <span className="mt-1 flex flex-wrap gap-x-2.5 gap-y-1">
+      <button type="button" onClick={() => setFiche(true)} className={`${lien} text-marque-600`}>
+        Afficher
+      </button>
+      {gestes.modifier && (
+        <button type="button" disabled={enCours} onClick={valide ? () => setCorrection(true) : editer} className={`${lien} text-marque-600`}>
+          Modifier
+        </button>
+      )}
+      {gestes.annuler && (
+        <button
+          type="button"
+          disabled={enCours}
+          onClick={async () => {
+            const motif = await saisir({
+              titre: `Annuler le bulletin ${b.numero} ?`,
+              detail: `Sa part de l'écriture de paie est contrepassée${b.payeLe ? ", ainsi que son paiement : le net revient au compte qui l'avait versé" : ""}. Le numéro reste, barré ; ${b.nom} est prévenu. Pour corriger un montant, préférez « Modifier ».`,
+              libelle: "Motif de l'annulation",
+              placeholder: "Bulletin émis par erreur, salarié sorti…",
+              minimum: 3,
+              maximum: 300,
+              action: "Annuler le bulletin",
+            });
+            if (motif !== null) lancer(() => annulerBulletin(b.id, motif));
+          }}
+          className={`${lien} text-danger-600`}
+        >
+          Annuler
+        </button>
+      )}
+      {gestes.supprimer && (
+        <button
+          type="button"
+          disabled={enCours}
+          onClick={async () => {
+            if (await confirmer(`Supprimer le bulletin de ${b.nom} de la paie du mois ? Il est retiré de la paie en préparation et n'y revient pas à la prochaine préparation ; la console des données peut le rétablir.`)) {
+              lancer(() => retirerBulletin(b.id));
+            }
+          }}
+          className={`${lien} text-danger-600`}
+        >
+          Supprimer
+        </button>
+      )}
+
+      <Fenetre ouverte={fiche} titre={b.numero ? `Bulletin ${b.numero}` : `Bulletin de ${b.nom} (en préparation)`} onFermer={() => setFiche(false)}>
+        <div className="px-5 py-4 text-sm">
+          <FicheBulletin b={b} />
+        </div>
+        <div className="sticky bottom-0 flex justify-end gap-2 border-t border-[var(--filet)] bg-[var(--surface)] px-5 py-3">
+          {b.numero && (
+            <Link href={`/rh/paie/bulletins/${b.id}`} className="h-cible inline-flex items-center rounded-lg border border-[var(--filet)] px-3.5 text-sm font-semibold hover:bg-[var(--surface-creuse)]">
+              Bulletin A4
+            </Link>
+          )}
+          <button type="button" onClick={() => setFiche(false)} className="h-cible rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white hover:bg-marque-700">
+            Fermer
+          </button>
+        </div>
+      </Fenetre>
+
+      {gestes.modifier && valide && (
+        <Fenetre ouverte={correction} titre={`Corriger le bulletin ${b.numero}`} sousTitre="Annulé puis réédité sous un nouveau numéro" retenir onFermer={() => setCorrection(false)}>
+          <CorrectionBulletin b={b} fermer={() => setCorrection(false)} lancer={lancer} enCours={enCours} />
+        </Fenetre>
+      )}
+    </span>
+  );
+}
+
+/** Formulaire de correction d'un bulletin validé : éléments corrigés et motif. */
+function CorrectionBulletin({ b, fermer, lancer, enCours }: { b: BulletinAffiche; fermer: () => void; lancer: (action: () => Promise<Resultat>) => void; enCours: boolean }) {
+  const [v, setV] = useState({
+    salaireBase: String(b.salaireBase),
+    absences: saisieJours(b.joursAbsenceSaisis),
+    primes: String(b.primesImposables),
+    indemnites: String(b.indemnitesNonImposables),
+    retenues: String(b.retenuesDiverses),
+    rappel: b.rappel ? String(b.rappel) : "",
+    rappelLibelle: b.rappelLibelle ?? "",
+    motif: "",
+  });
+  const [erreur, setErreur] = useState<string | null>(null);
+  const champ = (cle: keyof typeof v, libelle: string, precision?: string) => (
+    <Champ libelle={libelle} precision={precision}>
+      <input value={v[cle]} onChange={(e) => setV({ ...v, [cle]: e.target.value })} inputMode={cle === "motif" || cle === "rappelLibelle" ? undefined : "decimal"} className={CLASSE_CHAMP} />
+    </Champ>
+  );
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const montants = [entier(v.salaireBase), entier(v.primes), entier(v.indemnites), entier(v.retenues), signe(v.rappel)];
+        const absences = centiemes(v.absences);
+        if (montants.some(Number.isNaN)) return setErreur("Montants en francs entiers.");
+        if (Number.isNaN(absences)) return setErreur("Absences en jours ou demi-journées : 1, 1,5, 2…");
+        if (v.motif.trim().length < 3) return setErreur("Indiquez le motif de la correction.");
+        setErreur(null);
+        const [salaireBase, primes, indemnites, retenues, rappel] = montants;
+        lancer(() =>
+          corrigerBulletin(b.id, {
+            salaireBase,
+            primesImposables: primes,
+            indemnitesNonImposables: indemnites,
+            retenuesDiverses: retenues,
+            joursAbsenceSaisis: absences,
+            rappel,
+            rappelLibelle: rappel ? v.rappelLibelle : null,
+            motif: v.motif,
+          }),
+        );
+        fermer();
+      }}
+    >
+      <div className="px-5 py-4">
+        <p className="mb-3 rounded-lg bg-[var(--surface-creuse)] px-3 py-2 text-xs text-[var(--encre-douce)]">
+          {b.numero} est annulé : sa part de l&apos;écriture de paie est contrepassée{b.payeLe ? ", ainsi que son paiement (le net revient au compte)" : ""}. Un nouveau bulletin
+          est émis sous le numéro suivant du mois, calculé sur le barème de ce mois-là, et reste à payer. {b.nom} est prévenu.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {champ("salaireBase", "Salaire de base")}
+          {champ("absences", "Absences non payées (jours)", "1,5 pour un jour et demi")}
+          {champ("primes", "Primes imposables")}
+          {champ("indemnites", "Indemnités non imposables")}
+          {champ("retenues", "Retenues diverses")}
+          {champ("rappel", "Rappel (négatif : trop-perçu)")}
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {champ("rappelLibelle", "Ce que le rappel rattrape")}
+          {champ("motif", "Motif de la correction")}
+        </div>
+        {erreur && <Retour resultat={{ ok: false, message: erreur }} />}
+      </div>
+      <div className="sticky bottom-0 flex justify-end gap-2 border-t border-[var(--filet)] bg-[var(--surface)] px-5 py-3">
+        <button type="button" onClick={fermer} className="h-cible rounded-lg border border-[var(--filet)] px-3.5 text-sm font-semibold hover:bg-[var(--surface-creuse)]">
+          Retour
+        </button>
+        <button type="submit" disabled={enCours} className="h-cible rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white hover:bg-marque-700 disabled:opacity-50">
+          Annuler et rééditer
+        </button>
+      </div>
+    </form>
   );
 }

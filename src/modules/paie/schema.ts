@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { check, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { money, primaryId, rowVersion, timestamps } from "@/db/schema/_shared";
 import { organizations } from "@/db/schema/tenancy";
@@ -127,11 +127,26 @@ export const bulletinsPaie = pgTable(
     payeLe: date("paye_le"),
     paiementEcriture: text("paiement_ecriture"),
     compteTresorerieId: uuid("compte_tresorerie_id").references(() => comptesTresorerie.id, { onDelete: "restrict" }),
+
+    // Annulation d'un bulletin VALIDÉ : il garde son numéro et reste lisible,
+    // barré ; sa part de l'écriture de paie — et son paiement s'il était
+    // payé — est contrepassée. Il ne compte plus nulle part.
+    annuleLe: timestamp("annule_le", { withTimezone: true }),
+    annuleParUserId: uuid("annule_par_user_id"),
+    motifAnnulation: text("motif_annulation"),
+    annulationEcriture: text("annulation_ecriture"),
+    /** Contre-passation du paiement, quand le bulletin annulé était payé. */
+    annulationPaiementEcriture: text("annulation_paiement_ecriture"),
+    /** Bulletin réédité : celui qu'il remplace, annulé. */
+    remplaceId: uuid("remplace_id"),
+    /** Écriture propre d'un bulletin réédité ; les autres sont dans celle du mois. */
+    ecriture: text("ecriture"),
     ...timestamps,
     ...rowVersion,
   },
   (t) => [
-    unique("bulletins_paie_salarie_unique").on(t.periodeId, t.employeId),
+    // Un seul bulletin EN VIGUEUR par collaborateur et par mois ; les annulés restent à côté.
+    uniqueIndex("bulletins_paie_salarie_unique").on(t.periodeId, t.employeId).where(sql`${t.annuleLe} IS NULL`),
     unique("bulletins_paie_numero_unique").on(t.organizationId, t.numero),
     check("bulletins_paie_net", sql`${t.net} >= 0 AND ${t.brut} >= 0`),
     check("bulletins_paie_rappel", sql`${t.rappel} = 0 OR ${t.rappelLibelle} IS NOT NULL`),
@@ -140,6 +155,7 @@ export const bulletinsPaie = pgTable(
       sql`${t.joursMois} >= 0 AND ${t.joursHorsContrat} >= 0 AND ${t.joursSansSolde} >= 0 AND ${t.joursAbsenceSaisis} >= 0 AND ${t.congesPris} >= 0 AND ${t.retenueAbsence} BETWEEN 0 AND ${t.salaireBase}`,
     ),
     check("bulletins_paie_paye", sql`${t.payeLe} IS NULL OR ${t.paiementEcriture} IS NOT NULL`),
+    check("bulletins_paie_annulation", sql`${t.annuleLe} IS NULL OR (${t.numero} IS NOT NULL AND ${t.annulationEcriture} IS NOT NULL AND ${t.motifAnnulation} IS NOT NULL)`),
     index("bulletins_paie_periode_idx").on(t.periodeId),
     index("bulletins_paie_employe_idx").on(t.organizationId, t.employeId),
   ],

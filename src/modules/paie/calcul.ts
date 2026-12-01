@@ -416,3 +416,86 @@ export function echeanceDeclarations(mois: string): string {
 export function moisCourant(date = new Date()): string {
   return date.toISOString().slice(0, 7);
 }
+
+// ------------------------------------------------- annulation et réédition
+
+/** Montants figés d'un bulletin, tels qu'il les porte en base. */
+export interface MontantsBulletin {
+  brut: number;
+  indemnitesNonImposables: number;
+  retenuesDiverses: number;
+  cnpsSalarie: number;
+  impot: number;
+  net: number;
+  cnpsPatronal: number;
+  prestationsFamiliales: number;
+  accidentTravail: number;
+}
+
+/** La part d'un bulletin dans l'écriture et les totaux de la paie du mois. */
+export function totauxDuBulletin(b: MontantsBulletin): TotauxPaie {
+  const chargesPatronales = b.cnpsPatronal + b.prestationsFamiliales + b.accidentTravail;
+  return {
+    brut: b.brut,
+    indemnites: b.indemnitesNonImposables,
+    retenues: b.retenuesDiverses,
+    cnpsSalarie: b.cnpsSalarie,
+    impot: b.impot,
+    net: b.net,
+    chargesPatronales,
+    totalCnps: b.cnpsSalarie + chargesPatronales,
+  };
+}
+
+/**
+ * Date d'une correction de paie : le jour, mais jamais avant la fin du mois
+ * de paie, date de l'écriture qu'elle corrige.
+ */
+export function dateCorrectionPaie(mois: string, aujourdhui: string): string {
+  const fin = finDeMois(mois);
+  return aujourdhui > fin ? aujourdhui : fin;
+}
+
+/**
+ * Peut-on annuler ce bulletin ? Rend le motif du refus, ou `null`.
+ *
+ * Seul un bulletin VALIDÉ s'annule (en préparation, il se modifie ou se
+ * retire). Une fois la CNPS ou l'impôt du mois versés, les montants déclarés
+ * ne bougent plus : l'erreur se corrige par un rappel le mois suivant.
+ */
+export function refusAnnulationBulletin(
+  b: { numero: string | null; annuleLe: Date | null },
+  periode: { statut: string; cnpsVerseeLe: string | null; impotVerseLe: string | null },
+  motif: string,
+): string | null {
+  if (periode.statut !== "validee" || !b.numero) return "Ce bulletin n'est pas validé : modifiez-le ou retirez-le de la paie en préparation.";
+  if (b.annuleLe) return "Ce bulletin est déjà annulé.";
+  if (periode.cnpsVerseeLe || periode.impotVerseLe) {
+    return "La CNPS ou l'impôt de ce mois sont déjà versés : les montants déclarés ne bougent plus. Corrigez par un rappel sur la paie du mois suivant.";
+  }
+  if (motif.trim().length < 3) return "Indiquez le motif de l'annulation : il figure sur le bulletin annulé.";
+  return null;
+}
+
+/**
+ * Ce que la session peut faire d'un bulletin. Même calcul pour l'écran et l'action.
+ *
+ * En préparation : modifier les éléments, retirer de la paie (qui prépare,
+ * ou qui administre les bulletins). Validé : annuler, ou modifier — c'est-à-dire
+ * annuler et rééditer sous un nouveau numéro —, pour qui administre les
+ * bulletins, tant que la CNPS et l'impôt du mois ne sont pas versés.
+ * Un bulletin numéroté ne se supprime jamais.
+ */
+export function gestesBulletin(
+  b: { valide: boolean; annule: boolean },
+  periode: { versee: boolean },
+  droits: { preparer: boolean; administrer: boolean },
+): { modifier: boolean; supprimer: boolean; annuler: boolean } {
+  const preparation = !b.valide;
+  const corrigeable = b.valide && !b.annule && !periode.versee && droits.administrer;
+  return {
+    modifier: preparation ? droits.preparer || droits.administrer : corrigeable,
+    supprimer: preparation && (droits.preparer || droits.administrer),
+    annuler: corrigeable,
+  };
+}
