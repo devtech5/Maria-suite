@@ -34,7 +34,7 @@ export function ActionsDepense({
   droits: { approuver: boolean; payer: boolean; demander: boolean };
 }) {
   const op = useOperation();
-  const [panneau, setPanneau] = useState<"rejeter" | "annuler" | "payer" | null>(null);
+  const [panneau, setPanneau] = useState<"rejeter" | "payer" | null>(null);
   const [motif, setMotif] = useState("");
   const [depassement, setDepassement] = useState(false);
   const [moyen, setMoyen] = useState<"especes" | "mobile_money" | "banque">("especes");
@@ -71,15 +71,10 @@ export function ActionsDepense({
               Payer
             </button>
           )}
-          {droits.demander && (
-            <button type="button" onClick={() => setPanneau("annuler")} className={`${PETIT} text-[var(--encre-faible)]`}>
-              Annuler
-            </button>
-          )}
         </div>
       )}
 
-      {(panneau === "rejeter" || panneau === "annuler") && (
+      {panneau === "rejeter" && (
         <div className="space-y-1.5">
           <input
             value={motif}
@@ -92,7 +87,7 @@ export function ActionsDepense({
             <button
               type="button"
               disabled={op.enCours || motif.trim().length < 3}
-              onClick={() => op.lancer(() => refuserDepense(id, panneau === "rejeter" ? "rejetee" : "annulee", motif), () => setPanneau(null))}
+              onClick={() => op.lancer(() => refuserDepense(id, "rejetee", motif), () => setPanneau(null))}
               className={`${PETIT} bg-danger-500 text-white`}
             >
               Confirmer

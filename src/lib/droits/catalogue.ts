@@ -886,6 +886,15 @@ export const DROITS = [
     libelle: "Payer une dépense",
     description: "Sortir l'argent d'une dépense approuvée, joindre la preuve. Passe l'écriture.",
   },
+  {
+    cle: "depense.administrer",
+    moduleKey: "projet",
+    libelle: "Administrer les dépenses",
+    description:
+      "Modifier toute dépense, même approuvée ou payée, l'annuler même payée, ou la supprimer. Payée, son écriture " +
+      "est contrepassée et, pour une modification, une nouvelle passée, datées du jour. N'approuve pas : une dépense " +
+      "approuvée qu'il modifie repasse à l'approbation.",
+  },
 
   // -------------------------------------------------------------- sécurité
   {

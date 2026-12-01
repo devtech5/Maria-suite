@@ -468,6 +468,18 @@ Droit `tresorerie.commande.administrer`, même logique que
 commande interne quel que soit le demandeur (`administre` dans l'acteur de
 `creation-commandes-internes.ts`), sans approuver ; voit tous les bons.
 
+## Dépenses de projet : administrer
+
+`src/modules/projets/correction-depenses.ts`. Le demandeur modifie ou
+supprime sa demande tant qu'elle attend. Droit `depense.administrer` :
+modifier toute dépense (payée : montant, nature, TVA ou projet changés →
+contre-passation et nouvelle écriture datées du jour, sur le même compte de
+trésorerie, `depenseToucheEcriture`), annuler même payée (motif,
+contre-passation, `annulation_ecriture` ; elle reste visible, barrée),
+supprimer (corbeille, contre-passation d'abord si payée). Une dépense
+approuvée modifiée par qui ne peut l'approuver repasse à l'approbation.
+Règle : `gestesDepense` (`calcul.ts`).
+
 ## Point des charges fixes
 
 `charges_recurrentes.genre` (abonnement, facture, loyer, assurance, autre ;

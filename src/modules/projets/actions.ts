@@ -7,7 +7,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import type { Droit } from "@/lib/droits/catalogue";
-import { refusDroit } from "@/lib/droits/garde";
+import { peut, refusDroit } from "@/lib/droits/garde";
 import { stockageConfigure, urlSignee } from "@/lib/stockage";
 
 import {
@@ -21,7 +21,8 @@ import {
   retirerPiece,
   type FichierJoint,
 } from "./creation";
-import { piecesProjet } from "./schema";
+import { annulerDepensePayeeDans, modifierDepenseDans, supprimerDepenseDans, type ActeurDepense } from "./correction-depenses";
+import { depenses, piecesProjet } from "./schema";
 import { notifierDetenteurs } from "@/modules/communication/notifications";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -31,9 +32,11 @@ export type Resultat = { ok: true; message: string } | { ok: false; message: str
 
 type Contexte = { organizationId: string; userId: string; estProprietaire: boolean };
 
-async function operer(droit: Droit, travail: (ctx: Contexte) => Promise<Resultat>): Promise<Resultat> {
+/** Un droit, ou plusieurs dont un suffit : le refus nomme le premier. */
+async function operer(droit: Droit | readonly Droit[], travail: (ctx: Contexte) => Promise<Resultat>): Promise<Resultat> {
   const session = await exigerEntreprise();
-  const refus = await refusDroit(droit);
+  const droits = typeof droit === "string" ? [droit] : droit;
+  const refus = (await Promise.all(droits.map((d) => peut(d)))).some(Boolean) ? null : await refusDroit(droits[0]);
   if (refus) return { ok: false, message: refus.erreur };
 
   try {
@@ -216,10 +219,76 @@ export async function approuverDepense(depenseId: string, accepterDepassement = 
 
 export async function refuserDepense(depenseId: string, vers: string, motif: string): Promise<Resultat> {
   const cible = vers === "rejetee" ? "rejetee" : "annulee";
-  return operer(cible === "rejetee" ? "depense.approuver" : "depense.demander", async ({ organizationId, userId }) => {
+  return operer(cible === "rejetee" ? "depense.approuver" : ["depense.demander", "depense.administrer"], async ({ organizationId, userId, estProprietaire }) => {
     if (!UUID.test(depenseId) || motif.trim().length < 3) return { ok: false, message: "Indiquez le motif." };
+    // Une dépense payée ne s'annule que par qui administre : contre-passation du paiement.
+    if (cible === "annulee") {
+      const [d] = await db.select({ statut: depenses.statut }).from(depenses).where(and(eq(depenses.id, depenseId), eq(depenses.organizationId, organizationId), isNull(depenses.deletedAt)));
+      if (d?.statut === "payee") {
+        const acteur = await acteurDepense(userId, estProprietaire);
+        const r = await db.transaction((tx) => annulerDepensePayeeDans(tx, organizationId, depenseId, motif, acteur));
+        return { ok: true, message: `${r.numero} annulée : écriture ${r.contrepassee} de contre-passation, ${r.montant.toLocaleString("fr-FR")} F reviennent au compte.` };
+      }
+    }
     const { numero } = await db.transaction((tx) => cloreDepenseDans(tx, organizationId, depenseId, cible, motif.trim(), userId));
     return { ok: true, message: `${numero} ${cible === "rejetee" ? "rejetée" : "annulée"}.` };
+  });
+}
+
+async function acteurDepense(userId: string, estProprietaire: boolean): Promise<ActeurDepense> {
+  const [approuve, administre] = await Promise.all([peut("depense.approuver"), peut("depense.administrer")]);
+  return { userId, approuve, administre, estProprietaire };
+}
+
+/** Modifie une dépense : son demandeur tant qu'elle attend, ou qui administre les dépenses. */
+export async function modifierDepense(donnees: FormData): Promise<Resultat> {
+  return operer(["depense.demander", "depense.administrer"], async ({ organizationId, userId, estProprietaire }) => {
+    const depenseId = id(donnees, "depenseId");
+    if (!depenseId) return { ok: false, message: "Dépense introuvable." };
+    const analyse = schemaDepense.safeParse({
+      objet: donnees.get("objet"),
+      categorie: donnees.get("categorie"),
+      montant: montant(texte(donnees, "montant")) ?? undefined,
+      tauxTva: donnees.get("avecTva") === "on" ? 1800 : 0,
+      fournisseurLibelle: texte(donnees, "fournisseurLibelle"),
+    });
+    if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
+    const acteur = await acteurDepense(userId, estProprietaire);
+    const r = await db.transaction((tx) =>
+      modifierDepenseDans(
+        tx,
+        organizationId,
+        depenseId,
+        {
+          ...analyse.data,
+          fournisseurLibelle: analyse.data.fournisseurLibelle ?? null,
+          projetId: id(donnees, "projetId"),
+          fournisseurId: id(donnees, "fournisseurId"),
+        },
+        acteur,
+      ),
+    );
+    if (r.approbationRetiree) {
+      await notifierDetenteurs(organizationId, "depense.approuver", { categorie: "depense", titre: `Dépense ${r.numero} modifiée, à approuver de nouveau`, corps: analyse.data.objet, lien: "/projets/depenses" }, userId);
+    }
+    return {
+      ok: true,
+      message: r.correction
+        ? `${r.numero} modifiée : écriture ${r.correction.contrepassee} contrepassée, nouvelle écriture ${r.correction.nouvelle}.`
+        : r.approbationRetiree
+          ? `${r.numero} modifiée : elle attend de nouveau une approbation.`
+          : `${r.numero} modifiée.`,
+    };
+  });
+}
+
+/** Met une dépense à la corbeille : son demandeur tant qu'elle n'est ni approuvée ni payée, ou qui administre. */
+export async function supprimerDepense(depenseId: string): Promise<Resultat> {
+  return operer(["depense.demander", "depense.administrer"], async ({ organizationId, userId, estProprietaire }) => {
+    if (!UUID.test(depenseId)) return { ok: false, message: "Dépense introuvable." };
+    const acteur = await acteurDepense(userId, estProprietaire);
+    const r = await db.transaction((tx) => supprimerDepenseDans(tx, organizationId, depenseId, acteur));
+    return { ok: true, message: r.contrepassee ? `${r.numero} supprimée : écriture ${r.contrepassee} de contre-passation, ${r.montant.toLocaleString("fr-FR")} F reviennent au compte.` : `${r.numero} supprimée.` };
   });
 }
 
