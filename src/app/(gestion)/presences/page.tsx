@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 
 import { BoutonDepart, FormulairePointage } from "@/components/presences/formulaires";
-import { CarteIndicateur, EnTetePage, Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
+import { TablePointages } from "@/components/presences/table-pointages";
+import { CarteIndicateur, EnTetePage, Pastille } from "@/components/ui/primitives";
 import { Recherche } from "@/components/ui/recherche";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { droitsActifs } from "@/lib/droits/garde";
@@ -94,48 +95,14 @@ export default async function PagePresences({ searchParams }: PageProps<"/presen
               resultats={filtres.q ? `${fmtEntier(affiches.length)} sur ${fmtEntier(presents.length)}` : undefined}
             />
           )}
-          <Tableau>
-            <thead>
-              <tr>
-                <Th>Personne</Th>
-                <Th>Arrivée</Th>
-                <Th>Dernière activité</Th>
-                <Th>Départ</Th>
-                <Th>Pointage</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {affiches.map((p) => {
-                const retard = retardMinutes(p.arrivee, r.heureArrivee, r.toleranceMinutes);
-                return (
-                  <tr key={p.id}>
-                    <Td fort>
-                      {p.nom}
-                      {p.poste && <span className="block text-xs font-normal text-[var(--encre-faible)]">{p.poste}</span>}
-                    </Td>
-                    <Td chiffres>
-                      {p.arrivee} {retard > 0 && <Pastille ton="alerte">+{retard} min</Pastille>}
-                    </Td>
-                    <Td chiffres>{p.derniere}</Td>
-                    <Td chiffres>{p.depart ?? "—"}</Td>
-                    <Td>
-                      {p.source === "automatique" ? <Pastille ton="valide">automatique</Pastille> : <Pastille ton="neutre">manuel</Pastille>}
-                      {p.motif && <span className="block text-xs text-[var(--encre-faible)]">{p.motif}</span>}
-                    </Td>
-                  </tr>
-                );
-              })}
-              {affiches.length === 0 && (
-                <tr>
-                  <Td>
-                    <span className="text-[var(--encre-faible)]">
-                      {presents.length === 0 ? "Personne n'est encore pointé aujourd'hui." : "Aucun résultat : personne de pointé ne répond à cette recherche."}
-                    </span>
-                  </Td>
-                </tr>
-              )}
-            </tbody>
-          </Tableau>
+          <TablePointages
+            lignes={affiches}
+            fuseau={r.fuseau}
+            heureArrivee={r.heureArrivee}
+            tolerance={r.toleranceMinutes}
+            administrer={droits.has("presences.pointage.administrer")}
+            vide={presents.length === 0 ? "Personne n'est encore pointé aujourd'hui." : "Aucun résultat : personne de pointé ne répond à cette recherche."}
+          />
 
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
             <section className="rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-4">

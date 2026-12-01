@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { db as Db } from "@/db";
-import { users } from "@/db/schema";
+import { auditLogs, users } from "@/db/schema";
 import { newId } from "@/lib/ids";
 import { creerSalariePour } from "@/modules/personnes/creation";
 import { employees } from "@/modules/personnes/schema";
@@ -12,14 +12,18 @@ import {
   annulerCongePour,
   deciderCongePour,
   demanderCongePour,
+  modifierCongePour,
+  modifierPointagePour,
   pointerManuellementPour,
   proposerFeriesPour,
   reglagesDe,
   salarieDuCompte,
+  supprimerCongePour,
+  supprimerPointagePour,
 } from "@/modules/presences/creation";
 import { pointerPresence } from "@/modules/presences/pointage";
-import { presencesDuJour, registre, soldesConges } from "@/modules/presences/requetes";
-import { presences } from "@/modules/presences/schema";
+import { listerConges, presencesDuJour, registre, soldesConges } from "@/modules/presences/requetes";
+import { conges, presences } from "@/modules/presences/schema";
 
 import { ouvrirBaseDeTest, semerEntreprise } from "./base";
 
@@ -126,5 +130,105 @@ describe("présences en base", () => {
     await ajusterSoldePour(org, user, { employeeId: id, jour: "2026-09-01", motif: "majoration", centiemes: 100, note: "Ancienneté" });
     const [repris] = await soldesConges(org, r, "2026-10-06", [id]);
     expect(repris).toMatchObject({ depuis: "2026-07-01", acquis: 660, solde: 500 + 660 + 100 });
+  });
+
+  it("congés : modifier un congé en cours, même accordé, recompte les jours et le solde, trace avant et après", async () => {
+    const { id } = await creerSalariePour(org, { nom: "Yao Magasinier", poste: "Magasinier", debut: "2025-10-01", salaireBase: 200_000 }, user);
+    const r = await reglagesDe(org);
+    const [depart] = await soldesConges(org, r, "2026-10-06", [id]);
+    const vide = { debutDemi: false, finDemi: false, motif: null };
+
+    // Accordé d'office : lundi 7 au samedi 12 décembre, 6 jours ouvrables.
+    const c = await demanderCongePour(org, user, { employeeId: id, nature: "paye", debut: "2026-12-07", fin: "2026-12-12", ...vide }, { accorder: true });
+    const voisin = await demanderCongePour(org, user, { employeeId: id, nature: "maladie", debut: "2026-12-14", fin: "2026-12-15", ...vide }, { accorder: false });
+    expect((await soldesConges(org, r, "2026-10-06", [id]))[0].pris).toBe(depart.pris + 600);
+
+    // Une période qui chevauche un autre congé est refusée ; la sienne ne le gêne pas.
+    await expect(modifierCongePour(org, user, c.id, { nature: "paye", debut: "2026-12-07", fin: "2026-12-14", ...vide })).rejects.toThrow(voisin.numero);
+    await expect(modifierCongePour(org, user, c.id, { nature: "paye", debut: "2026-12-12", fin: "2026-12-07", ...vide })).rejects.toThrow(/précède/);
+
+    // Raccourci au mardi 8, retour l'après-midi du vendredi 11 : 3,5 jours ; le numéro et la décision restent.
+    const m = await modifierCongePour(org, user, c.id, { nature: "paye", debut: "2026-12-08", fin: "2026-12-11", debutDemi: false, finDemi: true, motif: "Retour anticipé" });
+    expect(m).toMatchObject({ numero: c.numero, jours: 350 });
+    const [lu] = await db.select().from(conges).where(eq(conges.id, c.id));
+    expect(lu).toMatchObject({ statut: "approuve", joursCentiemes: 350, finDemi: true, motif: "Retour anticipé", version: 2 });
+    expect((await soldesConges(org, r, "2026-10-06", [id]))[0].pris).toBe(depart.pris + 350);
+
+    // Passé en récupération : il n'entame plus le solde.
+    await modifierCongePour(org, user, c.id, { nature: "recuperation", debut: "2026-12-08", fin: "2026-12-11", ...vide });
+    expect((await soldesConges(org, r, "2026-10-06", [id]))[0].pris).toBe(depart.pris);
+
+    // En attente, il reste à décider ; annulé, il ne se modifie plus.
+    await modifierCongePour(org, user, voisin.id, { nature: "maladie", debut: "2026-12-14", fin: "2026-12-16", ...vide });
+    const [attente] = await db.select().from(conges).where(eq(conges.id, voisin.id));
+    expect(attente).toMatchObject({ statut: "demande", joursCentiemes: 300 });
+    await annulerCongePour(org, user, voisin.id, true, "2026-10-06");
+    await expect(modifierCongePour(org, user, voisin.id, { nature: "maladie", debut: "2026-12-14", fin: "2026-12-16", ...vide })).rejects.toThrow(/supprimez/);
+
+    const traces = await db.select().from(auditLogs).where(and(eq(auditLogs.entityId, c.id), eq(auditLogs.action, "conge.modifier")));
+    expect(traces).toHaveLength(2);
+    expect(traces.some((t) => (t.before as { joursCentiemes: number }).joursCentiemes === 600 && (t.after as { joursCentiemes: number }).joursCentiemes === 350)).toBe(true);
+  });
+
+  it("congés : supprimer, quel que soit le statut, sort des listes, du registre et du solde ; le numéro n'est pas réattribué", async () => {
+    const { id } = await creerSalariePour(org, { nom: "Ama Standardiste", poste: "Standardiste", debut: "2025-10-01", salaireBase: 180_000 }, user);
+    const r = await reglagesDe(org);
+    const [depart] = await soldesConges(org, r, "2026-10-06", [id]);
+    const c = await demanderCongePour(org, user, { employeeId: id, nature: "paye", debut: "2026-12-21", fin: "2026-12-22", debutDemi: false, finDemi: false, motif: null }, { accorder: true });
+    expect((await soldesConges(org, r, "2026-10-06", [id]))[0].pris).toBe(depart.pris + 200);
+
+    expect(await supprimerCongePour(org, user, c.id)).toMatchObject({ numero: c.numero, statut: "approuve" });
+    expect((await listerConges(org, { employeeId: id })).map((l) => l.id)).not.toContain(c.id);
+    expect((await soldesConges(org, r, "2026-10-06", [id]))[0].pris).toBe(depart.pris);
+    const { lignes } = await registre(org, "2026-12-21", "2026-12-22", r, "2026-12-01", "12:00");
+    expect(lignes.find((l) => l.salarie.id === id)!.jours.every((j) => j.etat !== "conge")).toBe(true);
+    await expect(supprimerCongePour(org, user, c.id)).rejects.toThrow(/introuvable/);
+
+    const [corbeille] = await db.select().from(conges).where(eq(conges.id, c.id));
+    expect(corbeille.deletedAt).not.toBeNull();
+    const nouveau = await demanderCongePour(org, user, { employeeId: id, nature: "paye", debut: "2026-12-21", fin: "2026-12-22", debutDemi: false, finDemi: false, motif: null }, { accorder: false });
+    expect(nouveau.numero).not.toBe(c.numero);
+    const [trace] = await db.select().from(auditLogs).where(and(eq(auditLogs.entityId, c.id), eq(auditLogs.action, "conge.supprimer")));
+    expect(trace.before).toMatchObject({ numero: c.numero, statut: "approuve" });
+  });
+
+  it("pointages : corriger les heures, motivé et tracé ; supprimer, sans que le pointage automatique ne le rétablisse", async () => {
+    const compte = newId();
+    await db.insert(users).values({ id: compte, fullName: "Brou Chauffeur", email: `${compte}@exemple.test` });
+    const { id: fiche } = await creerSalariePour(org, { nom: "Brou Kouassi", poste: "Chauffeur", debut: "2026-01-05", salaireBase: 110_000 }, user);
+    await db.update(employees).set({ userId: compte }).where(eq(employees.id, fiche));
+    await pointerManuellementPour(org, user, { employeeId: fiche, jour: "2026-10-06", arrivee: "08:40", depart: null, motif: "Oubli" });
+    const [ligne] = await db.select().from(presences).where(and(eq(presences.organizationId, org), eq(presences.employeeId, fiche)));
+
+    await expect(modifierPointagePour(org, user, ligne.id, { arrivee: "08:00", depart: "17:00", motif: "" })).rejects.toThrow(/motif/);
+    await expect(modifierPointagePour(org, user, ligne.id, { arrivee: "17:00", depart: "08:00", motif: "Erreur" })).rejects.toThrow(/précéder/);
+    const m = await modifierPointagePour(org, user, ligne.id, { arrivee: "07:58", depart: "17:05", motif: "Badge oublié" });
+    expect(m).toMatchObject({ jour: "2026-10-06", nom: "Brou Kouassi", userIdPointe: compte });
+    const [corrigee] = await db.select().from(presences).where(eq(presences.id, ligne.id));
+    expect(corrigee).toMatchObject({ source: "manuel", motif: "Badge oublié", corrigeParUserId: user, version: 2, jour: "2026-10-06" });
+    expect(corrigee.arrivee.toISOString()).toBe("2026-10-06T07:58:00.000Z");
+    expect(corrigee.derniereActivite.toISOString()).toBe("2026-10-06T17:05:00.000Z");
+    const [trace] = await db.select().from(auditLogs).where(and(eq(auditLogs.entityId, ligne.id), eq(auditLogs.action, "presence.modifier")));
+    expect(trace.before).toMatchObject({ arrivee: "08:40", depart: null });
+    expect(trace.after).toMatchObject({ arrivee: "07:58", depart: "17:05" });
+
+    // Supprimer exige un motif ; la journée redevient « absent ».
+    await expect(supprimerPointagePour(org, user, ligne.id, "")).rejects.toThrow(/pourquoi/);
+    await supprimerPointagePour(org, user, ligne.id, "Pointé par erreur");
+    const r = await reglagesDe(org);
+    const { lignes } = await registre(org, "2026-10-06", "2026-10-06", r, "2026-10-07", "12:00");
+    expect(lignes.find((l) => l.salarie.id === fiche)!.jours[0]).toEqual({ etat: "absent" });
+    await expect(modifierPointagePour(org, user, ligne.id, { arrivee: "08:00", depart: null, motif: "Retour" })).rejects.toThrow(/introuvable/);
+
+    // Aujourd'hui : supprimé, le pointage automatique ne le fait pas renaître ; un pointage à la main, si.
+    const jour = jourLocal(new Date());
+    await pointerPresence(org, compte);
+    const [duJour] = await db.select().from(presences).where(and(eq(presences.employeeId, fiche), eq(presences.jour, jour)));
+    await supprimerPointagePour(org, user, duJour.id, "Connexion un jour de repos");
+    await db.update(presences).set({ derniereActivite: duJour.arrivee }).where(eq(presences.id, duJour.id));
+    await pointerPresence(org, compte);
+    expect((await presencesDuJour(org, jour, "Africa/Abidjan")).some((p) => p.employeeId === fiche)).toBe(false);
+    await pointerManuellementPour(org, user, { employeeId: fiche, jour, arrivee: "00:00", depart: null, motif: "Rétabli" });
+    expect((await presencesDuJour(org, jour, "Africa/Abidjan")).some((p) => p.employeeId === fiche)).toBe(true);
   });
 });

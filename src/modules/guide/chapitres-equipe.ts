@@ -249,6 +249,15 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         texte: ["Le pointage se pose tout seul à votre première activité du jour. L'écran Aujourd'hui montre qui est arrivé, à quelle heure, et les retards au regard des horaires attendus."],
       },
       {
+        ancre: "pointages",
+        titre: "Les pointages",
+        chemin: "/presences/pointages",
+        texte: [
+          "L'onglet Pointages montre les pointages d'un jour au choix : arrivée, dernière activité, départ, automatique ou manuel. « Afficher » ouvre le détail d'un pointage : temps de présence, qui l'a saisi ou corrigé, et quand.",
+          "Qui détient le droit « Administrer les pointages » — le propriétaire, ou tout compte dont le rôle le porte — peut corriger les heures d'un pointage ou le supprimer, toujours avec un motif ; la personne en est prévenue. Un pointage supprimé n'est pas rétabli par le pointage automatique du même jour ; un pointage à la main, si.",
+        ],
+      },
+      {
         ancre: "conges",
         titre: "Demander un congé",
         chemin: "/presences/conges",
@@ -256,6 +265,7 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
           "Une demande de congé porte ses dates, du premier au dernier jour inclus, et son motif. Elle reçoit un numéro ; celui qui accorde les congés l'accepte ou la refuse, et vous en êtes prévenu.",
           "Le décompte tient compte des jours fériés du pays. Un congé sans solde accordé est retenu sur la paie du mois.",
           "« Imprimer », sur la ligne d'une demande, la sort sur papier à en-tête, remplie, avec le solde et la décision, pour la faire signer. « Formulaire vierge » donne la même feuille à remplir à la main.",
+          "« Afficher » ouvre le détail d'un congé : qui l'a demandé, qui l'a décidé et quand. Qui détient le droit « Administrer les congés » — le propriétaire, ou tout compte dont le rôle le porte — peut aussi le modifier, l'annuler ou le supprimer, même accordé ou entamé ; les jours sont recomptés et le collaborateur est prévenu dans la cloche. Un bulletin de paie déjà établi ne change pas.",
         ],
         etapes: ["Onglet Congés, nouvelle demande.", "Choisissez les dates et le motif.", "Attendez la décision dans la cloche.", "Pour un exemplaire signé : « Imprimer » sur la ligne de la demande."],
       },

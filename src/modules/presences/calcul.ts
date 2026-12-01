@@ -41,6 +41,19 @@ export function heureValide(heure: string): boolean {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(heure);
 }
 
+/**
+ * Contrôle la correction d'un pointage par qui administre les pointages.
+ * Rend le motif du refus, ou `null`. Le jour ne change pas : on corrige les
+ * heures d'une journée, on ne la déplace pas.
+ */
+export function refusCorrectionPointage(s: { jour: string; arrivee: string; depart: string | null; motif: string }, aujourdhui: string): string | null {
+  if (!heureValide(s.arrivee) || (s.depart !== null && !heureValide(s.depart))) return "Heure au format HH:MM.";
+  if (s.depart !== null && s.depart < s.arrivee) return "Le départ ne peut pas précéder l'arrivée.";
+  if (s.motif.trim().length < 3) return "Indiquez le motif de la correction : oubli, erreur de saisie, travail hors site…";
+  if (s.jour > aujourdhui) return "Ce pointage porte sur un jour à venir.";
+  return null;
+}
+
 /** Minutes de retard au-delà de la tolérance ; 0 si à l'heure. */
 export function retardMinutes(arrivee: string, heureArrivee: string, tolerance: number): number {
   const ecart = minutesDe(arrivee) - minutesDe(heureArrivee);
@@ -260,6 +273,40 @@ export const STATUTS_CONGE = {
   annule: "Annulé",
 } as const;
 export type StatutConge = keyof typeof STATUTS_CONGE;
+
+/** Statuts d'un congé encore en vigueur : il se modifie ou s'annule. Refusé ou annulé, il ne peut plus que se supprimer. */
+export const STATUTS_EN_COURS_CONGE = ["demande", "approuve"] as const;
+
+export interface GestesConge {
+  decider: boolean;
+  modifier: boolean;
+  annuler: boolean;
+  supprimer: boolean;
+}
+
+/**
+ * Ce que la session peut faire d'un congé. Le même calcul sert à l'écran
+ * (quels boutons) et à l'action (qui refuse) : un bouton caché ne protège rien.
+ *
+ * - `valider` (conges.valider) accorde ou refuse, et annule tout congé en cours ;
+ * - `administrer` (conges.administrer) modifie, annule et supprime n'importe
+ *   lequel, même accordé ou entamé ;
+ * - le collaborateur retire le sien tant qu'il n'a pas commencé.
+ */
+export function gestesConge(
+  c: { statut: string; debut: string; sien: boolean },
+  droits: { valider: boolean; administrer: boolean },
+  aujourdhui: string,
+): GestesConge {
+  const enCours = (STATUTS_EN_COURS_CONGE as readonly string[]).includes(c.statut);
+  const responsable = droits.valider || droits.administrer;
+  return {
+    decider: droits.valider && c.statut === "demande",
+    modifier: droits.administrer && enCours,
+    annuler: enCours && (responsable || (c.sien && c.debut > aujourdhui)),
+    supprimer: droits.administrer,
+  };
+}
 
 /** Deux périodes se chevauchent-elles ? Bornes incluses. */
 export function chevauche(a: { debut: string; fin: string }, b: { debut: string; fin: string }): boolean {

@@ -12,12 +12,13 @@ import { moduleOuvert } from "@/lib/modules/garde";
 export default async function LayoutPresences({ children }: LayoutProps<"/presences">) {
   if (!moduleOuvert("presences")) return <ModuleEnPreparation cle="presences" />;
   const droits = await droitsActifs();
-  if (!droits.has("conges.demander") && !droits.has("presences.consulter")) return <AccesRefuse droit="conges.demander" />;
+  if (!droits.has("conges.demander") && !droits.has("presences.consulter") && !droits.has("presences.pointage.administrer")) return <AccesRefuse droit="conges.demander" />;
 
   const equipe = droits.has("presences.consulter");
   const entrees = [
     { href: "/presences", libelle: "Aujourd'hui" },
     ...(equipe ? [{ href: "/presences/registre", libelle: "Registre" }] : []),
+    ...(equipe || droits.has("presences.pointage.administrer") ? [{ href: "/presences/pointages", libelle: "Pointages" }] : []),
     { href: "/presences/conges", libelle: "Congés" },
     { href: "/presences/permissions", libelle: "Permissions" },
     ...(equipe || droits.has("conges.valider") ? [{ href: "/presences/soldes", libelle: "Soldes" }] : []),

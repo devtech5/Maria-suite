@@ -10,12 +10,15 @@ import { employees } from "@/modules/personnes/schema";
 
 import {
   NATURES_CONGE,
+  STATUTS_EN_COURS_CONGE,
   chevauche,
   feriesProposes,
+  heureLocale,
   heureValide,
   instantLocal,
   joursDecomptes,
   jourLocal,
+  refusCorrectionPointage,
   regleConges,
   type NatureConge,
 } from "./calcul";
@@ -199,6 +202,101 @@ export async function pointerManuellementPour(organizationId: string, userId: st
   });
 }
 
+/** Ce que le journal retient d'un pointage, avant et après un geste. */
+function pointageJournalise(p: typeof presences.$inferSelect, fuseau: string) {
+  return {
+    jour: p.jour,
+    arrivee: heureLocale(p.arrivee, fuseau),
+    derniereActivite: heureLocale(p.derniereActivite, fuseau),
+    depart: p.depart ? heureLocale(p.depart, fuseau) : null,
+    source: p.source,
+    motif: p.motif,
+  };
+}
+
+/** La personne pointée : le compte de la ligne, sinon celui de la fiche. */
+async function comptePointe(tx: Transaction | typeof db, organizationId: string, p: { userId: string | null; employeeId: string | null }): Promise<{ userId: string | null; nom: string }> {
+  if (p.employeeId) {
+    const salarie = await salarieDe(tx, organizationId, p.employeeId).catch(() => null);
+    if (salarie) return { userId: p.userId ?? salarie.userId, nom: salarie.nom };
+  }
+  return { userId: p.userId, nom: "ce compte" };
+}
+
+/**
+ * Corrige un pointage existant : heure d'arrivée, heure de départ (vide :
+ * pas encore parti), motif obligatoire. Le jour ne change pas. La ligne passe
+ * en « manuel », avec qui l'a corrigée. Réservé à qui administre les
+ * pointages : l'action le vérifie.
+ */
+export async function modifierPointagePour(
+  organizationId: string,
+  userId: string,
+  id: string,
+  s: { arrivee: string; depart: string | null; motif: string },
+): Promise<{ jour: string; nom: string; userIdPointe: string | null }> {
+  const { fuseau } = await reglagesDe(organizationId);
+  const aujourdhui = jourLocal(new Date(), fuseau);
+  return db.transaction(async (tx) => {
+    const [p] = await tx
+      .select()
+      .from(presences)
+      .where(and(eq(presences.id, id), eq(presences.organizationId, organizationId), isNull(presences.deletedAt)))
+      .for("update");
+    if (!p) throw new Error("Pointage introuvable.");
+    const refus = refusCorrectionPointage({ jour: p.jour, ...s }, aujourdhui);
+    if (refus) throw new Error(refus);
+    const arrivee = instantLocal(p.jour, s.arrivee, fuseau);
+    const depart = s.depart ? instantLocal(p.jour, s.depart, fuseau) : null;
+    // Sans départ, la dernière activité vue reste, tant qu'elle ne précède pas la nouvelle arrivée.
+    const derniereActivite = depart ?? (p.derniereActivite > arrivee ? p.derniereActivite : arrivee);
+    const [apres] = await tx
+      .update(presences)
+      .set({
+        arrivee,
+        depart,
+        derniereActivite,
+        source: "manuel",
+        corrigeParUserId: userId,
+        motif: s.motif.trim().slice(0, 300),
+        updatedAt: new Date(),
+        version: sql`${presences.version} + 1`,
+      })
+      .where(eq(presences.id, p.id))
+      .returning();
+    const qui = await comptePointe(tx, organizationId, p);
+    await journaliser(tx, organizationId, userId, "presence.modifier", "presence", p.id, { personne: qui.nom, ...pointageJournalise(apres, fuseau) }, pointageJournalise(p, fuseau));
+    return { jour: p.jour, nom: qui.nom, userIdPointe: qui.userId };
+  });
+}
+
+/**
+ * Met un pointage à la corbeille (`deleted_at`), motif obligatoire : la
+ * journée redevient « absent » au registre. Le pointage automatique du même
+ * jour ne la fait pas renaître ; un pointage à la main, si. Réservé à qui
+ * administre les pointages : l'action le vérifie.
+ */
+export async function supprimerPointagePour(organizationId: string, userId: string, id: string, motif: string): Promise<{ jour: string; nom: string; userIdPointe: string | null }> {
+  if (motif.trim().length < 3) throw new Error("Indiquez pourquoi ce pointage est supprimé.");
+  const { fuseau } = await reglagesDe(organizationId);
+  return db.transaction(async (tx) => {
+    const [p] = await tx
+      .select()
+      .from(presences)
+      .where(and(eq(presences.id, id), eq(presences.organizationId, organizationId), isNull(presences.deletedAt)))
+      .for("update");
+    if (!p) throw new Error("Pointage introuvable.");
+    const maintenant = new Date();
+    await tx
+      .update(presences)
+      .set({ deletedAt: maintenant, updatedAt: maintenant, version: sql`${presences.version} + 1` })
+      .where(eq(presences.id, p.id));
+    const qui = await comptePointe(tx, organizationId, p);
+    await journaliser(tx, organizationId, userId, "presence.supprimer", "presence", p.id, { personne: qui.nom, supprime: true, motif: motif.trim() }, pointageJournalise(p, fuseau));
+    return { jour: p.jour, nom: qui.nom, userIdPointe: qui.userId };
+  });
+}
+
 /** Le compte pointe son propre départ. */
 export async function pointerDepartPour(organizationId: string, userId: string): Promise<void> {
   const { fuseau } = await reglagesDe(organizationId);
@@ -331,23 +429,165 @@ export async function deciderCongePour(
 
 /**
  * Annule un congé. Le collaborateur annule le sien tant qu'il n'a pas commencé ;
- * un responsable annule n'importe lequel, même entamé (retour anticipé).
+ * un responsable (qui accorde, ou qui administre les congés) annule n'importe
+ * lequel, même entamé (retour anticipé).
  */
-export async function annulerCongePour(organizationId: string, userId: string, id: string, responsable: boolean, aujourdhui: string): Promise<{ numero: string }> {
+export async function annulerCongePour(
+  organizationId: string,
+  userId: string,
+  id: string,
+  responsable: boolean,
+  aujourdhui: string,
+): Promise<{ numero: string; nom: string; salarieUserId: string | null }> {
   const [c] = await db
     .select({ id: conges.id, numero: conges.numero, statut: conges.statut, debut: conges.debut, employeeId: conges.employeeId })
     .from(conges)
     .where(and(eq(conges.id, id), eq(conges.organizationId, organizationId), isNull(conges.deletedAt)));
   if (!c) throw new Error("Congé introuvable.");
   if (c.statut === "annule" || c.statut === "refuse") throw new Error("Ce congé n'est plus en cours.");
+  const salarie = await salarieDe(db, organizationId, c.employeeId);
   if (!responsable) {
-    const salarie = await salarieDe(db, organizationId, c.employeeId);
     if (salarie.userId !== userId) throw new Error("Vous ne pouvez annuler que vos propres congés.");
     if (c.debut <= aujourdhui) throw new Error("Ce congé a commencé : demandez à votre responsable de l'annuler.");
   }
-  await db.update(conges).set({ statut: "annule", updatedAt: new Date() }).where(and(eq(conges.id, c.id), ne(conges.statut, "annule")));
-  await journaliser(db, organizationId, userId, "conge.annule", "conge", c.id, { numero: c.numero });
-  return { numero: c.numero };
+  await db
+    .update(conges)
+    .set({ statut: "annule", updatedAt: new Date(), version: sql`${conges.version} + 1` })
+    .where(and(eq(conges.id, c.id), ne(conges.statut, "annule")));
+  await journaliser(db, organizationId, userId, "conge.annule", "conge", c.id, { numero: c.numero, statut: "annule" }, { statut: c.statut });
+  return { numero: c.numero, nom: salarie.nom, salarieUserId: salarie.userId };
+}
+
+export interface ModificationConge {
+  nature: NatureConge;
+  debut: string;
+  fin: string;
+  debutDemi: boolean;
+  finDemi: boolean;
+  motif: string | null;
+  /** Nouveau justificatif déposé ; absent, l'actuel reste. */
+  justificatif?: string | null;
+}
+
+/** Ce que le journal retient d'un congé, avant et après un geste. */
+function congeJournalise(c: typeof conges.$inferSelect) {
+  return {
+    numero: c.numero,
+    statut: c.statut,
+    nature: c.nature,
+    debut: c.debut,
+    fin: c.fin,
+    debutDemi: c.debutDemi,
+    finDemi: c.finDemi,
+    joursCentiemes: c.joursCentiemes,
+    motif: c.motif,
+    justificatif: Boolean(c.justificatif),
+  };
+}
+
+/**
+ * Corrige un congé en cours (en attente ou accordé), même entamé : nature,
+ * dates, demi-journées, motif, justificatif. Le numéro, le collaborateur et la
+ * décision restent ; les jours sont recomptés. Un bulletin de paie déjà
+ * établi ne change pas : il a figé les congés du mois.
+ *
+ * Mêmes contrôles qu'une saisie de responsable (jours décomptés, contrat,
+ * chevauchements ; pas de plafond de solde), le congé lui-même mis à part.
+ * Réservé à qui administre les congés : l'action le vérifie.
+ */
+export async function modifierCongePour(
+  organizationId: string,
+  userId: string,
+  id: string,
+  s: ModificationConge,
+): Promise<{ numero: string; nom: string; salarieUserId: string | null; ancienJustificatif: string | null; jours: number }> {
+  if (s.fin < s.debut) throw new Error("La fin précède le début.");
+  if (!(s.nature in NATURES_CONGE)) throw new Error("Nature de congé inconnue.");
+  // Le décompte lit réglages et fériés : AVANT la transaction, qui ne tient son verrou que le temps d'écrire.
+  const jours = await decompterDans(organizationId, s);
+  if (jours === 0) throw new Error("Aucun jour à décompter sur cette période : jours fériés ou de repos seulement.");
+
+  return db.transaction(async (tx) => {
+    const [c] = await tx
+      .select()
+      .from(conges)
+      .where(and(eq(conges.id, id), eq(conges.organizationId, organizationId), isNull(conges.deletedAt)))
+      .for("update");
+    if (!c) throw new Error("Congé introuvable.");
+    if (!(STATUTS_EN_COURS_CONGE as readonly string[]).includes(c.statut)) {
+      throw new Error("Un congé refusé ou annulé ne se modifie plus : supprimez-le s'il est erroné.");
+    }
+    const salarie = await salarieDe(tx, organizationId, c.employeeId);
+    if (s.debut < salarie.debut) throw new Error("Le congé commence avant l'embauche.");
+    if (salarie.fin && s.fin > salarie.fin) throw new Error("Le congé déborde la fin du contrat.");
+
+    const autres = await tx
+      .select({ numero: conges.numero, debut: conges.debut, fin: conges.fin })
+      .from(conges)
+      .where(
+        and(
+          eq(conges.organizationId, organizationId),
+          eq(conges.employeeId, salarie.id),
+          ne(conges.id, c.id),
+          inArray(conges.statut, ["demande", "approuve"]),
+          lte(conges.debut, s.fin),
+          gte(conges.fin, s.debut),
+          isNull(conges.deletedAt),
+        ),
+      );
+    const conflit = autres.find((a) => chevauche(a, s));
+    if (conflit) throw new Error(`Cette période chevauche le congé ${conflit.numero}.`);
+
+    const remplace = s.justificatif !== undefined && s.justificatif !== null;
+    const [apres] = await tx
+      .update(conges)
+      .set({
+        nature: s.nature,
+        debut: s.debut,
+        fin: s.fin,
+        debutDemi: s.debutDemi,
+        finDemi: s.finDemi,
+        joursCentiemes: jours,
+        motif: s.motif,
+        ...(remplace ? { justificatif: s.justificatif } : {}),
+        updatedAt: new Date(),
+        version: sql`${conges.version} + 1`,
+      })
+      .where(eq(conges.id, c.id))
+      .returning();
+    await journaliser(tx, organizationId, userId, "conge.modifier", "conge", c.id, congeJournalise(apres), congeJournalise(c));
+    return { numero: c.numero, nom: salarie.nom, salarieUserId: salarie.userId, ancienJustificatif: remplace ? c.justificatif : null, jours };
+  });
+}
+
+/**
+ * Met un congé à la corbeille (`deleted_at`), quel que soit son statut : il
+ * sort des listes, du registre, du planning, des soldes et des prochaines
+ * paies. Le numéro n'est jamais réattribué, le justificatif reste au dépôt et
+ * la console des données le restaure. Réservé à qui administre les congés :
+ * l'action le vérifie.
+ */
+export async function supprimerCongePour(
+  organizationId: string,
+  userId: string,
+  id: string,
+): Promise<{ numero: string; nom: string; salarieUserId: string | null; statut: string }> {
+  return db.transaction(async (tx) => {
+    const [c] = await tx
+      .select()
+      .from(conges)
+      .where(and(eq(conges.id, id), eq(conges.organizationId, organizationId), isNull(conges.deletedAt)))
+      .for("update");
+    if (!c) throw new Error("Congé introuvable.");
+    const maintenant = new Date();
+    await tx
+      .update(conges)
+      .set({ deletedAt: maintenant, updatedAt: maintenant, version: sql`${conges.version} + 1` })
+      .where(eq(conges.id, c.id));
+    await journaliser(tx, organizationId, userId, "conge.supprimer", "conge", c.id, { numero: c.numero, supprime: true }, congeJournalise(c));
+    const salarie = await salarieDe(tx, organizationId, c.employeeId);
+    return { numero: c.numero, nom: salarie.nom, salarieUserId: salarie.userId, statut: c.statut };
+  });
 }
 
 export interface SaisieAjustement {

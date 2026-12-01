@@ -6,6 +6,7 @@ import {
   etatDuJour,
   feriesProposes,
   formatJours,
+  gestesConge,
   heureLocale,
   instantLocal,
   jourLocal,
@@ -13,6 +14,7 @@ import {
   joursDecomptes,
   moisComplets,
   paques,
+  refusCorrectionPointage,
   regleConges,
   retardMinutes,
   type ContexteJour,
@@ -169,5 +171,48 @@ describe("état d'un jour au registre", () => {
 
   it("une présence pointée l'emporte, même un jour férié", () => {
     expect(etatDuJour({ ...base, jour: "2026-08-07", presence: { arrivee: "09:00", derniere: "12:00" } }).etat).toBe("present");
+  });
+});
+
+describe("congés : gestes permis", () => {
+  const AUJOURDHUI = "2026-12-01";
+  const aucun = { valider: false, administrer: false };
+  const valideur = { valider: true, administrer: false };
+  const administrateur = { valider: false, administrer: true };
+
+  it("le collaborateur retire le sien tant qu'il n'a pas commencé, rien d'autre", () => {
+    expect(gestesConge({ statut: "demande", debut: "2026-12-02", sien: true }, aucun, AUJOURDHUI)).toEqual({ decider: false, modifier: false, annuler: true, supprimer: false });
+    expect(gestesConge({ statut: "approuve", debut: "2026-12-02", sien: true }, aucun, AUJOURDHUI).annuler).toBe(true);
+    // Commencé, même en attente : c'est au responsable.
+    expect(gestesConge({ statut: "demande", debut: "2026-12-01", sien: true }, aucun, AUJOURDHUI).annuler).toBe(false);
+    expect(gestesConge({ statut: "approuve", debut: "2026-12-05", sien: false }, aucun, AUJOURDHUI)).toEqual({ decider: false, modifier: false, annuler: false, supprimer: false });
+  });
+
+  it("qui accorde décide et annule un congé en cours, sans modifier ni supprimer", () => {
+    expect(gestesConge({ statut: "demande", debut: "2026-11-20", sien: false }, valideur, AUJOURDHUI)).toEqual({ decider: true, modifier: false, annuler: true, supprimer: false });
+    expect(gestesConge({ statut: "approuve", debut: "2026-11-20", sien: false }, valideur, AUJOURDHUI)).toEqual({ decider: false, modifier: false, annuler: true, supprimer: false });
+    expect(gestesConge({ statut: "refuse", debut: "2026-11-20", sien: false }, valideur, AUJOURDHUI).annuler).toBe(false);
+  });
+
+  it("qui administre modifie et annule tout congé en cours, même entamé, et supprime quel que soit le statut", () => {
+    expect(gestesConge({ statut: "approuve", debut: "2026-11-20", sien: false }, administrateur, AUJOURDHUI)).toEqual({ decider: false, modifier: true, annuler: true, supprimer: true });
+    expect(gestesConge({ statut: "demande", debut: "2026-12-10", sien: false }, administrateur, AUJOURDHUI)).toEqual({ decider: false, modifier: true, annuler: true, supprimer: true });
+    for (const statut of ["refuse", "annule"]) {
+      expect(gestesConge({ statut, debut: "2026-11-20", sien: false }, administrateur, AUJOURDHUI)).toEqual({ decider: false, modifier: false, annuler: false, supprimer: true });
+    }
+  });
+});
+
+describe("pointages : correction", () => {
+  const base = { jour: "2026-11-30", arrivee: "08:05", depart: "17:10", motif: "Oubli de départ" };
+  it("accepte une correction motivée, départ facultatif", () => {
+    expect(refusCorrectionPointage(base, "2026-12-01")).toBeNull();
+    expect(refusCorrectionPointage({ ...base, depart: null }, "2026-12-01")).toBeNull();
+  });
+  it("refuse heures mal formées ou inversées, motif absent, jour à venir", () => {
+    expect(refusCorrectionPointage({ ...base, arrivee: "8h05" }, "2026-12-01")).toMatch(/HH:MM/);
+    expect(refusCorrectionPointage({ ...base, depart: "07:00" }, "2026-12-01")).toMatch(/précéder/);
+    expect(refusCorrectionPointage({ ...base, motif: " a " }, "2026-12-01")).toMatch(/motif/);
+    expect(refusCorrectionPointage({ ...base, jour: "2026-12-02" }, "2026-12-01")).toMatch(/à venir/);
   });
 });

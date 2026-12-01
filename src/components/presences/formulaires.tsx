@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
 
 import { useApercu } from "@/components/ui/apercu";
+import { confirmer, saisir } from "@/components/ui/dialogues";
+import { Fenetre } from "@/components/ui/fenetre";
 import { FormulaireRepliable, Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP, Champ } from "@/components/ui/primitives";
 import {
@@ -12,13 +15,17 @@ import {
   deciderConge,
   demanderConge,
   enregistrerReglages,
+  modifierConge,
+  modifierPointage,
   ouvrirJustificatif,
   pointerMonDepart,
   pointerSalarie,
   proposerFeries,
   retirerFerie,
+  supprimerConge,
+  supprimerPointage,
 } from "@/modules/presences/actions";
-import { LIBELLES_JOURS, NATURES_CONGE } from "@/modules/presences/calcul";
+import { LIBELLES_JOURS, NATURES_CONGE, type GestesConge, type NatureConge } from "@/modules/presences/calcul";
 
 export interface OptionSalarie {
   id: string;
@@ -83,10 +90,103 @@ export function FormulairePointage({ salaries, aujourdhui }: { salaries: OptionS
   );
 }
 
-export function FormulaireConge({ salaries, aujourdhui, pourMoi }: { salaries?: OptionSalarie[]; aujourdhui: string; pourMoi: boolean }) {
-  const [nature, setNature] = useState<keyof typeof NATURES_CONGE>("paye");
+/** Ce qu'un pointage remet dans le formulaire de correction. */
+export interface ValeursPointage {
+  id: string;
+  nom: string;
+  /** Jour au format JJ/MM/AAAA. */
+  jour: string;
+  arrivee: string;
+  depart: string | null;
+  motif: string | null;
+}
+
+/**
+ * Gestes sur un pointage : afficher la fiche ; pour qui administre les
+ * pointages, corriger les heures ou supprimer, toujours avec un motif.
+ */
+export function ActionsPointage({ valeurs, administrer, fiche }: { valeurs: ValeursPointage; administrer: boolean; fiche: ReactNode }) {
+  const op = useOperation();
+  const [ficheOuverte, setFicheOuverte] = useState(false);
+  const lien = "text-sm hover:underline disabled:opacity-50";
+  const supprimer = async () => {
+    const motif = await saisir({
+      titre: `Supprimer le pointage de ${valeurs.nom} du ${valeurs.jour} ?`,
+      detail: "La journée redevient « absent » au registre. Le pointage automatique du même jour ne la rétablit pas ; un pointage à la main, si. Le geste est tracé et la personne prévenue.",
+      libelle: "Motif",
+      placeholder: "Connexion depuis la maison un jour de repos, doublon…",
+      minimum: 3,
+      maximum: 300,
+      action: "Supprimer",
+    });
+    if (motif === null) return;
+    op.lancer(() => supprimerPointage(valeurs.id, motif));
+  };
+
   return (
-    <FormulaireRepliable libelle={salaries ? "Saisir un congé" : "Demander un congé"} titre={salaries ? "Saisir un congé (accordé d'office)" : "Demander un congé"} action={demanderConge}>
+    <div className="flex flex-col items-end gap-1">
+      <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5">
+        <button type="button" className={`${lien} text-marque-600`} onClick={() => setFicheOuverte(true)}>
+          Afficher
+        </button>
+        {administrer && (
+          <FormulaireRepliable libelle="Modifier" titre={`Corriger le pointage de ${valeurs.nom} du ${valeurs.jour}`} action={modifierPointage} variante="discret">
+            <input type="hidden" name="id" value={valeurs.id} />
+            <p className="mb-3 rounded-lg bg-[var(--surface-creuse)] px-3 py-2 text-xs text-[var(--encre-douce)]">
+              Le jour ne change pas. Laissez le départ vide si la personne n&apos;est pas encore partie. Le pointage passe en « manuel », la correction est tracée et la personne prévenue.
+            </p>
+            {/* La clé suit les valeurs : rouvert après une correction, le formulaire repart des heures corrigées. */}
+            <div key={JSON.stringify(valeurs)} className="grid gap-3 sm:grid-cols-3">
+              <Champ libelle="Arrivée">
+                <input name="arrivee" type="time" required defaultValue={valeurs.arrivee} className={CLASSE_CHAMP} />
+              </Champ>
+              <Champ libelle="Départ (facultatif)">
+                <input name="depart" type="time" defaultValue={valeurs.depart ?? undefined} className={CLASSE_CHAMP} />
+              </Champ>
+              <Champ libelle="Motif de la correction">
+                <input name="motif" required minLength={3} maxLength={300} placeholder="Oubli, erreur, travail hors site…" className={CLASSE_CHAMP} />
+              </Champ>
+            </div>
+          </FormulaireRepliable>
+        )}
+        {administrer && (
+          <button type="button" disabled={op.enCours} onClick={supprimer} className={`${lien} font-semibold text-danger-600`}>
+            Supprimer
+          </button>
+        )}
+      </div>
+      <Retour resultat={op.resultat} />
+      <Fenetre ouverte={ficheOuverte} titre={`Pointage de ${valeurs.nom} — ${valeurs.jour}`} onFermer={() => setFicheOuverte(false)}>
+        <div className="px-5 py-4 text-sm">{fiche}</div>
+        <div className="sticky bottom-0 flex justify-end gap-2 border-t border-[var(--filet)] bg-[var(--surface)] px-5 py-3">
+          <button type="button" onClick={() => setFicheOuverte(false)} className={PRINCIPAL}>
+            Fermer
+          </button>
+        </div>
+      </Fenetre>
+    </div>
+  );
+}
+
+/** Ce qu'un congé existant remet dans le formulaire de modification. */
+export interface ValeursConge {
+  id: string;
+  numero: string;
+  statut: "demande" | "approuve" | "refuse" | "annule";
+  nature: NatureConge;
+  debut: string;
+  fin: string;
+  debutDemi: boolean;
+  finDemi: boolean;
+  motif: string | null;
+  aJustificatif: boolean;
+}
+
+/** Champs d'un congé : nature, dates, demi-journées, motif, justificatif. Servent à la demande, à la saisie et à la modification. */
+function ChampsConge({ salaries, valeurs, aujourdhui, pourMoi }: { salaries?: OptionSalarie[]; valeurs?: ValeursConge; aujourdhui: string; pourMoi: boolean }) {
+  const [nature, setNature] = useState<NatureConge>(valeurs?.nature ?? "paye");
+  return (
+    <>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {salaries && (
           <Champ libelle="Collaborateur">
@@ -94,7 +194,7 @@ export function FormulaireConge({ salaries, aujourdhui, pourMoi }: { salaries?: 
           </Champ>
         )}
         <Champ libelle="Nature">
-          <select name="nature" value={nature} onChange={(e) => setNature(e.target.value as keyof typeof NATURES_CONGE)} className={CLASSE_CHAMP}>
+          <select name="nature" value={nature} onChange={(e) => setNature(e.target.value as NatureConge)} className={CLASSE_CHAMP}>
             {Object.entries(NATURES_CONGE).map(([cle, n]) => (
               <option key={cle} value={cle}>
                 {n.libelle}
@@ -103,28 +203,43 @@ export function FormulaireConge({ salaries, aujourdhui, pourMoi }: { salaries?: 
           </select>
         </Champ>
         <Champ libelle="Du">
-          <input name="debut" type="date" required min={pourMoi && !salaries && nature === "paye" ? aujourdhui : undefined} className={CLASSE_CHAMP} />
+          <input
+            name="debut"
+            type="date"
+            required
+            defaultValue={valeurs?.debut}
+            min={!valeurs && pourMoi && !salaries && nature === "paye" ? aujourdhui : undefined}
+            className={CLASSE_CHAMP}
+          />
         </Champ>
         <Champ libelle="Au (inclus)">
-          <input name="fin" type="date" required className={CLASSE_CHAMP} />
+          <input name="fin" type="date" required defaultValue={valeurs?.fin} className={CLASSE_CHAMP} />
         </Champ>
       </div>
       <div className="mt-3 flex flex-wrap gap-4 text-sm">
         <label className="flex items-center gap-2">
-          <input type="checkbox" name="debutDemi" /> Part l&apos;après-midi du premier jour
+          <input type="checkbox" name="debutDemi" defaultChecked={valeurs?.debutDemi} /> Part l&apos;après-midi du premier jour
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" name="finDemi" /> Rentre l&apos;après-midi du dernier jour
+          <input type="checkbox" name="finDemi" defaultChecked={valeurs?.finDemi} /> Rentre l&apos;après-midi du dernier jour
         </label>
       </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Champ libelle="Motif (facultatif)">
-          <input name="motif" maxLength={300} className={CLASSE_CHAMP} />
+          <input name="motif" maxLength={300} defaultValue={valeurs?.motif ?? undefined} className={CLASSE_CHAMP} />
         </Champ>
-        <Champ libelle="Justificatif (facultatif)">
+        <Champ libelle={valeurs?.aJustificatif ? "Remplacer le justificatif (facultatif)" : "Justificatif (facultatif)"}>
           <input name="justificatif" type="file" accept="image/*,application/pdf" className={`${CLASSE_CHAMP} py-1.5`} />
         </Champ>
       </div>
+    </>
+  );
+}
+
+export function FormulaireConge({ salaries, aujourdhui, pourMoi }: { salaries?: OptionSalarie[]; aujourdhui: string; pourMoi: boolean }) {
+  return (
+    <FormulaireRepliable libelle={salaries ? "Saisir un congé" : "Demander un congé"} titre={salaries ? "Saisir un congé (accordé d'office)" : "Demander un congé"} action={demanderConge}>
+      <ChampsConge salaries={salaries} aujourdhui={aujourdhui} pourMoi={pourMoi} />
       <p className="mt-2 text-xs text-[var(--encre-faible)]">
         Les jours se décomptent hors dimanches et jours fériés. Seul le congé payé entame le solde.
       </p>
@@ -132,37 +247,69 @@ export function FormulaireConge({ salaries, aujourdhui, pourMoi }: { salaries?: 
   );
 }
 
-export function ActionsConge({ id, peutDecider, peutAnnuler, aJustificatif }: { id: string; peutDecider: boolean; peutAnnuler: boolean; aJustificatif: boolean }) {
+/**
+ * Gestes sur une ligne : afficher la fiche, ouvrir le justificatif, accorder
+ * ou refuser, modifier, annuler, supprimer. L'écran ne propose que ce que
+ * `gestesConge` permet ; chaque action le revérifie.
+ */
+export function ActionsConge({
+  valeurs,
+  gestes,
+  fiche,
+  aujourdhui,
+}: {
+  valeurs: ValeursConge;
+  gestes: GestesConge;
+  /** Le détail du congé, rendu par la page. */
+  fiche: ReactNode;
+  aujourdhui: string;
+}) {
+  const { id, numero } = valeurs;
   const op = useOperation();
   const [refus, setRefus] = useState(false);
+  const [ficheOuverte, setFicheOuverte] = useState(false);
   const [commentaire, setCommentaire] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   const apercu = useApercu();
+  const ouvrirLeJustificatif = () => {
+    setErreur(null);
+    apercu.ouvrir({
+      titre: `Justificatif de ${numero}`,
+      signer: async () => {
+        const r = await ouvrirJustificatif(id);
+        if (r.ok) return r.url;
+        setErreur(r.message);
+        return null;
+      },
+    });
+  };
+  const annuler = async () => {
+    if (!(await confirmer(`Annuler le congé ${numero} ? Il reste dans l'historique, au statut « Annulé ». Un congé payé revient au solde.`))) return;
+    op.lancer(() => annulerConge(id));
+  };
+  const supprimer = async () => {
+    if (
+      !(await confirmer(
+        `Supprimer le congé ${numero} ? Il sort des listes, du registre, du planning, des soldes et des prochaines paies ; son numéro n'est pas réattribué. Un bulletin déjà établi ne change pas. Le geste est tracé et la console des données peut le restaurer.`,
+      ))
+    )
+      return;
+    op.lancer(() => supprimerConge(id));
+  };
+  const lien = "text-sm hover:underline disabled:opacity-50";
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="flex flex-wrap justify-end gap-1.5">
-        {aJustificatif && (
-          <button
-            type="button"
-            className="text-sm text-marque-600 hover:underline"
-            onClick={() => {
-              setErreur(null);
-              apercu.ouvrir({
-                titre: "Justificatif de congé",
-                signer: async () => {
-                  const r = await ouvrirJustificatif(id);
-                  if (r.ok) return r.url;
-                  setErreur(r.message);
-                  return null;
-                },
-              });
-            }}
-          >
+      <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5">
+        <button type="button" className={`${lien} text-marque-600`} onClick={() => setFicheOuverte(true)}>
+          Afficher
+        </button>
+        {valeurs.aJustificatif && (
+          <button type="button" className={`${lien} text-marque-600`} onClick={ouvrirLeJustificatif}>
             Justificatif
           </button>
         )}
-        {peutDecider && !refus && (
+        {gestes.decider && !refus && (
           <>
             <button type="button" disabled={op.enCours} onClick={() => op.lancer(() => deciderConge(id, "approuve", null))} className={`${BOUTON} h-9 bg-valide-600 text-white`}>
               Accorder
@@ -172,9 +319,26 @@ export function ActionsConge({ id, peutDecider, peutAnnuler, aJustificatif }: { 
             </button>
           </>
         )}
-        {peutAnnuler && !refus && (
-          <button type="button" disabled={op.enCours} onClick={() => op.lancer(() => annulerConge(id))} className="text-sm text-danger-600 hover:underline">
+        {gestes.modifier && !refus && (
+          <FormulaireRepliable libelle="Modifier" titre={`Modifier le congé ${numero}`} action={modifierConge} variante="discret">
+            <input type="hidden" name="id" value={id} />
+            <p className="mb-3 rounded-lg bg-[var(--surface-creuse)] px-3 py-2 text-xs text-[var(--encre-douce)]">
+              {valeurs.statut === "approuve"
+                ? "Congé accordé : la décision reste, les jours sont recomptés. Un bulletin de paie déjà établi ne change pas. Le collaborateur est prévenu."
+                : "Demande en attente : elle reste à décider. Le collaborateur est prévenu."}
+            </p>
+            {/* La clé suit les valeurs : rouvert après une modification, le formulaire repart du congé corrigé. */}
+            <ChampsConge key={JSON.stringify(valeurs)} valeurs={valeurs} aujourdhui={aujourdhui} pourMoi={false} />
+          </FormulaireRepliable>
+        )}
+        {gestes.annuler && !refus && (
+          <button type="button" disabled={op.enCours} onClick={annuler} className={`${lien} text-danger-600`}>
             Annuler
+          </button>
+        )}
+        {gestes.supprimer && !refus && (
+          <button type="button" disabled={op.enCours} onClick={supprimer} className={`${lien} font-semibold text-danger-600`}>
+            Supprimer
           </button>
         )}
       </div>
@@ -192,6 +356,22 @@ export function ActionsConge({ id, peutDecider, peutAnnuler, aJustificatif }: { 
       {erreur && <p className="text-xs text-danger-600">{erreur}</p>}
       <Retour resultat={op.resultat} />
       {apercu.fenetre}
+      <Fenetre ouverte={ficheOuverte} titre={`Congé ${numero}`} onFermer={() => setFicheOuverte(false)}>
+        <div className="px-5 py-4 text-sm">{fiche}</div>
+        <div className="sticky bottom-0 flex justify-end gap-2 border-t border-[var(--filet)] bg-[var(--surface)] px-5 py-3">
+          {valeurs.aJustificatif && (
+            <button type="button" onClick={ouvrirLeJustificatif} className={SECONDAIRE}>
+              Ouvrir le justificatif
+            </button>
+          )}
+          <Link href={`/imprimer/demande-conge/${id}`} className={`${SECONDAIRE} inline-flex items-center`}>
+            Imprimer
+          </Link>
+          <button type="button" onClick={() => setFicheOuverte(false)} className={PRINCIPAL}>
+            Fermer
+          </button>
+        </div>
+      </Fenetre>
     </div>
   );
 }

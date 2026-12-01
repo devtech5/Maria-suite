@@ -21,7 +21,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /**
  * Une demande de congé saisie dans l'application, imprimée sur papier à
  * en-tête pour être signée : le salarié imprime la sienne, le valideur
- * (`conges.valider`) celle de tout salarié. Le solde de congés payés figure
+ * (`conges.valider`) ou qui administre les congés (`conges.administrer`)
+ * celle de tout salarié. Le solde de congés payés figure
  * au jour de l'impression, pour un congé qui se décompte du solde.
  */
 export default async function DemandeCongeImprimee({ params }: { params: Promise<{ id: string }> }) {
@@ -33,7 +34,7 @@ export default async function DemandeCongeImprimee({ params }: { params: Promise
   const [droits, conge] = await Promise.all([droitsActifs(), congeAImprimer(org, id)]);
   if (!conge) notFound();
   const sienne = conge.salarieUserId === session.userId;
-  if (!droits.has("conges.valider") && !(sienne && droits.has("conges.demander"))) return <AccesRefuse droit="conges.valider" />;
+  if (!droits.has("conges.valider") && !droits.has("conges.administrer") && !(sienne && droits.has("conges.demander"))) return <AccesRefuse droit="conges.valider" />;
 
   const r = await reglagesDe(org);
   const aujourdhui = jourLocal(new Date(), r.fuseau);
