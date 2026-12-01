@@ -143,6 +143,15 @@ export const CHAPITRES_GESTION: Chapitre[] = [
           "Un devis déjà envoyé ne se réécrit pas : « Modifier » émet une nouvelle version sous le numéro suivant, et l'ancienne passe annulée en nommant sa remplaçante. Un devis facturé ne se touche plus : on corrige sa facture.",
         ],
       },
+      {
+        ancre: "corriger-avoir",
+        titre: "Annuler ou supprimer un avoir",
+        chemin: "/commercial/factures",
+        texte: [
+          "Un avoir émis par erreur s'annule avec le droit « Administrer les avoirs » : son écriture est contrepassée et son retour en stock défait, datés du jour, et la facture qu'il annulait redevient à encaisser. Les règlements contrepassés à l'annulation de la facture se ressaisissent.",
+          "Un avoir ne se modifie pas : il annule toujours une facture entière. Pour changer un montant, on modifie la facture, qui émet elle-même l'avoir et la facture rectificative. L'avoir d'une facture rectifiée ne s'annule plus.",
+        ],
+      },
     ],
     quiz: [
       {

@@ -520,6 +520,17 @@ l'ancienne passe annulée, « Remplacé par … »), annuler, supprimer
 (corbeille). Un devis converti (facturé) ne se touche plus. Règle :
 `gestesDevis` (`calcul.ts`).
 
+## Avoirs : administrer
+
+`annulerAvoirDans`, `supprimerAvoirDans` (`correction-factures.ts`), droit
+`commercial.avoir.administrer`. Annuler un avoir émis : écriture
+contrepassée (`AVO-…-A`), retour en stock défait, lettrage 411 de la
+facture et de l'avoir défait puis refait, la facture d'origine repasse
+« émise ». Refusé si la facture a une rectificative (`remplace_id`).
+Supprimer : annule d'abord s'il est émis, puis corbeille. Un avoir ne se
+modifie pas. Les commissions ignorent un avoir annulé. Règle :
+`gestesAvoir` (`calcul.ts`).
+
 ## Point des charges fixes
 
 `charges_recurrentes.genre` (abonnement, facture, loyer, assurance, autre ;

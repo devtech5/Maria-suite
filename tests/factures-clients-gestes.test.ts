@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { gestesDevis, gestesFactureClient } from "@/modules/facturation/calcul";
+import { gestesAvoir, gestesDevis, gestesFactureClient } from "@/modules/facturation/calcul";
 
 const annuler = { annuler: true, administrer: false };
 const administrer = { annuler: false, administrer: true };
@@ -33,5 +33,14 @@ describe("gestesDevis", () => {
     expect(gestesDevis({ nature: "devis", statut: "annulee" }, administrer)).toEqual({ modifier: false, annuler: false, supprimer: true });
     expect(gestesDevis({ nature: "devis", statut: "convertie" }, administrer)).toEqual({ modifier: false, annuler: false, supprimer: false });
     expect(gestesDevis({ nature: "facture", statut: "emise" }, administrer)).toEqual({ modifier: false, annuler: false, supprimer: false });
+  });
+});
+
+describe("gestesAvoir", () => {
+  it("seul qui administre les avoirs annule un avoir émis et supprime un avoir émis ou annulé", () => {
+    expect(gestesAvoir({ nature: "avoir", statut: "emise" }, { administrer: true })).toEqual({ annuler: true, supprimer: true });
+    expect(gestesAvoir({ nature: "avoir", statut: "annulee" }, { administrer: true })).toEqual({ annuler: false, supprimer: true });
+    expect(gestesAvoir({ nature: "avoir", statut: "emise" }, { administrer: false })).toEqual({ annuler: false, supprimer: false });
+    expect(gestesAvoir({ nature: "facture", statut: "emise" }, { administrer: true })).toEqual({ annuler: false, supprimer: false });
   });
 });

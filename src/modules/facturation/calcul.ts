@@ -191,3 +191,16 @@ export function gestesDevis(
     supprimer: droits.administrer,
   };
 }
+
+/**
+ * Ce qu'on peut faire d'un avoir : qui administre les avoirs annule un avoir
+ * émis (la facture redevient à encaisser) et supprime un avoir émis ou annulé.
+ * Un avoir ne se modifie pas : il annule toujours une facture entière.
+ */
+export function gestesAvoir(
+  a: { nature: "devis" | "facture" | "avoir"; statut: string },
+  droits: { administrer: boolean },
+): { annuler: boolean; supprimer: boolean } {
+  if (a.nature !== "avoir" || !droits.administrer) return { annuler: false, supprimer: false };
+  return { annuler: a.statut === "emise", supprimer: a.statut === "emise" || a.statut === "annulee" };
+}

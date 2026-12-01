@@ -38,7 +38,7 @@ export default async function PageFactures({ searchParams }: PageProps<"/commerc
     return <AccesRefuse droit="commercial.piece.consulter" />;
   }
 
-  const [pieces, details, options, gerer, annuler, encaisser, envoyer, administrer, administrerDevis] = await Promise.all([
+  const [pieces, details, options, gerer, annuler, encaisser, envoyer, administrer, administrerDevis, administrerAvoirs] = await Promise.all([
     listerPieces(session.organizationId),
     detailsPieces(session.organizationId),
     optionsPiece(session.organizationId, session.userId),
@@ -48,6 +48,7 @@ export default async function PageFactures({ searchParams }: PageProps<"/commerc
     peut("communication.client.notifier"),
     peut("commercial.facture.administrer"),
     peut("commercial.devis.administrer"),
+    peut("commercial.avoir.administrer"),
   ]);
 
   // Toutes les pièces sont déjà là, sans limite : la recherche filtre la liste en
@@ -122,7 +123,7 @@ export default async function PageFactures({ searchParams }: PageProps<"/commerc
         reglements={Object.fromEntries(details.reglements)}
         options={options}
         aujourdHui={aujourdHui}
-        droits={{ gerer, annuler, encaisser, envoyer, administrer, administrerDevis }}
+        droits={{ gerer, annuler, encaisser, envoyer, administrer, administrerDevis, administrerAvoirs }}
         ouvrir={gerer ? nouvelle : undefined}
       />
     </>

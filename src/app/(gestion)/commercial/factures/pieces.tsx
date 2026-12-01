@@ -9,9 +9,11 @@ import { formaterQuantite, type CodeUnite } from "@/lib/quantite";
 import {
   annulerFacture,
   convertirDevis,
+  annulerAvoir,
   annulerDevis,
   corrigerFacture,
   modifierDevis,
+  supprimerAvoir,
   supprimerDevis,
   deciderDevis,
   emettrePiece,
@@ -21,7 +23,7 @@ import {
   type Resultat,
 } from "@/modules/facturation/actions";
 import { envoyerPiece } from "@/modules/communication/actions";
-import { gestesDevis, gestesFactureClient, resteDu, totaliserPiece } from "@/modules/facturation/calcul";
+import { gestesAvoir, gestesDevis, gestesFactureClient, resteDu, totaliserPiece } from "@/modules/facturation/calcul";
 import { confirmer, saisir } from "@/components/ui/dialogues";
 import { ChoixCompteTresorerie } from "@/components/tresorerie/choix-compte";
 import type {
@@ -91,7 +93,7 @@ export function PiecesCommerciales({
   reglements: Record<string, ReglementVue[]>;
   options: OptionsPiece;
   aujourdHui: string;
-  droits: { gerer: boolean; annuler: boolean; encaisser: boolean; envoyer: boolean; administrer: boolean; administrerDevis: boolean };
+  droits: { gerer: boolean; annuler: boolean; encaisser: boolean; envoyer: boolean; administrer: boolean; administrerDevis: boolean; administrerAvoirs: boolean };
   /** Pièce à ouvrir d'emblée, demandée depuis la fiche d'un client. */
   ouvrir?: { nature: "devis" | "facture"; clientId: string };
 }) {
@@ -355,7 +357,7 @@ function DetailPiece({
   lignes: LignePieceVue[];
   reglements: ReglementVue[];
   aujourdHui: string;
-  droits: { gerer: boolean; annuler: boolean; encaisser: boolean; envoyer: boolean; administrer: boolean; administrerDevis: boolean };
+  droits: { gerer: boolean; annuler: boolean; encaisser: boolean; envoyer: boolean; administrer: boolean; administrerDevis: boolean; administrerAvoirs: boolean };
   enCours: boolean;
   agir: (action: () => Promise<Resultat>, apres?: (r: Resultat) => void) => void;
   onModifier: () => void;
@@ -380,6 +382,7 @@ function DetailPiece({
   const factureOuverte = piece.nature === "facture" && piece.statut === "emise";
   const gestes = gestesFactureClient(piece, droits);
   const gestesD = gestesDevis(piece, { gerer: droits.gerer, administrer: droits.administrerDevis });
+  const gestesA = gestesAvoir(piece, { administrer: droits.administrerAvoirs });
 
   return (
     <section className="min-w-0 rounded-xl border border-[var(--filet)] bg-[var(--surface)]">
@@ -526,6 +529,46 @@ function DetailPiece({
         {(gestes.modifier || gestesD.modifier) && (
           <BoutonAction disabled={enCours} onClick={onRectifier}>
             Modifier
+          </BoutonAction>
+        )}
+
+        {gestesA.annuler && (
+          <BoutonAction
+            danger
+            disabled={enCours}
+            onClick={async () => {
+              const motif = await saisir({
+                titre: `Annuler l'avoir ${piece.numero} ?`,
+                detail:
+                  "Son écriture est contrepassée et son retour en stock défait, datés du jour. La facture qu'il annulait redevient émise, à encaisser ; les règlements contrepassés à son annulation se ressaisissent.",
+                libelle: "Motif de l'annulation",
+                placeholder: "Avoir émis par erreur…",
+                minimum: 3,
+                maximum: 300,
+                action: "Annuler l'avoir",
+              });
+              if (motif !== null) agir(() => annulerAvoir(piece.id, motif));
+            }}
+          >
+            Annuler l&apos;avoir
+          </BoutonAction>
+        )}
+
+        {gestesA.supprimer && (
+          <BoutonAction
+            danger
+            disabled={enCours}
+            onClick={async () => {
+              if (
+                await confirmer(
+                  `Supprimer l'avoir ${piece.numero} ?${piece.statut === "emise" ? " Il est d'abord annulé : la facture qu'il annulait redevient à encaisser." : ""} Il sort des listes ; son numéro n'est jamais réattribué.`,
+                )
+              ) {
+                agir(() => supprimerAvoir(piece.id));
+              }
+            }}
+          >
+            Supprimer
           </BoutonAction>
         )}
 
