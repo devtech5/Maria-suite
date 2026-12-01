@@ -224,6 +224,16 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         texte: ["Une dépense se demande, s'approuve par une autre personne que celle qui l'a demandée, puis se paie : le paiement passe l'écriture. Photos et preuve de paiement (reçu, capture mobile money) se joignent à la dépense."],
         etapes: ["Nouvelle dépense : montant, motif, pièce.", "Approbation par un responsable.", "Paiement, avec sa preuve."],
       },
+      {
+        ancre: "corriger-depense",
+        titre: "Afficher, modifier, annuler, supprimer une dépense",
+        chemin: "/projets/depenses",
+        texte: [
+          "« Afficher » ouvre le détail d'une dépense : qui l'a demandée, approuvée, payée, avec quel moyen et quelle écriture.",
+          "Le demandeur modifie ou supprime sa demande tant qu'elle attend l'approbation. Le droit « Administrer les dépenses » permet de modifier, annuler ou supprimer toute dépense, même payée.",
+          "Une dépense payée ne se réécrit jamais : si son montant, sa nature, sa TVA ou son projet changent, l'écriture du paiement est contrepassée et une nouvelle passée, datées du jour. Annulée ou supprimée, l'argent revient au compte qui l'avait payée. Une dépense approuvée modifiée par quelqu'un qui ne peut pas l'approuver repasse à l'approbation.",
+        ],
+      },
     ],
     quiz: [
       {

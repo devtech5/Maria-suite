@@ -313,3 +313,37 @@ export function tauxReussitePortefeuille(projets: readonly { statut: StatutProje
   const reussis = evalues.filter((p) => p.bilan.criteres.every((c) => c.atteint)).length;
   return { evalues: evalues.length, reussis, taux: evalues.length === 0 ? null : Math.round((reussis * 100) / evalues.length) };
 }
+
+// ----------------------------------------------- dépenses : corriger
+
+/**
+ * Ce que la session peut faire d'une dépense. Même calcul pour l'écran et
+ * l'action.
+ *
+ * - Le demandeur modifie, annule ou supprime la sienne tant qu'elle attend
+ *   l'approbation ; il l'annule encore approuvée (le circuit existant).
+ * - Qui administre les dépenses (`depense.administrer`) modifie toute dépense
+ *   en cours — même payée, par contre-passation —, annule même une payée, et
+ *   supprime quel que soit le statut.
+ * - Rejetée ou annulée, elle ne se modifie plus.
+ */
+export function gestesDepense(
+  d: { statut: StatutDepense; sienne: boolean },
+  droits: { demander: boolean; administrer: boolean },
+): { modifier: boolean; annuler: boolean; supprimer: boolean } {
+  const close = d.statut === "rejetee" || d.statut === "annulee";
+  const demandeur = droits.demander && d.sienne;
+  return {
+    modifier: !close && (droits.administrer || (demandeur && d.statut === "demandee")),
+    annuler: !close && (droits.administrer || (droits.demander && d.statut !== "payee")),
+    supprimer: droits.administrer || (demandeur && (d.statut === "demandee" || close)),
+  };
+}
+
+/** Une modification de dépense payée touche-t-elle l'écriture ? Montant, nature, TVA ou projet. */
+export function depenseToucheEcriture(
+  avant: { montant: number; categorie: string; tauxTva: number; projetId: string | null },
+  apres: { montant: number; categorie: string; tauxTva: number; projetId: string | null },
+): boolean {
+  return avant.montant !== apres.montant || avant.categorie !== apres.categorie || avant.tauxTva !== apres.tauxTva || avant.projetId !== apres.projetId;
+}

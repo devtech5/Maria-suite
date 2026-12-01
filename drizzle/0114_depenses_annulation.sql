@@ -1,0 +1,1 @@
+ALTER TABLE "depenses" ADD COLUMN "annulation_ecriture" text;

@@ -104,6 +104,8 @@ export const depenses = pgTable(
     referencePaiement: text("reference_paiement"),
     ecriture: text("ecriture"),
     motif: text("motif"),
+    /** Contre-passation du paiement, quand une dépense payée est annulée. */
+    annulationEcriture: text("annulation_ecriture"),
 
     ...timestamps,
     ...rowVersion,

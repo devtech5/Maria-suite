@@ -1,12 +1,13 @@
 import { Pastille, Tableau, Td, Th, type TonPastille } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
-import { CATEGORIES_DEPENSE, categorieConnue } from "@/modules/projets/calcul";
+import { CATEGORIES_DEPENSE, categorieConnue, gestesDepense } from "@/modules/projets/calcul";
 import type { DepenseVue, PieceVue } from "@/modules/projets/requetes";
 import type { StatutDepense } from "@/modules/projets/schema";
 
 import { Visionneuse } from "@/components/ui/fichiers";
 import { signerPiecesProjet } from "@/modules/projets/actions";
 
+import { GestesDepense } from "./gestes-depense";
 import { ActionsDepense, AjoutPiece } from "./outils";
 
 const TON: Record<StatutDepense, TonPastille> = {
@@ -40,11 +41,19 @@ export function TableauDepenses({
   pieces,
   droits,
   afficherProjet,
+  moi,
+  projets,
+  fournisseurs,
 }: {
   depenses: DepenseVue[];
   pieces: Map<string, PieceVue[]>;
-  droits: { approuver: boolean; payer: boolean; demander: boolean };
+  /** `administrer` : droit « depense.administrer » — modifier, annuler, supprimer à toute étape. */
+  droits: { approuver: boolean; payer: boolean; demander: boolean; administrer: boolean };
   afficherProjet: boolean;
+  /** Compte courant : le demandeur corrige sa propre demande tant qu'elle attend. */
+  moi: string;
+  projets: { id: string; libelle: string }[];
+  fournisseurs: { id: string; nom: string }[];
 }) {
   return (
     <Tableau>
@@ -100,6 +109,7 @@ export function TableauDepenses({
                     </li>
                   )}
                   {d.motif && <li className="text-danger-600">Motif : {d.motif}</li>}
+                  {d.annulationEcriture && <li className="chiffres">Contre-passation {d.annulationEcriture}</li>}
                 </ol>
               </Td>
               <Td>
@@ -124,6 +134,12 @@ export function TableauDepenses({
               </Td>
               <Td aligne="droite">
                 <ActionsDepense id={d.id} statut={d.statut} droits={droits} />
+                <GestesDepense
+                  d={d}
+                  gestes={gestesDepense({ statut: d.statut, sienne: d.demandeurId === moi }, droits)}
+                  projets={projets}
+                  fournisseurs={fournisseurs}
+                />
               </Td>
             </tr>
           );

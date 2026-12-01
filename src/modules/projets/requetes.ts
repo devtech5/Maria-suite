@@ -153,6 +153,8 @@ export interface DepenseVue {
   objet: string;
   categorie: string;
   fournisseur: string | null;
+  fournisseurId: string | null;
+  fournisseurLibelle: string | null;
   montant: number;
   tauxTva: number;
   statut: StatutDepense;
@@ -167,6 +169,8 @@ export interface DepenseVue {
   referencePaiement: string | null;
   ecriture: string | null;
   motif: string | null;
+  /** Contre-passation de l'écriture, quand une dépense payée a été annulée. */
+  annulationEcriture: string | null;
   preuves: number;
 }
 
@@ -179,6 +183,8 @@ export async function listerDepenses(organizationId: string, projetId?: string):
     objet: string;
     categorie: string;
     fournisseur: string | null;
+    fournisseur_id: string | null;
+    fournisseur_libelle: string | null;
     montant: string;
     taux_tva: number;
     statut: StatutDepense;
@@ -193,13 +199,14 @@ export async function listerDepenses(organizationId: string, projetId?: string):
     reference_paiement: string | null;
     ecriture: string | null;
     motif: string | null;
+    annulation_ecriture: string | null;
     preuves: string;
   }>(sql`
     select d.id, d.numero, d.projet_id, p.code || ' · ' || p.nom as projet, d.objet, d.categorie,
-           coalesce(f.nom, d.fournisseur_libelle) as fournisseur, d.montant, d.taux_tva, d.statut,
+           coalesce(f.nom, d.fournisseur_libelle) as fournisseur, d.fournisseur_id, d.fournisseur_libelle, d.montant, d.taux_tva, d.statut,
            d.demandee_le, ud.full_name as demandeur, d.demandee_par_user_id,
            d.approuvee_le, ua.full_name as approbateur, d.payee_le, up.full_name as payeur,
-           d.moyen, d.reference_paiement, d.ecriture, d.motif,
+           d.moyen, d.reference_paiement, d.ecriture, d.motif, d.annulation_ecriture,
            (select count(*) from pieces_projet x where x.depense_id = d.id and x.nature in ('preuve_paiement', 'facture') and x.deleted_at is null) as preuves
     from depenses d
       left join projets p on p.id = d.projet_id
@@ -220,6 +227,8 @@ export async function listerDepenses(organizationId: string, projetId?: string):
     objet: l.objet,
     categorie: l.categorie,
     fournisseur: l.fournisseur,
+    fournisseurId: l.fournisseur_id,
+    fournisseurLibelle: l.fournisseur_libelle,
     montant: Number(l.montant),
     tauxTva: Number(l.taux_tva),
     statut: l.statut,
@@ -234,6 +243,7 @@ export async function listerDepenses(organizationId: string, projetId?: string):
     referencePaiement: l.reference_paiement,
     ecriture: l.ecriture,
     motif: l.motif,
+    annulationEcriture: l.annulation_ecriture,
     preuves: Number(l.preuves),
   }));
 }
