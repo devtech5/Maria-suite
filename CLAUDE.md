@@ -480,6 +480,20 @@ supprimer (corbeille, contre-passation d'abord si payée). Une dépense
 approuvée modifiée par qui ne peut l'approuver repasse à l'approbation.
 Règle : `gestesDepense` (`calcul.ts`).
 
+## Factures fournisseurs : administrer
+
+`src/modules/achats/correction-factures.ts`. `achats.facture.saisir` annule
+une facture non réglée. Droit `achats.facture.administrer` : modifier
+(lignes changées → contre-passation et nouvelle écriture datées du jour,
+pièces `FF-…-C1`, `-C2`… ; jamais sous le déjà réglé, `refusTotalFacture` ;
+numéro, dates, échéance seuls → aucune écriture, `lignesFactureChangent`),
+annuler même réglée (motif ; contre-passe chaque règlement, du plus récent
+au plus ancien, puis la facture ; `reglements_fournisseur.annule_le`,
+`annulation_ecriture`, lettrage du 401), supprimer (corbeille, mêmes
+contre-passations d'abord si elle n'était pas annulée). Toute somme de
+`reglements_fournisseur` filtre `annule_le IS NULL`. Le fournisseur ne
+change pas. Règle : `gestesFacture` (`calcul.ts`).
+
 ## Point des charges fixes
 
 `charges_recurrentes.genre` (abonnement, facture, loyer, assurance, autre ;

@@ -4,7 +4,6 @@ import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { auditLogs } from "@/db/schema";
-import { contrepasser } from "@/lib/comptabilite/ecritures";
 import { newId } from "@/lib/ids";
 import { prochainNumero, type Transaction } from "@/lib/sequences";
 import { cheminDe, deposer, supprimer } from "@/lib/stockage";
@@ -398,47 +397,6 @@ export async function enregistrerFacturePour(
   }
 }
 
-/**
- * Annule une facture saisie par erreur, tant qu'elle n'est pas réglée :
- * l'écriture est contrepassée, jamais effacée.
- */
-export async function annulerFactureDans(tx: Transaction, organizationId: string, id: string, motif: string, userId: string): Promise<{ numero: string }> {
-  const [f] = await tx
-    .select()
-    .from(facturesFournisseur)
-    .where(and(eq(facturesFournisseur.id, id), eq(facturesFournisseur.organizationId, organizationId), isNull(facturesFournisseur.deletedAt)))
-    .for("update");
-  if (!f) throw new Error("Facture introuvable.");
-  if (f.statut === "annulee") throw new Error(`${f.numero} est déjà annulée.`);
-  const [regle] = await tx.select({ n: sql<string>`count(*)` }).from(reglementsFournisseur).where(and(eq(reglementsFournisseur.factureId, id), isNull(reglementsFournisseur.deletedAt)));
-  if (Number(regle?.n ?? 0) > 0) throw new Error(`${f.numero} a reçu un règlement : elle ne s'annule plus.`);
-  const fournisseur = await fournisseurDe(tx, organizationId, f.fournisseurId);
-  const lignes = await tx.select().from(lignesFactureFournisseur).where(eq(lignesFactureFournisseur.factureId, id)).orderBy(asc(lignesFactureFournisseur.ordre));
-  const origine = ecritureFactureFournisseur({
-    numero: f.numero,
-    date: String(f.dateFacture).slice(0, 10),
-    fournisseur: `${f.fournisseurNom} (${f.referenceFournisseur})`,
-    compteAuxiliaire: fournisseur.compte,
-    lignes,
-  });
-  await enregistrerEcritureDans(tx, contrepasser(origine, `${f.numero}-A`, `Annulation ${f.numero} — ${motif}`, aujourdhui()), {
-    organizationId,
-    userId,
-    origine: "achat",
-    pieceId: id,
-    exercice: aujourdhui().slice(0, 4),
-    dateIso: aujourdhui(),
-  });
-  await tx
-    .update(facturesFournisseur)
-    .set({ statut: "annulee", motifAnnulation: motif, updatedAt: new Date(), version: sql`${facturesFournisseur.version} + 1` })
-    .where(eq(facturesFournisseur.id, id));
-  // Annulée, la facture et sa contrepassation se compensent au 401 : elles se lettrent.
-  await lettrerPiecesSoldees(tx, organizationId, [id], fournisseur.compte, "401");
-  await journaliser(tx, organizationId, userId, "facture_fournisseur.annuler", id, { numero: f.numero, motif });
-  return { numero: f.numero };
-}
-
 // ---------------------------------------------------------------- règlements
 
 export interface NouveauReglement {
@@ -460,7 +418,7 @@ export async function reglerDans(tx: Transaction, organizationId: string, factur
     .for("update");
   if (!f) throw new Error("Facture introuvable.");
   if (f.statut !== "comptabilisee") throw new Error(`${f.numero} est annulée.`);
-  const [deja] = await tx.select({ total: sql<string>`coalesce(sum(${reglementsFournisseur.montant}), 0)` }).from(reglementsFournisseur).where(and(eq(reglementsFournisseur.factureId, factureId), isNull(reglementsFournisseur.deletedAt)));
+  const [deja] = await tx.select({ total: sql<string>`coalesce(sum(${reglementsFournisseur.montant}), 0)` }).from(reglementsFournisseur).where(and(eq(reglementsFournisseur.factureId, factureId), isNull(reglementsFournisseur.deletedAt), isNull(reglementsFournisseur.annuleLe)));
   const reste = f.totalTtc - Number(deja?.total ?? 0);
   const refus = refusReglement(reste, r.montant);
   if (refus) throw new Error(refus);

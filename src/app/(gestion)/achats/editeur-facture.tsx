@@ -7,7 +7,7 @@ import { ChoixFichiers } from "@/components/ui/fichiers";
 import { Retour, type Resultat } from "@/components/ui/operations";
 import { CLASSE_CHAMP } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
-import { enregistrerFacture } from "@/modules/achats/actions";
+import { enregistrerFacture, modifierFacture } from "@/modules/achats/actions";
 import { echeanceParDefaut, ecartsFacture } from "@/modules/achats/calcul";
 
 import { EditeurLignes, ligneVide, nouvelleCle, versLignesAchat, type ArticleAchat, type LigneEditee } from "./lignes";
@@ -37,6 +37,7 @@ export function EditeurFacture({
   articles,
   aujourdhui,
   libelleBouton = "Saisir une facture",
+  modification,
 }: {
   fournisseurs: { id: string; nom: string }[];
   fournisseurFixe?: string;
@@ -46,6 +47,12 @@ export function EditeurFacture({
   articles: ArticleAchat[];
   aujourdhui: string;
   libelleBouton?: string;
+  /**
+   * Facture existante à corriger (droit « achats.facture.administrer ») :
+   * le fournisseur ne change pas, les lignes modifiées font contrepasser
+   * l'écriture et en passer une nouvelle, datées du jour.
+   */
+  modification?: { id: string; numero: string; reference: string; dateFacture: string; echeance: string; notes: string | null; regle: number };
 }) {
   const [ouvert, setOuvert] = useState(false);
   const [fournisseurId, setFournisseurId] = useState(fournisseurFixe ?? "");
@@ -81,10 +88,18 @@ export function EditeurFacture({
     const donnees = new FormData(formulaire.current ?? undefined);
     donnees.set(
       "facture",
-      JSON.stringify({ fournisseurId, commandeId: commandeId ?? null, referenceFournisseur: reference, dateFacture: date, echeance, lignes: converties }),
+      JSON.stringify({
+        fournisseurId,
+        commandeId: commandeId ?? null,
+        referenceFournisseur: reference,
+        dateFacture: date,
+        echeance,
+        notes: modification?.notes ?? null,
+        lignes: converties,
+      }),
     );
     demarrer(async () => {
-      const r = await enregistrerFacture(donnees);
+      const r = modification ? await modifierFacture(modification.id, donnees) : await enregistrerFacture(donnees);
       setResultat(r);
       if (r.ok) {
         setOuvert(false);
@@ -100,13 +115,23 @@ export function EditeurFacture({
         type="button"
         onClick={() => {
           setOuvert(true);
+          setResultat(null);
           setLignes(lignesInitiales?.length ? lignesInitiales.map((l) => ({ ...l, cle: nouvelleCle() })) : [ligneVide()]);
+          if (modification) {
+            setReference(modification.reference);
+            setDate(modification.dateFacture);
+            setEcheance(modification.echeance);
+          }
         }}
-        className="h-cible rounded-lg bg-marque-600 px-3.5 text-sm font-semibold text-white hover:bg-marque-700"
+        className={
+          modification
+            ? "rounded-lg px-2.5 py-1 text-xs font-semibold text-marque-600 hover:bg-[var(--surface-creuse)]"
+            : "h-cible rounded-lg bg-marque-600 px-3.5 text-sm font-semibold text-white hover:bg-marque-700"
+        }
       >
         {libelleBouton}
       </button>
-      <Fenetre ouverte={ouvert} titre="Facture fournisseur" presentation="ample" onFermer={() => setOuvert(false)}>
+      <Fenetre ouverte={ouvert} titre={modification ? `Modifier la facture ${modification.numero}` : "Facture fournisseur"} presentation="ample" onFermer={() => setOuvert(false)}>
         <form
           ref={formulaire}
           onSubmit={(e) => {
@@ -115,6 +140,13 @@ export function EditeurFacture({
           }}
           className="space-y-4 px-5 py-4"
         >
+          {modification && (
+            <p className="rounded-lg bg-[var(--surface-creuse)] px-3 py-2 text-xs text-[var(--encre-douce)]">
+              Si les lignes changent, l&apos;écriture de la facture est contrepassée et une nouvelle passée, datées du jour.
+              {modification.regle > 0 ? ` ${fmt(modification.regle)} F sont déjà réglés : le total ne descend pas en dessous.` : ""} Numéro, dates et
+              échéance seuls ne touchent pas à la comptabilité.
+            </p>
+          )}
           <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="block">
               <span className={libelle}>Fournisseur</span>
@@ -167,13 +199,15 @@ export function EditeurFacture({
               <p className="mt-1 text-xs">Vous pouvez enregistrer quand même — mais vérifiez avec le fournisseur avant de payer.</p>
             </div>
           )}
-          <div className="mt-4">
-            <ChoixFichiers libelle="Justificatif : la facture scannée ou photographiée (facultatif)" camera />
-          </div>
+          {!modification && (
+            <div className="mt-4">
+              <ChoixFichiers libelle="Justificatif : la facture scannée ou photographiée (facultatif)" camera />
+            </div>
+          )}
           {resultat && <Retour resultat={resultat} />}
           <div className="mt-4 flex justify-end">
             <button type="submit" disabled={enCours || !fournisseurId || !reference.trim()} className="h-cible rounded-lg bg-marque-500 px-4 text-sm font-semibold text-white disabled:opacity-50">
-              {enCours ? "Enregistrement…" : "Enregistrer et comptabiliser"}
+              {enCours ? "Enregistrement…" : modification ? "Enregistrer la modification" : "Enregistrer et comptabiliser"}
             </button>
           </div>
         </form>

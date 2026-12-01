@@ -7,13 +7,12 @@ import { z } from "zod";
 import { db } from "@/db";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import type { Droit } from "@/lib/droits/catalogue";
-import { refusDroit } from "@/lib/droits/garde";
+import { peut, refusDroit } from "@/lib/droits/garde";
 import { estDoublon } from "@/lib/erreurs-pg";
 import { stockageConfigure, urlSignee } from "@/lib/stockage";
 
 import {
   annulerCommandeDans,
-  annulerFactureDans,
   creerCommandeDans,
   enregistrerFacturePour,
   envoyerCommandeDans,
@@ -22,6 +21,7 @@ import {
   recevoirDans,
   reglerDans,
 } from "./creation";
+import { annulerFactureFournisseurDans, modifierFactureDans, supprimerFactureDans, type ActeurFacture } from "./correction-factures";
 import { facturesFournisseur } from "./schema";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,9 +29,11 @@ const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 export type Resultat = { ok: true; message: string; id?: string } | { ok: false; message: string };
 
-async function operer(droit: Droit, travail: (organizationId: string, userId: string) => Promise<Resultat>): Promise<Resultat> {
+/** Un droit, ou plusieurs dont un suffit : le refus nomme le premier. */
+async function operer(droit: Droit | readonly Droit[], travail: (organizationId: string, userId: string) => Promise<Resultat>): Promise<Resultat> {
   const session = await exigerEntreprise();
-  const refus = await refusDroit(droit);
+  const droits = typeof droit === "string" ? [droit] : droit;
+  const refus = (await Promise.all(droits.map((d) => peut(d)))).some(Boolean) ? null : await refusDroit(droits[0]);
   if (refus) return { ok: false, message: refus.erreur };
   try {
     const r = await travail(session.organizationId, session.userId);
@@ -169,12 +171,61 @@ export async function enregistrerFacture(donnees: FormData): Promise<Resultat> {
   });
 }
 
+const DROITS_FACTURE = ["achats.facture.saisir", "achats.facture.administrer"] as const;
+
+async function acteurFacture(userId: string): Promise<ActeurFacture> {
+  const [saisit, administre] = await Promise.all([peut("achats.facture.saisir"), peut("achats.facture.administrer")]);
+  return { userId, saisit, administre };
+}
+
+/** Annule une facture : qui la saisit tant qu'elle n'est pas réglée, qui administre même réglée. */
 export async function annulerFacture(id: string, motif: string): Promise<Resultat> {
-  return operer("achats.facture.saisir", async (organizationId, userId) => {
+  return operer(DROITS_FACTURE, async (organizationId, userId) => {
     if (!UUID.test(id)) return { ok: false, message: "Facture introuvable." };
     if (motif.trim().length < 3) return { ok: false, message: "Indiquez le motif de l'annulation." };
-    const { numero } = await db.transaction((tx) => annulerFactureDans(tx, organizationId, id, motif.trim().slice(0, 300), userId));
-    return { ok: true, message: `${numero} annulée : l'écriture est contrepassée.` };
+    const acteur = await acteurFacture(userId);
+    const r = await db.transaction((tx) => annulerFactureFournisseurDans(tx, organizationId, id, motif, acteur));
+    return {
+      ok: true,
+      message: r.reglements > 0
+        ? `${r.numero} annulée : ${r.reglements} règlement${r.reglements > 1 ? "s" : ""} et l'écriture de la facture contrepassés, l'argent revient aux comptes qui l'avaient payé.`
+        : `${r.numero} annulée : l'écriture ${r.contrepassee} contrepasse la facture.`,
+    };
+  });
+}
+
+const schemaCorrectionFacture = schemaFacture.pick({ referenceFournisseur: true, dateFacture: true, echeance: true, notes: true, lignes: true });
+
+/** Modifie une facture fournisseur : réservé à qui administre les factures. */
+export async function modifierFacture(id: string, donnees: FormData): Promise<Resultat> {
+  return operer("achats.facture.administrer", async (organizationId, userId) => {
+    if (!UUID.test(id)) return { ok: false, message: "Facture introuvable." };
+    let brut: unknown;
+    try {
+      brut = JSON.parse(String(donnees.get("facture") ?? "{}"));
+    } catch {
+      return { ok: false, message: "Facture illisible." };
+    }
+    const analyse = schemaCorrectionFacture.safeParse(brut);
+    if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
+    const acteur = await acteurFacture(userId);
+    const r = await db.transaction((tx) => modifierFactureDans(tx, organizationId, id, analyse.data, acteur));
+    return {
+      ok: true,
+      message: r.correction
+        ? `${r.numero} modifiée : écriture ${r.correction.contrepassee} contrepassée, nouvelle écriture ${r.correction.nouvelle}. Reste dû ${r.reste.toLocaleString("fr-FR")} F.`
+        : `${r.numero} modifiée, sans toucher à la comptabilité.`,
+    };
+  });
+}
+
+/** Met une facture à la corbeille : réservé à qui administre les factures. */
+export async function supprimerFacture(id: string): Promise<Resultat> {
+  return operer("achats.facture.administrer", async (organizationId, userId) => {
+    if (!UUID.test(id)) return { ok: false, message: "Facture introuvable." };
+    const acteur = await acteurFacture(userId);
+    const r = await db.transaction((tx) => supprimerFactureDans(tx, organizationId, id, acteur));
+    return { ok: true, message: r.contrepassee ? `${r.numero} supprimée : ses écritures sont contrepassées.` : `${r.numero} supprimée.` };
   });
 }
 
