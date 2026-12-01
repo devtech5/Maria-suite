@@ -1,15 +1,19 @@
 "use server";
 
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { db } from "@/db";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import type { Droit } from "@/lib/droits/catalogue";
-import { refusDroit } from "@/lib/droits/garde";
+import { peut, refusDroit } from "@/lib/droits/garde";
+import { notifier } from "@/modules/communication/notifications";
+import { employees } from "@/modules/personnes/schema";
 
 import { libelleMois, moisValide } from "./calcul";
 import {
+  annulerBulletinDans,
   baremeDe,
   contexteAbsences,
   enregistrerBaremeDans,
@@ -17,6 +21,7 @@ import {
   payerSalairesDans,
   preparerPeriodeDans,
   proposerRappel,
+  reediterBulletinDans,
   retirerBulletinDans,
   validerPeriodeDans,
   verserDans,
@@ -27,9 +32,11 @@ const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 export type Resultat = { ok: true; message: string } | { ok: false; message: string };
 
-async function operer(droit: Droit, travail: (organizationId: string, userId: string) => Promise<Resultat>): Promise<Resultat> {
+/** Un droit, ou plusieurs dont un suffit : le refus nomme le premier. */
+async function operer(droit: Droit | readonly Droit[], travail: (organizationId: string, userId: string) => Promise<Resultat>): Promise<Resultat> {
   const session = await exigerEntreprise();
-  const refus = await refusDroit(droit);
+  const droits = typeof droit === "string" ? [droit] : droit;
+  const refus = (await Promise.all(droits.map((d) => peut(d)))).some(Boolean) ? null : await refusDroit(droits[0]);
   if (refus) return { ok: false, message: refus.erreur };
   try {
     const r = await travail(session.organizationId, session.userId);
@@ -93,8 +100,11 @@ const schemaElements = z.object({
   rappelLibelle: z.string().trim().max(160).nullable(),
 });
 
+/** En préparation : qui prépare la paie, ou qui administre les bulletins. */
+const PREPARATION: readonly Droit[] = ["personnes.paie.preparer", "personnes.paie.administrer"];
+
 export async function modifierElements(bulletinId: string, elements: z.input<typeof schemaElements>): Promise<Resultat> {
-  return operer("personnes.paie.preparer", async (organizationId, userId) => {
+  return operer(PREPARATION, async (organizationId, userId) => {
     if (!UUID.test(bulletinId)) return { ok: false, message: "Bulletin introuvable." };
     const analyse = schemaElements.safeParse(elements);
     if (!analyse.success) return { ok: false, message: "Montants en francs entiers, positifs ; absences en jours ou demi-journées." };
@@ -123,7 +133,7 @@ export async function calculerRappel(bulletinId: string, depuis: string, nouveau
 }
 
 export async function retirerBulletin(bulletinId: string): Promise<Resultat> {
-  return operer("personnes.paie.preparer", async (organizationId, userId) => {
+  return operer(PREPARATION, async (organizationId, userId) => {
     if (!UUID.test(bulletinId)) return { ok: false, message: "Bulletin introuvable." };
     const r = await db.transaction((tx) => retirerBulletinDans(tx, organizationId, bulletinId, userId));
     return { ok: true, message: `${r.nom} retiré de la paie du mois.` };
@@ -164,5 +174,59 @@ export async function verser(periodeId: string, organisme: "cnps" | "impot", ver
     if (organisme !== "cnps" && organisme !== "impot") return { ok: false, message: "Organisme inconnu." };
     const r = await db.transaction((tx) => verserDans(tx, organizationId, periodeId, organisme, versement, userId));
     return { ok: true, message: `${organisme === "cnps" ? "Cotisations CNPS versées" : "Impôt sur salaires versé"} : ${fr(r.montant)} F, écriture ${r.ecriture}.` };
+  });
+}
+
+const aujourdhuiIso = () => new Date().toISOString().slice(0, 10);
+
+/** Le compte du collaborateur d'un bulletin, pour le prévenir. */
+async function compteDuSalarie(organizationId: string, employeId: string): Promise<string | null> {
+  const [e] = await db.select({ userId: employees.userId }).from(employees).where(and(eq(employees.id, employeId), eq(employees.organizationId, organizationId)));
+  return e?.userId ?? null;
+}
+
+async function prevenir(organizationId: string, auteur: string, employeId: string, titre: string, corps: string, mois: string) {
+  const compte = await compteDuSalarie(organizationId, employeId);
+  if (compte && compte !== auteur) await notifier(organizationId, [compte], { categorie: "paie", titre, corps, lien: `/rh/paie?mois=${mois}` });
+}
+
+/**
+ * Annule un bulletin validé, motif obligatoire : contre-passation de sa part
+ * de l'écriture de paie, et de son paiement s'il était payé. Droit
+ * « personnes.paie.administrer ».
+ */
+export async function annulerBulletin(bulletinId: string, motif: string): Promise<Resultat> {
+  return operer("personnes.paie.administrer", async (organizationId, userId) => {
+    if (!UUID.test(bulletinId)) return { ok: false, message: "Bulletin introuvable." };
+    const r = await db.transaction((tx) => annulerBulletinDans(tx, organizationId, bulletinId, motif ?? "", userId, aujourdhuiIso()));
+    await prevenir(organizationId, userId, r.employeId, `Bulletin ${r.numero} annulé`, motif.trim(), r.mois);
+    return {
+      ok: true,
+      message: `${r.numero} annulé : écriture ${r.ecriture} de contre-passation${r.ecriturePaiement ? `, paiement contrepassé (${r.ecriturePaiement}), le net revient au compte` : ""}.`,
+    };
+  });
+}
+
+const schemaReedition = schemaElements.extend({ salaireBase: montant, motif: z.string().trim().min(3, "Indiquez le motif de la correction : il figure sur le bulletin annulé.").max(300) });
+
+/**
+ * Modifie un bulletin validé : l'annule (contre-passation) et le réédite
+ * sous un nouveau numéro, avec ses éléments corrigés, dans la même
+ * transaction. Droit « personnes.paie.administrer ».
+ */
+export async function corrigerBulletin(bulletinId: string, saisie: z.input<typeof schemaReedition>): Promise<Resultat> {
+  return operer("personnes.paie.administrer", async (organizationId, userId) => {
+    if (!UUID.test(bulletinId)) return { ok: false, message: "Bulletin introuvable." };
+    const analyse = schemaReedition.safeParse(saisie);
+    if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message.startsWith("Indiquez") ? analyse.error.issues[0].message : "Montants en francs entiers, positifs ; absences en jours ou demi-journées." };
+    const { motif, ...elements } = analyse.data;
+    const jour = aujourdhuiIso();
+    const r = await db.transaction(async (tx) => {
+      const annule = await annulerBulletinDans(tx, organizationId, bulletinId, motif, userId, jour);
+      const nouveau = await reediterBulletinDans(tx, organizationId, bulletinId, elements, userId, jour);
+      return { annule, nouveau };
+    });
+    await prevenir(organizationId, userId, r.annule.employeId, `Bulletin ${r.annule.numero} corrigé`, `Remplacé par ${r.nouveau.numero} : net ${fr(r.nouveau.net)} F. ${motif}`, r.annule.mois);
+    return { ok: true, message: `${r.annule.numero} annulé et remplacé par ${r.nouveau.numero} : net ${fr(r.nouveau.net)} F, à payer.` };
   });
 }

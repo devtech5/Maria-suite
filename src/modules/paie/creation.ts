@@ -6,7 +6,9 @@ import { db } from "@/db";
 import { auditLogs } from "@/db/schema";
 import { newId } from "@/lib/ids";
 import { prochainNumero, type Transaction } from "@/lib/sequences";
+import { contrepasser, type Ecriture } from "@/lib/comptabilite/ecritures";
 import { enregistrerEcritureDans } from "@/modules/comptabilite/enregistrement";
+import { ecritures, lignesEcriture } from "@/modules/comptabilite/schema";
 import { employees } from "@/modules/personnes/schema";
 import { feriesEntre, reglagesDe } from "@/modules/presences/creation";
 import { soldesConges } from "@/modules/presences/requetes";
@@ -19,23 +21,26 @@ import {
   absencesDuMois,
   bornesMois,
   calculerBulletinPaie,
+  dateCorrectionPaie,
   ecriturePaie,
   ecriturePaiementSalaire,
   ecritureVersement,
   finDeMois,
   moisValide,
   rappelRetroactif,
+  refusAnnulationBulletin,
   refusBareme,
   retenueAbsence,
   totaliser,
+  totauxDuBulletin,
   type BaremePaie,
   type ContexteAbsences,
   type ElementsVariables,
 } from "./calcul";
 import { bulletinsPaie, parametresPaie, periodesPaie } from "./schema";
 
-async function journaliser(tx: Transaction, organizationId: string, userId: string, action: string, entiteId: string, apres: Record<string, unknown>) {
-  await tx.insert(auditLogs).values({ id: newId(), organizationId, userId, action, entityType: action.split(".")[0], entityId: entiteId, after: apres });
+async function journaliser(tx: Transaction, organizationId: string, userId: string, action: string, entiteId: string, apres: Record<string, unknown>, avant?: Record<string, unknown>) {
+  await tx.insert(auditLogs).values({ id: newId(), organizationId, userId, action, entityType: action.split(".")[0], entityId: entiteId, after: apres, before: avant });
 }
 
 // -------------------------------------------------------------------- barème
@@ -150,8 +155,12 @@ export async function preparerPeriodeDans(
   const existants = await tx.select().from(bulletinsPaie).where(eq(bulletinsPaie.periodeId, periode.id));
   const parSalarie = new Map(existants.map((b) => [b.employeId, b]));
 
+  let prepares = 0;
   for (const s of salaries) {
     const deja = parSalarie.get(s.id);
+    // Retiré de la paie du mois : il le reste, la préparation ne le rétablit pas.
+    if (deja?.deletedAt) continue;
+    prepares++;
     const a = absencesDuMois(mois, s, absences);
     const joursAbsenceSaisis = Math.min(deja?.joursAbsenceSaisis ?? 0, a.joursMois - a.joursHorsContrat - a.joursSansSolde);
     const elements: ElementsVariables = {
@@ -192,8 +201,8 @@ export async function preparerPeriodeDans(
       await tx.insert(bulletinsPaie).values({ id: newId(), organizationId, periodeId: periode.id, employeId: s.id, ...valeurs });
     }
   }
-  await journaliser(tx, organizationId, userId, "paie.preparer", periode.id, { mois, salaries: salaries.length });
-  return { id: periode.id, bulletins: salaries.length };
+  await journaliser(tx, organizationId, userId, "paie.preparer", periode.id, { mois, salaries: prepares });
+  return { id: periode.id, bulletins: prepares };
 }
 
 /** Ce qui se saisit sur un bulletin en préparation. */
@@ -283,6 +292,7 @@ export async function proposerRappel(
         eq(periodesPaie.statut, "validee"),
         gte(periodesPaie.mois, depuis),
         lt(periodesPaie.mois, b.mois),
+        isNull(bulletinsPaie.annuleLe),
         isNull(bulletinsPaie.deletedAt),
         isNull(periodesPaie.deletedAt),
       ),
@@ -290,13 +300,21 @@ export async function proposerRappel(
   return rappelRetroactif(passes, nouveauSalaire);
 }
 
-/** Retire un collaborateur de la paie du mois (absent tout le mois, sorti avant le début). */
+/**
+ * Retire un collaborateur de la paie du mois en préparation (absent tout le
+ * mois, sorti avant le début) : suppression logique, qui tient à la
+ * préparation suivante. La console des données le rétablit. Un bulletin
+ * validé ne se retire pas : il s'annule.
+ */
 export async function retirerBulletinDans(tx: Transaction, organizationId: string, bulletinId: string, userId: string): Promise<{ nom: string }> {
   const [b] = await tx.select().from(bulletinsPaie).where(and(eq(bulletinsPaie.id, bulletinId), eq(bulletinsPaie.organizationId, organizationId), isNull(bulletinsPaie.deletedAt))).for("update");
   if (!b) throw new Error("Bulletin introuvable.");
   const periode = await periodeVerrouillee(tx, organizationId, b.periodeId);
-  if (periode.statut === "validee") throw new Error("La paie de ce mois est validée.");
-  await tx.delete(bulletinsPaie).where(eq(bulletinsPaie.id, b.id));
+  if (periode.statut === "validee") throw new Error("La paie de ce mois est validée : un bulletin validé ne se retire pas, il s'annule.");
+  await tx
+    .update(bulletinsPaie)
+    .set({ deletedAt: new Date(), updatedAt: new Date(), version: sql`${bulletinsPaie.version} + 1` })
+    .where(eq(bulletinsPaie.id, b.id));
   await journaliser(tx, organizationId, userId, "paie.retirer", b.id, { salarie: b.nom, mois: periode.mois });
   return { nom: b.nom };
 }
@@ -387,7 +405,11 @@ export async function payerSalairesDans(
   const periode = await periodeVerrouillee(tx, organizationId, periodeId);
   if (periode.statut !== "validee") throw new Error("Validez la paie avant de payer les salaires.");
   const compte = await compteTresorerie(tx, organizationId, v.compteTresorerieId);
-  const tous = await tx.select().from(bulletinsPaie).where(and(eq(bulletinsPaie.periodeId, periodeId), isNull(bulletinsPaie.payeLe), isNull(bulletinsPaie.deletedAt))).for("update");
+  const tous = await tx
+    .select()
+    .from(bulletinsPaie)
+    .where(and(eq(bulletinsPaie.periodeId, periodeId), isNull(bulletinsPaie.payeLe), isNull(bulletinsPaie.annuleLe), isNull(bulletinsPaie.deletedAt)))
+    .for("update");
   const choisis = v.bulletinIds?.length ? tous.filter((b) => v.bulletinIds!.includes(b.id)) : tous;
   const aPayer = choisis.filter((b) => b.net > 0);
   if (aPayer.length === 0) throw new Error("Aucun salaire à payer.");
@@ -441,3 +463,212 @@ export async function verserDans(
   return { montant, ecriture };
 }
 
+
+// ------------------------------------------------- annulation et réédition
+
+/** Relit une écriture passée, pour la contrepasser telle qu'elle a été écrite. */
+async function lireEcriture(tx: Transaction, organizationId: string, numero: string, pieceId: string): Promise<Ecriture> {
+  const [e] = await tx
+    .select({ id: ecritures.id, journal: ecritures.journal, date: ecritures.dateEcriture, piece: ecritures.pieceNumero, libelle: ecritures.libelle })
+    .from(ecritures)
+    .where(and(eq(ecritures.organizationId, organizationId), eq(ecritures.numero, numero), eq(ecritures.pieceId, pieceId)));
+  if (!e) throw new Error(`L'écriture ${numero} est introuvable.`);
+  const lignes = await tx
+    .select({ compte: lignesEcriture.compte, libelleCompte: lignesEcriture.libelleCompte, auxiliaire: lignesEcriture.auxiliaire, debit: lignesEcriture.debit, credit: lignesEcriture.credit })
+    .from(lignesEcriture)
+    .where(and(eq(lignesEcriture.ecritureId, e.id), eq(lignesEcriture.organizationId, organizationId)))
+    .orderBy(asc(lignesEcriture.ordre));
+  return {
+    journal: e.journal,
+    date: String(e.date).slice(0, 10),
+    piece: e.piece,
+    libelle: e.libelle,
+    lignes: lignes.map((l) => ({ compte: l.compte, libelleCompte: l.libelleCompte, ...(l.auxiliaire ? { auxiliaire: l.auxiliaire } : {}), debit: Number(l.debit), credit: Number(l.credit) })),
+  };
+}
+
+async function passerPaie(tx: Transaction, organizationId: string, userId: string, pieceId: string, ecriture: Ecriture): Promise<string> {
+  return enregistrerEcritureDans(tx, ecriture, { organizationId, userId, origine: "paie", pieceId, exercice: ecriture.date.slice(0, 4), dateIso: ecriture.date });
+}
+
+/** Ajoute (signe +1) ou retire (signe −1) la part d'un bulletin aux totaux du mois. */
+async function ajusterTotauxPeriode(tx: Transaction, periodeId: string, b: Parameters<typeof totauxDuBulletin>[0], signe: 1 | -1) {
+  const t = totauxDuBulletin(b);
+  await tx
+    .update(periodesPaie)
+    .set({
+      totalBrut: sql`${periodesPaie.totalBrut} + ${signe * t.brut}`,
+      totalNet: sql`${periodesPaie.totalNet} + ${signe * t.net}`,
+      totalCnps: sql`${periodesPaie.totalCnps} + ${signe * t.totalCnps}`,
+      totalImpot: sql`${periodesPaie.totalImpot} + ${signe * t.impot}`,
+      totalPatronal: sql`${periodesPaie.totalPatronal} + ${signe * t.chargesPatronales}`,
+      updatedAt: new Date(),
+      version: sql`${periodesPaie.version} + 1`,
+    })
+    .where(eq(periodesPaie.id, periodeId));
+}
+
+const resumeBulletin = (b: typeof bulletinsPaie.$inferSelect) => ({
+  numero: b.numero,
+  salarie: b.nom,
+  salaireBase: b.salaireBase,
+  primesImposables: b.primesImposables,
+  indemnitesNonImposables: b.indemnitesNonImposables,
+  retenuesDiverses: b.retenuesDiverses,
+  joursAbsenceSaisis: b.joursAbsenceSaisis,
+  rappel: b.rappel,
+  brut: b.brut,
+  net: b.net,
+  payeLe: b.payeLe,
+});
+
+export interface BulletinAnnule {
+  numero: string;
+  nom: string;
+  employeId: string;
+  mois: string;
+  /** Contre-passation de sa part de l'écriture de paie. */
+  ecriture: string;
+  /** Contre-passation du paiement, s'il était payé : l'argent revient au compte. */
+  ecriturePaiement: string | null;
+}
+
+/**
+ * Annule un bulletin validé : il garde son numéro et reste lisible, barré.
+ * Sa part de l'écriture de paie est contrepassée, et son paiement s'il était
+ * payé — l'argent revient au compte qui l'avait versé. Les totaux du mois
+ * baissent d'autant. Refusé une fois la CNPS ou l'impôt du mois versés.
+ * Réservé à qui administre les bulletins : l'action le vérifie.
+ */
+export async function annulerBulletinDans(
+  tx: Transaction,
+  organizationId: string,
+  bulletinId: string,
+  motif: string,
+  userId: string,
+  aujourdhui: string,
+): Promise<BulletinAnnule> {
+  const [b] = await tx.select().from(bulletinsPaie).where(and(eq(bulletinsPaie.id, bulletinId), eq(bulletinsPaie.organizationId, organizationId), isNull(bulletinsPaie.deletedAt))).for("update");
+  if (!b) throw new Error("Bulletin introuvable.");
+  const periode = await periodeVerrouillee(tx, organizationId, b.periodeId);
+  const refus = refusAnnulationBulletin(b, periode, motif);
+  if (refus) throw new Error(refus);
+  const numero = b.numero!;
+  const date = dateCorrectionPaie(periode.mois, aujourdhui);
+
+  // Sa part de l'écriture du mois — ou sa propre écriture, s'il a été réédité.
+  const part = b.ecriture
+    ? await lireEcriture(tx, organizationId, b.ecriture, b.id)
+    : ecriturePaie({ mois: periode.mois, date, totaux: totauxDuBulletin(b), salaries: 1 });
+  const ecriture = await passerPaie(tx, organizationId, userId, b.id, contrepasser(part, `${numero}-AN`, `Annulation du bulletin ${numero} — ${b.nom}`, date));
+
+  let ecriturePaiement: string | null = null;
+  if (b.paiementEcriture) {
+    const paiement = await lireEcriture(tx, organizationId, b.paiementEcriture, b.id);
+    ecriturePaiement = await passerPaie(tx, organizationId, userId, b.id, contrepasser(paiement, `${numero}-AP`, `Annulation du paiement du bulletin ${numero} — ${b.nom}`, date));
+  }
+
+  await tx
+    .update(bulletinsPaie)
+    .set({
+      annuleLe: new Date(),
+      annuleParUserId: userId,
+      motifAnnulation: motif.trim().slice(0, 300),
+      annulationEcriture: ecriture,
+      annulationPaiementEcriture: ecriturePaiement,
+      updatedAt: new Date(),
+      version: sql`${bulletinsPaie.version} + 1`,
+    })
+    .where(eq(bulletinsPaie.id, b.id));
+  await ajusterTotauxPeriode(tx, periode.id, b, -1);
+  await journaliser(tx, organizationId, userId, "paie.annuler_bulletin", b.id, { numero, motif: motif.trim(), ecriture, ecriturePaiement }, resumeBulletin(b));
+  return { numero, nom: b.nom, employeId: b.employeId, mois: periode.mois, ecriture, ecriturePaiement };
+}
+
+/** Ce que l'on corrige en rééditant : le salaire de base du bulletin et ses éléments variables. */
+export interface SaisieReedition extends SaisieElements {
+  salaireBase: number;
+}
+
+/**
+ * Réédite un bulletin annulé : nouveau bulletin du même mois et du même
+ * collaborateur, calculé sur le barème appliqué ce mois-là, sous le numéro
+ * suivant du mois. Il passe sa propre écriture de paie ; il reste à payer.
+ * Les totaux du mois montent d'autant.
+ */
+export async function reediterBulletinDans(
+  tx: Transaction,
+  organizationId: string,
+  annuleId: string,
+  saisie: SaisieReedition,
+  userId: string,
+  aujourdhui: string,
+): Promise<{ id: string; numero: string; nom: string; net: number; ecriture: string }> {
+  const [a] = await tx.select().from(bulletinsPaie).where(and(eq(bulletinsPaie.id, annuleId), eq(bulletinsPaie.organizationId, organizationId), isNull(bulletinsPaie.deletedAt))).for("update");
+  if (!a) throw new Error("Bulletin introuvable.");
+  if (!a.annuleLe) throw new Error("Seul un bulletin annulé se réédite.");
+  const periode = await periodeVerrouillee(tx, organizationId, a.periodeId);
+  if (periode.cnpsVerseeLe || periode.impotVerseLe) throw new Error("La CNPS ou l'impôt de ce mois sont déjà versés : corrigez par un rappel sur la paie du mois suivant.");
+  if (!periode.baremeApplique) throw new Error("Le barème de ce mois est introuvable.");
+  const [enVigueur] = await tx
+    .select({ numero: bulletinsPaie.numero })
+    .from(bulletinsPaie)
+    .where(and(eq(bulletinsPaie.periodeId, a.periodeId), eq(bulletinsPaie.employeId, a.employeId), isNull(bulletinsPaie.annuleLe), isNull(bulletinsPaie.deletedAt)));
+  if (enVigueur) throw new Error(`${a.nom} a déjà un bulletin en vigueur ce mois-ci : ${enVigueur.numero}.`);
+
+  if (!Number.isInteger(saisie.salaireBase) || saisie.salaireBase < 0) throw new Error("Salaire de base en francs entiers.");
+  const { joursAbsenceSaisis, rappelLibelle: libelle, salaireBase, ...montants } = saisie;
+  const rappelLibelle = montants.rappel ? libelle?.trim() || null : null;
+  if (montants.rappel && !rappelLibelle) throw new Error("Dites ce que le rappel rattrape : « Rappel de salaire de mars 2026 ».");
+  if (!Number.isInteger(joursAbsenceSaisis) || joursAbsenceSaisis < 0 || joursAbsenceSaisis % 50 !== 0) throw new Error("Les absences se comptent en jours ou demi-journées.");
+  const nonPayes = a.joursHorsContrat + a.joursSansSolde + joursAbsenceSaisis;
+  if (nonPayes > a.joursMois) throw new Error("Plus de jours d'absence que de jours dans le mois.");
+  const elements = { ...montants, salaireBase, retenueAbsence: retenueAbsence(salaireBase, nonPayes, a.joursMois) };
+  const c = calculerBulletinPaie(elements, periode.baremeApplique);
+
+  const [annee, m] = periode.mois.split("-");
+  const numero = await prochainNumero(tx, organizationId, { cle: "bulletin", prefix: `BUL-${annee}-${m}-`, padding: 4, periode: periode.mois });
+  const id = newId();
+  const date = dateCorrectionPaie(periode.mois, aujourdhui);
+  const totaux = totaliser([{ ...c, indemnitesNonImposables: elements.indemnitesNonImposables, retenuesDiverses: elements.retenuesDiverses }]);
+  const ecriture = await passerPaie(tx, organizationId, userId, id, {
+    ...ecriturePaie({ mois: periode.mois, date, totaux, salaries: 1 }),
+    piece: numero,
+    libelle: `Bulletin ${numero} — ${a.nom}, réédition de ${a.numero}`,
+  });
+
+  const nouveau = {
+    id,
+    organizationId,
+    periodeId: a.periodeId,
+    employeId: a.employeId,
+    numero,
+    matricule: a.matricule,
+    nom: a.nom,
+    poste: a.poste,
+    numeroCnps: a.numeroCnps,
+    ...elements,
+    joursMois: a.joursMois,
+    joursHorsContrat: a.joursHorsContrat,
+    joursSansSolde: a.joursSansSolde,
+    joursAbsenceSaisis,
+    congesPris: a.congesPris,
+    soldeConges: a.soldeConges,
+    rappelLibelle,
+    brut: c.brut,
+    cnpsSalarie: c.cnpsSalarie,
+    baseImposable: c.baseImposable,
+    impot: c.impot,
+    net: c.net,
+    cnpsPatronal: c.cnpsPatronal,
+    prestationsFamiliales: c.prestationsFamiliales,
+    accidentTravail: c.accidentTravail,
+    coutTotal: c.coutTotal,
+    remplaceId: a.id,
+    ecriture,
+  };
+  await tx.insert(bulletinsPaie).values(nouveau);
+  await ajusterTotauxPeriode(tx, periode.id, nouveau, 1);
+  await journaliser(tx, organizationId, userId, "paie.reediter_bulletin", id, { numero, remplace: a.numero, ecriture, ...elements, joursAbsenceSaisis, net: c.net });
+  return { id, numero, nom: a.nom, net: c.net, ecriture };
+}

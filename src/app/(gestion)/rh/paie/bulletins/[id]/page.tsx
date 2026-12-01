@@ -66,6 +66,12 @@ export default async function PageBulletin({ params }: { params: Promise<{ id: s
         </div>
       </div>
 
+      {detail.bulletin.annuleLe && (
+        <p role="note" className="mb-4 rounded-xl border-l-4 border-danger-500 bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-600">
+          BULLETIN ANNULÉ le {detail.bulletin.annuleLe.toLocaleDateString("fr-FR", { timeZone: "Africa/Abidjan" })} — {detail.bulletin.motifAnnulation}. Il ne vaut plus
+          paiement ni déclaration ; sa part de l&apos;écriture de paie est contrepassée ({detail.bulletin.annulationEcriture}).
+        </p>
+      )}
       <ApercuA4>
         <BulletinDocument detail={detail} identite={identite} />
       </ApercuA4>

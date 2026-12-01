@@ -25,7 +25,7 @@ export default async function ImpressionDeclarations({ params }: { params: Promi
   if (!(await peut("personnes.consulter"))) notFound();
   const [periode] = await db.select().from(periodesPaie).where(and(eq(periodesPaie.id, id), eq(periodesPaie.organizationId, session.organizationId), isNull(periodesPaie.deletedAt)));
   if (!periode || periode.statut !== "validee") notFound();
-  const bulletins = await db.select().from(bulletinsPaie).where(and(eq(bulletinsPaie.periodeId, id), isNull(bulletinsPaie.deletedAt))).orderBy(asc(bulletinsPaie.matricule));
+  const bulletins = await db.select().from(bulletinsPaie).where(and(eq(bulletinsPaie.periodeId, id), isNull(bulletinsPaie.annuleLe), isNull(bulletinsPaie.deletedAt))).orderBy(asc(bulletinsPaie.matricule));
   const identite = await identiteEntreprise(session.organizationId);
   const s = (f: (b: (typeof bulletins)[number]) => number) => bulletins.reduce((t, b) => t + f(b), 0);
 

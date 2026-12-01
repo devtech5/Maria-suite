@@ -188,7 +188,16 @@ export const DROITS = [
     libelle: "Valider la paie et son barème",
     description:
       "Attester le barème CNPS et l'impôt sur salaire, puis valider la paie du mois : " +
-      "les bulletins sont numérotés, figés et passés en comptabilité. Irréversible.",
+      "les bulletins sont numérotés, figés et passés en comptabilité.",
+  },
+  {
+    cle: "personnes.paie.administrer",
+    moduleKey: "personnes",
+    libelle: "Administrer les bulletins de paie",
+    description:
+      "Voir tous les bulletins, modifier ou retirer un bulletin en préparation, et annuler ou rééditer un bulletin validé " +
+      "tant que la CNPS et l'impôt du mois ne sont pas versés : sa part de l'écriture de paie, et son paiement s'il est payé, " +
+      "sont contrepassés ; le numéro reste, barré. Le collaborateur est prévenu.",
   },
   {
     cle: "personnes.paie.payer",
