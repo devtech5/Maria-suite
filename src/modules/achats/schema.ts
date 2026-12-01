@@ -168,6 +168,8 @@ export const facturesFournisseur = pgTable(
     notes: text("notes"),
     userId: uuid("user_id").notNull(),
     motifAnnulation: text("motif_annulation"),
+    /** Contre-passation de l'écriture de la facture, quand elle est annulée. */
+    annulationEcriture: text("annulation_ecriture"),
     ...timestamps,
     ...rowVersion,
   },
@@ -228,6 +230,11 @@ export const reglementsFournisseur = pgTable(
     reference: text("reference"),
     ecriture: text("ecriture").notNull(),
     userId: uuid("user_id").notNull(),
+    /**
+     * Contrepassé avec l'annulation de sa facture : il ne compte plus dans le
+     * réglé. Toute somme des règlements filtre `annule_le IS NULL`.
+     */
+    annuleLe: timestamp("annule_le", { withTimezone: true }),
     ...timestamps,
   },
   (t) => [

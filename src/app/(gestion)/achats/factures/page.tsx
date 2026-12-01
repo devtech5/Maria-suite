@@ -20,12 +20,12 @@ export const metadata: Metadata = { title: "Factures fournisseurs" };
 export default async function PageFacturesFournisseur({ searchParams }: PageProps<"/achats/factures">) {
   const session = await exigerEntreprise();
   const filtres = lireFiltresListe(await searchParams);
-  const saisir = await peut("achats.facture.saisir");
+  const [saisir, administrer] = await Promise.all([peut("achats.facture.saisir"), peut("achats.facture.administrer")]);
   // Filtrées en base, avant la limite de cinq cents : la recherche voit tout l'historique.
   const [factures, fournisseurs, articles] = await Promise.all([
     listerFactures(session.organizationId, { recherche: filtres, periodeSur: "date_facture" }),
-    saisir ? fournisseursActifs(session.organizationId) : Promise.resolve([]),
-    saisir ? articlesAchetables(session.organizationId) : Promise.resolve([]),
+    saisir || administrer ? fournisseursActifs(session.organizationId) : Promise.resolve([]),
+    saisir || administrer ? articlesAchetables(session.organizationId) : Promise.resolve([]),
   ]);
   const aujourdhui = new Date().toISOString().slice(0, 10);
 
@@ -57,7 +57,13 @@ export default async function PageFacturesFournisseur({ searchParams }: PageProp
           {factures.length === 0 ? (
             <EtatVide titre="Aucune facture ne répond" message="Élargissez la période ou retirez un mot de la recherche." />
           ) : (
-            <ListeFactures factures={factures} annuler={saisir} aujourdhui={aujourdhui} />
+            <ListeFactures
+              factures={factures}
+              droits={{ saisir, administrer }}
+              aujourdhui={aujourdhui}
+              fournisseurs={fournisseurs.map((f) => ({ id: f.id, nom: f.nom }))}
+              articles={articles}
+            />
           )}
         </>
       )}

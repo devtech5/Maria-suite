@@ -531,7 +531,7 @@ export async function fluxPrevus(organizationId: string, aujourdhui: string): Pr
     `),
     db.execute<{ numero: string; fournisseur: string; echeance: string | Date; reste: string }>(sql`
       select f.numero || ' (' || f.reference_fournisseur || ')' as numero, f.fournisseur_nom as fournisseur, f.echeance,
-             f.total_ttc - coalesce((select sum(r.montant) from reglements_fournisseur r where r.facture_id = f.id and r.deleted_at is null), 0) as reste
+             f.total_ttc - coalesce((select sum(r.montant) from reglements_fournisseur r where r.facture_id = f.id and r.deleted_at is null and r.annule_le is null), 0) as reste
       from factures_fournisseur f
       where f.organization_id = ${organizationId} and f.statut = 'comptabilisee' and f.deleted_at is null
     `),

@@ -163,6 +163,16 @@ export const CHAPITRES_GESTION: Chapitre[] = [
           "L'onglet Dettes et règlements montre ce qui reste à payer, fournisseur par fournisseur.",
         ],
       },
+      {
+        ancre: "corriger-facture",
+        titre: "Afficher, modifier, annuler, supprimer une facture fournisseur",
+        chemin: "/achats/factures",
+        texte: [
+          "« Afficher » ouvre le détail d'une facture : ses lignes, ses totaux, son écriture et ses règlements.",
+          "Qui saisit les factures en annule une tant qu'elle n'est pas réglée. Le droit « Administrer les factures fournisseurs » permet de la modifier, de l'annuler même réglée et de la supprimer.",
+          "Rien ne se réécrit en comptabilité : si les lignes changent, l'écriture est contrepassée et une nouvelle passée, datées du jour, et le total ne descend pas sous ce qui est déjà réglé. Annulée ou supprimée, ses règlements sont contrepassés aussi et l'argent revient aux comptes qui l'avaient payé.",
+        ],
+      },
     ],
     quiz: [
       {

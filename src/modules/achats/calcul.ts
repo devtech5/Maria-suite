@@ -227,3 +227,38 @@ export function refusReglement(reste: number, montant: number): string | null {
   if (montant > reste) return `Le règlement dépasse le reste dû (${reste.toLocaleString("fr-FR")} F).`;
   return null;
 }
+
+// --------------------------------------------------------------- correction
+
+/**
+ * Ce qu'on peut faire d'une facture fournisseur. Qui la saisit l'annule tant
+ * qu'aucun règlement n'est passé ; qui administre les factures la modifie,
+ * l'annule même réglée et la supprime.
+ */
+export function gestesFacture(
+  f: { statut: "comptabilisee" | "annulee"; regle: number },
+  droits: { saisir: boolean; administrer: boolean },
+): { modifier: boolean; annuler: boolean; supprimer: boolean } {
+  const active = f.statut === "comptabilisee";
+  return {
+    modifier: active && droits.administrer,
+    annuler: active && (droits.administrer || (droits.saisir && f.regle === 0)),
+    supprimer: droits.administrer,
+  };
+}
+
+/** Les lignes changent-elles l'écriture ? Désignation, quantité, prix, TVA, compte. */
+export function lignesFactureChangent(
+  avant: readonly Pick<LigneAchat, "designation" | "quantite" | "prixUnitaireHt" | "tauxTva" | "compteAchat">[],
+  apres: readonly Pick<LigneAchat, "designation" | "quantite" | "prixUnitaireHt" | "tauxTva" | "compteAchat">[],
+): boolean {
+  const cle = (l: (typeof avant)[number]) => [l.designation.trim(), l.quantite, l.prixUnitaireHt, l.tauxTva, l.compteAchat].join("|");
+  return avant.length !== apres.length || avant.some((l, i) => cle(l) !== cle(apres[i]));
+}
+
+/** Le nouveau total ne descend pas sous ce qui est déjà réglé : on ne rend pas d'argent en silence. */
+export function refusTotalFacture(totalTtc: number, regle: number): string | null {
+  if (!Number.isInteger(totalTtc) || totalTtc <= 0) return "Une facture à zéro ne s'enregistre pas.";
+  if (totalTtc < regle) return `${regle.toLocaleString("fr-FR")} F sont déjà réglés : le total ne descend pas en dessous.`;
+  return null;
+}

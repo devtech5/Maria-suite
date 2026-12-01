@@ -138,6 +138,13 @@ export interface FactureVue {
   ecriture: string;
   avecJustificatif: boolean;
   reglements: { numero: string; date: string; montant: number; compte: string; ecriture: string }[];
+  notes: string | null;
+  motifAnnulation: string | null;
+  /** Contre-passation de l'écriture, quand la facture a été annulée. */
+  annulationEcriture: string | null;
+  totalHt: number;
+  totalTva: number;
+  lignes: { designation: string; quantite: number; prixUnitaireHt: number; tauxTva: number; compteAchat: string; ligneCommandeId: string | null }[];
 }
 
 /**
@@ -176,13 +183,23 @@ export async function listerFactures(
     ecriture: string;
     justificatif_chemin: string | null;
     reglements: FactureVue["reglements"] | string | null;
+    notes: string | null;
+    motif_annulation: string | null;
+    annulation_ecriture: string | null;
+    total_ht: string;
+    total_tva: string;
+    lignes: unknown;
   }>(sql`
     select f.id, f.numero, f.reference_fournisseur, f.fournisseur_id, f.fournisseur_nom, c.numero as commande,
            f.date_facture, f.echeance, f.total_ttc, f.statut, f.ecriture, f.justificatif_chemin,
+           f.notes, f.motif_annulation, f.annulation_ecriture, f.total_ht, f.total_tva,
+           (select coalesce(json_agg(json_build_object('designation', l.designation, 'quantite', l.quantite, 'prixUnitaireHt', l.prix_unitaire_ht,
+                    'tauxTva', l.taux_tva, 'compteAchat', l.compte_achat, 'ligneCommandeId', l.ligne_commande_id) order by l.ordre), '[]'::json)
+              from lignes_facture_fournisseur l where l.facture_id = f.id) as lignes,
            (select coalesce(json_agg(json_build_object('numero', r.numero, 'date', r.date_reglement, 'montant', r.montant,
                     'compte', t.nom, 'ecriture', r.ecriture) order by r.date_reglement), '[]'::json)
               from reglements_fournisseur r join comptes_tresorerie t on t.id = r.compte_tresorerie_id
-             where r.facture_id = f.id and r.deleted_at is null) as reglements
+             where r.facture_id = f.id and r.deleted_at is null and r.annule_le is null) as reglements
     from factures_fournisseur f left join commandes_achat c on c.id = f.commande_id
     where f.organization_id = ${organizationId} and f.deleted_at is null
       and (${filtre.fournisseurId ?? null}::uuid is null or f.fournisseur_id = ${filtre.fournisseurId ?? null}::uuid)
@@ -211,6 +228,19 @@ export async function listerFactures(
       ecriture: l.ecriture,
       avecJustificatif: Boolean(l.justificatif_chemin),
       reglements,
+      notes: l.notes,
+      motifAnnulation: l.motif_annulation,
+      annulationEcriture: l.annulation_ecriture,
+      totalHt: Number(l.total_ht),
+      totalTva: Number(l.total_tva),
+      lignes: ((typeof l.lignes === "string" ? JSON.parse(l.lignes) : (l.lignes ?? [])) as Record<string, unknown>[]).map((x) => ({
+        designation: String(x.designation),
+        quantite: Number(x.quantite),
+        prixUnitaireHt: Number(x.prixUnitaireHt),
+        tauxTva: Number(x.tauxTva),
+        compteAchat: String(x.compteAchat),
+        ligneCommandeId: (x.ligneCommandeId as string | null) ?? null,
+      })),
     };
   });
   return filtre.ouvertesSeulement ? vues.filter((v) => v.reste > 0) : vues;
@@ -283,7 +313,7 @@ export async function etatAchats(organizationId: string): Promise<EtatAchats> {
   const [[d], [l]] = await Promise.all([
     db.execute<{ echues: string; montant: string; bientot: string }>(sql`
       with restes as (
-        select f.echeance, f.total_ttc - coalesce((select sum(r.montant) from reglements_fournisseur r where r.facture_id = f.id and r.deleted_at is null), 0) as reste
+        select f.echeance, f.total_ttc - coalesce((select sum(r.montant) from reglements_fournisseur r where r.facture_id = f.id and r.deleted_at is null and r.annule_le is null), 0) as reste
         from factures_fournisseur f where f.organization_id = ${organizationId} and f.statut = 'comptabilisee' and f.deleted_at is null
       )
       select count(*) filter (where reste > 0 and echeance < current_date) as echues,

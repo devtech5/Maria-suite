@@ -968,6 +968,14 @@ export const DROITS = [
     description: "Saisir et comptabiliser une facture fournisseur, l'annuler tant qu'elle n'est pas réglée.",
   },
   {
+    cle: "achats.facture.administrer",
+    moduleKey: "achats",
+    libelle: "Administrer les factures fournisseurs",
+    description:
+      "Modifier toute facture fournisseur, l'annuler même réglée, ou la supprimer. L'écriture de la facture et celles " +
+      "de ses règlements sont contrepassées, datées du jour ; une modification des lignes passe une nouvelle écriture.",
+  },
+  {
     cle: "achats.reglement.payer",
     moduleKey: "achats",
     libelle: "Régler les fournisseurs",

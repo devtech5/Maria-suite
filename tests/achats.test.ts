@@ -10,9 +10,12 @@ import {
   ecritureFactureFournisseur,
   ecritureReglementFournisseur,
   etatDette,
+  gestesFacture,
+  lignesFactureChangent,
   montantHt,
   refusReception,
   refusReglement,
+  refusTotalFacture,
   resteARecevoir,
   statutApresReception,
   totaux,
@@ -158,5 +161,32 @@ describe("branchements", () => {
     expect(comptable.has("achats.facture.saisir")).toBe(true);
     expect(comptable.has("achats.commande.gerer")).toBe(false);
     expect(presetRole("gerant")?.droits).toContain("achats.commande.gerer");
+  });
+});
+
+describe("gestesFacture", () => {
+  const saisir = { saisir: true, administrer: false };
+  const administrer = { saisir: false, administrer: true };
+  it("qui saisit annule une facture non réglée, ne la modifie ni ne la supprime", () => {
+    expect(gestesFacture({ statut: "comptabilisee", regle: 0 }, saisir)).toEqual({ modifier: false, annuler: true, supprimer: false });
+    expect(gestesFacture({ statut: "comptabilisee", regle: 1 }, saisir)).toEqual({ modifier: false, annuler: false, supprimer: false });
+  });
+  it("qui administre modifie et annule même réglée, supprime même annulée", () => {
+    expect(gestesFacture({ statut: "comptabilisee", regle: 5_000 }, administrer)).toEqual({ modifier: true, annuler: true, supprimer: true });
+    expect(gestesFacture({ statut: "annulee", regle: 0 }, administrer)).toEqual({ modifier: false, annuler: false, supprimer: true });
+  });
+});
+
+describe("lignesFactureChangent et refusTotalFacture", () => {
+  const l = { designation: "Ciment", quantite: 1_000, prixUnitaireHt: 5_000, tauxTva: 1800, compteAchat: "601" };
+  it("repère une ligne changée, ajoutée ou retirée", () => {
+    expect(lignesFactureChangent([l], [{ ...l, designation: " Ciment " }])).toBe(false);
+    expect(lignesFactureChangent([l], [{ ...l, prixUnitaireHt: 4_900 }])).toBe(true);
+    expect(lignesFactureChangent([l], [l, l])).toBe(true);
+  });
+  it("le total ne descend pas sous le réglé", () => {
+    expect(refusTotalFacture(10_000, 10_000)).toBeNull();
+    expect(refusTotalFacture(9_999, 10_000)).toMatch(/déjà réglés/);
+    expect(refusTotalFacture(0, 0)).toMatch(/zéro/);
   });
 });
