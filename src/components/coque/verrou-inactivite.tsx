@@ -7,6 +7,7 @@ import {
   CONNEXION_EXPIREE,
   DECONNEXION_INACTIVITE_MINUTES,
   PAS_PRESENCE_MS,
+  VERROUILLAGE_AUTOMATIQUE,
   inactiviteEcoulee,
 } from "@/lib/auth/verrou";
 import { EcranVerrouillage } from "./ecran-verrouillage";
@@ -158,7 +159,7 @@ export function VerrouInactivite({
       const t = Date.now();
       // Contrôle AVANT d'enregistrer : au réveil d'une mise en veille, le
       // premier mouvement de souris arrive avant la minuterie.
-      if (mode === "verrouiller" && inactiviteEcoulee(derniereConnue(), t, delaiMinutes)) {
+      if (mode === "verrouiller" && VERROUILLAGE_AUTOMATIQUE && inactiviteEcoulee(derniereConnue(), t, delaiMinutes)) {
         voiler(true);
         return;
       }
@@ -181,7 +182,7 @@ export function VerrouInactivite({
 
     const controler = () => {
       const t = Date.now();
-      if (mode === "verrouiller" && !verrouilleRef.current && inactiviteEcoulee(derniereConnue(), t, delaiMinutes)) {
+      if (mode === "verrouiller" && VERROUILLAGE_AUTOMATIQUE && !verrouilleRef.current && inactiviteEcoulee(derniereConnue(), t, delaiMinutes)) {
         voiler(true);
       }
 
