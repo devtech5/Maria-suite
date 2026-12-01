@@ -507,7 +507,7 @@ export async function fluxPrevus(organizationId: string, aujourdhui: string): Pr
   const [factures, depenses, bons, intervenants, dettes, paie, tva, impot, commissions, recurrentes] = await Promise.all([
     db.execute<{ numero: string; client: string | null; echeance: string | Date | null; reste: string }>(sql`
       select p.numero, p.client_nom as client, coalesce(p.echeance, p.date_piece) as echeance,
-             p.total_ttc - coalesce((select sum(r.montant) from reglements_piece r where r.piece_id = p.id and r.deleted_at is null), 0) as reste
+             p.total_ttc - coalesce((select sum(r.montant) from reglements_piece r where r.piece_id = p.id and r.deleted_at is null and r.annule_le is null), 0) as reste
       from pieces_commerciales p
       where p.organization_id = ${organizationId} and p.nature = 'facture' and p.statut = 'emise' and p.deleted_at is null
     `),

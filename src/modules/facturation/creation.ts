@@ -184,7 +184,7 @@ async function rattacherServices(tx: Transaction, organizationId: string, lignes
   return resultat;
 }
 
-async function client(tx: Transaction, organizationId: string, clientId: string) {
+export async function client(tx: Transaction, organizationId: string, clientId: string) {
   const [fiche] = await tx
     .select({
       id: tiers.id,
@@ -301,7 +301,7 @@ export async function enregistrerBrouillonDans(
 }
 
 /** Pièce et ses lignes, relues dans la transaction. */
-async function lirePiece(tx: Transaction, organizationId: string, id: string) {
+export async function lirePiece(tx: Transaction, organizationId: string, id: string) {
   const [piece] = await tx
     .select()
     .from(piecesCommerciales)
@@ -578,7 +578,7 @@ export async function annulerFactureDans(
   const [regle] = await tx
     .select({ total: sql<string>`coalesce(sum(${reglementsPiece.montant}), 0)` })
     .from(reglementsPiece)
-    .where(and(eq(reglementsPiece.pieceId, factureId), isNull(reglementsPiece.deletedAt)));
+    .where(and(eq(reglementsPiece.pieceId, factureId), isNull(reglementsPiece.deletedAt), isNull(reglementsPiece.annuleLe)));
   if (Number(regle?.total ?? 0) > 0) {
     throw new Error("Cette facture a reçu des règlements : rembourser le client avant de l'annuler.");
   }
@@ -655,7 +655,7 @@ export async function encaisserDans(
   const [deja] = await tx
     .select({ total: sql<string>`coalesce(sum(${reglementsPiece.montant}), 0)` })
     .from(reglementsPiece)
-    .where(and(eq(reglementsPiece.pieceId, piece.id), isNull(reglementsPiece.deletedAt)));
+    .where(and(eq(reglementsPiece.pieceId, piece.id), isNull(reglementsPiece.deletedAt), isNull(reglementsPiece.annuleLe)));
   const reste = resteDu(piece.totalTtc, Number(deja?.total ?? 0));
 
   if (reglement.montant <= 0) throw new Error("Le montant doit être positif.");

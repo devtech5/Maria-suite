@@ -124,7 +124,7 @@ function requeteProjets(organizationId: string, projetId?: string) {
            (select coalesce(sum(f.total_ht), 0) from pieces_commerciales f
              where f.projet_id = p.id and f.nature = 'facture' and f.statut = 'emise' and f.deleted_at is null) as facture,
            (select coalesce(sum(r.montant), 0) from reglements_piece r join pieces_commerciales f on f.id = r.piece_id
-             where f.projet_id = p.id and f.nature = 'facture' and f.statut = 'emise' and f.deleted_at is null and r.deleted_at is null) as encaisse,
+             where f.projet_id = p.id and f.nature = 'facture' and f.statut = 'emise' and f.deleted_at is null and r.deleted_at is null and r.annule_le is null) as encaisse,
            coalesce(sum(d.montant) filter (where d.statut = 'demandee'), 0) as en_attente,
            count(d.id) filter (where d.statut not in ('rejetee', 'annulee')) as nb_depenses,
            (select count(*) from pieces_projet x where x.projet_id = p.id and x.nature = 'photo' and x.deleted_at is null) as photos
@@ -316,7 +316,7 @@ async function facturesDuProjet(organizationId: string, projetId: string): Promi
     regle: string;
   }>(sql`
     select p.id, p.numero, p.nature, p.statut, p.date_piece, p.total_ht, p.total_ttc,
-           (select coalesce(sum(r.montant), 0) from reglements_piece r where r.piece_id = p.id and r.deleted_at is null) as regle
+           (select coalesce(sum(r.montant), 0) from reglements_piece r where r.piece_id = p.id and r.deleted_at is null and r.annule_le is null) as regle
     from pieces_commerciales p
     where p.organization_id = ${organizationId} and p.projet_id = ${projetId} and p.deleted_at is null
     order by p.date_piece desc

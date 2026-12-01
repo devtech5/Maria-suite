@@ -49,7 +49,7 @@ export const RAPPORTS_COMMERCIAL: DefinitionRapport[] = [
     async executer(organizationId, { du, au }) {
       const lignes = await db.execute<{ client: string; factures: string; ht: string; ttc: string; encaisse: string }>(sql`
         select p.client_nom as client, count(*) as factures, sum(p.total_ht) as ht, sum(p.total_ttc) as ttc,
-               coalesce(sum((select sum(r.montant) from reglements_piece r where r.piece_id = p.id and r.deleted_at is null and r.date_reglement <= ${au}::date)), 0) as encaisse
+               coalesce(sum((select sum(r.montant) from reglements_piece r where r.piece_id = p.id and r.deleted_at is null and r.annule_le is null and r.date_reglement <= ${au}::date)), 0) as encaisse
         from pieces_commerciales p
         where p.organization_id = ${organizationId} and p.nature = 'facture' and p.statut not in ('brouillon', 'annulee')
           and p.date_piece between ${du}::date and ${au}::date
@@ -90,7 +90,7 @@ export const RAPPORTS_COMMERCIAL: DefinitionRapport[] = [
         from (
           select p.client_nom as tiers,
                  ${au}::date - coalesce(p.echeance, p.date_piece) as retard,
-                 p.total_ttc - coalesce((select sum(r.montant) from reglements_piece r where r.piece_id = p.id and r.deleted_at is null and r.date_reglement <= ${au}::date), 0) as reste
+                 p.total_ttc - coalesce((select sum(r.montant) from reglements_piece r where r.piece_id = p.id and r.deleted_at is null and r.annule_le is null and r.date_reglement <= ${au}::date), 0) as reste
           from pieces_commerciales p
           where p.organization_id = ${organizationId} and p.nature = 'facture' and p.statut not in ('brouillon', 'annulee')
             and p.date_piece <= ${au}::date
@@ -117,7 +117,7 @@ export const RAPPORTS_COMMERCIAL: DefinitionRapport[] = [
       const lignes = await db.execute<{ date: string | Date; numero: string; client: string; facture: string | null; reference: string | null; montant: string }>(sql`
         select r.date_reglement as date, r.numero, p.client_nom as client, p.numero as facture, r.reference, r.montant
         from reglements_piece r join pieces_commerciales p on p.id = r.piece_id
-        where p.organization_id = ${organizationId} and r.deleted_at is null
+        where p.organization_id = ${organizationId} and r.deleted_at is null and r.annule_le is null
           and r.date_reglement between ${du}::date and ${au}::date
         order by r.date_reglement, r.numero
       `);

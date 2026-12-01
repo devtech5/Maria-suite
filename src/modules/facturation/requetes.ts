@@ -83,7 +83,7 @@ export async function listerPieces(organizationId: string): Promise<PieceListee[
       left join (
         select piece_id, sum(montant) as total
         from reglements_piece
-        where organization_id = ${organizationId} and deleted_at is null
+        where organization_id = ${organizationId} and deleted_at is null and annule_le is null
         group by piece_id
       ) r on r.piece_id = p.id
       left join pieces_commerciales o on o.id = p.origine_id
@@ -169,7 +169,7 @@ export async function detailsPieces(organizationId: string): Promise<{
     }>(sql`
       select piece_id, numero, date_reglement, moyen, montant, reference
       from reglements_piece
-      where organization_id = ${organizationId} and deleted_at is null
+      where organization_id = ${organizationId} and deleted_at is null and annule_le is null
       order by date_reglement, created_at`),
   ]);
 
@@ -315,7 +315,7 @@ export async function etatFacturation(organizationId: string): Promise<{
     from pieces_commerciales p
       left join (
         select piece_id, sum(montant) as total from reglements_piece
-        where organization_id = ${organizationId} and deleted_at is null
+        where organization_id = ${organizationId} and deleted_at is null and annule_le is null
         group by piece_id
       ) r on r.piece_id = p.id
     where p.organization_id = ${organizationId}
