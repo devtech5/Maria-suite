@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 
 import { ActionsPermission, FormulairePermission } from "@/components/presences/permissions";
 import { CarteIndicateur, EnTetePage, Pastille, Tableau, Td, Th, type TonPastille } from "@/components/ui/primitives";
@@ -7,9 +8,9 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { droitsActifs } from "@/lib/droits/garde";
 import { fmtEntier } from "@/lib/format";
 import { lireFiltresListe } from "@/lib/recherche";
-import { ajouterJours, formatJours, jourLocal, STATUTS_CONGE } from "@/modules/presences/calcul";
+import { ajouterJours, formatJours, heureLocale, jourLocal, STATUTS_CONGE } from "@/modules/presences/calcul";
 import { reglagesDe, salarieDuCompte } from "@/modules/presences/creation";
-import { formatDuree, REGULARISATION_JOURS, TRAITEMENTS_PERMISSION } from "@/modules/presences/permissions";
+import { formatDuree, gestesPermission, REGULARISATION_JOURS, TRAITEMENTS_PERMISSION } from "@/modules/presences/permissions";
 import { listerPermissions, salariesSur, type LignePermission } from "@/modules/presences/requetes";
 
 export const metadata: Metadata = { title: "Permissions et absences" };
@@ -28,18 +29,58 @@ function duree(p: LignePermission): string {
   return p.genre === "heures" ? formatDuree(p.minutes) : formatJours(p.jours);
 }
 
+/** Instant dans le fuseau de l'entreprise : « 03/12/2026 à 14:05 ». */
+function instant(d: Date, fuseau: string): string {
+  return `${date(jourLocal(d, fuseau))} à ${heureLocale(d, fuseau)}`;
+}
+
+/** Le détail d'une demande, ouvert par « Afficher ». */
+function FichePermission({ p, fuseau }: { p: LignePermission; fuseau: string }) {
+  const lignes: [string, ReactNode][] = [
+    ["Collaborateur", p.nom],
+    ["Nature", p.genre === "heures" ? "Permission (quelques heures)" : "Absence (journées entières)"],
+    ["Motif", p.precision ? `${p.libelleMotif} · ${p.precision}` : p.libelleMotif],
+    ["Quand", quand(p)],
+    ["Durée", p.genre === "heures" ? formatDuree(p.minutes) : `${formatJours(p.jours)} travaillé(s)`],
+    ["Statut", <Pastille key="statut" ton={TON[p.statut]}>{LIBELLE_STATUT[p.statut]}</Pastille>],
+  ];
+  if (p.statut === "approuve" && p.traitement) {
+    lignes.push(["Traitement", `${TRAITEMENTS_PERMISSION[p.traitement]}${p.centiemesDeduits > 0 ? ` : ${formatJours(p.centiemesDeduits)} retiré(s) du solde` : ""}`]);
+  }
+  if (p.commentaire) lignes.push([p.statut === "refuse" ? "Motif du refus" : "Note", p.commentaire]);
+  lignes.push(["Justificatif", p.aJustificatif ? "Joint" : "Aucun"]);
+  lignes.push(["Demandée", `${instant(p.creeLe, fuseau)}${p.demandeParNom ? `, par ${p.demandeParNom}` : ""}`]);
+  if (p.decideLe) lignes.push([p.statut === "refuse" ? "Refusée" : "Décidée", `${instant(p.decideLe, fuseau)}${p.decideParNom ? `, par ${p.decideParNom}` : ""}`]);
+  if (p.modifieLe.getTime() - (p.decideLe ?? p.creeLe).getTime() > 1000) lignes.push(["Dernière écriture", instant(p.modifieLe, fuseau)]);
+  return (
+    <dl className="grid gap-x-6 gap-y-2.5 sm:grid-cols-[10rem_1fr]">
+      {lignes.map(([terme, valeur]) => (
+        <div key={terme} className="contents">
+          <dt className="text-[var(--encre-faible)]">{terme}</dt>
+          <dd className="font-medium">{valeur}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function TablePermissions({
   lignes,
   avecNom,
   peutDecider,
+  droits,
   userId,
   aujourdhui,
+  fuseau,
 }: {
   lignes: LignePermission[];
   avecNom: boolean;
+  /** Accorder et refuser se proposent dans « À décider », pas dans « Mes demandes ». */
   peutDecider: boolean;
+  droits: { valider: boolean; administrer: boolean };
   userId: string;
   aujourdhui: string;
+  fuseau: string;
 }) {
   return (
     <Tableau>
@@ -56,8 +97,7 @@ function TablePermissions({
       </thead>
       <tbody>
         {lignes.map((p) => {
-          const sienne = p.salarieUserId === userId;
-          const annulable = p.statut === "demande" || (p.statut === "approuve" && (peutDecider || (sienne && p.debut > aujourdhui)));
+          const gestes = gestesPermission({ statut: p.statut, debut: p.debut, sienne: p.salarieUserId === userId }, droits, aujourdhui);
           return (
             <tr key={p.id}>
               <Td chiffres>{p.numero}</Td>
@@ -85,10 +125,23 @@ function TablePermissions({
               </Td>
               <Td aligne="droite">
                 <ActionsPermission
-                  id={p.id}
-                  peutDecider={peutDecider && p.statut === "demande"}
-                  peutAnnuler={annulable && (peutDecider || sienne)}
-                  aJustificatif={p.aJustificatif}
+                  valeurs={{
+                    id: p.id,
+                    numero: p.numero,
+                    statut: p.statut,
+                    genre: p.genre,
+                    debut: p.debut,
+                    fin: p.fin,
+                    heureDebut: p.heureDebut,
+                    heureFin: p.heureFin,
+                    motif: p.motif,
+                    precision: p.precision,
+                    traitement: p.traitement,
+                    aJustificatif: p.aJustificatif,
+                  }}
+                  gestes={{ ...gestes, decider: peutDecider && gestes.decider }}
+                  fiche={<FichePermission p={p} fuseau={fuseau} />}
+                  aujourdhui={aujourdhui}
                 />
               </Td>
             </tr>
@@ -102,6 +155,8 @@ function TablePermissions({
 /**
  * Permissions (quelques heures) et absences (journées entières) : chacun
  * demande pour soi ; le responsable décide et dit comment ce temps est traité.
+ * Qui administre les permissions (`conges.permission.administrer`) voit
+ * celles de l'équipe et les modifie, les annule ou les supprime.
  */
 export default async function PagePermissions({ searchParams }: PageProps<"/presences/permissions">) {
   const session = await exigerEntreprise();
@@ -111,12 +166,15 @@ export default async function PagePermissions({ searchParams }: PageProps<"/pres
   const r = await reglagesDe(session.organizationId);
   const aujourdhui = jourLocal(new Date(), r.fuseau);
   const valideur = droits.has("conges.valider");
+  const administrateur = droits.has("conges.permission.administrer");
+  const equipe = valideur || administrateur;
+  const droitsLigne = { valider: valideur, administrer: administrateur };
   const moi = await salarieDuCompte(session.organizationId, session.userId);
 
   const [miennes, aDecider, historique, salaries] = await Promise.all([
     moi ? listerPermissions(session.organizationId, { employeeId: moi.id, filtres: cherche }) : Promise.resolve([]),
-    valideur ? listerPermissions(session.organizationId, { statuts: ["demande"], filtres: cherche }) : Promise.resolve([]),
-    valideur ? listerPermissions(session.organizationId, { statuts: ["approuve", "refuse", "annule"], limite: 100, filtres: cherche }) : Promise.resolve([]),
+    equipe ? listerPermissions(session.organizationId, { statuts: ["demande"], filtres: cherche }) : Promise.resolve([]),
+    equipe ? listerPermissions(session.organizationId, { statuts: ["approuve", "refuse", "annule"], limite: 100, filtres: cherche }) : Promise.resolve([]),
     valideur ? salariesSur(session.organizationId, aujourdhui, aujourdhui) : Promise.resolve([]),
   ]);
   const trouvees = new Set([...aDecider, ...miennes, ...historique].map((p) => p.id)).size;
@@ -150,13 +208,13 @@ export default async function PagePermissions({ searchParams }: PageProps<"/pres
           <CarteIndicateur libelle="En attente de décision" valeur={fmtEntier(enAttente)} ton={enAttente ? "alerte" : "neutre"} />
         </div>
       )}
-      {!moi && !valideur && (
+      {!moi && !equipe && (
         <p className="mb-6 rounded-xl border border-dashed border-[var(--filet)] bg-[var(--surface)] p-5 text-sm text-[var(--encre-douce)]">
           Votre compte n&apos;est rattaché à aucune fiche collaborateur : demandez à votre responsable de vous rattacher depuis Personnel pour demander une permission.
         </p>
       )}
 
-      {(moi || valideur) && (
+      {(moi || equipe) && (
         <Recherche
           chemin="/presences/permissions"
           valeur={filtres.q}
@@ -166,13 +224,13 @@ export default async function PagePermissions({ searchParams }: PageProps<"/pres
         />
       )}
 
-      {valideur && (
+      {equipe && (
         <section className="mb-8">
           <h2 className="mb-2 text-sm font-semibold">
-            À décider <span className="chiffres font-normal text-[var(--encre-faible)]">{aDecider.length}</span>
+            {valideur ? "À décider" : "En attente de décision"} <span className="chiffres font-normal text-[var(--encre-faible)]">{aDecider.length}</span>
           </h2>
           {aDecider.length ? (
-            <TablePermissions lignes={aDecider} avecNom peutDecider userId={session.userId} aujourdhui={aujourdhui} />
+            <TablePermissions lignes={aDecider} avecNom peutDecider droits={droitsLigne} userId={session.userId} aujourdhui={aujourdhui} fuseau={r.fuseau} />
           ) : (
             <p className="text-sm text-[var(--encre-faible)]">{cherche ? "Aucun résultat parmi les demandes en attente." : "Aucune demande en attente."}</p>
           )}
@@ -183,18 +241,18 @@ export default async function PagePermissions({ searchParams }: PageProps<"/pres
         <section className="mb-8">
           <h2 className="mb-2 text-sm font-semibold">Mes demandes</h2>
           {miennes.length ? (
-            <TablePermissions lignes={miennes} avecNom={false} peutDecider={false} userId={session.userId} aujourdhui={aujourdhui} />
+            <TablePermissions lignes={miennes} avecNom={false} peutDecider={false} droits={droitsLigne} userId={session.userId} aujourdhui={aujourdhui} fuseau={r.fuseau} />
           ) : (
             <p className="text-sm text-[var(--encre-faible)]">{cherche ? "Aucun résultat parmi vos demandes." : "Aucune demande pour l'instant."}</p>
           )}
         </section>
       )}
 
-      {valideur && (historique.length > 0 || cherche) && (
+      {equipe && (historique.length > 0 || cherche) && (
         <section>
           <h2 className="mb-2 text-sm font-semibold">Historique de l&apos;équipe</h2>
           {historique.length ? (
-            <TablePermissions lignes={historique} avecNom peutDecider userId={session.userId} aujourdhui={aujourdhui} />
+            <TablePermissions lignes={historique} avecNom peutDecider droits={droitsLigne} userId={session.userId} aujourdhui={aujourdhui} fuseau={r.fuseau} />
           ) : (
             <p className="text-sm text-[var(--encre-faible)]">Aucun résultat dans l&apos;historique.</p>
           )}

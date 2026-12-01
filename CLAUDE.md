@@ -387,6 +387,12 @@ ou refuse avec motif. « Déduite des congés » fige `centiemes_deduits`
 `soldesConges` les compte dans le pris. Aucun chevauchement avec un congé ni
 avec une autre permission en cours ; régularisation par le salarié dans les
 30 jours. Une absence accordée s'affiche « AU » au registre, pas « absent ».
+Droit à part, `conges.permission.administrer` (le propriétaire et le gérant
+d'office, tout rôle composé qui le coche) : voir celles de l'équipe, les
+modifier (en attente ou accordée, même entamée : numéro et décision restent,
+`centiemes_deduits` recalculés), les annuler, les mettre à la corbeille
+(`deleted_at`, tout statut). Qui peut quoi : `gestesPermission`, même calcul
+pour l'écran et l'action. Tracé avant/après, collaborateur prévenu.
 
 ## Anniversaires des collaborateurs
 

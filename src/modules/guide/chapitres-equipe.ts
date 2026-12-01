@@ -266,6 +266,7 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         texte: [
           "Une PERMISSION couvre quelques heures d'une journée : rendez-vous médical, démarche administrative. Vous indiquez le jour, l'heure de départ et l'heure de retour. Une ABSENCE couvre une ou plusieurs journées entières.",
           "Votre responsable accorde ou refuse, et dit comment ce temps est traité : payé, à récupérer, déduit de vos congés ou non payé. Déduite des congés, la permission est retirée de votre solde. Une permission oubliée se régularise dans les trente jours.",
+          "« Afficher », sur chaque ligne, ouvre le détail de la demande : qui l'a faite, qui l'a décidée et quand. Qui détient le droit « Administrer les permissions et absences » — le propriétaire, ou tout compte dont le rôle le porte — peut aussi la modifier, l'annuler ou la supprimer, même accordée ou entamée ; le collaborateur en est prévenu dans la cloche.",
         ],
         etapes: ["Onglet Permissions, « Demander une permission ».", "Choisissez permission ou absence, puis les heures ou les dates.", "Indiquez le motif, joignez un justificatif si vous l'avez.", "Attendez la décision dans la cloche."],
       },

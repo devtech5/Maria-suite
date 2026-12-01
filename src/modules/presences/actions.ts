@@ -8,7 +8,7 @@ import { db } from "@/db";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut, refusDroit } from "@/lib/droits/garde";
 import { newId } from "@/lib/ids";
-import { cheminDe, deposer, urlSignee } from "@/lib/stockage";
+import { cheminDe, deposer, supprimer as supprimerFichier, urlSignee } from "@/lib/stockage";
 import { notifier, notifierDetenteurs } from "@/modules/communication/notifications";
 
 import { NATURES_CONGE, formatJours, heureValide, jourLocal, type NatureConge } from "./calcul";
@@ -22,12 +22,14 @@ import {
   demanderCongePour,
   demanderPermissionPour,
   enregistrerReglagesPour,
+  modifierPermissionPour,
   pointerDepartPour,
   pointerManuellementPour,
   proposerFeriesPour,
   reglagesDe,
   retirerFeriePour,
   salarieDuCompte,
+  supprimerPermissionPour,
 } from "./creation";
 import { formatDuree, GENRES_PERMISSION, MOTIFS_PERMISSION, TRAITEMENTS_PERMISSION, valide as dansListe } from "./permissions";
 import { soldesConges } from "./requetes";
@@ -401,18 +403,98 @@ export async function deciderPermission(id: string, decision: "approuve" | "refu
   }
 }
 
+/** Qui accorde, ou qui administre les permissions, annule n'importe quelle demande en cours. */
+async function responsablePermissions(): Promise<boolean> {
+  return (await peut("conges.valider")) || (await peut("conges.permission.administrer"));
+}
+
 export async function annulerPermission(id: string): Promise<Resultat> {
   const s = await exigerEntreprise();
-  const responsable = await peut("conges.valider");
+  const responsable = await responsablePermissions();
   if (!responsable) {
     const refus = await refusDroit("conges.demander");
     if (refus) return { ok: false, message: refus.erreur };
   }
   if (!UUID.test(id)) return { ok: false, message: "Demande introuvable." };
   try {
-    const { numero } = await annulerPermissionPour(s.organizationId, s.userId, id, responsable, await aujourdhuiDe(s.organizationId));
+    const p = await annulerPermissionPour(s.organizationId, s.userId, id, responsable, await aujourdhuiDe(s.organizationId));
+    if (p.salarieUserId && p.salarieUserId !== s.userId) {
+      await notifier(s.organizationId, [p.salarieUserId], { categorie: "conge", titre: `Permission annulée : ${p.numero}`, corps: "Votre responsable a annulé cette demande.", lien: "/presences/permissions" });
+    }
     revalider();
-    return { ok: true, message: `${numero} annulée.` };
+    return { ok: true, message: `${p.numero} annulée.` };
+  } catch (e) {
+    return { ok: false, message: lisible(e) };
+  }
+}
+
+/**
+ * Corrige une demande en cours, même accordée ou entamée : droit
+ * « conges.permission.administrer ». Le collaborateur est prévenu.
+ */
+export async function modifierPermission(d: FormData): Promise<Resultat> {
+  const s = await exigerEntreprise();
+  const refus = await refusDroit("conges.permission.administrer");
+  if (refus) return { ok: false, message: refus.erreur };
+  const id = texte(d, "id") ?? "";
+  if (!UUID.test(id)) return { ok: false, message: "Demande introuvable." };
+  const genre = d.get("genre");
+  const motif = d.get("motif");
+  const debut = texte(d, "debut") ?? "";
+  const fin = genre === "heures" ? debut : (texte(d, "fin") ?? debut);
+  if (!dansListe(GENRES_PERMISSION, genre)) return { ok: false, message: "Choisissez : permission de quelques heures, ou absence." };
+  if (!dansListe(MOTIFS_PERMISSION, motif)) return { ok: false, message: "Choisissez le motif." };
+  if (!DATE_ISO.test(debut) || !DATE_ISO.test(fin)) return { ok: false, message: "Dates invalides." };
+  const precision = texte(d, "precision")?.slice(0, 300) ?? null;
+  if (motif === "autre" && !precision) return { ok: false, message: "Précisez le motif." };
+  const traitement = d.get("traitement");
+
+  const justificatif = await deposerJustificatif(s.organizationId, d);
+  if (!justificatif.ok) return { ok: false, message: justificatif.message };
+
+  try {
+    const p = await modifierPermissionPour(s.organizationId, s.userId, id, {
+      genre,
+      debut,
+      fin,
+      heureDebut: texte(d, "heureDebut"),
+      heureFin: texte(d, "heureFin"),
+      motif,
+      precision,
+      traitement: dansListe(TRAITEMENTS_PERMISSION, traitement) ? traitement : null,
+      justificatif: justificatif.chemin,
+    });
+    // L'ancien justificatif n'est plus désigné par aucune ligne : il quitte le dépôt.
+    if (p.ancienJustificatif) await supprimerFichier(p.ancienJustificatif).catch(() => false);
+    if (p.salarieUserId && p.salarieUserId !== s.userId) {
+      await notifier(s.organizationId, [p.salarieUserId], { categorie: "conge", titre: `Permission modifiée : ${p.numero}`, corps: "Votre responsable a corrigé cette demande : relisez-la.", lien: "/presences/permissions" });
+    }
+    revalider();
+    return { ok: true, message: `${p.numero} modifiée.` };
+  } catch (e) {
+    // Le nouveau fichier déposé n'est désigné par rien : il repart.
+    if (justificatif.chemin) await supprimerFichier(justificatif.chemin).catch(() => false);
+    return { ok: false, message: lisible(e) };
+  }
+}
+
+/**
+ * Met une demande à la corbeille, quel que soit son statut : droit
+ * « conges.permission.administrer ». Elle sort des listes, du registre et des
+ * soldes ; la console des données la restaure.
+ */
+export async function supprimerPermission(id: string): Promise<Resultat> {
+  const s = await exigerEntreprise();
+  const refus = await refusDroit("conges.permission.administrer");
+  if (refus) return { ok: false, message: refus.erreur };
+  if (!UUID.test(id)) return { ok: false, message: "Demande introuvable." };
+  try {
+    const p = await supprimerPermissionPour(s.organizationId, s.userId, id);
+    if (p.salarieUserId && p.salarieUserId !== s.userId && p.statut !== "annule") {
+      await notifier(s.organizationId, [p.salarieUserId], { categorie: "conge", titre: `Permission supprimée : ${p.numero}`, corps: "Votre responsable a supprimé cette demande.", lien: "/presences/permissions" });
+    }
+    revalider();
+    return { ok: true, message: `${p.numero} supprimée.` };
   } catch (e) {
     return { ok: false, message: lisible(e) };
   }
@@ -428,7 +510,7 @@ export async function ouvrirJustificatifPermission(id: string): Promise<{ ok: tr
     .innerJoin(employees, eq(employees.id, demandesPermission.employeeId))
     .where(and(eq(demandesPermission.id, id), eq(demandesPermission.organizationId, s.organizationId), isNull(demandesPermission.deletedAt)));
   if (!p?.justificatif) return { ok: false, message: "Aucun justificatif joint." };
-  if (p.salarieUserId !== s.userId && !(await peut("conges.valider"))) return { ok: false, message: "Ce justificatif ne vous est pas destiné." };
+  if (p.salarieUserId !== s.userId && !(await responsablePermissions())) return { ok: false, message: "Ce justificatif ne vous est pas destiné." };
   const url = await urlSignee(p.justificatif);
   return url ? { ok: true, url } : { ok: false, message: "Le dépôt de fichiers ne répond pas." };
 }

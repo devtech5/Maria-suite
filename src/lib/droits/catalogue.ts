@@ -275,6 +275,14 @@ export const DROITS = [
     libelle: "Accorder les congés",
     description: "Accorder ou refuser une demande, saisir un congé pour un collaborateur, ajuster un solde.",
   },
+  {
+    cle: "conges.permission.administrer",
+    moduleKey: "presences",
+    libelle: "Administrer les permissions et absences",
+    description:
+      "Voir toutes les permissions et absences de l'équipe, les modifier, les annuler ou les supprimer, " +
+      "même accordées ou entamées. Chaque geste est tracé et le collaborateur en est prévenu.",
+  },
 
   // ------------------------------------------------------------- planning
   {
