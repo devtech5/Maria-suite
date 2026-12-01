@@ -134,6 +134,15 @@ export const CHAPITRES_GESTION: Chapitre[] = [
           "Les numéros ne sont jamais réattribués et rien ne s'efface du journal : la suite des factures reste intacte pour la DGI.",
         ],
       },
+      {
+        ancre: "corriger-devis",
+        titre: "Modifier, annuler, supprimer un devis envoyé",
+        chemin: "/commercial/factures",
+        texte: [
+          "Qui établit les pièces annule un devis envoyé tant que le client ne l'a pas accepté. Le droit « Administrer les devis » permet en plus de le modifier, de l'annuler même accepté ou refusé, et de le supprimer.",
+          "Un devis déjà envoyé ne se réécrit pas : « Modifier » émet une nouvelle version sous le numéro suivant, et l'ancienne passe annulée en nommant sa remplaçante. Un devis facturé ne se touche plus : on corrige sa facture.",
+        ],
+      },
     ],
     quiz: [
       {

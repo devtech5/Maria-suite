@@ -10,7 +10,16 @@ import type { Droit } from "@/lib/droits/catalogue";
 import { tracer } from "@/lib/audit";
 import { NATURES_TIERS } from "@/modules/tiers/natures";
 
-import { annulerFactureClientDans, corrigerFactureDans, supprimerFactureClientDans, type ActeurFactureClient } from "./correction-factures";
+import {
+  annulerDevisDans,
+  annulerFactureClientDans,
+  corrigerFactureDans,
+  modifierDevisDans,
+  supprimerDevisDans,
+  supprimerFactureClientDans,
+  type ActeurDevis,
+  type ActeurFactureClient,
+} from "./correction-factures";
 import {
   convertirDevisDans,
   deciderDevisDans,
@@ -235,6 +244,49 @@ export async function supprimerFacture(pieceId: string): Promise<Resultat> {
     const acteur = await acteurFacture(userId);
     const r = await db.transaction((tx) => supprimerFactureClientDans(tx, organizationId, pieceId, acteur));
     return { ok: true, message: r.avoir ? `${r.numero} annulée par l'avoir ${r.avoir}, puis supprimée.` : `${r.numero} supprimée avec son avoir.` };
+  });
+}
+
+// ------------------------------------------------------------------- devis
+
+const DROITS_DEVIS = ["commercial.piece.gerer", "commercial.devis.administrer"] as const;
+
+async function acteurDevis(userId: string): Promise<ActeurDevis> {
+  const [gere, administre] = await Promise.all([peut("commercial.piece.gerer"), peut("commercial.devis.administrer")]);
+  return { userId, gere, administre };
+}
+
+/** Annule un devis : qui établit les pièces s'il n'est pas encore accepté, qui administre sinon. */
+export async function annulerDevis(pieceId: string, motif: string): Promise<Resultat> {
+  return operer(DROITS_DEVIS, async (organizationId, userId) => {
+    if (!UUID.test(pieceId)) return { ok: false, message: "Pièce introuvable." };
+    const acteur = await acteurDevis(userId);
+    const { numero } = await db.transaction((tx) => annulerDevisDans(tx, organizationId, pieceId, motif, acteur));
+    return { ok: true, message: `Devis ${numero} annulé.` };
+  });
+}
+
+/** Modifie un devis envoyé : nouvelle version émise, l'ancienne annulée. */
+export async function modifierDevis(pieceId: string, brouillon: BrouillonEntrant): Promise<Resultat> {
+  return operer("commercial.devis.administrer", async (organizationId, userId) => {
+    if (!UUID.test(pieceId)) return { ok: false, message: "Pièce introuvable." };
+    const analyse = schemaBrouillon.safeParse(brouillon);
+    if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
+    if (!aSonClient(analyse.data)) return { ok: false, message: "Choisissez un client, ou enregistrez-le sur place." };
+    const acteur = await acteurDevis(userId);
+    const demande = { ...analyse.data, id: undefined, creerServices: true };
+    const r = await db.transaction((tx) => modifierDevisDans(tx, organizationId, pieceId, demande, acteur));
+    return { ok: true, id: r.nouveauId, numero: r.nouveau, message: `${r.ancien} remplacé par ${r.nouveau}, émis. L'ancien reste visible, annulé.` };
+  });
+}
+
+/** Met un devis non facturé à la corbeille : réservé à qui administre les devis. */
+export async function supprimerDevis(pieceId: string): Promise<Resultat> {
+  return operer("commercial.devis.administrer", async (organizationId, userId) => {
+    if (!UUID.test(pieceId)) return { ok: false, message: "Pièce introuvable." };
+    const acteur = await acteurDevis(userId);
+    const { numero } = await db.transaction((tx) => supprimerDevisDans(tx, organizationId, pieceId, acteur));
+    return { ok: true, message: `Devis ${numero} supprimé.` };
   });
 }
 

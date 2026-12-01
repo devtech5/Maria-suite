@@ -4,8 +4,17 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { db as Db } from "@/db";
 import { piecesCommerciales, reglementsPiece } from "@/db/schema";
 import { ecritures, lignesEcriture } from "@/modules/comptabilite/schema";
-import { annulerFactureClientDans, corrigerFactureDans, supprimerFactureClientDans, type ActeurFactureClient } from "@/modules/facturation/correction-factures";
-import { emettreDans, encaisserDans, enregistrerBrouillonDans } from "@/modules/facturation/creation";
+import {
+  annulerDevisDans,
+  annulerFactureClientDans,
+  corrigerFactureDans,
+  modifierDevisDans,
+  supprimerDevisDans,
+  supprimerFactureClientDans,
+  type ActeurDevis,
+  type ActeurFactureClient,
+} from "@/modules/facturation/correction-factures";
+import { convertirDevisDans, deciderDevisDans, emettreDans, encaisserDans, enregistrerBrouillonDans } from "@/modules/facturation/creation";
 import { creerTiersPour } from "@/modules/tiers/creation";
 import { creerCompteDans, soldeDuCompte } from "@/modules/tresorerie/creation";
 
@@ -108,5 +117,42 @@ describe("factures clients : rectifier, annuler, supprimer", () => {
     expect((await piece(f.id)).deletedAt).not.toBeNull();
     const [avoir] = await db.select().from(piecesCommerciales).where(eq(piecesCommerciales.numero, s.avoir!));
     expect(avoir.deletedAt).not.toBeNull();
+  });
+});
+
+describe("devis : modifier, annuler, supprimer", () => {
+  const gestionnaire = (): ActeurDevis => ({ userId: user, gere: true, administre: false });
+  const administrateur = (): ActeurDevis => ({ userId: user, gere: true, administre: true });
+  async function devis(prix = 200_000) {
+    const { id } = await db.transaction((tx) => enregistrerBrouillonDans(tx, org, { nature: "devis", clientId: client, datePiece: aujourdhui, creerServices: true, lignes: [ligne("Étude de sol", prix)] }, user));
+    const { numero } = await db.transaction((tx) => emettreDans(tx, org, id, user));
+    return { id, numero };
+  }
+
+  it("qui établit les pièces annule un devis envoyé ; accepté, seul qui administre", async () => {
+    const d = await devis();
+    await db.transaction((tx) => annulerDevisDans(tx, org, d.id, "Offre retirée", gestionnaire()));
+    expect(await piece(d.id)).toMatchObject({ statut: "annulee", motifAnnulation: "Offre retirée" });
+
+    const accepte = await devis();
+    await db.transaction((tx) => deciderDevisDans(tx, org, accepte.id, "acceptee", user));
+    await expect(db.transaction((tx) => annulerDevisDans(tx, org, accepte.id, "Erreur", gestionnaire()))).rejects.toThrow(/administre/);
+    await db.transaction((tx) => annulerDevisDans(tx, org, accepte.id, "Client parti", administrateur()));
+    await expect(db.transaction((tx) => convertirDevisDans(tx, org, accepte.id, user))).rejects.toThrow();
+  });
+
+  it("modifie par nouvelle version émise, l'ancien annulé ; un devis facturé ne se touche plus", async () => {
+    const d = await devis(200_000);
+    await expect(db.transaction((tx) => modifierDevisDans(tx, org, d.id, { clientId: client, datePiece: aujourdhui, lignes: [ligne("Étude de sol", 150_000)] }, gestionnaire()))).rejects.toThrow(/administre/);
+    const r = await db.transaction((tx) => modifierDevisDans(tx, org, d.id, { clientId: client, datePiece: aujourdhui, lignes: [ligne("Étude de sol", 150_000)] }, administrateur()));
+    expect(await piece(d.id)).toMatchObject({ statut: "annulee", motifAnnulation: `Remplacé par ${r.nouveau}` });
+    expect(await piece(r.nouveauId)).toMatchObject({ nature: "devis", statut: "emise", remplaceId: d.id, totalHt: 150_000 });
+
+    const facture = await devis();
+    await db.transaction((tx) => convertirDevisDans(tx, org, facture.id, user));
+    await expect(db.transaction((tx) => supprimerDevisDans(tx, org, facture.id, administrateur()))).rejects.toThrow(/facturé/);
+    await expect(db.transaction((tx) => supprimerDevisDans(tx, org, r.nouveauId, gestionnaire()))).rejects.toThrow(/administre/);
+    await db.transaction((tx) => supprimerDevisDans(tx, org, r.nouveauId, administrateur()));
+    expect((await piece(r.nouveauId)).deletedAt).not.toBeNull();
   });
 });

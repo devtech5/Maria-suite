@@ -482,6 +482,14 @@ export const DROITS = [
     description: "Émettre l'avoir qui annule une facture. Défait une recette : à réserver.",
   },
   {
+    cle: "commercial.devis.administrer",
+    moduleKey: "tiers",
+    libelle: "Administrer les devis",
+    description:
+      "Modifier un devis déjà envoyé, accepté ou refusé (une nouvelle version est émise, l'ancienne annulée), " +
+      "annuler ou supprimer tout devis pas encore facturé.",
+  },
+  {
     cle: "commercial.facture.administrer",
     moduleKey: "tiers",
     libelle: "Administrer les factures clients",

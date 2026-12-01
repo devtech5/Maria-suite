@@ -173,3 +173,21 @@ export function gestesFactureClient(
     supprimer: (emise || f.statut === "annulee") && droits.administrer,
   };
 }
+
+/**
+ * Ce qu'on peut faire d'un devis émis. Qui établit les pièces annule un devis
+ * envoyé, pas encore accepté ; qui administre les devis le modifie (nouvelle
+ * version), l'annule ou le supprime tant qu'il n'est pas facturé.
+ */
+export function gestesDevis(
+  d: { nature: "devis" | "facture" | "avoir"; statut: string },
+  droits: { gerer: boolean; administrer: boolean },
+): { modifier: boolean; annuler: boolean; supprimer: boolean } {
+  if (d.nature !== "devis" || d.statut === "brouillon" || d.statut === "convertie") return { modifier: false, annuler: false, supprimer: false };
+  const vivant = d.statut !== "annulee";
+  return {
+    modifier: vivant && droits.administrer,
+    annuler: vivant && (droits.administrer || (droits.gerer && d.statut === "emise")),
+    supprimer: droits.administrer,
+  };
+}
