@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
 import { useApercu } from "@/components/ui/apercu";
-import { confirmer } from "@/components/ui/dialogues";
+import { confirmer, saisir } from "@/components/ui/dialogues";
 import { Fenetre } from "@/components/ui/fenetre";
 import { FormulaireRepliable, Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP, Champ } from "@/components/ui/primitives";
@@ -16,12 +16,14 @@ import {
   demanderConge,
   enregistrerReglages,
   modifierConge,
+  modifierPointage,
   ouvrirJustificatif,
   pointerMonDepart,
   pointerSalarie,
   proposerFeries,
   retirerFerie,
   supprimerConge,
+  supprimerPointage,
 } from "@/modules/presences/actions";
 import { LIBELLES_JOURS, NATURES_CONGE, type GestesConge, type NatureConge } from "@/modules/presences/calcul";
 
@@ -85,6 +87,84 @@ export function FormulairePointage({ salaries, aujourdhui }: { salaries: OptionS
         </Champ>
       </div>
     </FormulaireRepliable>
+  );
+}
+
+/** Ce qu'un pointage remet dans le formulaire de correction. */
+export interface ValeursPointage {
+  id: string;
+  nom: string;
+  /** Jour au format JJ/MM/AAAA. */
+  jour: string;
+  arrivee: string;
+  depart: string | null;
+  motif: string | null;
+}
+
+/**
+ * Gestes sur un pointage : afficher la fiche ; pour qui administre les
+ * pointages, corriger les heures ou supprimer, toujours avec un motif.
+ */
+export function ActionsPointage({ valeurs, administrer, fiche }: { valeurs: ValeursPointage; administrer: boolean; fiche: ReactNode }) {
+  const op = useOperation();
+  const [ficheOuverte, setFicheOuverte] = useState(false);
+  const lien = "text-sm hover:underline disabled:opacity-50";
+  const supprimer = async () => {
+    const motif = await saisir({
+      titre: `Supprimer le pointage de ${valeurs.nom} du ${valeurs.jour} ?`,
+      detail: "La journée redevient « absent » au registre. Le pointage automatique du même jour ne la rétablit pas ; un pointage à la main, si. Le geste est tracé et la personne prévenue.",
+      libelle: "Motif",
+      placeholder: "Connexion depuis la maison un jour de repos, doublon…",
+      minimum: 3,
+      maximum: 300,
+      action: "Supprimer",
+    });
+    if (motif === null) return;
+    op.lancer(() => supprimerPointage(valeurs.id, motif));
+  };
+
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5">
+        <button type="button" className={`${lien} text-marque-600`} onClick={() => setFicheOuverte(true)}>
+          Afficher
+        </button>
+        {administrer && (
+          <FormulaireRepliable libelle="Modifier" titre={`Corriger le pointage de ${valeurs.nom} du ${valeurs.jour}`} action={modifierPointage} variante="discret">
+            <input type="hidden" name="id" value={valeurs.id} />
+            <p className="mb-3 rounded-lg bg-[var(--surface-creuse)] px-3 py-2 text-xs text-[var(--encre-douce)]">
+              Le jour ne change pas. Laissez le départ vide si la personne n&apos;est pas encore partie. Le pointage passe en « manuel », la correction est tracée et la personne prévenue.
+            </p>
+            {/* La clé suit les valeurs : rouvert après une correction, le formulaire repart des heures corrigées. */}
+            <div key={JSON.stringify(valeurs)} className="grid gap-3 sm:grid-cols-3">
+              <Champ libelle="Arrivée">
+                <input name="arrivee" type="time" required defaultValue={valeurs.arrivee} className={CLASSE_CHAMP} />
+              </Champ>
+              <Champ libelle="Départ (facultatif)">
+                <input name="depart" type="time" defaultValue={valeurs.depart ?? undefined} className={CLASSE_CHAMP} />
+              </Champ>
+              <Champ libelle="Motif de la correction">
+                <input name="motif" required minLength={3} maxLength={300} placeholder="Oubli, erreur, travail hors site…" className={CLASSE_CHAMP} />
+              </Champ>
+            </div>
+          </FormulaireRepliable>
+        )}
+        {administrer && (
+          <button type="button" disabled={op.enCours} onClick={supprimer} className={`${lien} font-semibold text-danger-600`}>
+            Supprimer
+          </button>
+        )}
+      </div>
+      <Retour resultat={op.resultat} />
+      <Fenetre ouverte={ficheOuverte} titre={`Pointage de ${valeurs.nom} — ${valeurs.jour}`} onFermer={() => setFicheOuverte(false)}>
+        <div className="px-5 py-4 text-sm">{fiche}</div>
+        <div className="sticky bottom-0 flex justify-end gap-2 border-t border-[var(--filet)] bg-[var(--surface)] px-5 py-3">
+          <button type="button" onClick={() => setFicheOuverte(false)} className={PRINCIPAL}>
+            Fermer
+          </button>
+        </div>
+      </Fenetre>
+    </div>
   );
 }
 

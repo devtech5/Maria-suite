@@ -371,6 +371,14 @@ l'arrivée, les suivantes la dernière activité ; au plus une écriture toutes
 les cinq minutes par compte, APRÈS la réponse (`after`), jamais bloquante.
 Pas seulement à la connexion : une session dure trente jours.
 
+Onglet `/presences/pointages` (un jour au choix). Droit à part
+`presences.pointage.administrer` : corriger les heures d'un pointage (le
+jour ne bouge pas, la ligne passe en « manuel », `refusCorrectionPointage`)
+ou le mettre à la corbeille, motif obligatoire dans les deux cas, tracé
+avant/après, personne prévenue. Un pointage supprimé reste supprimé : le
+pointage automatique du jour met à jour la ligne sans toucher `deleted_at` ;
+seul un pointage à la main (`pointerManuellementPour`) la rétablit.
+
 Jours de congé en CENTIÈMES entiers (2,2 j = 220), jamais en flottant. Le jour
 se calcule dans le fuseau de l'entreprise (`organizations.timezone`). La règle
 d'acquisition vient du pays (`regleConges`) et reste « à vérifier » tant que

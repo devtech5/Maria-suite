@@ -24,6 +24,7 @@ import {
   enregistrerReglagesPour,
   modifierCongePour,
   modifierPermissionPour,
+  modifierPointagePour,
   pointerDepartPour,
   pointerManuellementPour,
   proposerFeriesPour,
@@ -32,6 +33,7 @@ import {
   salarieDuCompte,
   supprimerCongePour,
   supprimerPermissionPour,
+  supprimerPointagePour,
 } from "./creation";
 import { formatDuree, GENRES_PERMISSION, MOTIFS_PERMISSION, TRAITEMENTS_PERMISSION, valide as dansListe } from "./permissions";
 import { soldesConges } from "./requetes";
@@ -93,6 +95,48 @@ export async function pointerSalarie(d: FormData): Promise<Resultat> {
     await pointerManuellementPour(s.organizationId, s.userId, { employeeId, jour, arrivee, depart, motif: texte(d, "motif") ?? "" });
     revalider();
     return { ok: true, message: "Présence enregistrée." };
+  } catch (e) {
+    return { ok: false, message: lisible(e) };
+  }
+}
+
+/**
+ * Corrige un pointage : arrivée, départ, motif. Droit
+ * « presences.pointage.administrer » ; la personne pointée est prévenue.
+ */
+export async function modifierPointage(d: FormData): Promise<Resultat> {
+  const s = await exigerEntreprise();
+  const refus = await refusDroit("presences.pointage.administrer");
+  if (refus) return { ok: false, message: refus.erreur };
+  const id = texte(d, "id") ?? "";
+  if (!UUID.test(id)) return { ok: false, message: "Pointage introuvable." };
+  try {
+    const p = await modifierPointagePour(s.organizationId, s.userId, id, { arrivee: texte(d, "arrivee") ?? "", depart: texte(d, "depart"), motif: texte(d, "motif") ?? "" });
+    const jour = p.jour.split("-").reverse().join("/");
+    if (p.userIdPointe && p.userIdPointe !== s.userId) {
+      await notifier(s.organizationId, [p.userIdPointe], { categorie: "presence", titre: `Pointage du ${jour} corrigé`, corps: "Votre responsable a corrigé vos heures de ce jour.", lien: "/presences" });
+    }
+    revalider();
+    return { ok: true, message: `Pointage de ${p.nom} du ${jour} corrigé.` };
+  } catch (e) {
+    return { ok: false, message: lisible(e) };
+  }
+}
+
+/** Met un pointage à la corbeille, motif obligatoire. Droit « presences.pointage.administrer ». */
+export async function supprimerPointage(id: string, motif: string): Promise<Resultat> {
+  const s = await exigerEntreprise();
+  const refus = await refusDroit("presences.pointage.administrer");
+  if (refus) return { ok: false, message: refus.erreur };
+  if (!UUID.test(id)) return { ok: false, message: "Pointage introuvable." };
+  try {
+    const p = await supprimerPointagePour(s.organizationId, s.userId, id, (motif ?? "").slice(0, 300));
+    const jour = p.jour.split("-").reverse().join("/");
+    if (p.userIdPointe && p.userIdPointe !== s.userId) {
+      await notifier(s.organizationId, [p.userIdPointe], { categorie: "presence", titre: `Pointage du ${jour} supprimé`, corps: motif.trim(), lien: "/presences" });
+    }
+    revalider();
+    return { ok: true, message: `Pointage de ${p.nom} du ${jour} supprimé.` };
   } catch (e) {
     return { ok: false, message: lisible(e) };
   }

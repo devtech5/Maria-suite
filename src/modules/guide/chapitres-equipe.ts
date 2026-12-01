@@ -249,6 +249,15 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         texte: ["Le pointage se pose tout seul à votre première activité du jour. L'écran Aujourd'hui montre qui est arrivé, à quelle heure, et les retards au regard des horaires attendus."],
       },
       {
+        ancre: "pointages",
+        titre: "Les pointages",
+        chemin: "/presences/pointages",
+        texte: [
+          "L'onglet Pointages montre les pointages d'un jour au choix : arrivée, dernière activité, départ, automatique ou manuel. « Afficher » ouvre le détail d'un pointage : temps de présence, qui l'a saisi ou corrigé, et quand.",
+          "Qui détient le droit « Administrer les pointages » — le propriétaire, ou tout compte dont le rôle le porte — peut corriger les heures d'un pointage ou le supprimer, toujours avec un motif ; la personne en est prévenue. Un pointage supprimé n'est pas rétabli par le pointage automatique du même jour ; un pointage à la main, si.",
+        ],
+      },
+      {
         ancre: "conges",
         titre: "Demander un congé",
         chemin: "/presences/conges",

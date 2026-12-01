@@ -264,6 +264,14 @@ export const DROITS = [
     description: "Pointer ou corriger la présence d'un collaborateur, régler les horaires et les jours fériés.",
   },
   {
+    cle: "presences.pointage.administrer",
+    moduleKey: "presences",
+    libelle: "Administrer les pointages",
+    description:
+      "Voir les pointages de chaque jour, les modifier (arrivée, départ, motif) ou les supprimer. " +
+      "Chaque geste est motivé et tracé, et la personne pointée en est prévenue.",
+  },
+  {
     cle: "conges.demander",
     moduleKey: "presences",
     libelle: "Demander un congé",

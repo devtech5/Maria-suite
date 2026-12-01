@@ -13,10 +13,12 @@ import {
   STATUTS_EN_COURS_CONGE,
   chevauche,
   feriesProposes,
+  heureLocale,
   heureValide,
   instantLocal,
   joursDecomptes,
   jourLocal,
+  refusCorrectionPointage,
   regleConges,
   type NatureConge,
 } from "./calcul";
@@ -197,6 +199,101 @@ export async function pointerManuellementPour(organizationId: string, userId: st
       await tx.insert(presences).values({ id, organizationId, userId: salarie.userId, jour: s.jour, ...champs });
       await journaliser(tx, organizationId, userId, "presence.pointer", "presence", id, { salarie: salarie.nom, jour: s.jour, arrivee: s.arrivee, depart: s.depart, motif: s.motif });
     }
+  });
+}
+
+/** Ce que le journal retient d'un pointage, avant et après un geste. */
+function pointageJournalise(p: typeof presences.$inferSelect, fuseau: string) {
+  return {
+    jour: p.jour,
+    arrivee: heureLocale(p.arrivee, fuseau),
+    derniereActivite: heureLocale(p.derniereActivite, fuseau),
+    depart: p.depart ? heureLocale(p.depart, fuseau) : null,
+    source: p.source,
+    motif: p.motif,
+  };
+}
+
+/** La personne pointée : le compte de la ligne, sinon celui de la fiche. */
+async function comptePointe(tx: Transaction | typeof db, organizationId: string, p: { userId: string | null; employeeId: string | null }): Promise<{ userId: string | null; nom: string }> {
+  if (p.employeeId) {
+    const salarie = await salarieDe(tx, organizationId, p.employeeId).catch(() => null);
+    if (salarie) return { userId: p.userId ?? salarie.userId, nom: salarie.nom };
+  }
+  return { userId: p.userId, nom: "ce compte" };
+}
+
+/**
+ * Corrige un pointage existant : heure d'arrivée, heure de départ (vide :
+ * pas encore parti), motif obligatoire. Le jour ne change pas. La ligne passe
+ * en « manuel », avec qui l'a corrigée. Réservé à qui administre les
+ * pointages : l'action le vérifie.
+ */
+export async function modifierPointagePour(
+  organizationId: string,
+  userId: string,
+  id: string,
+  s: { arrivee: string; depart: string | null; motif: string },
+): Promise<{ jour: string; nom: string; userIdPointe: string | null }> {
+  const { fuseau } = await reglagesDe(organizationId);
+  const aujourdhui = jourLocal(new Date(), fuseau);
+  return db.transaction(async (tx) => {
+    const [p] = await tx
+      .select()
+      .from(presences)
+      .where(and(eq(presences.id, id), eq(presences.organizationId, organizationId), isNull(presences.deletedAt)))
+      .for("update");
+    if (!p) throw new Error("Pointage introuvable.");
+    const refus = refusCorrectionPointage({ jour: p.jour, ...s }, aujourdhui);
+    if (refus) throw new Error(refus);
+    const arrivee = instantLocal(p.jour, s.arrivee, fuseau);
+    const depart = s.depart ? instantLocal(p.jour, s.depart, fuseau) : null;
+    // Sans départ, la dernière activité vue reste, tant qu'elle ne précède pas la nouvelle arrivée.
+    const derniereActivite = depart ?? (p.derniereActivite > arrivee ? p.derniereActivite : arrivee);
+    const [apres] = await tx
+      .update(presences)
+      .set({
+        arrivee,
+        depart,
+        derniereActivite,
+        source: "manuel",
+        corrigeParUserId: userId,
+        motif: s.motif.trim().slice(0, 300),
+        updatedAt: new Date(),
+        version: sql`${presences.version} + 1`,
+      })
+      .where(eq(presences.id, p.id))
+      .returning();
+    const qui = await comptePointe(tx, organizationId, p);
+    await journaliser(tx, organizationId, userId, "presence.modifier", "presence", p.id, { personne: qui.nom, ...pointageJournalise(apres, fuseau) }, pointageJournalise(p, fuseau));
+    return { jour: p.jour, nom: qui.nom, userIdPointe: qui.userId };
+  });
+}
+
+/**
+ * Met un pointage à la corbeille (`deleted_at`), motif obligatoire : la
+ * journée redevient « absent » au registre. Le pointage automatique du même
+ * jour ne la fait pas renaître ; un pointage à la main, si. Réservé à qui
+ * administre les pointages : l'action le vérifie.
+ */
+export async function supprimerPointagePour(organizationId: string, userId: string, id: string, motif: string): Promise<{ jour: string; nom: string; userIdPointe: string | null }> {
+  if (motif.trim().length < 3) throw new Error("Indiquez pourquoi ce pointage est supprimé.");
+  const { fuseau } = await reglagesDe(organizationId);
+  return db.transaction(async (tx) => {
+    const [p] = await tx
+      .select()
+      .from(presences)
+      .where(and(eq(presences.id, id), eq(presences.organizationId, organizationId), isNull(presences.deletedAt)))
+      .for("update");
+    if (!p) throw new Error("Pointage introuvable.");
+    const maintenant = new Date();
+    await tx
+      .update(presences)
+      .set({ deletedAt: maintenant, updatedAt: maintenant, version: sql`${presences.version} + 1` })
+      .where(eq(presences.id, p.id));
+    const qui = await comptePointe(tx, organizationId, p);
+    await journaliser(tx, organizationId, userId, "presence.supprimer", "presence", p.id, { personne: qui.nom, supprime: true, motif: motif.trim() }, pointageJournalise(p, fuseau));
+    return { jour: p.jour, nom: qui.nom, userIdPointe: qui.userId };
   });
 }
 

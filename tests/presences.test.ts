@@ -14,6 +14,7 @@ import {
   joursDecomptes,
   moisComplets,
   paques,
+  refusCorrectionPointage,
   regleConges,
   retardMinutes,
   type ContexteJour,
@@ -199,5 +200,19 @@ describe("congés : gestes permis", () => {
     for (const statut of ["refuse", "annule"]) {
       expect(gestesConge({ statut, debut: "2026-11-20", sien: false }, administrateur, AUJOURDHUI)).toEqual({ decider: false, modifier: false, annuler: false, supprimer: true });
     }
+  });
+});
+
+describe("pointages : correction", () => {
+  const base = { jour: "2026-11-30", arrivee: "08:05", depart: "17:10", motif: "Oubli de départ" };
+  it("accepte une correction motivée, départ facultatif", () => {
+    expect(refusCorrectionPointage(base, "2026-12-01")).toBeNull();
+    expect(refusCorrectionPointage({ ...base, depart: null }, "2026-12-01")).toBeNull();
+  });
+  it("refuse heures mal formées ou inversées, motif absent, jour à venir", () => {
+    expect(refusCorrectionPointage({ ...base, arrivee: "8h05" }, "2026-12-01")).toMatch(/HH:MM/);
+    expect(refusCorrectionPointage({ ...base, depart: "07:00" }, "2026-12-01")).toMatch(/précéder/);
+    expect(refusCorrectionPointage({ ...base, motif: " a " }, "2026-12-01")).toMatch(/motif/);
+    expect(refusCorrectionPointage({ ...base, jour: "2026-12-02" }, "2026-12-01")).toMatch(/à venir/);
   });
 });

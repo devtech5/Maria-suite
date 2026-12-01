@@ -24,6 +24,10 @@ export interface PresenceDuJour {
   depart: string | null;
   source: "automatique" | "manuel";
   motif: string | null;
+  jour: string;
+  corrigeParNom: string | null;
+  creeLe: Date;
+  modifieLe: Date;
 }
 
 /** Qui est venu ce jour-là, collaborateurs et comptes sans fiche confondus. */
@@ -41,6 +45,9 @@ export async function presencesDuJour(organizationId: string, jour: string, fuse
       depart: presences.depart,
       source: presences.source,
       motif: presences.motif,
+      corrigeParNom: sql<string | null>`(select ${users.fullName} from ${users} where ${users.id} = ${presences.corrigeParUserId})`,
+      creeLe: presences.createdAt,
+      modifieLe: presences.updatedAt,
     })
     .from(presences)
     .leftJoin(employees, eq(employees.id, presences.employeeId))
@@ -58,6 +65,10 @@ export async function presencesDuJour(organizationId: string, jour: string, fuse
     depart: l.depart ? heureLocale(l.depart, fuseau) : null,
     source: l.source,
     motif: l.motif,
+    jour,
+    corrigeParNom: l.corrigeParNom,
+    creeLe: l.creeLe,
+    modifieLe: l.modifieLe,
   }));
 }
 

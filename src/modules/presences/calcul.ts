@@ -41,6 +41,19 @@ export function heureValide(heure: string): boolean {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(heure);
 }
 
+/**
+ * Contrôle la correction d'un pointage par qui administre les pointages.
+ * Rend le motif du refus, ou `null`. Le jour ne change pas : on corrige les
+ * heures d'une journée, on ne la déplace pas.
+ */
+export function refusCorrectionPointage(s: { jour: string; arrivee: string; depart: string | null; motif: string }, aujourdhui: string): string | null {
+  if (!heureValide(s.arrivee) || (s.depart !== null && !heureValide(s.depart))) return "Heure au format HH:MM.";
+  if (s.depart !== null && s.depart < s.arrivee) return "Le départ ne peut pas précéder l'arrivée.";
+  if (s.motif.trim().length < 3) return "Indiquez le motif de la correction : oubli, erreur de saisie, travail hors site…";
+  if (s.jour > aujourdhui) return "Ce pointage porte sur un jour à venir.";
+  return null;
+}
+
 /** Minutes de retard au-delà de la tolérance ; 0 si à l'heure. */
 export function retardMinutes(arrivee: string, heureArrivee: string, tolerance: number): number {
   const ecart = minutesDe(arrivee) - minutesDe(heureArrivee);

@@ -13,11 +13,13 @@ import {
   deciderCongePour,
   demanderCongePour,
   modifierCongePour,
+  modifierPointagePour,
   pointerManuellementPour,
   proposerFeriesPour,
   reglagesDe,
   salarieDuCompte,
   supprimerCongePour,
+  supprimerPointagePour,
 } from "@/modules/presences/creation";
 import { pointerPresence } from "@/modules/presences/pointage";
 import { listerConges, presencesDuJour, registre, soldesConges } from "@/modules/presences/requetes";
@@ -188,5 +190,45 @@ describe("présences en base", () => {
     expect(nouveau.numero).not.toBe(c.numero);
     const [trace] = await db.select().from(auditLogs).where(and(eq(auditLogs.entityId, c.id), eq(auditLogs.action, "conge.supprimer")));
     expect(trace.before).toMatchObject({ numero: c.numero, statut: "approuve" });
+  });
+
+  it("pointages : corriger les heures, motivé et tracé ; supprimer, sans que le pointage automatique ne le rétablisse", async () => {
+    const compte = newId();
+    await db.insert(users).values({ id: compte, fullName: "Brou Chauffeur", email: `${compte}@exemple.test` });
+    const { id: fiche } = await creerSalariePour(org, { nom: "Brou Kouassi", poste: "Chauffeur", debut: "2026-01-05", salaireBase: 110_000 }, user);
+    await db.update(employees).set({ userId: compte }).where(eq(employees.id, fiche));
+    await pointerManuellementPour(org, user, { employeeId: fiche, jour: "2026-10-06", arrivee: "08:40", depart: null, motif: "Oubli" });
+    const [ligne] = await db.select().from(presences).where(and(eq(presences.organizationId, org), eq(presences.employeeId, fiche)));
+
+    await expect(modifierPointagePour(org, user, ligne.id, { arrivee: "08:00", depart: "17:00", motif: "" })).rejects.toThrow(/motif/);
+    await expect(modifierPointagePour(org, user, ligne.id, { arrivee: "17:00", depart: "08:00", motif: "Erreur" })).rejects.toThrow(/précéder/);
+    const m = await modifierPointagePour(org, user, ligne.id, { arrivee: "07:58", depart: "17:05", motif: "Badge oublié" });
+    expect(m).toMatchObject({ jour: "2026-10-06", nom: "Brou Kouassi", userIdPointe: compte });
+    const [corrigee] = await db.select().from(presences).where(eq(presences.id, ligne.id));
+    expect(corrigee).toMatchObject({ source: "manuel", motif: "Badge oublié", corrigeParUserId: user, version: 2, jour: "2026-10-06" });
+    expect(corrigee.arrivee.toISOString()).toBe("2026-10-06T07:58:00.000Z");
+    expect(corrigee.derniereActivite.toISOString()).toBe("2026-10-06T17:05:00.000Z");
+    const [trace] = await db.select().from(auditLogs).where(and(eq(auditLogs.entityId, ligne.id), eq(auditLogs.action, "presence.modifier")));
+    expect(trace.before).toMatchObject({ arrivee: "08:40", depart: null });
+    expect(trace.after).toMatchObject({ arrivee: "07:58", depart: "17:05" });
+
+    // Supprimer exige un motif ; la journée redevient « absent ».
+    await expect(supprimerPointagePour(org, user, ligne.id, "")).rejects.toThrow(/pourquoi/);
+    await supprimerPointagePour(org, user, ligne.id, "Pointé par erreur");
+    const r = await reglagesDe(org);
+    const { lignes } = await registre(org, "2026-10-06", "2026-10-06", r, "2026-10-07", "12:00");
+    expect(lignes.find((l) => l.salarie.id === fiche)!.jours[0]).toEqual({ etat: "absent" });
+    await expect(modifierPointagePour(org, user, ligne.id, { arrivee: "08:00", depart: null, motif: "Retour" })).rejects.toThrow(/introuvable/);
+
+    // Aujourd'hui : supprimé, le pointage automatique ne le fait pas renaître ; un pointage à la main, si.
+    const jour = jourLocal(new Date());
+    await pointerPresence(org, compte);
+    const [duJour] = await db.select().from(presences).where(and(eq(presences.employeeId, fiche), eq(presences.jour, jour)));
+    await supprimerPointagePour(org, user, duJour.id, "Connexion un jour de repos");
+    await db.update(presences).set({ derniereActivite: duJour.arrivee }).where(eq(presences.id, duJour.id));
+    await pointerPresence(org, compte);
+    expect((await presencesDuJour(org, jour, "Africa/Abidjan")).some((p) => p.employeeId === fiche)).toBe(false);
+    await pointerManuellementPour(org, user, { employeeId: fiche, jour, arrivee: "00:00", depart: null, motif: "Rétabli" });
+    expect((await presencesDuJour(org, jour, "Africa/Abidjan")).some((p) => p.employeeId === fiche)).toBe(true);
   });
 });
