@@ -1005,6 +1005,15 @@ export const DROITS = [
       "propriétaire : celui qui demande n'est pas celui qui autorise.",
   },
   {
+    cle: "tresorerie.bon.administrer",
+    moduleKey: "tresorerie",
+    libelle: "Administrer les bons de caisse",
+    description:
+      "Voir tous les bons de caisse, les modifier, les annuler ou les supprimer, quel que soit leur demandeur, " +
+      "même décaissés : l'écriture est alors contrepassée, datée du jour. N'approuve pas : un bon approuvé qu'il " +
+      "modifie repasse à l'approbation.",
+  },
+  {
     cle: "tresorerie.caisse.tenir",
     moduleKey: "tresorerie",
     libelle: "Tenir la caisse de dépenses",

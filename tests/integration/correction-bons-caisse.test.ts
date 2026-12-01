@@ -29,6 +29,8 @@ const CARBURANT: NouveauBon = { caisseId: "", nature: "carburant", montant: 25_0
 const parDemandeur = () => ({ userId: demandeur, approuve: false, estProprietaire: false });
 const parPdg = () => ({ userId: pdg, approuve: true, estProprietaire: false });
 const parInconnu = () => ({ userId: newId(), approuve: false, estProprietaire: false });
+/** Qui administre les bons, sans les approuver. */
+const parAdministrateur = () => ({ userId: newId(), approuve: false, administre: true, estProprietaire: false });
 
 async function demander(bon: Partial<NouveauBon> = {}) {
   return db.transaction((tx) => demanderBonDans(tx, org, { ...CARBURANT, caisseId: caisse, ...bon }, demandeur));
@@ -185,5 +187,34 @@ describe("suppression d'un bon de caisse", () => {
     const passees = await ecrituresDu(id);
     expect(passees.map((e) => e.piece)).toEqual([numero, `${numero}-2`]);
     expect(passees[1].libelle).toMatch(/supprimé/);
+  });
+});
+
+describe("qui administre les bons de caisse", () => {
+  it("modifie, annule et supprime le bon d'un autre, même décaissé, sans pouvoir l'approuver", async () => {
+    // Bon approuvé d'un autre : modifié par l'administrateur, il repasse à l'approbation.
+    const approuve = await demander();
+    await approuver(approuve.id);
+    const m = await db.transaction((tx) => modifierBonDans(tx, org, approuve.id, { ...CARBURANT, caisseId: caisse, montant: 18_000 }, parAdministrateur()));
+    expect(m.statut).toBe("demande");
+
+    // Annuler la demande d'un autre.
+    const enAttente = await demander();
+    await db.transaction((tx) => annulerBonDans(tx, org, enAttente.id, parAdministrateur()));
+    expect((await ligne(enAttente.id)).statut).toBe("annule");
+    const autre = await demander();
+    await expect(db.transaction((tx) => annulerBonDans(tx, org, autre.id, parInconnu()))).rejects.toThrow(/Seul le demandeur/);
+
+    // Décaissé : corrigé par contre-passation, puis supprimé, l'argent revient en caisse.
+    const { id } = await demander({ montant: 30_000 });
+    await approuver(id);
+    const avant = await solde();
+    await decaisserBonPour(org, id, null, pdg);
+    const c = await db.transaction((tx) => modifierBonDans(tx, org, id, { ...CARBURANT, caisseId: caisse, montant: 28_000 }, parAdministrateur()));
+    expect(c).toMatchObject({ statut: "decaisse" });
+    expect(await solde()).toBe(avant - 28_000);
+    const s = await db.transaction((tx) => supprimerBonDans(tx, org, id, parAdministrateur()));
+    expect(s.contrepassee).not.toBeNull();
+    expect(await solde()).toBe(avant);
   });
 });

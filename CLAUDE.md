@@ -443,6 +443,16 @@ dû), supprimer (corbeille, contre-passation d'abord s'il n'était pas annulé).
 Toute somme de `bons_paiement` filtre `annule_le IS NULL`. Règle :
 `gestesBonPaiement` (`paie.ts`). Liste en bas de `/rh/intervenants`.
 
+## Bons de caisse : administrer
+
+Modifier, annuler et supprimer un bon de caisse existaient
+(`src/modules/tresorerie/correction-bons.ts`) pour son demandeur et qui
+approuve. Droit à part `tresorerie.bon.administrer` : touche à TOUS les bons,
+même décaissés (contre-passation datée du jour), sans les approuver — un bon
+approuvé qu'il modifie repasse à l'approbation (`peutApprouver` ne lit que
+`approuve`). Passé en `administre` dans l'acteur (`exigerDroitSur`,
+`annulerBonDans`). Voit tous les bons, entre en Trésorerie par la caisse.
+
 ## Anniversaires des collaborateurs
 
 `src/modules/personnes/anniversaires.ts` (règles pures) et

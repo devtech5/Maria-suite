@@ -567,7 +567,8 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         texte: [
           "Un bon se demande avec son motif et son montant. Il s'approuve par une autre personne, puis se décaisse de la caisse choisie. Une avance au personnel se justifie ensuite, ou se rembourse.",
           "Chaque étape prévient la suivante dans la cloche : qui doit approuver, qui doit payer.",
-          "« Voir le bon » ouvre la pièce imprimable : montant en chiffres et en lettres, circuit du bon, et cases de signature du bénéficiaire, de la comptable et de la PDG.",
+          "« Afficher » ouvre la pièce imprimable : montant en chiffres et en lettres, circuit du bon, et cases de signature du bénéficiaire, de la comptable et de la PDG.",
+          "Le demandeur corrige, annule ou supprime son bon tant qu'il n'est pas décaissé ; qui approuve, ou qui détient le droit « Administrer les bons de caisse », touche à tous les bons, même décaissés : l'écriture est alors contrepassée, datée du jour, et l'argent revient en caisse. Administrer n'est pas approuver : un bon approuvé qu'il modifie repasse à l'approbation.",
         ],
         etapes: ["Demander un bon : motif, montant.", "Approbation par un responsable.", "Décaissement, puis justificatif."],
       },

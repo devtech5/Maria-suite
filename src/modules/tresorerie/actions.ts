@@ -47,9 +47,11 @@ export type Resultat = { ok: true; message: string } | { ok: false; message: str
 
 type Contexte = { organizationId: string; userId: string; estProprietaire: boolean };
 
-async function operer(droit: Droit, travail: (ctx: Contexte) => Promise<Resultat>): Promise<Resultat> {
+/** Un droit, ou plusieurs dont un suffit : le refus nomme le premier. */
+async function operer(droit: Droit | readonly Droit[], travail: (ctx: Contexte) => Promise<Resultat>): Promise<Resultat> {
   const session = await exigerEntreprise();
-  const refus = await refusDroit(droit);
+  const droits = typeof droit === "string" ? [droit] : droit;
+  const refus = (await Promise.all(droits.map((d) => peut(d)))).some(Boolean) ? null : await refusDroit(droits[0]);
   if (refus) return { ok: false, message: refus.erreur };
   try {
     const r = await travail({ organizationId: session.organizationId, userId: session.userId, estProprietaire: session.estProprietaire });
@@ -281,11 +283,14 @@ export async function decaisserBon(id: string, donnees: FormData): Promise<Resul
   });
 }
 
+/** Demander un bon, ou administrer les bons : de quoi corriger ou annuler. */
+const CORRECTION_BONS: readonly Droit[] = ["tresorerie.bon.demander", "tresorerie.bon.administrer"];
+
 export async function annulerBon(id: string): Promise<Resultat> {
-  return operer("tresorerie.bon.demander", async ({ organizationId, userId }) => {
+  return operer(CORRECTION_BONS, async ({ organizationId, userId }) => {
     if (!UUID.test(id)) return { ok: false, message: "Bon introuvable." };
-    const approuve = await peut("tresorerie.bon.approuver");
-    const { numero } = await db.transaction((tx) => annulerBonDans(tx, organizationId, id, { userId, approuve }));
+    const [approuve, administre] = await Promise.all([peut("tresorerie.bon.approuver"), peut("tresorerie.bon.administrer")]);
+    const { numero } = await db.transaction((tx) => annulerBonDans(tx, organizationId, id, { userId, approuve, administre }));
     return { ok: true, message: `${numero} annulé.` };
   });
 }
@@ -310,13 +315,13 @@ function lireBon(donnees: FormData): { ok: true; bon: NouveauBon } | { ok: false
  * le corrige, et l'écriture se refait.
  */
 export async function modifierBon(donnees: FormData): Promise<Resultat> {
-  return operer("tresorerie.bon.demander", async ({ organizationId, userId, estProprietaire }) => {
+  return operer(CORRECTION_BONS, async ({ organizationId, userId, estProprietaire }) => {
     const id = texte(donnees, "id") ?? "";
     if (!UUID.test(id)) return { ok: false, message: "Bon introuvable." };
     const saisie = lireBon(donnees);
     if (!saisie.ok) return saisie;
-    const approuve = await peut("tresorerie.bon.approuver");
-    const m = await db.transaction((tx) => modifierBonDans(tx, organizationId, id, saisie.bon, { userId, approuve, estProprietaire }));
+    const [approuve, administre] = await Promise.all([peut("tresorerie.bon.approuver"), peut("tresorerie.bon.administrer")]);
+    const m = await db.transaction((tx) => modifierBonDans(tx, organizationId, id, saisie.bon, { userId, approuve, administre, estProprietaire }));
     if (m.statut === "demande" && m.statutAvant !== "demande") {
       await notifierDetenteurs(
         organizationId,
@@ -340,10 +345,10 @@ export async function modifierBon(donnees: FormData): Promise<Resultat> {
 
 /** Supprime un bon. Décaissé, seul qui approuve le supprime, et son écriture est contrepassée. */
 export async function supprimerBon(id: string): Promise<Resultat> {
-  return operer("tresorerie.bon.demander", async ({ organizationId, userId, estProprietaire }) => {
+  return operer(CORRECTION_BONS, async ({ organizationId, userId, estProprietaire }) => {
     if (!UUID.test(id)) return { ok: false, message: "Bon introuvable." };
-    const approuve = await peut("tresorerie.bon.approuver");
-    const s = await db.transaction((tx) => supprimerBonDans(tx, organizationId, id, { userId, approuve, estProprietaire }));
+    const [approuve, administre] = await Promise.all([peut("tresorerie.bon.approuver"), peut("tresorerie.bon.administrer")]);
+    const s = await db.transaction((tx) => supprimerBonDans(tx, organizationId, id, { userId, approuve, administre, estProprietaire }));
     if (s.contrepassee) return { ok: true, message: `${s.numero} supprimé : écriture ${s.contrepassee} de contre-passation, ${fr(s.montant)} F reviennent en caisse.` };
     return { ok: true, message: `${s.numero} supprimé.` };
   });
@@ -358,7 +363,7 @@ export async function ouvrirJustificatif(bonId: string): Promise<string | null> 
     .from(bonsCaisse)
     .where(and(eq(bonsCaisse.id, bonId), eq(bonsCaisse.organizationId, session.organizationId), isNull(bonsCaisse.deletedAt)));
   if (!bon?.chemin) return null;
-  if (bon.demandeur !== session.userId && !(await peut("tresorerie.consulter"))) return null;
+  if (bon.demandeur !== session.userId && !(await peut("tresorerie.consulter")) && !(await peut("tresorerie.bon.administrer"))) return null;
   return urlSignee(bon.chemin);
 }
 
