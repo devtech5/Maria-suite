@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { db as Db } from "@/db";
 import { organizations, sessions } from "@/db/schema";
 import { deverrouillerSessionId, maintenirSessionId, signalerPresence, verrouillerSessionId } from "@/lib/auth/session";
-import { sessionEchue, sessionVerrouillee } from "@/lib/auth/verrou";
+import { sessionEchue, sessionVerrouillee, VERROUILLAGE_AUTOMATIQUE } from "@/lib/auth/verrou";
 import { newId } from "@/lib/ids";
 
 import { ouvrirBaseDeTest, semerEntreprise } from "./base";
@@ -50,12 +50,10 @@ describe("verrou de session en base", () => {
     expect(s.verrouilleeLe).toBeNull();
   });
 
-  it("un signe de vie ne rouvre JAMAIS une session éteinte : il la verrouille", async () => {
+  it("verrouillage automatique désactivé : une session longtemps inactive n'est pas voilée par un signe de vie", async () => {
     const id = await nouvelleSession(new Date(Date.now() - 60 * 60_000));
-    expect(await signalerPresence(id, 10)).toBe(false);
-    expect((await etat(id)).verrouilleeLe).not.toBeNull();
-    // Même un second signe de vie ne la rouvre pas.
-    expect(await signalerPresence(id, 10)).toBe(false);
+    expect(await signalerPresence(id, 10)).toBe(true);
+    expect((await etat(id)).verrouilleeLe).toBeNull();
   });
 
   it("une session voilée le reste malgré l'activité, jusqu'au déverrouillage", async () => {
@@ -72,15 +70,15 @@ describe("verrou de session en base", () => {
     expect(await signalerPresence(id, 10)).toBe(true);
   });
 
-  it("une caisse affichée maintient la session sans lever ni retarder le verrou", async () => {
+  it("une salle affichée maintient la session contre la déconnexion, sans toucher la dernière activité", async () => {
     const id = await nouvelleSession(new Date(Date.now() - 60 * 60_000));
     await maintenirSessionId(id);
     const s = await etat(id);
     expect(Date.now() - (s.maintenueLe?.getTime() ?? 0)).toBeLessThan(5_000);
-    // La dernière activité ne bouge pas : la gestion reste à verrouiller.
+    // La dernière activité ne bouge pas.
     expect(Date.now() - s.lastSeenAt.getTime()).toBeGreaterThan(59 * 60_000);
-    expect(sessionVerrouillee({ verrouilleeLe: s.verrouilleeLe, derniereActivite: s.lastSeenAt, delaiMinutes: 15, maintenant: new Date() })).toBe(true);
+    // Verrouillage automatique désactivé : l'inactivité seule ne voile plus.
+    expect(sessionVerrouillee({ verrouilleeLe: s.verrouilleeLe, derniereActivite: s.lastSeenAt, delaiMinutes: 15, maintenant: new Date(), automatique: VERROUILLAGE_AUTOMATIQUE })).toBe(false);
     expect(sessionEchue({ derniereActivite: s.lastSeenAt, maintenueLe: s.maintenueLe, maintenant: new Date() })).toBe(false);
-    expect(await signalerPresence(id, 15)).toBe(false);
   });
 });

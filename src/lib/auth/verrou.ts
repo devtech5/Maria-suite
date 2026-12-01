@@ -26,6 +26,15 @@
  */
 export const CONNEXION_EXPIREE = "/connexion?expiree=1";
 
+/**
+ * Verrouillage automatique après inactivité. DÉSACTIVÉ sur demande du
+ * propriétaire : l'écran ne se voile plus de lui-même, nulle part. Le verrou
+ * demandé à la main (« Verrouiller » du menu) reste, et la déconnexion après
+ * `DECONNEXION_INACTIVITE_MINUTES` aussi. Remettre `true` le rétablit, avec
+ * le délai choisi sur `/entreprise`.
+ */
+export const VERROUILLAGE_AUTOMATIQUE = false;
+
 /** Délai proposé à la création de l'entreprise, en minutes. */
 export const DELAI_VERROUILLAGE_DEFAUT = 15;
 
@@ -72,16 +81,19 @@ export function delaiValide(minutes: number): boolean {
 /**
  * Vrai si la session doit être déverrouillée avant de servir une page.
  *
- * Verrouillée explicitement (l'écran s'est voilé), ou restée sans signe de vie
- * au-delà du délai et de sa marge.
+ * Verrouillée explicitement (l'écran s'est voilé), ou — verrouillage
+ * automatique actif — restée sans signe de vie au-delà du délai et de sa marge.
  */
 export function sessionVerrouillee(etat: {
   verrouilleeLe: Date | null;
   derniereActivite: Date;
   delaiMinutes: number;
   maintenant: Date;
+  /** Verrouillage automatique : vrai par défaut pour la règle, `VERROUILLAGE_AUTOMATIQUE` pour la session. */
+  automatique?: boolean;
 }): boolean {
   if (etat.verrouilleeLe) return true;
+  if (etat.automatique === false) return false;
   const limite = (etat.delaiMinutes + MARGE_SERVEUR_MINUTES) * 60_000;
   return etat.maintenant.getTime() - etat.derniereActivite.getTime() > limite;
 }

@@ -343,6 +343,14 @@ requêtes filtrent les supprimées (cas des bons de caisse).
 
 ## Verrouillage après inactivité
 
+**DÉSACTIVÉ partout** à la demande du propriétaire : `VERROUILLAGE_AUTOMATIQUE
+= false` (`src/lib/auth/verrou.ts`). L'écran ne se voile plus de lui-même,
+`sessionVerrouillee` ne lit plus que `verrouillee_le` (verrou demandé à la
+main, qui reste), `signalerPresence` ne voile plus une session restée
+inactive, et `/entreprise` ne propose plus de délai. La déconnexion après
+30 minutes sans activité, elle, demeure. Ce qui suit décrit le mécanisme,
+rétabli en remettant `true`.
+
 Sans souris, clavier ni toucher pendant `organizations.delai_verrouillage_minutes`
 (15 par défaut ; 5, 10 ou 15 sur `/entreprise`), l'écran se voile et ne s'ouvre
 qu'avec le mot de passe ; la page reste montée, la saisie est conservée.

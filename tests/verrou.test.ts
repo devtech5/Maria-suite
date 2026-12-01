@@ -9,6 +9,7 @@ import {
   inactiviteEcoulee,
   sessionEchue,
   sessionVerrouillee,
+  VERROUILLAGE_AUTOMATIQUE,
 } from "@/lib/auth/verrou";
 
 const MINUTE = 60_000;
@@ -79,5 +80,14 @@ describe("déconnexion après inactivité", () => {
     expect(echue(120, 60)).toBe(true);
     // Le maintien ne recule jamais une activité plus récente.
     expect(echue(5, 120)).toBe(false);
+  });
+});
+
+describe("verrouillage automatique désactivé", () => {
+  it("seul un verrou demandé compte : l'inactivité ne voile plus la session", () => {
+    const ancien = new Date(maintenant.getTime() - 180 * MINUTE);
+    expect(sessionVerrouillee({ verrouilleeLe: null, derniereActivite: ancien, delaiMinutes: 10, maintenant, automatique: false })).toBe(false);
+    expect(sessionVerrouillee({ verrouilleeLe: ilYa(1), derniereActivite: ancien, delaiMinutes: 10, maintenant, automatique: false })).toBe(true);
+    expect(VERROUILLAGE_AUTOMATIQUE).toBe(false);
   });
 });

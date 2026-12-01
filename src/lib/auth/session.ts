@@ -9,7 +9,7 @@ import { db } from "@/db";
 import { memberships, organizations, roles, sessions, users } from "@/db/schema";
 import { newId } from "@/lib/ids";
 import { adresseAutorisee } from "./identifiants";
-import { DELAI_VERROUILLAGE_DEFAUT, MARGE_SERVEUR_MINUTES, sessionEchue, sessionVerrouillee } from "./verrou";
+import { DELAI_VERROUILLAGE_DEFAUT, MARGE_SERVEUR_MINUTES, sessionEchue, sessionVerrouillee, VERROUILLAGE_AUTOMATIQUE } from "./verrou";
 
 export const COOKIE_SESSION = "maria_session";
 
@@ -220,6 +220,7 @@ export async function lireSession(): Promise<SessionActive | null> {
       derniereActivite: ligne.derniereActivite,
       delaiMinutes: delaiVerrouillage,
       maintenant: new Date(),
+      automatique: VERROUILLAGE_AUTOMATIQUE,
     }),
     delaiVerrouillage,
   };
@@ -247,7 +248,8 @@ export async function signalerPresence(sessionId: string, delaiMinutes: number):
       and(
         eq(sessions.id, sessionId),
         isNull(sessions.verrouilleeLe),
-        gt(sessions.lastSeenAt, limite),
+        // Sans verrouillage automatique, un signe de vie tardif ne voile rien.
+        VERROUILLAGE_AUTOMATIQUE ? gt(sessions.lastSeenAt, limite) : undefined,
       ),
     )
     .returning({ id: sessions.id });
