@@ -175,6 +175,15 @@ export const DROITS = [
       "Émettre un bon de paiement. Geste de décaissement : il sort de l'argent " +
       "de la caisse, il est séparé du pointage à dessein.",
   },
+  {
+    cle: "personnes.paiement.administrer",
+    moduleKey: "personnes",
+    libelle: "Administrer les bons de paiement",
+    description:
+      "Voir tous les bons de paiement des intervenants, les modifier, les annuler ou les supprimer. " +
+      "Un montant ou un moyen changé, une annulation ou une suppression contrepassent l'écriture, datée du jour ; " +
+      "le numéro n'est jamais réattribué.",
+  },
 
   {
     cle: "personnes.paie.preparer",

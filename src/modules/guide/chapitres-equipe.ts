@@ -663,6 +663,15 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
           "Le versement passe en comptabilité d'office (compte 637) et sort de la trésorerie choisie.",
         ],
       },
+      {
+        ancre: "bons",
+        titre: "Les bons de paiement",
+        chemin: "/rh/intervenants",
+        texte: [
+          "La liste « Bons de paiement », en bas de l'écran, reprend chaque bon émis ; « Afficher » ouvre son détail : montant, moyen, référence, écriture, qui l'a saisi et quand.",
+          "Qui détient le droit « Administrer les bons de paiement » peut le modifier, l'annuler (avec un motif) ou le supprimer. Changer le montant ou le moyen, annuler ou supprimer contrepasse l'écriture, datée du jour : l'argent revient en caisse et le reste dû de l'intervenant remonte. Un bon annulé reste visible, barré ; son numéro n'est jamais réattribué.",
+        ],
+      },
     ],
     quiz: [
       {

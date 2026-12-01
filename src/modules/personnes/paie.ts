@@ -170,3 +170,27 @@ export function joursAvantTerme(fin: string | null, aujourdhui: Date): number | 
 
   return Math.round((terme - jour) / 86_400_000);
 }
+
+// ------------------------------------------------------ bons de paiement
+
+/**
+ * Ce que la session peut faire d'un bon de paiement d'intervenant. Même calcul
+ * pour l'écran et l'action. Un bon annulé ne se modifie ni ne s'annule plus ;
+ * il peut encore partir à la corbeille.
+ */
+export function gestesBonPaiement(b: { annule: boolean }, droits: { administrer: boolean }): { modifier: boolean; annuler: boolean; supprimer: boolean } {
+  return {
+    modifier: droits.administrer && !b.annule,
+    annuler: droits.administrer && !b.annule,
+    supprimer: droits.administrer,
+  };
+}
+
+/**
+ * Une modification de bon touche-t-elle l'argent ? Montant ou moyen changés :
+ * l'écriture est contrepassée et une nouvelle passée. Référence et notes
+ * seules : rien ne bouge en comptabilité.
+ */
+export function bonToucheArgent(avant: { montant: number; moyen: string }, apres: { montant: number; moyen: string }): boolean {
+  return avant.montant !== apres.montant || avant.moyen !== apres.moyen;
+}

@@ -342,7 +342,7 @@ export function FormulairePointage({
 
 // ----------------------------------------------------------- bon de paiement
 
-const MOYENS = [
+export const MOYENS = [
   { valeur: "especes", libelle: "Espèces" },
   { valeur: "mobile_money", libelle: "Mobile money" },
   { valeur: "banque", libelle: "Virement" },
