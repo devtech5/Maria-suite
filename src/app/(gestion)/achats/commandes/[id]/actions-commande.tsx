@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { confirmer } from "@/components/ui/dialogues";
+import { confirmer, saisir } from "@/components/ui/dialogues";
 import { Fenetre } from "@/components/ui/fenetre";
 import { Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP, CLASSE_CHAMP_COMPACT } from "@/components/ui/primitives";
 import { formaterQuantite, type CodeUnite } from "@/lib/quantite";
-import { annulerCommande, envoyerCommande, recevoir, supprimerCommande } from "@/modules/achats/actions";
+import { annulerCommande, annulerReception, envoyerCommande, modifierReception, recevoir, supprimerCommande, supprimerReception } from "@/modules/achats/actions";
 
 export function EnvoyerAnnuler({
   commandeId,
@@ -193,5 +193,165 @@ export function FormulaireReception({
     </form>
       </Fenetre>
     </>
+  );
+}
+
+export interface ReceptionAffichee {
+  id: string;
+  numero: string;
+  date: string;
+  bordereau: string | null;
+  notes: string | null;
+  annulee: boolean;
+  detail: { ligneCommandeId: string; quantite: number }[];
+}
+
+/**
+ * Gestes sur une réception : afficher ses lignes ; pour qui administre les
+ * réceptions, corriger les quantités, l'annuler (motif) ou la supprimer. Le
+ * serveur revérifie : jamais au-delà du commandé, jamais sous le facturé.
+ */
+export function GestesReception({
+  reception,
+  lignes,
+  gestes,
+}: {
+  reception: ReceptionAffichee;
+  lignes: { id: string; designation: string; unite: CodeUnite; commandee: number }[];
+  gestes: { modifier: boolean; annuler: boolean; supprimer: boolean };
+}) {
+  const op = useOperation();
+  const [vue, setVue] = useState<"fiche" | "modifier" | null>(null);
+  const recu = new Map(reception.detail.map((d) => [d.ligneCommandeId, d.quantite]));
+  const [quantites, setQuantites] = useState<Record<string, string>>({});
+  const [date, setDate] = useState(reception.date);
+  const [bordereau, setBordereau] = useState(reception.bordereau ?? "");
+  const bouton = "rounded-lg px-2 py-0.5 text-xs font-semibold disabled:opacity-50";
+  return (
+    <span className="ml-2 inline-flex flex-wrap items-center gap-1">
+      <button type="button" onClick={() => setVue("fiche")} className={`${bouton} border border-[var(--filet)] hover:bg-[var(--surface-creuse)]`}>
+        Afficher
+      </button>
+      {gestes.modifier && (
+        <button
+          type="button"
+          onClick={() => {
+            setQuantites(Object.fromEntries(lignes.map((l) => [l.id, String((recu.get(l.id) ?? 0) / 1000).replace(".", ",")])));
+            setDate(reception.date);
+            setBordereau(reception.bordereau ?? "");
+            setVue("modifier");
+          }}
+          className={`${bouton} text-marque-600 hover:bg-[var(--surface-creuse)]`}
+        >
+          Modifier
+        </button>
+      )}
+      {gestes.annuler && (
+        <button
+          type="button"
+          disabled={op.enCours}
+          onClick={async () => {
+            const motif = await saisir({
+              titre: `Annuler la réception ${reception.numero} ?`,
+              detail: "La marchandise ressort du stock par mouvements datés du jour et la commande attend de nouveau sa livraison. La réception garde son numéro et reste visible, barrée.",
+              libelle: "Motif de l'annulation",
+              placeholder: "Réception saisie en double…",
+              minimum: 3,
+              maximum: 300,
+              action: "Annuler la réception",
+            });
+            if (motif !== null) op.lancer(() => annulerReception(reception.id, motif));
+          }}
+          className={`${bouton} text-danger-600 hover:bg-danger-50`}
+        >
+          Annuler
+        </button>
+      )}
+      {gestes.supprimer && (
+        <button
+          type="button"
+          disabled={op.enCours}
+          onClick={async () => {
+            if (
+              await confirmer(
+                `Supprimer la réception ${reception.numero} ?${reception.annulee ? "" : " Elle est d'abord annulée : la marchandise ressort du stock."} Elle sort de la liste ; son numéro n'est jamais réattribué.`,
+              )
+            ) {
+              op.lancer(() => supprimerReception(reception.id));
+            }
+          }}
+          className={`${bouton} text-danger-600 hover:bg-danger-50`}
+        >
+          Supprimer
+        </button>
+      )}
+      {op.resultat && <Retour resultat={op.resultat} />}
+      <Fenetre ouverte={vue === "fiche"} titre={`Réception ${reception.numero}`} onFermer={() => setVue(null)}>
+        <div className="space-y-2 px-5 py-4 text-sm">
+          {reception.bordereau && <p>Bordereau du fournisseur : {reception.bordereau}</p>}
+          {reception.notes && <p>{reception.notes}</p>}
+          <ul className="divide-y divide-[var(--filet)] rounded-lg border border-[var(--filet)]">
+            {lignes
+              .filter((l) => recu.has(l.id))
+              .map((l) => (
+                <li key={l.id} className="flex justify-between gap-3 px-3 py-2">
+                  <span>{l.designation}</span>
+                  <span className="chiffres">{formaterQuantite(recu.get(l.id) ?? 0, l.unite)}</span>
+                </li>
+              ))}
+          </ul>
+        </div>
+      </Fenetre>
+      <Fenetre ouverte={vue === "modifier"} titre={`Corriger la réception ${reception.numero}`} presentation="ample" onFermer={() => setVue(null)}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const converties = Object.fromEntries(Object.entries(quantites).map(([id, v]) => [id, Math.round((Number(v.replace(",", ".")) || 0) * 1000)]));
+            op.lancer(() => modifierReception(reception.id, { date, bordereau: bordereau || null, quantites: converties }), () => setVue(null));
+          }}
+          className="space-y-3 px-5 py-4"
+        >
+          <p className="rounded-lg bg-[var(--surface-creuse)] px-3 py-2 text-xs text-[var(--encre-douce)]">
+            Saisissez ce qui a réellement été reçu. Chaque écart passe en stock par un mouvement de correction daté du jour. Jamais plus que commandé, jamais
+            moins que ce qui est déjà facturé.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block">
+              <span className="mb-1 block text-xs font-semibold text-[var(--encre-faible)]">Date</span>
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={CLASSE_CHAMP} />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-xs font-semibold text-[var(--encre-faible)]">Bordereau du fournisseur</span>
+              <input value={bordereau} onChange={(e) => setBordereau(e.target.value)} maxLength={80} className={CLASSE_CHAMP} />
+            </label>
+          </div>
+          <ul className="divide-y divide-[var(--filet)] rounded-lg border border-[var(--filet)]">
+            {lignes.map((l) => (
+              <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                <span className="min-w-0 text-sm">
+                  {l.designation}
+                  <span className="chiffres block text-xs text-[var(--encre-faible)]">commandé : {formaterQuantite(l.commandee, l.unite)}</span>
+                </span>
+                <input
+                  inputMode="decimal"
+                  value={quantites[l.id] ?? ""}
+                  onChange={(e) => setQuantites({ ...quantites, [l.id]: e.target.value })}
+                  aria-label={`Quantité reçue — ${l.designation}`}
+                  className={`${CLASSE_CHAMP_COMPACT} chiffres h-9 w-28 text-right`}
+                />
+              </li>
+            ))}
+          </ul>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setVue(null)} className="text-sm text-[var(--encre-faible)] hover:underline">
+              Fermer
+            </button>
+            <button type="submit" disabled={op.enCours} className="h-cible rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white disabled:opacity-50">
+              {op.enCours ? "Enregistrement…" : "Enregistrer la correction"}
+            </button>
+          </div>
+        </form>
+      </Fenetre>
+    </span>
   );
 }

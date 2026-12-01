@@ -192,6 +192,15 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         ],
       },
       {
+        ancre: "corriger-reception",
+        titre: "Corriger, annuler, supprimer une réception",
+        chemin: "/achats/commandes",
+        texte: [
+          "Sur la commande, chaque réception s'affiche avec ses lignes. Le droit « Administrer les réceptions » permet de corriger les quantités reçues, la date et le bordereau, d'annuler la réception (motif) ou de la supprimer.",
+          "Le stock ne se réécrit pas : chaque écart passe par un mouvement de correction daté du jour, et la commande retrouve son reste à recevoir. Jamais plus que commandé, jamais moins que ce qui est déjà facturé : corrigez d'abord la facture.",
+        ],
+      },
+      {
         ancre: "factures",
         titre: "Facture fournisseur et règlement",
         chemin: "/achats/factures",

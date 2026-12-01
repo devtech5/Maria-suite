@@ -283,3 +283,32 @@ export function gestesCommande(
     supprimer: libre && ((brouillon && droits.gerer) || droits.administrer),
   };
 }
+
+/**
+ * Nouvelles quantités d'une réception corrigée. Par ligne : jamais au-delà
+ * du commandé (en comptant les autres réceptions), jamais sous ce qui est
+ * déjà facturé (une facture ne paie que du reçu).
+ */
+export function refusQuantitesReception(
+  lignes: readonly { id: string; designation: string; commandee: number; recueAilleurs: number }[],
+  nouvelles: Readonly<Record<string, number>>,
+  facturees: ReadonlyMap<string, number>,
+): string | null {
+  for (const [id, q] of Object.entries(nouvelles)) {
+    if (!Number.isInteger(q) || q < 0) return "Quantité invalide.";
+    if (!lignes.some((l) => l.id === id)) return "Ligne étrangère à la commande.";
+  }
+  for (const l of lignes) {
+    const total = l.recueAilleurs + (nouvelles[l.id] ?? 0);
+    if (total > l.commandee) return `${l.designation} : plus reçu que commandé.`;
+    const facturee = facturees.get(l.id) ?? 0;
+    if (total < facturee) return `${l.designation} : ${facturee / 1000} déjà facturé(s) ; corrigez d'abord la facture.`;
+  }
+  return null;
+}
+
+/** Réception : qui administre les réceptions la modifie et l'annule si elle compte, la supprime toujours. */
+export function gestesReception(r: { annulee: boolean }, droits: { administrer: boolean }): { modifier: boolean; annuler: boolean; supprimer: boolean } {
+  if (!droits.administrer) return { modifier: false, annuler: false, supprimer: false };
+  return { modifier: !r.annulee, annuler: !r.annulee, supprimer: true };
+}

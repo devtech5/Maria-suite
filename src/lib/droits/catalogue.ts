@@ -994,6 +994,14 @@ export const DROITS = [
     description: "Constater ce qui est livré au dépôt. Fait entrer le stock au prix commandé.",
   },
   {
+    cle: "achats.reception.administrer",
+    moduleKey: "achats",
+    libelle: "Administrer les réceptions",
+    description:
+      "Modifier les quantités d'une réception, l'annuler ou la supprimer. Le stock suit par mouvements de correction " +
+      "datés du jour ; ce qui est déjà facturé ne se retire pas.",
+  },
+  {
     cle: "achats.facture.saisir",
     moduleKey: "achats",
     libelle: "Enregistrer les factures fournisseurs",

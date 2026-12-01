@@ -108,6 +108,12 @@ export const receptionsAchat = pgTable(
     bordereau: text("bordereau"),
     notes: text("notes"),
     userId: uuid("user_id").notNull(),
+    /**
+     * Annulée : son entrée en stock est défaite, elle ne compte plus dans le
+     * reçu de la commande. Toute somme du reçu filtre `annule_le IS NULL`.
+     */
+    annuleLe: timestamp("annule_le", { withTimezone: true }),
+    motifAnnulation: text("motif_annulation"),
     ...timestamps,
   },
   (t) => [unique("receptions_achat_numero_unique").on(t.organizationId, t.numero), index("receptions_achat_commande_idx").on(t.commandeId)],

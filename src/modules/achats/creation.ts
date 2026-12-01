@@ -132,7 +132,10 @@ async function commandeVerrouillee(tx: Transaction, organizationId: string, id: 
 
 /** Réceptions et factures (même annulées) qui désignent la commande : elles en figent les lignes. */
 async function suitesDeCommande(tx: Transaction, organizationId: string, id: string): Promise<{ receptions: number; factures: number; facturesActives: number }> {
-  const [recu] = await tx.select({ n: sql<string>`count(*)` }).from(receptionsAchat).where(and(eq(receptionsAchat.commandeId, id), isNull(receptionsAchat.deletedAt)));
+  const [recu] = await tx
+    .select({ n: sql<string>`count(*)` })
+    .from(receptionsAchat)
+    .where(and(eq(receptionsAchat.commandeId, id), isNull(receptionsAchat.deletedAt), isNull(receptionsAchat.annuleLe)));
   const [fact] = await tx
     .select({ n: sql<string>`count(*)`, actives: sql<string>`count(*) filter (where ${facturesFournisseur.statut} = 'comptabilisee' and ${facturesFournisseur.deletedAt} is null)` })
     .from(facturesFournisseur)
@@ -222,6 +225,8 @@ export async function lignesSuivies(tx: Transaction | typeof db, organizationId:
           lignes.map((l) => l.id).concat(["00000000-0000-0000-0000-000000000000"]),
         ),
         isNull(lignesReceptionAchat.deletedAt),
+        // Une réception annulée ne compte plus dans le reçu.
+        sql`not exists (select 1 from receptions_achat r where r.id = ${lignesReceptionAchat.receptionId} and (r.annule_le is not null or r.deleted_at is not null))`,
       ),
     )
     .groupBy(lignesReceptionAchat.ligneCommandeId);
