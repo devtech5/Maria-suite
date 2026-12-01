@@ -494,6 +494,21 @@ contre-passations d'abord si elle n'était pas annulée). Toute somme de
 `reglements_fournisseur` filtre `annule_le IS NULL`. Le fournisseur ne
 change pas. Règle : `gestesFacture` (`calcul.ts`).
 
+## Factures clients : administrer
+
+`src/modules/facturation/correction-factures.ts`. Une facture émise ne se
+réécrit jamais. `commercial.piece.annuler` l'annule par avoir tant
+qu'aucun règlement n'est reçu. Droit `commercial.facture.administrer` :
+« Modifier » = rectifier (`corrigerFactureDans`) — règlements contrepassés
+(`reglements_piece.annule_le`, pièces `FAC-…-R1`…), avoir sur l'ancienne,
+nouvelle facture émise sous le numéro suivant (`remplace_id`), règlements
+reportés dessus, datés du jour, sur le compte qui les avait reçus ; même
+client, jamais sous l'encaissé. Annuler même réglée (règlements
+contrepassés, puis avoir). Supprimer : annule d'abord si émise, puis met la
+facture ET son avoir à la corbeille (le CA des commissions reste juste).
+Toute somme de `reglements_piece` filtre `annule_le IS NULL`. Règle :
+`gestesFactureClient` (`calcul.ts`).
+
 ## Point des charges fixes
 
 `charges_recurrentes.genre` (abonnement, facture, loyer, assurance, autre ;

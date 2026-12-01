@@ -1,0 +1,112 @@
+import { and, eq, isNull, like } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import type { db as Db } from "@/db";
+import { piecesCommerciales, reglementsPiece } from "@/db/schema";
+import { ecritures, lignesEcriture } from "@/modules/comptabilite/schema";
+import { annulerFactureClientDans, corrigerFactureDans, supprimerFactureClientDans, type ActeurFactureClient } from "@/modules/facturation/correction-factures";
+import { emettreDans, encaisserDans, enregistrerBrouillonDans } from "@/modules/facturation/creation";
+import { creerTiersPour } from "@/modules/tiers/creation";
+import { creerCompteDans, soldeDuCompte } from "@/modules/tresorerie/creation";
+
+import { ouvrirBaseDeTest, semerEntreprise } from "./base";
+
+let db: typeof Db;
+let fermer: () => Promise<void>;
+let org: string;
+let user: string;
+let client: string;
+let caisse: string;
+
+const aujourdhui = new Date().toISOString().slice(0, 10);
+const ligne = (designation: string, prix: number) => ({ articleId: null, designation, quantite: 1000, prixUnitaireHt: prix });
+
+beforeAll(async () => {
+  ({ db, fermer } = await ouvrirBaseDeTest());
+  ({ organizationId: org, userId: user } = await semerEntreprise(db));
+  ({ id: client } = await creerTiersPour(org, { nom: "Société Ivoirienne de Béton", nature: "entreprise" }, user));
+  ({ id: caisse } = await db.transaction((tx) => creerCompteDans(tx, org, { nom: "Caisse siège", nature: "caisse", compte: "571", seuilAlerte: 0 }, user)));
+});
+afterAll(async () => fermer());
+
+const admin = (): ActeurFactureClient => ({ userId: user, annule: true, administre: true });
+const annuleur = (): ActeurFactureClient => ({ userId: user, annule: true, administre: false });
+const piece = async (id: string) => (await db.select().from(piecesCommerciales).where(eq(piecesCommerciales.id, id)))[0];
+const solde = (compte: string) => soldeDuCompte(db, org, compte);
+
+async function facture(prix = 100_000) {
+  const { id } = await db.transaction((tx) => enregistrerBrouillonDans(tx, org, { nature: "facture", clientId: client, datePiece: aujourdhui, creerServices: true, lignes: [ligne("Étude de sol", prix)] }, user));
+  const { numero } = await db.transaction((tx) => emettreDans(tx, org, id, user));
+  return { id, numero };
+}
+const encaisser = (pieceId: string, montant: number) =>
+  db.transaction((tx) => encaisserDans(tx, org, { pieceId, montant, moyen: "especes", date: aujourdhui, compteTresorerieId: caisse }, user));
+async function ouvertAu411(pieceIds: string[]) {
+  let n = 0;
+  for (const id of pieceIds) {
+    n += (
+      await db
+        .select({ id: lignesEcriture.id })
+        .from(lignesEcriture)
+        .innerJoin(ecritures, eq(ecritures.id, lignesEcriture.ecritureId))
+        .where(and(eq(ecritures.pieceId, id), like(lignesEcriture.compte, "411%"), isNull(lignesEcriture.lettrage)))
+    ).length;
+  }
+  return n;
+}
+
+describe("factures clients : rectifier, annuler, supprimer", () => {
+  it("annule par avoir : non réglée par qui annule ; réglée seulement par qui administre, règlements contrepassés", async () => {
+    const libre = await facture();
+    await db.transaction((tx) => annulerFactureClientDans(tx, org, libre.id, "Erreur de client", annuleur()));
+    expect((await piece(libre.id)).statut).toBe("annulee");
+
+    const f = await facture();
+    const caisseAvant = await solde("571");
+    await encaisser(f.id, 50_000);
+    expect(await solde("571")).toBe(caisseAvant + 50_000);
+    await expect(db.transaction((tx) => annulerFactureClientDans(tx, org, f.id, "Erreur", annuleur()))).rejects.toThrow(/administre/);
+    const a = await db.transaction((tx) => annulerFactureClientDans(tx, org, f.id, "Prestation non réalisée", admin()));
+    expect(a.rembourse).toBe(50_000);
+    expect(await solde("571")).toBe(caisseAvant);
+    expect((await piece(f.id)).statut).toBe("annulee");
+    expect((await db.select().from(reglementsPiece).where(eq(reglementsPiece.pieceId, f.id)))[0].annuleLe).not.toBeNull();
+    const [avoir] = await db.select().from(piecesCommerciales).where(eq(piecesCommerciales.numero, a.avoir));
+    expect(await ouvertAu411([f.id, avoir.id])).toBe(0);
+  });
+
+  it("rectifie : avoir sur l'ancienne, nouvelle facture émise, règlements reportés ; jamais sous l'encaissé", async () => {
+    const f = await facture(100_000);
+    await encaisser(f.id, 30_000);
+    const caisseAvant = await solde("571");
+    await expect(
+      db.transaction((tx) => corrigerFactureDans(tx, org, f.id, { clientId: client, datePiece: aujourdhui, lignes: [ligne("Étude de sol", 10_000)] }, admin())),
+    ).rejects.toThrow(/encaissés/);
+    await expect(
+      db.transaction((tx) => corrigerFactureDans(tx, org, f.id, { clientId: client, datePiece: aujourdhui, lignes: [ligne("Étude de sol", 80_000)] }, annuleur())),
+    ).rejects.toThrow(/administre/);
+
+    const r = await db.transaction((tx) => corrigerFactureDans(tx, org, f.id, { clientId: client, datePiece: aujourdhui, lignes: [ligne("Étude de sol", 80_000)] }, admin()));
+    expect(r.reportes).toBe(1);
+    expect(r.nouvelle).not.toBe(f.numero);
+    const ancienne = await piece(f.id);
+    expect(ancienne.statut).toBe("annulee");
+    expect(ancienne.motifAnnulation).toContain(r.nouvelle);
+    const nouvelle = await piece(r.nouvelleId);
+    expect(nouvelle).toMatchObject({ statut: "emise", remplaceId: f.id, totalHt: 80_000, totalTtc: 94_400 });
+    const regs = await db.select().from(reglementsPiece).where(and(eq(reglementsPiece.pieceId, r.nouvelleId), isNull(reglementsPiece.annuleLe)));
+    expect(regs.map((x) => x.montant)).toEqual([30_000]);
+    // L'argent ressort puis rentre le même jour : la caisse n'a pas bougé.
+    expect(await solde("571")).toBe(caisseAvant);
+  });
+
+  it("supprime avec son avoir, réservé à qui administre", async () => {
+    const f = await facture();
+    await expect(db.transaction((tx) => supprimerFactureClientDans(tx, org, f.id, annuleur()))).rejects.toThrow(/administre/);
+    const s = await db.transaction((tx) => supprimerFactureClientDans(tx, org, f.id, admin()));
+    expect(s.avoir).not.toBeNull();
+    expect((await piece(f.id)).deletedAt).not.toBeNull();
+    const [avoir] = await db.select().from(piecesCommerciales).where(eq(piecesCommerciales.numero, s.avoir!));
+    expect(avoir.deletedAt).not.toBeNull();
+  });
+});

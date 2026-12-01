@@ -5,7 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
 import { fmt, fmtTauxBp } from "@/lib/format";
 import { ECHELLE_QUANTITE } from "@/lib/quantite";
-import { enregistrerBrouillon, type BrouillonEntrant } from "@/modules/facturation/actions";
+import { enregistrerBrouillon, type BrouillonEntrant, type Resultat } from "@/modules/facturation/actions";
 import { LIBELLE_NATURE_TIERS, NATURES_TIERS, type NatureTiers } from "@/modules/tiers/natures";
 import { montantHtLigne, totaliserPiece } from "@/modules/facturation/calcul";
 import type { OptionsPiece } from "@/modules/facturation/requetes";
@@ -74,11 +74,17 @@ export function EditeurPiece({
   initiale,
   onTermine,
   onAnnuler,
+  rectification,
 }: {
   options: OptionsPiece;
   initiale: PieceAEditer;
-  onTermine: (id: string) => void;
+  onTermine: (id: string, resultat: Resultat) => void;
   onAnnuler: () => void;
+  /**
+   * Rectification d'une facture émise : l'enregistrement émet l'avoir et la
+   * facture rectificative au lieu d'un brouillon. Client et nature figés.
+   */
+  rectification?: { numero: string; enregistrer: (brouillon: BrouillonEntrant) => Promise<Resultat> };
 }) {
   const [nature, setNature] = useState(initiale.nature);
   const [clientId, setClientId] = useState(initiale.clientId);
@@ -182,8 +188,8 @@ export function EditeurPiece({
     };
 
     demarrer(async () => {
-      const resultat = await enregistrerBrouillon(brouillon);
-      if (resultat.ok && resultat.id) onTermine(resultat.id);
+      const resultat = rectification ? await rectification.enregistrer(brouillon) : await enregistrerBrouillon(brouillon);
+      if (resultat.ok && resultat.id) onTermine(resultat.id, resultat);
       else if (!resultat.ok) setErreur(resultat.message);
     });
   }
@@ -192,7 +198,7 @@ export function EditeurPiece({
     <section className="rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-4">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold">
-          {initiale.id ? "Modifier le brouillon" : "Nouvelle pièce"}
+          {rectification ? `Rectifier la facture ${rectification.numero}` : initiale.id ? "Modifier le brouillon" : "Nouvelle pièce"}
         </h2>
         <button
           type="button"
@@ -202,13 +208,19 @@ export function EditeurPiece({
           Fermer
         </button>
       </div>
+      {rectification && (
+        <p className="mb-4 rounded-lg bg-[var(--surface-creuse)] px-3 py-2 text-xs text-[var(--encre-douce)]">
+          Une facture émise ne se réécrit pas. À l&apos;enregistrement, la facture {rectification.numero} est annulée par un avoir et
+          une facture rectificative est émise sous le numéro suivant ; les règlements déjà reçus y sont reportés, datés du jour.
+        </p>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Champ libelle="Nature">
           <select
             value={nature}
             onChange={(e) => setNature(e.target.value as "devis" | "facture")}
-            disabled={Boolean(initiale.id)}
+            disabled={Boolean(initiale.id) || Boolean(rectification)}
             className={CLASSE_CHAMP}
           >
             <option value="facture">Facture</option>
@@ -224,6 +236,7 @@ export function EditeurPiece({
               // Le contact appartient au client : changer de client propose son principal.
               setContactId(principalDe(e.target.value));
             }}
+            disabled={Boolean(rectification)}
             className={CLASSE_CHAMP}
           >
             <option value="">— choisir —</option>
@@ -482,7 +495,7 @@ export function EditeurPiece({
           disabled={enCours}
           className="h-cible rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white hover:bg-marque-700 disabled:opacity-50"
         >
-          {enCours ? "Enregistrement…" : "Enregistrer le brouillon"}
+          {enCours ? "Enregistrement…" : rectification ? "Émettre l'avoir et la facture rectificative" : "Enregistrer le brouillon"}
         </button>
       </div>
     </section>

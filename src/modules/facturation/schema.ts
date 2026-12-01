@@ -112,6 +112,11 @@ export const piecesCommerciales = pgTable(
 
     notes: text("notes"),
     motifAnnulation: text("motif_annulation"),
+    /**
+     * Facture rectifiée qu'elle remplace : une facture émise ne se modifie
+     * pas, elle s'annule par avoir et une nouvelle prend sa place.
+     */
+    remplaceId: uuid("remplace_id"),
     emiseLe: timestamp("emise_le", { withTimezone: true }),
     userId: uuid("user_id"),
 
@@ -214,6 +219,11 @@ export const reglementsPiece = pgTable(
     reference: text("reference"),
     ecritureNumero: text("ecriture_numero"),
     userId: uuid("user_id"),
+    /**
+     * Contrepassé avec l'annulation (ou la rectification) de sa facture : il
+     * ne compte plus dans l'encaissé. Toute somme filtre `annule_le IS NULL`.
+     */
+    annuleLe: timestamp("annule_le", { withTimezone: true }),
 
     ...timestamps,
     ...rowVersion,

@@ -5,13 +5,13 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { exigerEntreprise } from "@/lib/auth/dal";
-import { refusDroit } from "@/lib/droits/garde";
+import { peut, refusDroit } from "@/lib/droits/garde";
 import type { Droit } from "@/lib/droits/catalogue";
 import { tracer } from "@/lib/audit";
 import { NATURES_TIERS } from "@/modules/tiers/natures";
 
+import { annulerFactureClientDans, corrigerFactureDans, supprimerFactureClientDans, type ActeurFactureClient } from "./correction-factures";
 import {
-  annulerFactureDans,
   convertirDevisDans,
   deciderDevisDans,
   emettreDans,
@@ -43,11 +43,13 @@ function rafraichir() {
  * interne et n'apprend rien à celui qui facture.
  */
 async function operer(
-  droit: Droit,
+  droit: Droit | readonly Droit[],
   travail: (organizationId: string, userId: string) => Promise<Resultat>,
 ): Promise<Resultat> {
   const session = await exigerEntreprise();
-  const refus = await refusDroit(droit);
+  // Plusieurs droits : un seul suffit, le refus nomme le premier.
+  const droits = typeof droit === "string" ? [droit] : droit;
+  const refus = (await Promise.all(droits.map((d) => peut(d)))).some(Boolean) ? null : await refusDroit(droits[0]);
   if (refus) return { ok: false, message: refus.erreur };
 
   try {
@@ -185,15 +187,54 @@ export async function convertirDevis(pieceId: string): Promise<Resultat> {
 
 // ----------------------------------------------------------- annulation
 
+async function acteurFacture(userId: string): Promise<ActeurFactureClient> {
+  const [annule, administre] = await Promise.all([peut("commercial.piece.annuler"), peut("commercial.facture.administrer")]);
+  return { userId, annule, administre };
+}
+
+/** Annule par avoir : qui annule les factures tant qu'elle n'est pas réglée, qui administre même réglée. */
 export async function annulerFacture(pieceId: string, motif: string): Promise<Resultat> {
-  return operer("commercial.piece.annuler", async (organizationId, userId) => {
+  return operer(["commercial.piece.annuler", "commercial.facture.administrer"], async (organizationId, userId) => {
     if (!UUID.test(pieceId)) return { ok: false, message: "Pièce introuvable." };
     if (motif.trim().length < 3) return { ok: false, message: "Indiquez le motif de l'annulation." };
-    const { avoir } = await db.transaction((tx) =>
-      annulerFactureDans(tx, organizationId, pieceId, motif.trim(), userId),
-    );
-    await tracer({ action: "facture.annuler", entite: "piece_commerciale", entiteId: pieceId, apres: { avoir, motif: motif.trim() } });
-    return { ok: true, numero: avoir, message: `Facture annulée par l'avoir ${avoir}.` };
+    const acteur = await acteurFacture(userId);
+    const { avoir, rembourse } = await db.transaction((tx) => annulerFactureClientDans(tx, organizationId, pieceId, motif, acteur));
+    return {
+      ok: true,
+      numero: avoir,
+      message: rembourse > 0
+        ? `Facture annulée par l'avoir ${avoir} ; ${rembourse.toLocaleString("fr-FR")} F de règlements contrepassés, à rendre au client.`
+        : `Facture annulée par l'avoir ${avoir}.`,
+    };
+  });
+}
+
+/** Rectifie une facture émise : avoir, puis facture rectificative émise, règlements reportés. */
+export async function corrigerFacture(pieceId: string, brouillon: BrouillonEntrant): Promise<Resultat> {
+  return operer("commercial.facture.administrer", async (organizationId, userId) => {
+    if (!UUID.test(pieceId)) return { ok: false, message: "Pièce introuvable." };
+    const analyse = schemaBrouillon.safeParse(brouillon);
+    if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
+    if (!analyse.data.clientId) return { ok: false, message: "Une facture rectificative reste adressée au même client." };
+    const acteur = await acteurFacture(userId);
+    const demande = { ...analyse.data, id: undefined, creerServices: true };
+    const r = await db.transaction((tx) => corrigerFactureDans(tx, organizationId, pieceId, demande, acteur));
+    return {
+      ok: true,
+      id: r.nouvelleId,
+      numero: r.nouvelle,
+      message: `${r.ancienne} annulée par l'avoir ${r.avoir}, remplacée par ${r.nouvelle}${r.reportes ? ` ; ${r.reportes} règlement${r.reportes > 1 ? "s" : ""} reporté${r.reportes > 1 ? "s" : ""}` : ""}.`,
+    };
+  });
+}
+
+/** Met une facture et son avoir à la corbeille : réservé à qui administre les factures. */
+export async function supprimerFacture(pieceId: string): Promise<Resultat> {
+  return operer("commercial.facture.administrer", async (organizationId, userId) => {
+    if (!UUID.test(pieceId)) return { ok: false, message: "Pièce introuvable." };
+    const acteur = await acteurFacture(userId);
+    const r = await db.transaction((tx) => supprimerFactureClientDans(tx, organizationId, pieceId, acteur));
+    return { ok: true, message: r.avoir ? `${r.numero} annulée par l'avoir ${r.avoir}, puis supprimée.` : `${r.numero} supprimée avec son avoir.` };
   });
 }
 

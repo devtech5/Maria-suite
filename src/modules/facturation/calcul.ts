@@ -155,3 +155,21 @@ export function echeanceDe(dateIso: string, delaiJours: number): string {
 
 /** Préfixe de numérotation par nature. */
 export const PREFIXE_PIECE = { devis: "DEV", facture: "FAC", avoir: "AVO" } as const;
+
+/**
+ * Ce qu'on peut faire d'une facture client émise ou annulée. Qui annule les
+ * factures le fait par avoir tant qu'aucun règlement n'est reçu ; qui
+ * administre la rectifie, l'annule même réglée, la supprime.
+ */
+export function gestesFactureClient(
+  f: { nature: "devis" | "facture" | "avoir"; statut: string; regle: number },
+  droits: { annuler: boolean; administrer: boolean },
+): { modifier: boolean; annuler: boolean; supprimer: boolean } {
+  if (f.nature !== "facture") return { modifier: false, annuler: false, supprimer: false };
+  const emise = f.statut === "emise";
+  return {
+    modifier: emise && droits.administrer,
+    annuler: emise && (droits.administrer || (droits.annuler && f.regle === 0)),
+    supprimer: (emise || f.statut === "annulee") && droits.administrer,
+  };
+}

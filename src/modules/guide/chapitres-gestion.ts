@@ -124,6 +124,16 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         titre: "Encaisser et relancer",
         texte: ["Un règlement se saisit sur la facture, dans la caisse ou la banque qui reçoit. Une facture échue se relance par e-mail ou WhatsApp : le client reçoit un lien vers sa pièce."],
       },
+      {
+        ancre: "corriger-facture",
+        titre: "Modifier, annuler, supprimer une facture émise",
+        chemin: "/commercial/factures",
+        texte: [
+          "Cliquer une pièce dans la liste l'affiche en détail : lignes, totaux, règlements, reste dû.",
+          "Qui annule les factures émet l'avoir tant qu'aucun règlement n'est reçu. Le droit « Administrer les factures clients » permet en plus : « Modifier » une facture émise — elle est annulée par un avoir et une facture rectificative est émise sous le numéro suivant, avec les règlements déjà reçus reportés ; l'annuler même réglée, ses règlements étant contrepassés ; la supprimer avec son avoir.",
+          "Les numéros ne sont jamais réattribués et rien ne s'efface du journal : la suite des factures reste intacte pour la DGI.",
+        ],
+      },
     ],
     quiz: [
       {

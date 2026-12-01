@@ -482,6 +482,14 @@ export const DROITS = [
     description: "Émettre l'avoir qui annule une facture. Défait une recette : à réserver.",
   },
   {
+    cle: "commercial.facture.administrer",
+    moduleKey: "tiers",
+    libelle: "Administrer les factures clients",
+    description:
+      "Rectifier une facture émise (avoir puis nouvelle facture, règlements reportés), l'annuler même réglée " +
+      "(règlements contrepassés) ou la supprimer avec son avoir. Les numéros ne sont jamais réattribués.",
+  },
+  {
     cle: "commercial.reglement.encaisser",
     moduleKey: "tiers",
     libelle: "Encaisser un règlement client",

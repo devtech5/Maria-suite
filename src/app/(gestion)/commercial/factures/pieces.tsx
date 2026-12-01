@@ -9,14 +9,17 @@ import { formaterQuantite, type CodeUnite } from "@/lib/quantite";
 import {
   annulerFacture,
   convertirDevis,
+  corrigerFacture,
   deciderDevis,
   emettrePiece,
   encaisserFacture,
   supprimerBrouillon,
+  supprimerFacture,
   type Resultat,
 } from "@/modules/facturation/actions";
 import { envoyerPiece } from "@/modules/communication/actions";
-import { resteDu, totaliserPiece } from "@/modules/facturation/calcul";
+import { gestesFactureClient, resteDu, totaliserPiece } from "@/modules/facturation/calcul";
+import { confirmer } from "@/components/ui/dialogues";
 import { ChoixCompteTresorerie } from "@/components/tresorerie/choix-compte";
 import type {
   LignePieceVue,
@@ -85,7 +88,7 @@ export function PiecesCommerciales({
   reglements: Record<string, ReglementVue[]>;
   options: OptionsPiece;
   aujourdHui: string;
-  droits: { gerer: boolean; annuler: boolean; encaisser: boolean; envoyer: boolean };
+  droits: { gerer: boolean; annuler: boolean; encaisser: boolean; envoyer: boolean; administrer: boolean };
   /** Pièce à ouvrir d'emblée, demandée depuis la fiche d'un client. */
   ouvrir?: { nature: "devis" | "facture"; clientId: string };
 }) {
@@ -106,6 +109,8 @@ export function PiecesCommerciales({
       : null,
   );
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
+  /** Facture émise en cours de rectification : l'éditeur émet avoir et facture rectificative. */
+  const [rectifiee, setRectifiee] = useState<{ id: string; numero: string } | null>(null);
   const [enCours, demarrer] = useTransition();
   const routeur = useRouter();
 
@@ -143,11 +148,16 @@ export function PiecesCommerciales({
       <EditeurPiece
         options={options}
         initiale={edition}
-        onAnnuler={() => setEdition(null)}
-        onTermine={(id) => {
+        rectification={rectifiee ? { numero: rectifiee.numero, enregistrer: (b) => corrigerFacture(rectifiee.id, b) } : undefined}
+        onAnnuler={() => {
+          setEdition(null);
+          setRectifiee(null);
+        }}
+        onTermine={(id, resultat) => {
           setEdition(null);
           setSelectionId(id);
-          setMessage({ ok: true, texte: "Brouillon enregistré. Relisez-le, puis émettez-le." });
+          setMessage({ ok: true, texte: rectifiee ? (resultat.message ?? "Facture rectifiée.") : "Brouillon enregistré. Relisez-le, puis émettez-le." });
+          setRectifiee(null);
           routeur.refresh();
         }}
       />
@@ -266,6 +276,27 @@ export function PiecesCommerciales({
               droits={droits}
               enCours={enCours}
               agir={agir}
+              onRectifier={() => {
+                setRectifiee({ id: selection.id, numero: selection.numero ?? "" });
+                setEdition({
+                  nature: "facture",
+                  clientId: selection.clientId,
+                  projetId: selection.projetId,
+                  datePiece: aujourdHui,
+                  echeance: selection.echeance && selection.echeance >= aujourdHui ? selection.echeance : null,
+                  depotId: selection.depotId,
+                  commercialId: selection.commercialId,
+                  contactId: selection.contactId,
+                  notes: selection.notes,
+                  lignes: (lignes[selection.id] ?? []).map((l) => ({
+                    articleId: l.articleId,
+                    designation: l.designation,
+                    quantite: l.quantite,
+                    prixUnitaireHt: l.prixUnitaireHt,
+                    remise: l.remise,
+                  })),
+                });
+              }}
               onModifier={() =>
                 setEdition({
                   id: selection.id,
@@ -305,16 +336,19 @@ function DetailPiece({
   enCours,
   agir,
   onModifier,
+  onRectifier,
   onSelectionner,
 }: {
   piece: PieceListee;
   lignes: LignePieceVue[];
   reglements: ReglementVue[];
   aujourdHui: string;
-  droits: { gerer: boolean; annuler: boolean; encaisser: boolean; envoyer: boolean };
+  droits: { gerer: boolean; annuler: boolean; encaisser: boolean; envoyer: boolean; administrer: boolean };
   enCours: boolean;
   agir: (action: () => Promise<Resultat>, apres?: (r: Resultat) => void) => void;
   onModifier: () => void;
+  /** Facture émise : ouvre l'éditeur en rectification (avoir puis nouvelle facture). */
+  onRectifier: () => void;
   onSelectionner: (id: string) => void;
 }) {
   const [panneau, setPanneau] = useState<"encaisser" | "annuler" | "envoyer" | null>(null);
@@ -332,6 +366,7 @@ function DetailPiece({
   ).parTaux;
 
   const factureOuverte = piece.nature === "facture" && piece.statut === "emise";
+  const gestes = gestesFactureClient(piece, droits);
 
   return (
     <section className="min-w-0 rounded-xl border border-[var(--filet)] bg-[var(--surface)]">
@@ -475,9 +510,33 @@ function DetailPiece({
           </BoutonAction>
         )}
 
-        {factureOuverte && piece.regle === 0 && droits.annuler && (
+        {gestes.modifier && (
+          <BoutonAction disabled={enCours} onClick={onRectifier}>
+            Modifier
+          </BoutonAction>
+        )}
+
+        {gestes.annuler && (
           <BoutonAction danger disabled={enCours} onClick={() => setPanneau("annuler")}>
             Annuler par avoir
+          </BoutonAction>
+        )}
+
+        {gestes.supprimer && (
+          <BoutonAction
+            danger
+            disabled={enCours}
+            onClick={async () => {
+              if (
+                await confirmer(
+                  `Supprimer la facture ${piece.numero} ?${piece.statut === "emise" ? ` Elle est d'abord annulée par un avoir${piece.regle > 0 ? ", et ses règlements contrepassés" : ""}.` : ""} La facture et son avoir sortent des listes ; leurs numéros ne sont jamais réattribués et leurs écritures restent au journal.`,
+                )
+              ) {
+                agir(() => supprimerFacture(piece.id));
+              }
+            }}
+          >
+            Supprimer
           </BoutonAction>
         )}
 
@@ -524,6 +583,7 @@ function DetailPiece({
         <FormulaireAnnulation
           pieceId={piece.id}
           numero={piece.numero ?? ""}
+          regle={piece.regle}
           enCours={enCours}
           onFermer={() => setPanneau(null)}
           agir={agir}
@@ -650,12 +710,14 @@ function FormulaireEncaissement({
 function FormulaireAnnulation({
   pieceId,
   numero,
+  regle,
   enCours,
   onFermer,
   agir,
 }: {
   pieceId: string;
   numero: string;
+  regle: number;
   enCours: boolean;
   onFermer: () => void;
   agir: (action: () => Promise<Resultat>, apres?: (r: Resultat) => void) => void;
@@ -667,6 +729,7 @@ function FormulaireAnnulation({
       <p className="text-sm text-[var(--encre-douce)]">
         Un avoir du même montant sera émis : il reprend la marchandise en stock et
         contrepasse l&apos;écriture. La facture {numero} restera visible, marquée annulée.
+        {regle > 0 && ` Elle a reçu ${fmt(regle)} F : ces règlements sont contrepassés, datés du jour — l'argent est à rendre au client.`}
       </p>
       <input
         value={motif}

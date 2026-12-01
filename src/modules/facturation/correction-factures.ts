@@ -1,0 +1,222 @@
+import "server-only";
+
+import { and, asc, count, desc, eq, isNull, sql } from "drizzle-orm";
+
+import { auditLogs } from "@/db/schema";
+import { contrepasser, type Ecriture } from "@/lib/comptabilite/ecritures";
+import { newId } from "@/lib/ids";
+import type { Transaction } from "@/lib/sequences";
+import { enregistrerEcritureDans } from "@/modules/comptabilite/enregistrement";
+import { ecritures, lignesEcriture } from "@/modules/comptabilite/schema";
+import { comptesTresorerie } from "@/modules/tresorerie/schema";
+
+import { annulerFactureDans, emettreDans, encaisserDans, enregistrerBrouillonDans, lirePiece, type BrouillonDemande } from "./creation";
+import { piecesCommerciales, reglementsPiece, type MoyenReglementPiece } from "./schema";
+
+/**
+ * Corriger une facture client émise.
+ *
+ * Une facture émise ne se réécrit jamais — la DGI veut la suite des numéros
+ * intacte : elle s'annule par un avoir. Ses règlements, eux, sont
+ * contrepassés, datés du jour : l'argent ressort de la trésorerie, comme un
+ * remboursement. « Modifier » = annuler par avoir puis émettre une facture
+ * rectificative sous le numéro suivant, où les règlements sont reportés.
+ * « Supprimer » met la facture et son avoir à la corbeille, numéros gardés.
+ */
+
+export interface ActeurFactureClient {
+  userId: string;
+  /** Droit « commercial.piece.annuler » : annule par avoir une facture non réglée. */
+  annule: boolean;
+  /** Droit « commercial.facture.administrer » : rectifie, annule même réglée, supprime. */
+  administre: boolean;
+}
+
+const aujourdhui = () => new Date().toISOString().slice(0, 10);
+
+async function lireEcriture(tx: Transaction, organizationId: string, numero: string, pieceId: string): Promise<Ecriture> {
+  const [e] = await tx
+    .select({ id: ecritures.id, journal: ecritures.journal, date: ecritures.dateEcriture, piece: ecritures.pieceNumero, libelle: ecritures.libelle })
+    .from(ecritures)
+    .where(and(eq(ecritures.organizationId, organizationId), eq(ecritures.numero, numero), eq(ecritures.pieceId, pieceId)));
+  if (!e) throw new Error(`L'écriture ${numero} est introuvable.`);
+  const lignes = await tx
+    .select({ compte: lignesEcriture.compte, libelleCompte: lignesEcriture.libelleCompte, auxiliaire: lignesEcriture.auxiliaire, debit: lignesEcriture.debit, credit: lignesEcriture.credit })
+    .from(lignesEcriture)
+    .where(and(eq(lignesEcriture.ecritureId, e.id), eq(lignesEcriture.organizationId, organizationId)))
+    .orderBy(asc(lignesEcriture.ordre));
+  return {
+    journal: e.journal,
+    date: String(e.date).slice(0, 10),
+    piece: e.piece,
+    libelle: e.libelle,
+    lignes: lignes.map((l) => ({ compte: l.compte, libelleCompte: l.libelleCompte, ...(l.auxiliaire ? { auxiliaire: l.auxiliaire } : {}), debit: Number(l.debit), credit: Number(l.credit) })),
+  };
+}
+
+async function journaliser(tx: Transaction, organizationId: string, userId: string, action: string, id: string, avant: unknown, apres: unknown) {
+  await tx.insert(auditLogs).values({ id: newId(), organizationId, userId, action, entityType: "piece_commerciale", entityId: id, before: avant, after: apres });
+}
+
+async function reglementsActifs(tx: Transaction, pieceId: string) {
+  return tx
+    .select()
+    .from(reglementsPiece)
+    .where(and(eq(reglementsPiece.pieceId, pieceId), isNull(reglementsPiece.deletedAt), isNull(reglementsPiece.annuleLe)))
+    .orderBy(desc(reglementsPiece.dateReglement), desc(reglementsPiece.createdAt));
+}
+
+interface ReglementRendu {
+  numero: string;
+  montant: number;
+  moyen: MoyenReglementPiece;
+  /** Compte de trésorerie qui avait reçu l'argent (débit de l'écriture d'origine). */
+  compte: string | null;
+}
+
+/**
+ * Contrepasse chaque règlement, du plus récent au plus ancien, daté du jour :
+ * l'argent ressort du compte qui l'avait reçu, le 411 se rouvre d'autant.
+ */
+async function rembourser(tx: Transaction, organizationId: string, userId: string, factureId: string, numeroFacture: string, raison: string): Promise<ReglementRendu[]> {
+  const regs = await reglementsActifs(tx, factureId);
+  const [deja] = await tx
+    .select({ n: count() })
+    .from(ecritures)
+    .where(and(eq(ecritures.organizationId, organizationId), eq(ecritures.pieceId, factureId), sql`${ecritures.pieceNumero} like ${`${numeroFacture}-R%`}`));
+  let rang = Number(deja?.n ?? 0);
+  const rendus: ReglementRendu[] = [];
+  for (const r of regs) {
+    if (!r.ecritureNumero) throw new Error(`Le règlement ${r.numero} n'a pas d'écriture : corrigez-le en comptabilité.`);
+    const origine = await lireEcriture(tx, organizationId, r.ecritureNumero, factureId);
+    const date = aujourdhui();
+    await enregistrerEcritureDans(tx, contrepasser(origine, `${numeroFacture}-R${++rang}`, `${numeroFacture} ${raison} — annulation du règlement ${r.numero}`, date), {
+      organizationId,
+      userId,
+      origine: "reglement",
+      pieceId: factureId,
+      exercice: date.slice(0, 4),
+      dateIso: date,
+    });
+    await tx.update(reglementsPiece).set({ annuleLe: new Date(), updatedAt: new Date(), version: sql`${reglementsPiece.version} + 1` }).where(eq(reglementsPiece.id, r.id));
+    rendus.push({ numero: r.numero, montant: r.montant, moyen: r.moyen, compte: origine.lignes.find((l) => l.debit > 0)?.compte ?? null });
+  }
+  return rendus;
+}
+
+const resume = (p: { numero: string | null; statut: string; totalTtc: number; datePiece: string; clientNom: string }) => ({
+  numero: p.numero,
+  statut: p.statut,
+  totalTtc: p.totalTtc,
+  datePiece: p.datePiece,
+  client: p.clientNom,
+});
+
+async function factureEmise(tx: Transaction, organizationId: string, id: string) {
+  const lu = await lirePiece(tx, organizationId, id);
+  if (lu.piece.nature !== "facture") throw new Error("Seule une facture se corrige ainsi.");
+  return lu;
+}
+
+/**
+ * Annule une facture par avoir, motif obligatoire. Qui annule les factures
+ * le fait tant qu'aucun règlement n'est reçu ; qui administre, même réglée :
+ * ses règlements sont alors contrepassés d'abord.
+ */
+export async function annulerFactureClientDans(
+  tx: Transaction,
+  organizationId: string,
+  id: string,
+  motif: string,
+  acteur: ActeurFactureClient,
+): Promise<{ numero: string; avoir: string; rembourse: number }> {
+  if (motif.trim().length < 3) throw new Error("Indiquez le motif de l'annulation.");
+  const { piece } = await factureEmise(tx, organizationId, id);
+  if (piece.statut !== "emise") throw new Error(piece.statut === "annulee" ? `${piece.numero} est déjà annulée.` : "Seule une facture émise s'annule par avoir.");
+  const regs = await reglementsActifs(tx, id);
+  if (!acteur.administre && !(acteur.annule && regs.length === 0)) {
+    throw new Error(regs.length > 0 ? `${piece.numero} a reçu des règlements : seul qui administre les factures l'annule.` : "Droit insuffisant pour annuler cette facture.");
+  }
+  const rendus = await rembourser(tx, organizationId, acteur.userId, id, piece.numero!, "annulée");
+  const { avoir } = await annulerFactureDans(tx, organizationId, id, motif.trim().slice(0, 300), acteur.userId);
+  const rembourse = rendus.reduce((s, r) => s + r.montant, 0);
+  await journaliser(tx, organizationId, acteur.userId, "facture.annuler", id, resume(piece), { avoir, motif: motif.trim(), rembourse });
+  return { numero: piece.numero!, avoir, rembourse };
+}
+
+/**
+ * Rectifie une facture émise : avoir sur l'ancienne, nouvelle facture émise
+ * sous le numéro suivant (`remplace_id`), règlements reportés sur elle,
+ * datés du jour, sur le compte qui les avait reçus. Même client ; le
+ * nouveau total ne descend pas sous l'encaissé.
+ */
+export async function corrigerFactureDans(
+  tx: Transaction,
+  organizationId: string,
+  id: string,
+  demande: Omit<BrouillonDemande, "id" | "nature">,
+  acteur: ActeurFactureClient,
+): Promise<{ ancienne: string; avoir: string; nouvelle: string; nouvelleId: string; reportes: number }> {
+  if (!acteur.administre) throw new Error("Seul qui administre les factures clients les rectifie.");
+  const { piece } = await factureEmise(tx, organizationId, id);
+  if (piece.statut !== "emise") throw new Error(`${piece.numero} n'est plus une facture émise : elle ne se rectifie pas.`);
+  if (demande.clientId !== piece.clientId) throw new Error("Une facture rectificative reste adressée au même client.");
+
+  // La nouvelle facture d'abord en brouillon : son total se contrôle avant de rien défaire.
+  const { id: nouvelleId } = await enregistrerBrouillonDans(tx, organizationId, { ...demande, nature: "facture" }, acteur.userId);
+  const [brouillon] = await tx.select({ totalTtc: piecesCommerciales.totalTtc }).from(piecesCommerciales).where(eq(piecesCommerciales.id, nouvelleId));
+  const encaisse = (await reglementsActifs(tx, id)).reduce((s, r) => s + r.montant, 0);
+  if (brouillon.totalTtc < encaisse) throw new Error(`${encaisse.toLocaleString("fr-FR")} F sont déjà encaissés : la facture rectifiée ne descend pas en dessous.`);
+
+  const rendus = await rembourser(tx, organizationId, acteur.userId, id, piece.numero!, "rectifiée");
+  const { avoir } = await annulerFactureDans(tx, organizationId, id, "Facture rectifiée", acteur.userId);
+  await tx.update(piecesCommerciales).set({ remplaceId: id }).where(eq(piecesCommerciales.id, nouvelleId));
+  const { numero: nouvelle } = await emettreDans(tx, organizationId, nouvelleId, acteur.userId);
+  // Le motif de l'ancienne nomme sa remplaçante.
+  await tx
+    .update(piecesCommerciales)
+    .set({ motifAnnulation: `Facture rectifiée par ${nouvelle} (avoir ${avoir})` })
+    .where(eq(piecesCommerciales.id, id));
+
+  const date = aujourdhui();
+  for (const r of [...rendus].reverse()) {
+    const [compte] = r.compte
+      ? await tx
+          .select({ id: comptesTresorerie.id })
+          .from(comptesTresorerie)
+          .where(and(eq(comptesTresorerie.organizationId, organizationId), eq(comptesTresorerie.compte, r.compte), eq(comptesTresorerie.actif, true), isNull(comptesTresorerie.deletedAt)))
+          .limit(1)
+      : [];
+    await encaisserDans(tx, organizationId, { pieceId: nouvelleId, montant: r.montant, moyen: r.moyen, date, reference: `Report de ${r.numero}`, compteTresorerieId: compte?.id ?? null }, acteur.userId);
+  }
+  await journaliser(tx, organizationId, acteur.userId, "facture.rectifier", id, resume(piece), { avoir, nouvelle, reportes: rendus.length });
+  return { ancienne: piece.numero!, avoir, nouvelle, nouvelleId, reportes: rendus.length };
+}
+
+/**
+ * Met une facture à la corbeille avec ses avoirs, réservé à qui administre.
+ * Émise, elle est d'abord annulée (règlements contrepassés, avoir). Les
+ * numéros ne sont jamais réattribués ; le journal d'audit garde la trace.
+ */
+export async function supprimerFactureClientDans(
+  tx: Transaction,
+  organizationId: string,
+  id: string,
+  acteur: ActeurFactureClient,
+): Promise<{ numero: string; avoir: string | null }> {
+  if (!acteur.administre) throw new Error("Seul qui administre les factures clients les supprime.");
+  const { piece } = await factureEmise(tx, organizationId, id);
+  if (piece.statut === "brouillon") throw new Error("Un brouillon se supprime par « Supprimer » du brouillon.");
+  const avoir = piece.statut === "emise" ? (await annulerFactureClientDans(tx, organizationId, id, "Facture supprimée", acteur)).avoir : null;
+  const maintenant = new Date();
+  await tx
+    .update(piecesCommerciales)
+    .set({ deletedAt: maintenant, updatedAt: maintenant, version: sql`${piecesCommerciales.version} + 1` })
+    .where(and(eq(piecesCommerciales.organizationId, organizationId), eq(piecesCommerciales.nature, "avoir"), eq(piecesCommerciales.origineId, id), isNull(piecesCommerciales.deletedAt)));
+  await tx
+    .update(piecesCommerciales)
+    .set({ deletedAt: maintenant, updatedAt: maintenant, version: sql`${piecesCommerciales.version} + 1` })
+    .where(eq(piecesCommerciales.id, id));
+  await journaliser(tx, organizationId, acteur.userId, "facture.supprimer", id, resume(piece), { numero: piece.numero, supprimee: true, avoir });
+  return { numero: piece.numero!, avoir };
+}
