@@ -11,10 +11,12 @@ import { tracer } from "@/lib/audit";
 import { NATURES_TIERS } from "@/modules/tiers/natures";
 
 import {
+  annulerAvoirDans,
   annulerDevisDans,
   annulerFactureClientDans,
   corrigerFactureDans,
   modifierDevisDans,
+  supprimerAvoirDans,
   supprimerDevisDans,
   supprimerFactureClientDans,
   type ActeurDevis,
@@ -287,6 +289,26 @@ export async function supprimerDevis(pieceId: string): Promise<Resultat> {
     const acteur = await acteurDevis(userId);
     const { numero } = await db.transaction((tx) => supprimerDevisDans(tx, organizationId, pieceId, acteur));
     return { ok: true, message: `Devis ${numero} supprimé.` };
+  });
+}
+
+// ------------------------------------------------------------------ avoirs
+
+/** Annule un avoir : sa facture redevient à encaisser. Réservé à qui administre les avoirs. */
+export async function annulerAvoir(pieceId: string, motif: string): Promise<Resultat> {
+  return operer("commercial.avoir.administrer", async (organizationId, userId) => {
+    if (!UUID.test(pieceId)) return { ok: false, message: "Pièce introuvable." };
+    const r = await db.transaction((tx) => annulerAvoirDans(tx, organizationId, pieceId, motif, { userId, administre: true }));
+    return { ok: true, message: r.facture ? `Avoir ${r.numero} annulé : la facture ${r.facture} est de nouveau à encaisser.` : `Avoir ${r.numero} annulé.` };
+  });
+}
+
+/** Met un avoir à la corbeille, annulé d'abord s'il est émis. */
+export async function supprimerAvoir(pieceId: string): Promise<Resultat> {
+  return operer("commercial.avoir.administrer", async (organizationId, userId) => {
+    if (!UUID.test(pieceId)) return { ok: false, message: "Pièce introuvable." };
+    const r = await db.transaction((tx) => supprimerAvoirDans(tx, organizationId, pieceId, { userId, administre: true }));
+    return { ok: true, message: r.facture ? `Avoir ${r.numero} annulé puis supprimé : la facture ${r.facture} est de nouveau à encaisser.` : `Avoir ${r.numero} supprimé.` };
   });
 }
 

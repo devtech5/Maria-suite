@@ -149,6 +149,8 @@ export async function realisationsDuMois(lecteur: Lecteur, organizationId: strin
         -- Une facture annulée l'est par un avoir, compté en négatif : la garder
         -- évite de la retirer deux fois, et reprend la commission au mois de l'avoir.
         and p.statut <> 'brouillon'
+        -- Un avoir annulé a rétabli sa facture : il ne retire plus rien.
+        and not (p.nature = 'avoir' and p.statut = 'annulee')
         and p.deleted_at is null
         and p.date_piece >= ${du} and p.date_piece < ${au}
         and not exists (select 1 from lignes_piece l where l.piece_id = p.id and l.compte_vente = '4711')

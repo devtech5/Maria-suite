@@ -7,7 +7,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt } from "@/lib/format";
 import { formaterQuantite, type CodeUnite } from "@/lib/quantite";
-import { LIBELLE_STATUT_COMMANDE } from "@/modules/achats/calcul";
+import { gestesCommande, LIBELLE_STATUT_COMMANDE } from "@/modules/achats/calcul";
 import { articlesAchetables, commandeDetail, depotsActifs, fournisseursActifs } from "@/modules/achats/requetes";
 
 import { EditeurCommande } from "../../editeur-commande";
@@ -28,8 +28,9 @@ export default async function PageCommande({ params }: PageProps<"/achats/comman
   if (!detail) notFound();
   const { commande: c, lignes, receptions, factures } = detail;
 
-  const [gerer, receptionner, facturer] = await Promise.all([
+  const [gerer, administrer, receptionner, facturer] = await Promise.all([
     peut("achats.commande.gerer"),
+    peut("achats.commande.administrer"),
     peut("achats.reception.saisir"),
     peut("achats.facture.saisir"),
   ]);
@@ -44,6 +45,10 @@ export default async function PageCommande({ params }: PageProps<"/achats/comman
   const aRecevoir = lignes.filter((l) => l.quantite - l.recue > 0);
   const aFacturer = lignes.filter((l) => l.recue - l.facturee > 0);
   const enCours = c.statut === "envoyee" || c.statut === "partielle";
+  const gestes = gestesCommande(
+    { statut: c.statut, receptions: receptions.length, factures: factures.length, facturesActives: factures.filter((f) => f.statut !== "annulee").length },
+    { gerer, administrer },
+  );
 
   return (
     <>
@@ -60,7 +65,16 @@ export default async function PageCommande({ params }: PageProps<"/achats/comman
             <Link href={`/imprimer/commande/${c.id}`} className="h-cible inline-flex items-center rounded-lg border border-[var(--filet)] bg-[var(--surface)] px-3.5 text-sm font-medium hover:bg-[var(--surface-creuse)]">
               Imprimer le bon
             </Link>
-            {gerer && <EnvoyerAnnuler commandeId={c.id} envoyable={c.statut === "brouillon"} annulable={c.statut !== "annulee" && receptions.length === 0 && factures.every((f) => f.statut === "annulee")} />}
+            {(gerer || administrer) && (
+              <EnvoyerAnnuler
+                commandeId={c.id}
+                numero={c.numero}
+                envoyable={gerer && c.statut === "brouillon"}
+                annulable={gestes.annuler}
+                reliquat={c.statut === "partielle"}
+                supprimable={gestes.supprimer}
+              />
+            )}
           </>
         }
       />
@@ -73,8 +87,9 @@ export default async function PageCommande({ params }: PageProps<"/achats/comman
         {c.notes && <span className="text-sm text-[var(--encre-douce)]">{c.notes}</span>}
       </div>
 
-      {gerer && c.statut === "brouillon" && (
+      {gestes.modifier && (
         <EditeurCommande
+          envoyee={c.statut !== "brouillon"}
           fournisseurs={fournisseurs}
           depots={depots}
           articles={articles}
@@ -92,7 +107,7 @@ export default async function PageCommande({ params }: PageProps<"/achats/comman
         />
       )}
 
-      {(c.statut !== "brouillon" || !gerer) && (
+      {(c.statut !== "brouillon" || !gestes.modifier) && (
         <section className="mb-6">
           <h2 className="mb-2 text-base font-semibold">Lignes</h2>
           <Tableau>

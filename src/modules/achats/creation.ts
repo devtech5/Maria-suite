@@ -130,10 +130,29 @@ async function commandeVerrouillee(tx: Transaction, organizationId: string, id: 
   return c;
 }
 
-/** Un brouillon se modifie en entier ; une commande envoyée ne se modifie plus. */
-export async function modifierCommandeDans(tx: Transaction, organizationId: string, id: string, c: NouvelleCommande, userId: string): Promise<{ numero: string }> {
+/** Réceptions et factures (même annulées) qui désignent la commande : elles en figent les lignes. */
+async function suitesDeCommande(tx: Transaction, organizationId: string, id: string): Promise<{ receptions: number; factures: number; facturesActives: number }> {
+  const [recu] = await tx.select({ n: sql<string>`count(*)` }).from(receptionsAchat).where(and(eq(receptionsAchat.commandeId, id), isNull(receptionsAchat.deletedAt)));
+  const [fact] = await tx
+    .select({ n: sql<string>`count(*)`, actives: sql<string>`count(*) filter (where ${facturesFournisseur.statut} = 'comptabilisee' and ${facturesFournisseur.deletedAt} is null)` })
+    .from(facturesFournisseur)
+    .where(and(eq(facturesFournisseur.commandeId, id), eq(facturesFournisseur.organizationId, organizationId)));
+  return { receptions: Number(recu?.n ?? 0), factures: Number(fact?.n ?? 0), facturesActives: Number(fact?.actives ?? 0) };
+}
+
+/**
+ * Un brouillon se modifie en entier. Une commande envoyée ne se modifie que
+ * par qui administre les commandes, tant que rien n'est reçu ni facturé :
+ * réceptions et factures pointent ses lignes.
+ */
+export async function modifierCommandeDans(tx: Transaction, organizationId: string, id: string, c: NouvelleCommande, userId: string, administre = false): Promise<{ numero: string }> {
   const commande = await commandeVerrouillee(tx, organizationId, id);
-  if (commande.statut !== "brouillon") throw new Error(`${commande.numero} est envoyée : elle ne se modifie plus.`);
+  if (commande.statut !== "brouillon") {
+    if (!administre) throw new Error(`${commande.numero} est envoyée : seul qui administre les commandes la modifie.`);
+    if (commande.statut !== "envoyee") throw new Error(`${commande.numero} est ${commande.statut === "annulee" ? "annulée" : "déjà reçue"} : elle ne se modifie plus.`);
+    const suites = await suitesDeCommande(tx, organizationId, id);
+    if (suites.receptions > 0 || suites.factures > 0) throw new Error(`${commande.numero} a déjà une réception ou une facture : elle ne se modifie plus.`);
+  }
   const fournisseur = await fournisseurDe(tx, organizationId, c.fournisseurId);
   const t = totaux(c.lignes);
   await tx.delete(lignesCommandeAchat).where(eq(lignesCommandeAchat.commandeId, id));
@@ -167,16 +186,20 @@ export async function envoyerCommandeDans(tx: Transaction, organizationId: strin
   return { numero: c.numero };
 }
 
-/** Une commande s'annule tant que rien n'est reçu ni facturé. */
-export async function annulerCommandeDans(tx: Transaction, organizationId: string, id: string, motif: string, userId: string): Promise<{ numero: string }> {
+/**
+ * Une commande s'annule tant que rien n'est reçu ni facturé. Qui administre
+ * les commandes annule aussi une commande reçue en partie : le reliquat est
+ * abandonné, ce qui est reçu reste en stock et ses factures demeurent.
+ */
+export async function annulerCommandeDans(tx: Transaction, organizationId: string, id: string, motif: string, userId: string, administre = false): Promise<{ numero: string }> {
+  if (motif.trim().length < 3) throw new Error("Indiquez le motif de l'annulation.");
   const c = await commandeVerrouillee(tx, organizationId, id);
   if (c.statut === "annulee") throw new Error(`${c.numero} est déjà annulée.`);
-  const [recu] = await tx.select({ n: sql<string>`count(*)` }).from(receptionsAchat).where(and(eq(receptionsAchat.commandeId, id), isNull(receptionsAchat.deletedAt)));
-  const [facture] = await tx
-    .select({ n: sql<string>`count(*)` })
-    .from(facturesFournisseur)
-    .where(and(eq(facturesFournisseur.commandeId, id), eq(facturesFournisseur.statut, "comptabilisee"), isNull(facturesFournisseur.deletedAt)));
-  if (Number(recu?.n ?? 0) > 0 || Number(facture?.n ?? 0) > 0) throw new Error(`${c.numero} a déjà été reçue ou facturée : elle ne s'annule plus.`);
+  if (c.statut === "recue") throw new Error(`${c.numero} est entièrement reçue : il n'y a plus rien à annuler.`);
+  const suites = await suitesDeCommande(tx, organizationId, id);
+  if ((suites.receptions > 0 || suites.facturesActives > 0) && !(administre && c.statut === "partielle")) {
+    throw new Error(`${c.numero} a déjà été reçue ou facturée : ${administre ? "elle ne s'annule plus" : "seul qui administre les commandes en abandonne le reliquat"}.`);
+  }
   await tx.update(commandesAchat).set({ statut: "annulee", motifAnnulation: motif, updatedAt: new Date(), version: sql`${commandesAchat.version} + 1` }).where(eq(commandesAchat.id, id));
   await journaliser(tx, organizationId, userId, "commande_achat.annuler", id, { numero: c.numero, motif });
   return { numero: c.numero };
@@ -204,6 +227,21 @@ export async function lignesSuivies(tx: Transaction | typeof db, organizationId:
     .groupBy(lignesReceptionAchat.ligneCommandeId);
   const parLigne = new Map(recues.map((r) => [r.ligne, Number(r.total)]));
   return lignes.map((l) => ({ ...l, recue: parLigne.get(l.id) ?? 0 }));
+}
+
+/**
+ * Met une commande à la corbeille. Qui passe les commandes supprime son
+ * brouillon ; qui administre, toute commande sans réception ni facture
+ * comptabilisée. Le numéro n'est jamais réattribué.
+ */
+export async function supprimerCommandeDans(tx: Transaction, organizationId: string, id: string, userId: string, administre = false): Promise<{ numero: string }> {
+  const c = await commandeVerrouillee(tx, organizationId, id);
+  if (c.statut !== "brouillon" && !administre) throw new Error(`${c.numero} est envoyée : seul qui administre les commandes la supprime.`);
+  const suites = await suitesDeCommande(tx, organizationId, id);
+  if (suites.receptions > 0 || suites.facturesActives > 0) throw new Error(`${c.numero} a une réception ou une facture : elle ne se supprime pas. Annulez-la.`);
+  await tx.update(commandesAchat).set({ deletedAt: new Date(), updatedAt: new Date(), version: sql`${commandesAchat.version} + 1` }).where(eq(commandesAchat.id, id));
+  await journaliser(tx, organizationId, userId, "commande_achat.supprimer", id, { numero: c.numero, statut: c.statut, supprimee: true });
+  return { numero: c.numero };
 }
 
 // ----------------------------------------------------------------- réception

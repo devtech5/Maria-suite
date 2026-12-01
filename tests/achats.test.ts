@@ -10,6 +10,7 @@ import {
   ecritureFactureFournisseur,
   ecritureReglementFournisseur,
   etatDette,
+  gestesCommande,
   gestesFacture,
   lignesFactureChangent,
   montantHt,
@@ -188,5 +189,22 @@ describe("lignesFactureChangent et refusTotalFacture", () => {
     expect(refusTotalFacture(10_000, 10_000)).toBeNull();
     expect(refusTotalFacture(9_999, 10_000)).toMatch(/déjà réglés/);
     expect(refusTotalFacture(0, 0)).toMatch(/zéro/);
+  });
+});
+
+describe("gestesCommande", () => {
+  const gerer = { gerer: true, administrer: false };
+  const administrer = { gerer: false, administrer: true };
+  const sans = { receptions: 0, factures: 0, facturesActives: 0 };
+  it("qui passe les commandes modifie et supprime son brouillon, annule une commande sans suite", () => {
+    expect(gestesCommande({ statut: "brouillon", ...sans }, gerer)).toEqual({ modifier: true, annuler: true, supprimer: true });
+    expect(gestesCommande({ statut: "envoyee", ...sans }, gerer)).toEqual({ modifier: false, annuler: true, supprimer: false });
+    expect(gestesCommande({ statut: "partielle", receptions: 1, factures: 0, facturesActives: 0 }, gerer)).toEqual({ modifier: false, annuler: false, supprimer: false });
+  });
+  it("qui administre modifie une commande envoyée sans suite, abandonne un reliquat, supprime sans suite", () => {
+    expect(gestesCommande({ statut: "envoyee", ...sans }, administrer)).toEqual({ modifier: true, annuler: true, supprimer: true });
+    expect(gestesCommande({ statut: "partielle", receptions: 1, factures: 1, facturesActives: 1 }, administrer)).toEqual({ modifier: false, annuler: true, supprimer: false });
+    expect(gestesCommande({ statut: "recue", receptions: 1, factures: 0, facturesActives: 0 }, administrer)).toEqual({ modifier: false, annuler: false, supprimer: false });
+    expect(gestesCommande({ statut: "annulee", ...sans }, administrer)).toEqual({ modifier: false, annuler: false, supprimer: true });
   });
 });

@@ -1,16 +1,19 @@
 import "server-only";
 
-import { and, asc, count, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, like, sql } from "drizzle-orm";
 
 import { auditLogs } from "@/db/schema";
 import { contrepasser, type Ecriture } from "@/lib/comptabilite/ecritures";
 import { newId } from "@/lib/ids";
 import type { Transaction } from "@/lib/sequences";
 import { enregistrerEcritureDans } from "@/modules/comptabilite/enregistrement";
+import { lettrerPiecesSoldees } from "@/modules/comptabilite/lettrage-auto";
 import { ecritures, lignesEcriture } from "@/modules/comptabilite/schema";
+import { enregistrerMouvementDans } from "@/modules/stock/creation";
+import { mouvementsStock } from "@/modules/stock/schema";
 import { comptesTresorerie } from "@/modules/tresorerie/schema";
 
-import { annulerFactureDans, emettreDans, encaisserDans, enregistrerBrouillonDans, lirePiece, type BrouillonDemande } from "./creation";
+import { annulerFactureDans, client, emettreDans, encaisserDans, enregistrerBrouillonDans, lirePiece, type BrouillonDemande } from "./creation";
 import { piecesCommerciales, reglementsPiece, type MoyenReglementPiece } from "./schema";
 
 /**
@@ -294,4 +297,126 @@ export async function supprimerDevisDans(tx: Transaction, organizationId: string
     .where(eq(piecesCommerciales.id, id));
   await journaliser(tx, organizationId, acteur.userId, "devis.supprimer", id, resume(piece), { numero: piece.numero, supprime: true });
   return { numero: piece.numero! };
+}
+
+// ------------------------------------------------------------------- avoirs
+
+export interface ActeurAvoir {
+  userId: string;
+  /** Droit « commercial.avoir.administrer ». */
+  administre: boolean;
+}
+
+/**
+ * Annule un avoir, motif obligatoire : son écriture est contrepassée et son
+ * retour en stock défait, datés du jour ; la facture qu'il annulait redevient
+ * émise, à encaisser. Les règlements contrepassés à l'annulation de la
+ * facture ne reviennent pas d'eux-mêmes : ils se ressaisissent. Refusé si
+ * la facture a déjà été remplacée par une rectificative.
+ */
+export async function annulerAvoirDans(
+  tx: Transaction,
+  organizationId: string,
+  id: string,
+  motif: string,
+  acteur: ActeurAvoir,
+): Promise<{ numero: string; facture: string | null }> {
+  if (!acteur.administre) throw new Error("Seul qui administre les avoirs les annule.");
+  if (motif.trim().length < 3) throw new Error("Indiquez le motif de l'annulation.");
+  const { piece: avoir } = await lirePiece(tx, organizationId, id);
+  if (avoir.nature !== "avoir") throw new Error("Cette pièce n'est pas un avoir.");
+  if (avoir.statut !== "emise") throw new Error(`${avoir.numero ?? "Cet avoir"} n'est pas un avoir émis.`);
+
+  let facture: Awaited<ReturnType<typeof lirePiece>>["piece"] | null = null;
+  if (avoir.origineId) {
+    const [f] = await tx
+      .select()
+      .from(piecesCommerciales)
+      .where(and(eq(piecesCommerciales.id, avoir.origineId), eq(piecesCommerciales.organizationId, organizationId)))
+      .for("update");
+    if (f && !f.deletedAt) {
+      const [remplacante] = await tx
+        .select({ numero: piecesCommerciales.numero })
+        .from(piecesCommerciales)
+        .where(and(eq(piecesCommerciales.remplaceId, f.id), isNull(piecesCommerciales.deletedAt)));
+      if (remplacante) throw new Error(`${f.numero} a été remplacée par ${remplacante.numero} : son avoir ne s'annule plus. Corrigez ${remplacante.numero}.`);
+      facture = f;
+    }
+  }
+
+  // Écriture de l'avoir contrepassée, datée du jour.
+  const date = aujourdhui();
+  if (avoir.ecritureNumero) {
+    const origine = await lireEcriture(tx, organizationId, avoir.ecritureNumero, id);
+    await enregistrerEcritureDans(tx, contrepasser(origine, `${avoir.numero}-A`, `Annulation de l'avoir ${avoir.numero} — ${motif.trim()}`, date), {
+      organizationId,
+      userId: acteur.userId,
+      origine: "avoir",
+      pieceId: id,
+      exercice: date.slice(0, 4),
+      dateIso: date,
+    });
+  }
+  // La marchandise reprise ressort du stock.
+  const repris = await tx
+    .select()
+    .from(mouvementsStock)
+    .where(and(eq(mouvementsStock.organizationId, organizationId), eq(mouvementsStock.origineId, id), isNull(mouvementsStock.deletedAt)));
+  for (const m of repris) {
+    await enregistrerMouvementDans(
+      tx,
+      organizationId,
+      { depotId: m.depotId, articleId: m.articleId, type: "vente", quantite: -m.quantite, piece: `${avoir.numero}-A`, origineType: "avoir", origineId: id },
+      acteur.userId,
+    );
+  }
+
+  // Facture et avoir avaient été lettrés ensemble au 411 : on défait ce lettrage,
+  // puis l'avoir se lettre avec sa contre-passation et la facture redevient ouverte.
+  const fiche = await client(tx, organizationId, avoir.clientId);
+  const pieces = facture ? [id, facture.id] : [id];
+  if (fiche.compte) {
+    const codes = await tx
+      .selectDistinct({ code: lignesEcriture.lettrage })
+      .from(lignesEcriture)
+      .innerJoin(ecritures, eq(ecritures.id, lignesEcriture.ecritureId))
+      .where(and(eq(lignesEcriture.organizationId, organizationId), inArray(ecritures.pieceId, pieces), like(lignesEcriture.compte, "411%"), isNotNull(lignesEcriture.lettrage)));
+    const liste = codes.map((c) => c.code).filter((c): c is string => c !== null);
+    if (liste.length > 0) {
+      await tx.update(lignesEcriture).set({ lettrage: null }).where(and(eq(lignesEcriture.organizationId, organizationId), inArray(lignesEcriture.lettrage, liste)));
+    }
+    await lettrerPiecesSoldees(tx, organizationId, [id], fiche.compte);
+    if (facture) await lettrerPiecesSoldees(tx, organizationId, [facture.id], fiche.compte);
+  }
+
+  await tx
+    .update(piecesCommerciales)
+    .set({ statut: "annulee", motifAnnulation: motif.trim().slice(0, 300), updatedAt: new Date(), version: sql`${piecesCommerciales.version} + 1` })
+    .where(eq(piecesCommerciales.id, id));
+  if (facture && facture.statut === "annulee") {
+    await tx
+      .update(piecesCommerciales)
+      .set({ statut: "emise", motifAnnulation: null, updatedAt: new Date(), version: sql`${piecesCommerciales.version} + 1` })
+      .where(eq(piecesCommerciales.id, facture.id));
+  }
+  await journaliser(tx, organizationId, acteur.userId, "avoir.annuler", id, resume(avoir), { motif: motif.trim(), factureRetablie: facture?.numero ?? null });
+  return { numero: avoir.numero!, facture: facture?.numero ?? null };
+}
+
+/**
+ * Met un avoir à la corbeille, réservé à qui administre. Émis, il est
+ * d'abord annulé (sa facture redevient émise). Le numéro n'est jamais
+ * réattribué.
+ */
+export async function supprimerAvoirDans(tx: Transaction, organizationId: string, id: string, acteur: ActeurAvoir): Promise<{ numero: string; facture: string | null }> {
+  if (!acteur.administre) throw new Error("Seul qui administre les avoirs les supprime.");
+  const { piece } = await lirePiece(tx, organizationId, id);
+  if (piece.nature !== "avoir" || piece.statut === "brouillon") throw new Error("Cette pièce n'est pas un avoir émis.");
+  const facture = piece.statut === "emise" ? (await annulerAvoirDans(tx, organizationId, id, "Avoir supprimé", acteur)).facture : null;
+  await tx
+    .update(piecesCommerciales)
+    .set({ deletedAt: new Date(), updatedAt: new Date(), version: sql`${piecesCommerciales.version} + 1` })
+    .where(eq(piecesCommerciales.id, id));
+  await journaliser(tx, organizationId, acteur.userId, "avoir.supprimer", id, resume(piece), { numero: piece.numero, supprime: true });
+  return { numero: piece.numero!, facture };
 }

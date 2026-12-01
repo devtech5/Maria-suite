@@ -490,6 +490,14 @@ export const DROITS = [
       "annuler ou supprimer tout devis pas encore facturé.",
   },
   {
+    cle: "commercial.avoir.administrer",
+    moduleKey: "tiers",
+    libelle: "Administrer les avoirs",
+    description:
+      "Annuler un avoir émis (écriture contrepassée, retour en stock défait ; la facture qu'il annulait redevient " +
+      "à encaisser) ou le supprimer. Défait une annulation : à réserver.",
+  },
+  {
     cle: "commercial.facture.administrer",
     moduleKey: "tiers",
     libelle: "Administrer les factures clients",
@@ -970,6 +978,14 @@ export const DROITS = [
     moduleKey: "achats",
     libelle: "Passer les commandes fournisseurs",
     description: "Préparer, envoyer et annuler un bon de commande ; préparer le réassort.",
+  },
+  {
+    cle: "achats.commande.administrer",
+    moduleKey: "achats",
+    libelle: "Administrer les commandes fournisseurs",
+    description:
+      "Modifier une commande déjà envoyée tant que rien n'est reçu ni facturé, abandonner le reliquat d'une commande " +
+      "reçue en partie, supprimer toute commande sans réception ni facture.",
   },
   {
     cle: "achats.reception.saisir",

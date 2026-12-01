@@ -5,10 +5,12 @@ import type { db as Db } from "@/db";
 import { piecesCommerciales, reglementsPiece } from "@/db/schema";
 import { ecritures, lignesEcriture } from "@/modules/comptabilite/schema";
 import {
+  annulerAvoirDans,
   annulerDevisDans,
   annulerFactureClientDans,
   corrigerFactureDans,
   modifierDevisDans,
+  supprimerAvoirDans,
   supprimerDevisDans,
   supprimerFactureClientDans,
   type ActeurDevis,
@@ -154,5 +156,46 @@ describe("devis : modifier, annuler, supprimer", () => {
     await expect(db.transaction((tx) => supprimerDevisDans(tx, org, r.nouveauId, gestionnaire()))).rejects.toThrow(/administre/);
     await db.transaction((tx) => supprimerDevisDans(tx, org, r.nouveauId, administrateur()));
     expect((await piece(r.nouveauId)).deletedAt).not.toBeNull();
+  });
+});
+
+describe("avoirs : annuler, supprimer", () => {
+  const administrateur = () => ({ userId: user, administre: true });
+  const avoirDe = async (factureId: string) =>
+    (await db.select().from(piecesCommerciales).where(and(eq(piecesCommerciales.origineId, factureId), eq(piecesCommerciales.nature, "avoir"))))[0];
+
+  it("annuler l'avoir rétablit la facture, ouverte au 411, à encaisser", async () => {
+    const f = await facture(100_000);
+    await db.transaction((tx) => annulerFactureClientDans(tx, org, f.id, "Erreur", admin()));
+    const avoir = await avoirDe(f.id);
+    expect(await ouvertAu411([f.id, avoir.id])).toBe(0);
+    const client411 = await solde("411");
+
+    await expect(db.transaction((tx) => annulerAvoirDans(tx, org, avoir.id, "Erreur", { userId: user, administre: false }))).rejects.toThrow(/administre/);
+    const r = await db.transaction((tx) => annulerAvoirDans(tx, org, avoir.id, "Avoir émis par erreur", administrateur()));
+    expect(r.facture).toBe(f.numero);
+    expect(await piece(avoir.id)).toMatchObject({ statut: "annulee", motifAnnulation: "Avoir émis par erreur" });
+    expect(await piece(f.id)).toMatchObject({ statut: "emise", motifAnnulation: null });
+    expect(await solde("411")).toBe(client411 + 118_000);
+    expect(await ouvertAu411([avoir.id])).toBe(0);
+    expect(await ouvertAu411([f.id])).toBe(1);
+    // La facture rétablie se règle et se solde.
+    await encaisser(f.id, 118_000);
+    expect(await ouvertAu411([f.id])).toBe(0);
+  });
+
+  it("refuse l'avoir d'une facture rectifiée ; supprime un avoir annulé", async () => {
+    const f = await facture(100_000);
+    const r = await db.transaction((tx) => corrigerFactureDans(tx, org, f.id, { clientId: client, datePiece: aujourdhui, lignes: [ligne("Étude de sol", 90_000)] }, admin()));
+    const avoir = await avoirDe(f.id);
+    await expect(db.transaction((tx) => annulerAvoirDans(tx, org, avoir.id, "Erreur", administrateur()))).rejects.toThrow(new RegExp(r.nouvelle));
+
+    const g = await facture(50_000);
+    await db.transaction((tx) => annulerFactureClientDans(tx, org, g.id, "Erreur", admin()));
+    const a2 = await avoirDe(g.id);
+    const s = await db.transaction((tx) => supprimerAvoirDans(tx, org, a2.id, administrateur()));
+    expect(s.facture).toBe(g.numero);
+    expect((await piece(a2.id)).deletedAt).not.toBeNull();
+    expect((await piece(g.id)).statut).toBe("emise");
   });
 });

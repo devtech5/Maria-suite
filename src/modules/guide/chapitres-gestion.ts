@@ -143,6 +143,15 @@ export const CHAPITRES_GESTION: Chapitre[] = [
           "Un devis déjà envoyé ne se réécrit pas : « Modifier » émet une nouvelle version sous le numéro suivant, et l'ancienne passe annulée en nommant sa remplaçante. Un devis facturé ne se touche plus : on corrige sa facture.",
         ],
       },
+      {
+        ancre: "corriger-avoir",
+        titre: "Annuler ou supprimer un avoir",
+        chemin: "/commercial/factures",
+        texte: [
+          "Un avoir émis par erreur s'annule avec le droit « Administrer les avoirs » : son écriture est contrepassée et son retour en stock défait, datés du jour, et la facture qu'il annulait redevient à encaisser. Les règlements contrepassés à l'annulation de la facture se ressaisissent.",
+          "Un avoir ne se modifie pas : il annule toujours une facture entière. Pour changer un montant, on modifie la facture, qui émet elle-même l'avoir et la facture rectificative. L'avoir d'une facture rectifiée ne s'annule plus.",
+        ],
+      },
     ],
     quiz: [
       {
@@ -172,6 +181,15 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         titre: "Commande et réception",
         chemin: "/achats",
         texte: ["Un bon de commande part au fournisseur une fois imprimé et signé dans ses deux cases, la comptable puis la PDG. À la livraison, la réception saisit ce qui est réellement arrivé : le stock monte au prix commandé, et ce qui reste à livrer se lit sur la commande."],
+      },
+      {
+        ancre: "corriger-commande",
+        titre: "Modifier, annuler, supprimer une commande fournisseur",
+        chemin: "/achats/commandes",
+        texte: [
+          "Qui passe les commandes modifie et supprime son brouillon, et annule une commande tant que rien n'est reçu ni facturé.",
+          "Le droit « Administrer les commandes fournisseurs » permet en plus de modifier une commande déjà envoyée tant que rien n'est reçu ni facturé (réimprimez et renvoyez le bon), d'abandonner le reliquat d'une commande reçue en partie — ce qui est reçu reste en stock — et de supprimer toute commande sans réception ni facture.",
+        ],
       },
       {
         ancre: "factures",
