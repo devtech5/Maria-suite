@@ -1,15 +1,33 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
+import { confirmer } from "@/components/ui/dialogues";
 import { Fenetre } from "@/components/ui/fenetre";
 import { Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP, CLASSE_CHAMP_COMPACT } from "@/components/ui/primitives";
 import { formaterQuantite, type CodeUnite } from "@/lib/quantite";
-import { annulerCommande, envoyerCommande, recevoir } from "@/modules/achats/actions";
+import { annulerCommande, envoyerCommande, recevoir, supprimerCommande } from "@/modules/achats/actions";
 
-export function EnvoyerAnnuler({ commandeId, envoyable, annulable }: { commandeId: string; envoyable: boolean; annulable: boolean }) {
+export function EnvoyerAnnuler({
+  commandeId,
+  numero,
+  envoyable,
+  annulable,
+  reliquat = false,
+  supprimable = false,
+}: {
+  commandeId: string;
+  numero: string;
+  envoyable: boolean;
+  annulable: boolean;
+  /** Commande reçue en partie : l'annuler abandonne le reliquat. */
+  reliquat?: boolean;
+  supprimable?: boolean;
+}) {
   const op = useOperation();
+  const routeur = useRouter();
   const [motif, setMotif] = useState<string | null>(null);
   return (
     <div className="flex flex-col items-end gap-2">
@@ -21,11 +39,25 @@ export function EnvoyerAnnuler({ commandeId, envoyable, annulable }: { commandeI
         )}
         {annulable && motif === null && (
           <button type="button" onClick={() => setMotif("")} className="h-cible rounded-lg px-3 text-sm font-semibold text-danger-600 hover:bg-danger-50">
-            Annuler la commande
+            {reliquat ? "Abandonner le reliquat" : "Annuler la commande"}
+          </button>
+        )}
+        {supprimable && (
+          <button
+            type="button"
+            disabled={op.enCours}
+            onClick={async () => {
+              if (await confirmer(`Supprimer la commande ${numero} ? Elle sort des listes ; son numéro n'est jamais réattribué.`)) {
+                op.lancer(() => supprimerCommande(commandeId), () => routeur.push("/achats"));
+              }
+            }}
+            className="h-cible rounded-lg px-3 text-sm font-semibold text-danger-600 hover:bg-danger-50 disabled:opacity-50"
+          >
+            Supprimer
           </button>
         )}
       </div>
-      <Fenetre ouverte={motif !== null} titre="Annuler la commande" onFermer={() => setMotif(null)}>
+      <Fenetre ouverte={motif !== null} titre={reliquat ? "Abandonner le reliquat" : "Annuler la commande"} onFermer={() => setMotif(null)}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -33,6 +65,11 @@ export function EnvoyerAnnuler({ commandeId, envoyable, annulable }: { commandeI
           }}
           className="space-y-4 px-5 py-4"
         >
+          {reliquat && (
+            <p className="text-sm text-[var(--encre-douce)]">
+              La commande est reçue en partie : ce qui reste à livrer est abandonné. Ce qui est reçu reste en stock et ses factures demeurent.
+            </p>
+          )}
           <label className="block">
             <span className="mb-1 block text-xs font-semibold text-[var(--encre-faible)]">Motif de l&apos;annulation</span>
             <input autoFocus value={motif ?? ""} onChange={(e) => setMotif(e.target.value)} className={CLASSE_CHAMP} />

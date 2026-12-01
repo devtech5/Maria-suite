@@ -13,6 +13,7 @@ import { stockageConfigure, urlSignee } from "@/lib/stockage";
 
 import {
   annulerCommandeDans,
+  supprimerCommandeDans,
   creerCommandeDans,
   enregistrerFacturePour,
   envoyerCommandeDans,
@@ -75,13 +76,16 @@ const schemaCommande = z.object({
   lignes: z.array(ligne).min(1, "Ajoutez au moins une ligne.").max(200),
 });
 
+const DROITS_COMMANDE = ["achats.commande.gerer", "achats.commande.administrer"] as const;
+
 export async function enregistrerCommande(commande: z.input<typeof schemaCommande>, id?: string | null): Promise<Resultat> {
-  return operer("achats.commande.gerer", async (organizationId, userId) => {
+  return operer(id ? DROITS_COMMANDE : "achats.commande.gerer", async (organizationId, userId) => {
     const analyse = schemaCommande.safeParse(commande);
     if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
     if (id) {
       if (!UUID.test(id)) return { ok: false, message: "Commande introuvable." };
-      const { numero } = await db.transaction((tx) => modifierCommandeDans(tx, organizationId, id, analyse.data, userId));
+      const administre = await peut("achats.commande.administrer");
+      const { numero } = await db.transaction((tx) => modifierCommandeDans(tx, organizationId, id, analyse.data, userId, administre));
       return { ok: true, message: `${numero} mise à jour.`, id };
     }
     const r = await db.transaction((tx) => creerCommandeDans(tx, organizationId, analyse.data, userId));
@@ -98,11 +102,22 @@ export async function envoyerCommande(id: string): Promise<Resultat> {
 }
 
 export async function annulerCommande(id: string, motif: string): Promise<Resultat> {
-  return operer("achats.commande.gerer", async (organizationId, userId) => {
+  return operer(DROITS_COMMANDE, async (organizationId, userId) => {
     if (!UUID.test(id)) return { ok: false, message: "Commande introuvable." };
     if (motif.trim().length < 3) return { ok: false, message: "Indiquez le motif de l'annulation." };
-    const { numero } = await db.transaction((tx) => annulerCommandeDans(tx, organizationId, id, motif.trim().slice(0, 300), userId));
+    const administre = await peut("achats.commande.administrer");
+    const { numero } = await db.transaction((tx) => annulerCommandeDans(tx, organizationId, id, motif.trim().slice(0, 300), userId, administre));
     return { ok: true, message: `${numero} annulée.` };
+  });
+}
+
+/** Met une commande à la corbeille : son brouillon par qui la passe, toute commande sans suite par qui administre. */
+export async function supprimerCommande(id: string): Promise<Resultat> {
+  return operer(DROITS_COMMANDE, async (organizationId, userId) => {
+    if (!UUID.test(id)) return { ok: false, message: "Commande introuvable." };
+    const administre = await peut("achats.commande.administrer");
+    const { numero } = await db.transaction((tx) => supprimerCommandeDans(tx, organizationId, id, userId, administre));
+    return { ok: true, message: `${numero} supprimée.` };
   });
 }
 

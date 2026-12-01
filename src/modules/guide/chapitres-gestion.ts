@@ -183,6 +183,15 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         texte: ["Un bon de commande part au fournisseur une fois imprimé et signé dans ses deux cases, la comptable puis la PDG. À la livraison, la réception saisit ce qui est réellement arrivé : le stock monte au prix commandé, et ce qui reste à livrer se lit sur la commande."],
       },
       {
+        ancre: "corriger-commande",
+        titre: "Modifier, annuler, supprimer une commande fournisseur",
+        chemin: "/achats/commandes",
+        texte: [
+          "Qui passe les commandes modifie et supprime son brouillon, et annule une commande tant que rien n'est reçu ni facturé.",
+          "Le droit « Administrer les commandes fournisseurs » permet en plus de modifier une commande déjà envoyée tant que rien n'est reçu ni facturé (réimprimez et renvoyez le bon), d'abandonner le reliquat d'une commande reçue en partie — ce qui est reçu reste en stock — et de supprimer toute commande sans réception ni facture.",
+        ],
+      },
+      {
         ancre: "factures",
         titre: "Facture fournisseur et règlement",
         chemin: "/achats/factures",

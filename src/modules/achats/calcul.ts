@@ -262,3 +262,24 @@ export function refusTotalFacture(totalTtc: number, regle: number): string | nul
   if (totalTtc < regle) return `${regle.toLocaleString("fr-FR")} F sont déjà réglés : le total ne descend pas en dessous.`;
   return null;
 }
+
+/**
+ * Ce qu'on peut faire d'un bon de commande fournisseur. Qui passe les
+ * commandes modifie et supprime son brouillon, annule une commande sans
+ * réception ni facture ; qui administre les commandes modifie une commande
+ * envoyée tant que rien n'est reçu ni facturé, abandonne le reliquat d'une
+ * commande reçue en partie, supprime toute commande sans réception ni facture.
+ */
+export function gestesCommande(
+  c: { statut: StatutCommande; receptions: number; factures: number; facturesActives: number },
+  droits: { gerer: boolean; administrer: boolean },
+): { modifier: boolean; annuler: boolean; supprimer: boolean } {
+  const libre = c.receptions === 0 && c.facturesActives === 0;
+  const brouillon = c.statut === "brouillon";
+  return {
+    modifier: (brouillon && (droits.gerer || droits.administrer)) || (c.statut === "envoyee" && droits.administrer && c.receptions === 0 && c.factures === 0),
+    annuler:
+      c.statut !== "annulee" && c.statut !== "recue" && ((libre && (droits.gerer || droits.administrer)) || (c.statut === "partielle" && droits.administrer)),
+    supprimer: libre && ((brouillon && droits.gerer) || droits.administrer),
+  };
+}

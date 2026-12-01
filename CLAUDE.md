@@ -531,6 +531,17 @@ Supprimer : annule d'abord s'il est émis, puis corbeille. Un avoir ne se
 modifie pas. Les commissions ignorent un avoir annulé. Règle :
 `gestesAvoir` (`calcul.ts`).
 
+## Bons de commande fournisseurs : administrer
+
+`src/modules/achats/creation.ts` (`modifierCommandeDans`,
+`annulerCommandeDans`, `supprimerCommandeDans`, paramètre `administre`).
+`achats.commande.gerer` : brouillon modifié ou supprimé, commande annulée
+sans réception ni facture active. Droit `achats.commande.administrer` :
+modifier une commande ENVOYÉE sans réception ni facture (réceptions et
+factures pointent ses lignes), abandonner le reliquat d'une commande
+`partielle` (annulée, le reçu reste), supprimer (corbeille) toute commande
+sans réception ni facture active. Règle : `gestesCommande` (`calcul.ts`).
+
 ## Point des charges fixes
 
 `charges_recurrentes.genre` (abonnement, facture, loyer, assurance, autre ;

@@ -980,6 +980,14 @@ export const DROITS = [
     description: "Préparer, envoyer et annuler un bon de commande ; préparer le réassort.",
   },
   {
+    cle: "achats.commande.administrer",
+    moduleKey: "achats",
+    libelle: "Administrer les commandes fournisseurs",
+    description:
+      "Modifier une commande déjà envoyée tant que rien n'est reçu ni facturé, abandonner le reliquat d'une commande " +
+      "reçue en partie, supprimer toute commande sans réception ni facture.",
+  },
+  {
     cle: "achats.reception.saisir",
     moduleKey: "achats",
     libelle: "Réceptionner la marchandise",

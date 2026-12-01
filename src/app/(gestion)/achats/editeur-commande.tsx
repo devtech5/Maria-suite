@@ -30,14 +30,17 @@ export function EditeurCommande({
   articles,
   initiale,
   aujourdhui,
+  envoyee = false,
 }: {
   fournisseurs: { id: string; nom: string; delaiLivraisonJours: number; contacts: { id: string; libelle: string; principal: boolean }[] }[];
   depots: { id: string; nom: string; parDefaut: boolean }[];
   articles: ArticleAchat[];
   initiale?: CommandeInitiale;
   aujourdhui: string;
+  /** Commande déjà envoyée, corrigée par qui administre : le bon modifié est à renvoyer au fournisseur. */
+  envoyee?: boolean;
 }) {
-  const [ouvert, setOuvert] = useState(Boolean(initiale));
+  const [ouvert, setOuvert] = useState(Boolean(initiale) && !envoyee);
   const [fournisseurId, setFournisseurId] = useState(initiale?.fournisseurId ?? "");
   const [depotId, setDepotId] = useState(initiale?.depotId ?? depots.find((d) => d.parDefaut)?.id ?? depots[0]?.id ?? "");
   const [date, setDate] = useState(initiale?.dateCommande ?? aujourdhui);
@@ -92,10 +95,15 @@ export function EditeurCommande({
   return (
     <>
       <button type="button" onClick={() => setOuvert(true)} className="h-cible rounded-lg bg-marque-600 px-3.5 text-sm font-semibold text-white hover:bg-marque-700">
-        {initiale ? "Modifier le brouillon" : "Nouvelle commande"}
+        {envoyee ? "Modifier la commande" : initiale ? "Modifier le brouillon" : "Nouvelle commande"}
       </button>
-      <Fenetre ouverte={ouvert} titre={initiale ? "Modifier le brouillon" : "Nouvelle commande fournisseur"} presentation="ample" large onFermer={() => setOuvert(false)}>
+      <Fenetre ouverte={ouvert} titre={envoyee ? "Modifier la commande envoyée" : initiale ? "Modifier le brouillon" : "Nouvelle commande fournisseur"} presentation="ample" large onFermer={() => setOuvert(false)}>
     <section className="px-5 py-4 text-left">
+      {envoyee && (
+        <p className="mb-3 rounded-lg bg-[var(--surface-creuse)] px-3 py-2 text-xs text-[var(--encre-douce)]">
+          Cette commande a déjà été envoyée au fournisseur : après modification, réimprimez le bon et renvoyez-le-lui.
+        </p>
+      )}
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className="block">
           <span className={libelle}>Fournisseur</span>
