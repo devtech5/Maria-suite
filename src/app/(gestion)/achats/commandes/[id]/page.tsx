@@ -7,12 +7,12 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt } from "@/lib/format";
 import { formaterQuantite, type CodeUnite } from "@/lib/quantite";
-import { gestesCommande, LIBELLE_STATUT_COMMANDE } from "@/modules/achats/calcul";
+import { gestesCommande, gestesReception, LIBELLE_STATUT_COMMANDE } from "@/modules/achats/calcul";
 import { articlesAchetables, commandeDetail, depotsActifs, fournisseursActifs } from "@/modules/achats/requetes";
 
 import { EditeurCommande } from "../../editeur-commande";
 import { EditeurFacture } from "../../editeur-facture";
-import { EnvoyerAnnuler, FormulaireReception } from "./actions-commande";
+import { EnvoyerAnnuler, FormulaireReception, GestesReception } from "./actions-commande";
 
 export const metadata: Metadata = { title: "Commande fournisseur" };
 
@@ -28,9 +28,10 @@ export default async function PageCommande({ params }: PageProps<"/achats/comman
   if (!detail) notFound();
   const { commande: c, lignes, receptions, factures } = detail;
 
-  const [gerer, administrer, receptionner, facturer] = await Promise.all([
+  const [gerer, administrer, administrerReceptions, receptionner, facturer] = await Promise.all([
     peut("achats.commande.gerer"),
     peut("achats.commande.administrer"),
+    peut("achats.reception.administrer"),
     peut("achats.reception.saisir"),
     peut("achats.facture.saisir"),
   ]);
@@ -46,7 +47,7 @@ export default async function PageCommande({ params }: PageProps<"/achats/comman
   const aFacturer = lignes.filter((l) => l.recue - l.facturee > 0);
   const enCours = c.statut === "envoyee" || c.statut === "partielle";
   const gestes = gestesCommande(
-    { statut: c.statut, receptions: receptions.length, factures: factures.length, facturesActives: factures.filter((f) => f.statut !== "annulee").length },
+    { statut: c.statut, receptions: receptions.filter((r) => !r.annulee).length, factures: factures.length, facturesActives: factures.filter((f) => f.statut !== "annulee").length },
     { gerer, administrer },
   );
 
@@ -183,10 +184,16 @@ export default async function PageCommande({ params }: PageProps<"/achats/comman
           <h2 className="mb-2 text-base font-semibold">Réceptions</h2>
           <ul className="space-y-1 text-sm">
             {receptions.map((r) => (
-              <li key={r.id} className="chiffres">
-                <strong>{r.numero}</strong> — {date(r.date_reception)} · {r.depot} · {r.lignes} ligne{r.lignes > 1 ? "s" : ""}
+              <li key={r.id} className={`chiffres ${r.annulee ? "opacity-60" : ""}`}>
+                <strong className={r.annulee ? "line-through" : ""}>{r.numero}</strong> — {date(r.date_reception)} · {r.depot} · {r.lignes} ligne{r.lignes > 1 ? "s" : ""}
                 {r.bordereau && ` · bordereau ${r.bordereau}`}
                 {r.auteur && ` · ${r.auteur}`}
+                {r.annulee && <span className="text-danger-600"> · annulée{r.motifAnnulation ? ` — ${r.motifAnnulation}` : ""}</span>}
+                <GestesReception
+                  reception={{ id: r.id, numero: r.numero, date: r.date_reception, bordereau: r.bordereau, notes: r.notes, annulee: r.annulee, detail: r.detail }}
+                  lignes={lignes.map((l) => ({ id: l.id, designation: l.designation, unite: (l.articleId ? unites.get(l.articleId) : undefined) ?? "piece", commandee: l.quantite }))}
+                  gestes={gestesReception(r, { administrer: administrerReceptions })}
+                />
               </li>
             ))}
           </ul>

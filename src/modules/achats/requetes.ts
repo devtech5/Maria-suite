@@ -86,9 +86,23 @@ export async function commandeDetail(organizationId: string, id: string) {
   if (!c) return null;
   const [lignes, receptions, factures, depot] = await Promise.all([
     lignesSuivies(db, organizationId, id),
-    db.execute<{ id: string; numero: string; date_reception: string | Date; bordereau: string | null; depot: string; auteur: string | null; lignes: string }>(sql`
-      select r.id, r.numero, r.date_reception, r.bordereau, d.nom as depot, u.full_name as auteur,
-             (select count(*) from lignes_reception_achat x where x.reception_id = r.id and x.deleted_at is null) as lignes
+    db.execute<{
+      id: string;
+      numero: string;
+      date_reception: string | Date;
+      bordereau: string | null;
+      notes: string | null;
+      depot: string;
+      auteur: string | null;
+      lignes: string;
+      annule_le: string | Date | null;
+      motif_annulation: string | null;
+      detail: unknown;
+    }>(sql`
+      select r.id, r.numero, r.date_reception, r.bordereau, r.notes, d.nom as depot, u.full_name as auteur, r.annule_le, r.motif_annulation,
+             (select count(*) from lignes_reception_achat x where x.reception_id = r.id and x.deleted_at is null) as lignes,
+             (select coalesce(json_agg(json_build_object('ligneCommandeId', x.ligne_commande_id, 'quantite', x.quantite)), '[]'::json)
+                from lignes_reception_achat x where x.reception_id = r.id and x.deleted_at is null) as detail
       from receptions_achat r join depots d on d.id = r.depot_id left join users u on u.id = r.user_id
       where r.commande_id = ${id} and r.organization_id = ${organizationId} and r.deleted_at is null
       order by r.date_reception, r.numero
@@ -117,7 +131,22 @@ export async function commandeDetail(organizationId: string, id: string) {
   return {
     commande: { ...c, dateCommande: jour(c.dateCommande)!, livraisonPrevue: jour(c.livraisonPrevue), depot: depot[0]?.nom ?? null },
     lignes: lignes.map((l) => ({ ...l, facturee: parLigne.get(l.id) ?? 0 })),
-    receptions: receptions.map((r) => ({ ...r, date_reception: jour(r.date_reception)!, lignes: Number(r.lignes) })),
+    receptions: receptions.map((r) => ({
+      id: r.id,
+      numero: r.numero,
+      date_reception: jour(r.date_reception)!,
+      bordereau: r.bordereau,
+      notes: r.notes,
+      depot: r.depot,
+      auteur: r.auteur,
+      lignes: Number(r.lignes),
+      annulee: r.annule_le !== null,
+      motifAnnulation: r.motif_annulation,
+      detail: ((typeof r.detail === "string" ? JSON.parse(r.detail) : (r.detail ?? [])) as { ligneCommandeId: string; quantite: string | number }[]).map((x) => ({
+        ligneCommandeId: x.ligneCommandeId,
+        quantite: Number(x.quantite),
+      })),
+    })),
     factures: factures.map((f) => ({ ...f, dateFacture: jour(f.dateFacture)! })),
   };
 }

@@ -564,8 +564,8 @@ export function FormulaireSalarie({
             </Section>
 
             <Section titre="Rémunération">
-              <Champ libelle="Salaire de base mensuel (FCFA) *" precision="Brut mensuel, en francs entiers.">
-                <input name="salaireBase" inputMode="numeric" required defaultValue="0" className={`${CLASSE_CHAMP} chiffres`} />
+              <Champ libelle="Salaire de base mensuel (FCFA)" precision="Facultatif. Brut mensuel, en francs entiers ; à compléter avant la première paie.">
+                <input name="salaireBase" inputMode="numeric" placeholder="0" className={`${CLASSE_CHAMP} chiffres`} />
               </Champ>
               <ChampsPaiement />
             </Section>

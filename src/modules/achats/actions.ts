@@ -22,6 +22,7 @@ import {
   recevoirDans,
   reglerDans,
 } from "./creation";
+import { annulerReceptionDans, modifierReceptionDans, supprimerReceptionDans } from "./correction-receptions";
 import { annulerFactureFournisseurDans, modifierFactureDans, supprimerFactureDans, type ActeurFacture } from "./correction-factures";
 import { facturesFournisseur } from "./schema";
 
@@ -146,6 +147,33 @@ export async function recevoir(commandeId: string, reception: z.input<typeof sch
     if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
     const { numero, statut } = await db.transaction((tx) => recevoirDans(tx, organizationId, commandeId, analyse.data, userId));
     return { ok: true, message: `Réception ${numero} enregistrée : le stock est entré.${statut === "recue" ? " Commande entièrement reçue." : " Il reste à recevoir."}` };
+  });
+}
+
+/** Corrige une réception : quantités, date, bordereau, notes. */
+export async function modifierReception(id: string, reception: z.input<typeof schemaReception>): Promise<Resultat> {
+  return operer("achats.reception.administrer", async (organizationId, userId) => {
+    if (!UUID.test(id)) return { ok: false, message: "Réception introuvable." };
+    const analyse = schemaReception.safeParse(reception);
+    if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
+    const { numero } = await db.transaction((tx) => modifierReceptionDans(tx, organizationId, id, analyse.data, userId));
+    return { ok: true, message: `${numero} corrigée : le stock et le reste à recevoir suivent.` };
+  });
+}
+
+export async function annulerReception(id: string, motif: string): Promise<Resultat> {
+  return operer("achats.reception.administrer", async (organizationId, userId) => {
+    if (!UUID.test(id)) return { ok: false, message: "Réception introuvable." };
+    const { numero } = await db.transaction((tx) => annulerReceptionDans(tx, organizationId, id, motif, userId));
+    return { ok: true, message: `${numero} annulée : la marchandise ressort du stock, la commande attend de nouveau sa livraison.` };
+  });
+}
+
+export async function supprimerReception(id: string): Promise<Resultat> {
+  return operer("achats.reception.administrer", async (organizationId, userId) => {
+    if (!UUID.test(id)) return { ok: false, message: "Réception introuvable." };
+    const { numero } = await db.transaction((tx) => supprimerReceptionDans(tx, organizationId, id, userId));
+    return { ok: true, message: `${numero} supprimée.` };
   });
 }
 

@@ -542,6 +542,18 @@ factures pointent ses lignes), abandonner le reliquat d'une commande
 `partielle` (annulée, le reçu reste), supprimer (corbeille) toute commande
 sans réception ni facture active. Règle : `gestesCommande` (`calcul.ts`).
 
+## Réceptions : administrer
+
+`src/modules/achats/correction-receptions.ts`, droit
+`achats.reception.administrer`. Modifier (quantités, date, bordereau) :
+un mouvement de stock par écart, daté du jour, pièce `BR-…-C`
+(`refusQuantitesReception` : jamais au-delà du commandé, jamais sous le
+facturé). Annuler (motif, `receptions_achat.annule_le`) : tout ressort du
+stock, la réception ne compte plus dans le reçu (`lignesSuivies` exclut
+les réceptions annulées ou supprimées), le statut de la commande est
+recalculé. Supprimer : annule d'abord, puis corbeille. Règle :
+`gestesReception` (`calcul.ts`).
+
 ## Point des charges fixes
 
 `charges_recurrentes.genre` (abonnement, facture, loyer, assurance, autre ;

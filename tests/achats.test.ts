@@ -12,8 +12,10 @@ import {
   etatDette,
   gestesCommande,
   gestesFacture,
+  gestesReception,
   lignesFactureChangent,
   montantHt,
+  refusQuantitesReception,
   refusReception,
   refusReglement,
   refusTotalFacture,
@@ -206,5 +208,29 @@ describe("gestesCommande", () => {
     expect(gestesCommande({ statut: "partielle", receptions: 1, factures: 1, facturesActives: 1 }, administrer)).toEqual({ modifier: false, annuler: true, supprimer: false });
     expect(gestesCommande({ statut: "recue", receptions: 1, factures: 0, facturesActives: 0 }, administrer)).toEqual({ modifier: false, annuler: false, supprimer: false });
     expect(gestesCommande({ statut: "annulee", ...sans }, administrer)).toEqual({ modifier: false, annuler: false, supprimer: true });
+  });
+});
+
+describe("refusQuantitesReception", () => {
+  const lignes = [{ id: "a", designation: "Ciment", commandee: 100_000, recueAilleurs: 30_000 }];
+  it("accepte jusqu'au commandé, en comptant les autres réceptions", () => {
+    expect(refusQuantitesReception(lignes, { a: 70_000 }, new Map())).toBeNull();
+    expect(refusQuantitesReception(lignes, { a: 70_001 }, new Map())).toMatch(/plus reçu que commandé/);
+  });
+  it("ne descend pas sous le facturé", () => {
+    expect(refusQuantitesReception(lignes, { a: 10_000 }, new Map([["a", 50_000]]))).toMatch(/facturé/);
+    expect(refusQuantitesReception(lignes, { a: 20_000 }, new Map([["a", 50_000]]))).toBeNull();
+  });
+  it("refuse une ligne étrangère ou une quantité négative", () => {
+    expect(refusQuantitesReception(lignes, { b: 1 }, new Map())).toMatch(/étrangère/);
+    expect(refusQuantitesReception(lignes, { a: -1 }, new Map())).toMatch(/invalide/);
+  });
+});
+
+describe("gestesReception", () => {
+  it("seul qui administre les réceptions les corrige", () => {
+    expect(gestesReception({ annulee: false }, { administrer: true })).toEqual({ modifier: true, annuler: true, supprimer: true });
+    expect(gestesReception({ annulee: true }, { administrer: true })).toEqual({ modifier: false, annuler: false, supprimer: true });
+    expect(gestesReception({ annulee: false }, { administrer: false })).toEqual({ modifier: false, annuler: false, supprimer: false });
   });
 });
