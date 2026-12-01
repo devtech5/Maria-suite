@@ -36,6 +36,7 @@ import {
   type NouveauBon,
   type NouvelleAvance,
 } from "./creation";
+import { annulerAvanceDans, modifierAvanceDans, supprimerAvanceDans } from "./correction-avances";
 import { modifierBonDans, supprimerBonDans } from "./correction-bons";
 import { bonsCaisse, comptesTresorerie } from "./schema";
 import { notifierDetenteurs } from "@/modules/communication/notifications";
@@ -496,5 +497,49 @@ export async function comptabiliserLigne(ligneReleveId: string): Promise<Resulta
     if (!UUID.test(ligneReleveId)) return { ok: false, message: "Ligne introuvable." };
     const { ecriture } = await db.transaction((tx) => comptabiliserLigneDans(tx, organizationId, ligneReleveId, userId));
     return { ok: true, message: `Écriture ${ecriture} passée et pointée.` };
+  });
+}
+
+// ------------------------------------------------- avances : corriger
+
+const schemaCorrectionAvance = z.object({
+  caisseId: z.string().regex(UUID, "Choisissez la caisse qui avance l'argent."),
+  motif: z.string().trim().min(3, "Dites à quoi sert l'avance.").max(500),
+  echeance: z.string().regex(DATE_ISO).nullable(),
+});
+
+/** Modifie une avance au personnel. Droit « tresorerie.avance.administrer ». */
+export async function modifierAvance(donnees: FormData): Promise<Resultat> {
+  return operer("tresorerie.avance.administrer", async ({ organizationId, userId }) => {
+    const id = texte(donnees, "id") ?? "";
+    if (!UUID.test(id)) return { ok: false, message: "Avance introuvable." };
+    const analyse = schemaCorrectionAvance.safeParse({ caisseId: donnees.get("caisseId") ?? "", motif: donnees.get("motif") ?? "", echeance: texte(donnees, "echeance") ?? null });
+    if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
+    const somme = montant(donnees, "montant");
+    if (somme === undefined || !Number.isInteger(somme) || somme <= 0) return { ok: false, message: "Montant en francs entiers." };
+    const r = await db.transaction((tx) => modifierAvanceDans(tx, organizationId, id, { ...analyse.data, montant: somme }, userId));
+    const suite = r.reste === 0 ? " Plus rien à régulariser : elle est soldée." : ` Reste ${fr(r.reste)} F à régulariser.`;
+    return {
+      ok: true,
+      message: r.correction ? `${r.numero} modifiée : écriture ${r.correction.contrepassee} contrepassée, nouvelle écriture ${r.correction.nouvelle}.${suite}` : `${r.numero} modifiée.${suite}`,
+    };
+  });
+}
+
+/** Annule une avance, motif obligatoire. Droit « tresorerie.avance.administrer ». */
+export async function annulerAvance(id: string, motif: string): Promise<Resultat> {
+  return operer("tresorerie.avance.administrer", async ({ organizationId, userId }) => {
+    if (!UUID.test(id)) return { ok: false, message: "Avance introuvable." };
+    const r = await db.transaction((tx) => annulerAvanceDans(tx, organizationId, id, motif ?? "", userId));
+    return { ok: true, message: `${r.numero} annulée : remise et régularisations contrepassées (${r.contrepassee}).` };
+  });
+}
+
+/** Met une avance à la corbeille. Droit « tresorerie.avance.administrer ». */
+export async function supprimerAvance(id: string): Promise<Resultat> {
+  return operer("tresorerie.avance.administrer", async ({ organizationId, userId }) => {
+    if (!UUID.test(id)) return { ok: false, message: "Avance introuvable." };
+    const r = await db.transaction((tx) => supprimerAvanceDans(tx, organizationId, id, userId));
+    return { ok: true, message: r.contrepassee ? `${r.numero} supprimée : remise et régularisations contrepassées (${r.contrepassee}).` : `${r.numero} supprimée.` };
   });
 }

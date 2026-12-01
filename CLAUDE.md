@@ -453,6 +453,19 @@ approuvé qu'il modifie repasse à l'approbation (`peutApprouver` ne lit que
 `approuve`). Passé en `administre` dans l'acteur (`exigerDroitSur`,
 `annulerBonDans`). Voit tous les bons, entre en Trésorerie par la caisse.
 
+## Avances au personnel : corriger
+
+`src/modules/tresorerie/correction-avances.ts`. Droit
+`tresorerie.avance.administrer` : modifier (caisse ou montant changés →
+contre-passation de la remise et nouvelle remise, datées du jour ; jamais sous
+le déjà régularisé, `refusMontantAvance`, et l'avance se solde ou se rouvre
+selon le reste), annuler (motif ; contre-passe la remise ET chaque
+régularisation, de la plus récente à la plus ancienne ; `annule_le`, elle
+reste visible barrée et ne se régularise plus), supprimer (corbeille, mêmes
+contre-passations d'abord si elle n'était pas annulée). Pièces de correction
+`AV-AAAA-NNNNN-C1`, `-C2`… Toute requête sur les avances ouvertes filtre
+`annule_le IS NULL`. Règle : `gestesAvance` (`calcul.ts`).
+
 ## Anniversaires des collaborateurs
 
 `src/modules/personnes/anniversaires.ts` (règles pures) et

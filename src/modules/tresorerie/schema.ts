@@ -255,11 +255,19 @@ export const avancesTresorerie = pgTable(
     ecriture: text("ecriture").notNull(),
     remiseParUserId: uuid("remise_par_user_id").notNull(),
     soldeeLe: timestamp("soldee_le", { withTimezone: true }),
+    // Annulation : la remise et ses régularisations sont contrepassées,
+    // l'avance garde son numéro et reste lisible, barrée.
+    annuleLe: timestamp("annule_le", { withTimezone: true }),
+    annuleParUserId: uuid("annule_par_user_id"),
+    motifAnnulation: text("motif_annulation"),
+    /** Contre-passation de la remise ; celles des régularisations portent la même pièce, à la suite. */
+    annulationEcriture: text("annulation_ecriture"),
     ...timestamps,
     ...rowVersion,
   },
   (t) => [
     unique("avances_tresorerie_numero_unique").on(t.organizationId, t.numero),
+    check("avances_tresorerie_annulation", sql`${t.annuleLe} IS NULL OR (${t.motifAnnulation} IS NOT NULL AND ${t.annulationEcriture} IS NOT NULL)`),
     check("avances_tresorerie_montant", sql`${t.montant} > 0`),
     index("avances_tresorerie_statut_idx").on(t.organizationId, t.statut),
   ],
