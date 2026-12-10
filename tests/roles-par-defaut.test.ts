@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { droitConnu, presetRole, PRESETS_ROLES } from "@/lib/droits/catalogue";
 
-const NOUVEAUX = ["responsable_rh", "chef_projet", "logistique", "accueil_securite", "collaborateur"];
+const NOUVEAUX = ["gerant_adjoint", "responsable_rh", "chef_projet", "logistique", "accueil_securite", "collaborateur"];
 const SOCLE = ["messagerie.utiliser", "meeting.participer", "contacts.consulter", "taches.consulter", "planning.utiliser", "conges.demander", "archives.consulter"];
 
 describe("rôles préréglés par défaut", () => {
@@ -28,6 +28,16 @@ describe("rôles préréglés par défaut", () => {
         expect(d, cle).not.toMatch(/\.administrer$|^organisation\.|tresorerie\.bon\.approuver|depense\.approuver|paie\.valider|paie\.payer/);
       }
     }
+  });
+
+  it("tiennent le gérant adjoint loin de l'argent et des décisions de la gérance", () => {
+    const droits = presetRole("gerant_adjoint")!.droits;
+    for (const d of droits) {
+      expect(d).not.toMatch(
+        /^(tresorerie|comptabilite|achats|depense|perdiem)\.|^personnes\.|^commercial\.(piece|devis|avoir|facture|reglement|commission)|payer$|conges\.valider|pv\.valider|situations/,
+      );
+    }
+    expect(droits).toEqual(expect.arrayContaining(["projet.gerer", "planning.gerer", "courrier.imputer", "taches.attribuer"]));
   });
 
   it("répartissent les métiers comme validé", () => {
