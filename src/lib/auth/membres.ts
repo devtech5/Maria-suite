@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, ne } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, ne } from "drizzle-orm";
 
 import { db } from "@/db";
 import { memberships, roles, users } from "@/db/schema";
@@ -30,8 +30,17 @@ export interface Membre {
  * Le propriétaire vient en tête : c'est lui qui répond de l'entreprise, et
  * c'est la ligne qu'on cherche quand on ouvre l'écran pour vérifier qui a la
  * main.
+ *
+ * Un membre supprimé n'y figure plus : son rattachement reste en base, marqué
+ * `deleted_at`, pour que l'historique garde son auteur.
+ *
+ * `sansProprietaire` retire la ligne du propriétaire : seul le propriétaire
+ * voit son propre compte dans l'administration, un gérant ne le voit pas.
  */
-export async function listerMembres(organizationId: string): Promise<Membre[]> {
+export async function listerMembres(
+  organizationId: string,
+  { sansProprietaire = false }: { sansProprietaire?: boolean } = {},
+): Promise<Membre[]> {
   return db
     .select({
       membershipId: memberships.id,
@@ -49,7 +58,13 @@ export async function listerMembres(organizationId: string): Promise<Membre[]> {
     .from(memberships)
     .innerJoin(users, eq(users.id, memberships.userId))
     .innerJoin(roles, eq(roles.id, memberships.roleId))
-    .where(eq(memberships.organizationId, organizationId))
+    .where(
+      and(
+        eq(memberships.organizationId, organizationId),
+        isNull(memberships.deletedAt),
+        sansProprietaire ? eq(memberships.isOwner, false) : undefined,
+      ),
+    )
     .orderBy(desc(memberships.isOwner), asc(users.fullName));
 }
 
@@ -100,6 +115,8 @@ export async function rolesAttribuables(
  * arrive du navigateur, et rien ne garantit qu'il désigne un membre de
  * l'entreprise où l'on travaille. Sans ce contrôle, un identifiant deviné
  * suffirait à promouvoir quelqu'un chez le voisin.
+ *
+ * Un rattachement supprimé n'est plus rendu : on n'agit plus sur lui.
  */
 export async function rattachementDe(
   organizationId: string,
@@ -122,6 +139,7 @@ export async function rattachementDe(
       and(
         eq(memberships.id, membershipId),
         eq(memberships.organizationId, organizationId),
+        isNull(memberships.deletedAt),
       ),
     );
 
@@ -143,7 +161,11 @@ export async function compteExclusifA(
     .select({ id: memberships.id })
     .from(memberships)
     .where(
-      and(eq(memberships.userId, userId), ne(memberships.organizationId, organizationId)),
+      and(
+        eq(memberships.userId, userId),
+        ne(memberships.organizationId, organizationId),
+        isNull(memberships.deletedAt),
+      ),
     )
     .limit(1);
 

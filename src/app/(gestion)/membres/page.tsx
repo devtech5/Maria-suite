@@ -26,7 +26,8 @@ export default async function PageMembres({ searchParams }: PageProps<"/membres"
   const { q } = lireFiltresListe(await searchParams);
 
   const [membres, roles, restrictions, tousLesRoles, niveaux, desactivesParRole, coupes] = await Promise.all([
-    listerMembres(session.organizationId),
+    // Un gérant voit tout l'écran, sauf le compte du propriétaire.
+    listerMembres(session.organizationId, { sansProprietaire: !session.estProprietaire }),
     rolesAttribuables(session.organizationId),
     restrictionsParMembre(session.organizationId),
     rolesDeLEntreprise(session.organizationId),
@@ -105,7 +106,7 @@ export default async function PageMembres({ searchParams }: PageProps<"/membres"
       {affichees.length === 0 ? (
         <EtatVide titre="Aucun utilisateur ne répond" message="Retirez un mot de la recherche." />
       ) : (
-        <ListeMembres membres={affichees} roles={roles} moiId={session.userId} />
+        <ListeMembres membres={affichees} roles={roles} moiId={session.userId} peutSupprimer={session.estProprietaire} />
       )}
     </>
   );

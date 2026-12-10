@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
 import { db } from "@/db";
 import {
@@ -60,7 +60,13 @@ export async function ficheAcces(
     .from(memberships)
     .innerJoin(users, eq(users.id, memberships.userId))
     .innerJoin(roles, eq(roles.id, memberships.roleId))
-    .where(and(eq(memberships.id, membershipId), eq(memberships.organizationId, organizationId)));
+    .where(
+      and(
+        eq(memberships.id, membershipId),
+        eq(memberships.organizationId, organizationId),
+        isNull(memberships.deletedAt),
+      ),
+    );
 
   if (!membre) return null;
 

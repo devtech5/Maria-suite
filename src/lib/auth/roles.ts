@@ -1,6 +1,6 @@
 import "server-only";
 
-import { asc, count, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 
 import { db } from "@/db";
 import { memberships, rolePermissions, roles } from "@/db/schema";
@@ -46,7 +46,7 @@ export async function rolesDeLEntreprise(
       membres: count(memberships.id),
     })
     .from(roles)
-    .leftJoin(memberships, eq(memberships.roleId, roles.id))
+    .leftJoin(memberships, and(eq(memberships.roleId, roles.id), isNull(memberships.deletedAt)))
     .where(eq(roles.organizationId, organizationId))
     .groupBy(roles.id)
     .orderBy(desc(roles.isSystem), asc(roles.name));
