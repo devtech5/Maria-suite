@@ -191,70 +191,61 @@ export function Courbes({ titre, etiquettes, series, unite = "FCFA" }: { titre: 
 }
 
 /**
- * Barres verticales d'une seule série. La barre survolée passe en bleu nuit
- * et sa valeur s'affiche au-dessus, comme sur un relevé.
+ * Barres verticales d'une seule série, sans axe : des barres grises aux
+ * bouts arrondis, la barre survolée (la dernière sinon) en bleu nuit avec sa
+ * valeur dans une bulle au-dessus. L'échelle se lit à la bulle, pas à une
+ * grille : le graphique tient dans une petite carte.
  */
 export function Barres({
   titre,
   etiquettes,
   valeurs,
   unite = "FCFA",
-  couleur = COULEURS_SERIES[0],
+  couleur = "var(--color-nuit)",
+  hauteur: hauteurTotale = 150,
 }: {
   titre: string;
   etiquettes: string[];
   valeurs: number[];
   unite?: string;
   couleur?: string;
+  hauteur?: number;
 }) {
   const [survol, setSurvol] = useState<number | null>(null);
   const max = Math.max(0, ...valeurs);
-  const ticks = graduations(max);
-  const haut = ticks[ticks.length - 1] || 1;
-  const largeur = L - MARGE.gauche - MARGE.droite;
-  const hauteur = H - MARGE.haut - MARGE.bas;
+  const largeur = 360;
+  const bas = 20;
+  const haut = 30;
+  const hauteur = hauteurTotale - bas - haut;
   const n = Math.max(1, valeurs.length);
   const pas = largeur / n;
-  const barre = Math.min(40, pas * 0.55);
-  const y = (v: number) => MARGE.haut + hauteur - (v / haut) * hauteur;
-  // La dernière valeur reste lisible sans survol : c'est elle qu'on vient voir.
+  const barre = Math.min(30, pas * 0.6);
   const affichee = survol ?? valeurs.length - 1;
+  const h = (v: number) => (max === 0 ? 4 : Math.max(4, (v / max) * hauteur));
 
   return (
     <figure>
-      <svg viewBox={`0 0 ${L} ${H}`} className="h-auto w-full" role="img" aria-label={titre} onMouseLeave={() => setSurvol(null)}>
-        {ticks.map((t) => (
-          <g key={t}>
-            <line x1={MARGE.gauche} x2={L - MARGE.droite} y1={y(t)} y2={y(t)} stroke="var(--filet)" strokeDasharray={t === 0 ? undefined : "3 4"} />
-            <text x={MARGE.gauche - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize="11" fill="var(--encre-faible)">
-              {compact(t)}
-            </text>
-          </g>
-        ))}
-        {max === 0 && (
-          <text x={MARGE.gauche + largeur / 2} y={MARGE.haut + hauteur / 2} textAnchor="middle" fontSize="13" fill="var(--encre-faible)">
-            Aucun mouvement sur la période
-          </text>
-        )}
+      <svg viewBox={`0 0 ${largeur} ${hauteurTotale}`} className="h-auto w-full" role="img" aria-label={titre} onMouseLeave={() => setSurvol(null)}>
         {valeurs.map((v, i) => {
-          const cx = MARGE.gauche + pas * i + pas / 2;
-          const h = Math.max(0, y(0) - y(v));
+          const cx = pas * i + pas / 2;
+          const hb = h(v);
+          const y = haut + hauteur - hb;
+          const actif = i === affichee;
+          const texte = compact(v);
+          const bulle = Math.max(34, texte.length * 7 + 14);
           return (
             <g key={etiquettes[i]} onMouseEnter={() => setSurvol(i)}>
-              <rect x={cx - pas / 2} y={MARGE.haut} width={pas} height={hauteur} fill="transparent" />
-              {h > 0 && (
-                <path
-                  d={`M${cx - barre / 2},${y(0)} V${y(v) + Math.min(4, h)} Q${cx - barre / 2},${y(v)} ${cx - barre / 2 + Math.min(4, h)},${y(v)} H${cx + barre / 2 - Math.min(4, h)} Q${cx + barre / 2},${y(v)} ${cx + barre / 2},${y(v) + Math.min(4, h)} V${y(0)} Z`}
-                  fill={couleur}
-                  opacity={i === affichee ? 1 : 0.45}
-                />
+              <rect x={cx - pas / 2} y={0} width={pas} height={hauteurTotale} fill="transparent" />
+              <rect x={cx - barre / 2} y={y} width={barre} height={hb} rx={Math.min(8, barre / 2)} fill={actif ? couleur : "var(--color-ardoise-200)"} />
+              {actif && max > 0 && (
+                <g>
+                  <rect x={Math.min(largeur - bulle, Math.max(0, cx - bulle / 2))} y={Math.max(0, y - 26)} width={bulle} height={20} rx={6} fill={couleur} />
+                  <text x={Math.min(largeur - bulle / 2, Math.max(bulle / 2, cx))} y={Math.max(0, y - 26) + 14} textAnchor="middle" fontSize="11" fontWeight="700" fill="#fff">
+                    {texte}
+                  </text>
+                </g>
               )}
-              {i === affichee && (
-                <text x={cx} y={y(v) - 6} textAnchor="middle" fontSize="11" fontWeight="600" fill="var(--encre)">
-                  {compact(v)}
-                </text>
-              )}
-              <text x={cx} y={H - 8} textAnchor="middle" fontSize="11" fill={i === affichee ? "var(--encre)" : "var(--encre-faible)"}>
+              <text x={cx} y={hauteurTotale - 5} textAnchor="middle" fontSize="10" fill={actif ? "var(--encre)" : "var(--encre-faible)"}>
                 {etiquettes[i]}
               </text>
             </g>

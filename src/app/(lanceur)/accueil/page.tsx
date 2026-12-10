@@ -4,7 +4,7 @@ import Link from "next/link";
 import { MenuCompte } from "@/components/coque/menu-compte";
 import { Calculette } from "@/components/coque/calculette";
 import { Cloche } from "@/components/coque/cloche";
-import { IconeModule } from "@/components/coque/icone-module";
+import { PastilleModule } from "@/components/coque/icone-module";
 import { EmblemeMaria, SignatureMaria } from "@/components/coque/signature";
 import { BandeauAnniversaires } from "@/components/personnes/anniversaires";
 import { exigerEntreprise } from "@/lib/auth/dal";
@@ -108,10 +108,10 @@ function Tuile({ href, libelle, description, icone }: { href: string; libelle: s
   return (
     <li className="w-28 sm:w-36 xl:w-40">
       <Link href={href} title={description} className="group flex flex-col items-center gap-2 rounded-xl p-1 text-center outline-none focus-visible:ring-2 focus-visible:ring-marque-500">
-        <span className="flex size-20 items-center justify-center rounded-3xl border border-[var(--filet)] bg-[var(--surface)] shadow-sm transition duration-150 group-hover:-translate-y-0.5 group-hover:shadow-md sm:size-[clamp(4.75rem,11.5vh,6.25rem)]">
-          <IconeModule cle={icone} className="size-[62%]" />
+        <span className="flex size-20 items-center justify-center rounded-[28%] border border-[var(--filet)] bg-[var(--surface)] shadow-[0_1px_2px_rgb(15_34_54/0.05),0_4px_14px_rgb(15_34_54/0.06)] transition duration-200 ease-out group-hover:scale-110 group-hover:shadow-[0_6px_22px_rgb(15_34_54/0.12)] group-focus-visible:scale-110 sm:size-[clamp(4.75rem,11.5vh,6.25rem)]">
+          <PastilleModule cle={icone} className="size-[66%] transition-transform duration-200 ease-out group-hover:scale-105" />
         </span>
-        <span className="text-sm font-medium leading-tight text-[var(--encre)] sm:text-[15px]">{libelle}</span>
+        <span className="text-sm font-semibold leading-tight text-[var(--encre)] sm:text-[15px]">{libelle}</span>
         <span className="sr-only">{description}</span>
       </Link>
     </li>

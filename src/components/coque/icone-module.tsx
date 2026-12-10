@@ -3,395 +3,278 @@ import type { ReactNode } from "react";
 import type { CleIcone } from "@/lib/navigation";
 
 /**
- * Icônes des modules, dessinées pour Maria Suite : formes plates superposées,
- * trois couleurs au plus, sur une grille de 48. Lisibles à 18 px dans la
- * barre latérale comme à 48 px sur l'accueil.
+ * Icônes des modules, au trait : une grille de 24, un trait de 2, bouts et
+ * angles arrondis. Tracés repris de Lucide (licence ISC).
  *
- * Aucun « trou » peint en blanc pour simuler le fond : la barre latérale est
- * sombre, un blanc de remplissage y apparaîtrait comme une tache. Les
- * découpes sont dans les tracés (ticket) ; le blanc ne sert qu'aux détails
- * posés SUR une forme colorée.
+ * Chaque module a sa teinte : le trait dans la couleur franche, posé sur un
+ * carré arrondi de la même couleur très claire (`PastilleModule`, écran
+ * d'accueil). Dans la barre latérale, l'icône prend la couleur du texte.
  */
 
-const ORANGE = "#F97316";
-const JAUNE = "#FBBF24";
-const CORAIL = "#FB7185";
-const VIOLET = "#8B5CF6";
-const PRUNE = "#6D28D9";
-const SARCELLE = "#14B8A6";
-const CANARD = "#0F766E";
-const BLEU = "#3B82F6";
-const BLANC = "#FFFFFF";
+type Teinte = { trait: string; fond: string };
 
-/** Dents d'engrenage : huit rectangles tournés autour du centre. */
-const dents = Array.from({ length: 8 }, (_, i) => (
-  <rect key={i} x="20.5" y="3" width="7" height="9" rx="2" fill={PRUNE} transform={`rotate(${i * 45} 24 24)`} />
-));
+const T = {
+  vert: { trait: "#2f7d46", fond: "#e3f1e7" },
+  rouge: { trait: "#d0453f", fond: "#fbe6e5" },
+  bleu: { trait: "#3a6fd8", fond: "#e5edfc" },
+  ciel: { trait: "#1689c2", fond: "#e0f1fa" },
+  orange: { trait: "#e1761a", fond: "#fdeedd" },
+  violet: { trait: "#7b4fd9", fond: "#eee8fc" },
+  rose: { trait: "#d1477d", fond: "#fbe6ef" },
+  sarcelle: { trait: "#12897c", fond: "#dff3f0" },
+  ambre: { trait: "#b57b14", fond: "#faf0da" },
+  ardoise: { trait: "#4e5d6f", fond: "#e9edf2" },
+  indigo: { trait: "#4f46e5", fond: "#e7e6fd" },
+} satisfies Record<string, Teinte>;
 
-const DESSINS: Record<CleIcone, ReactNode> = {
-  accueil: (
-    <>
-      <rect x="6" y="6" width="16" height="16" rx="5" fill={VIOLET} />
-      <circle cx="34" cy="14" r="8" fill={CORAIL} />
-      <rect x="6" y="26" width="16" height="16" rx="5" fill={SARCELLE} />
-      <rect x="26" y="26" width="16" height="16" rx="5" fill={JAUNE} />
-    </>
-  ),
-  /** Retour à l'écran d'accueil, qui présente tous les modules. */
-  maison: (
-    <>
-      <path d="M24 5 L44 22 Q45.5 24 43 24 H5 Q2.5 24 4 22 Z" fill={ORANGE} />
-      <rect x="9" y="22" width="30" height="21" rx="3" fill={BLEU} />
-      <rect x="20" y="29" width="8" height="14" rx="2" fill={JAUNE} />
-    </>
-  ),
-  "tableau-de-bord": (
-    <>
-      <rect x="7" y="24" width="9" height="17" rx="2.5" fill={SARCELLE} />
-      <rect x="19.5" y="14" width="9" height="27" rx="2.5" fill={CORAIL} />
-      <rect x="32" y="6" width="9" height="35" rx="2.5" fill={JAUNE} />
-    </>
-  ),
-  /** Le presse-papiers et sa coche : ce qui attend une décision. */
-  validations: (
-    <>
-      <rect x="8" y="7" width="32" height="37" rx="5" fill={CORAIL} />
-      <rect x="16" y="3" width="16" height="9" rx="3" fill={JAUNE} />
-      <path d="M15.5 27.5 21.5 33.5 33 21" fill="none" stroke={BLANC} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
-    </>
-  ),
-  commercial: (
-    <>
-      <circle cx="35" cy="35" r="9" fill={CORAIL} />
-      <path d="M6.5 21.5 21.5 6.5a3 3 0 0 1 2.1-.9H38a3 3 0 0 1 3 3v14.4a3 3 0 0 1-.9 2.1L25.1 40.1a3 3 0 0 1-4.2 0L6.5 25.7a3 3 0 0 1 0-4.2Z" fill={SARCELLE} />
-      <circle cx="32" cy="14.5" r="3.5" fill={BLANC} />
-    </>
-  ),
-  stock: (
-    <>
-      <rect x="14" y="5" width="20" height="17" rx="2.5" fill={VIOLET} />
-      <rect x="5" y="23" width="19" height="19" rx="2.5" fill={ORANGE} />
-      <rect x="24" y="23" width="19" height="19" rx="2.5" fill={JAUNE} />
-      <rect x="21" y="5" width="6" height="6" rx="1" fill={BLANC} opacity=".6" />
-      <rect x="11.5" y="23" width="6" height="6" rx="1" fill={BLANC} opacity=".6" />
-      <rect x="30.5" y="23" width="6" height="6" rx="1" fill={BLANC} opacity=".6" />
-    </>
-  ),
-  achats: (
-    <>
-      <path d="M16 19 22 7M32 19 26 7" stroke={CANARD} strokeWidth="4" strokeLinecap="round" />
-      <path d="M5 19h38l-4.3 19.6a3 3 0 0 1-2.9 2.4H12.2a3 3 0 0 1-2.9-2.4Z" fill={CORAIL} />
-      <path d="M17 26v8M24 26v8M31 26v8" stroke={BLANC} strokeWidth="3" strokeLinecap="round" opacity=".8" />
-    </>
-  ),
-  prestataires: (
-    <>
-      <path d="M8 32a16 16 0 0 1 32 0Z" fill={JAUNE} />
-      <rect x="20.5" y="12" width="7" height="20" rx="3.5" fill={ORANGE} />
-      <rect x="4" y="31" width="40" height="7" rx="3.5" fill={ORANGE} />
-    </>
-  ),
-  marches: (
-    <>
-      <rect x="8" y="4" width="26" height="34" rx="3.5" fill={BLEU} />
-      <path d="M14 13h14M14 19h14M14 25h8" stroke={BLANC} strokeWidth="3" strokeLinecap="round" />
-      <path d="m30 38-3 8 7-3 7 3-3-8Z" fill={PRUNE} />
-      <circle cx="34" cy="33" r="9" fill={CORAIL} />
-      <circle cx="34" cy="33" r="4" fill={BLANC} opacity=".7" />
-    </>
-  ),
-  projets: (
-    <>
-      <rect x="5" y="7" width="24" height="9" rx="4.5" fill={SARCELLE} />
-      <rect x="15" y="20" width="28" height="9" rx="4.5" fill={CORAIL} />
-      <rect x="9" y="33" width="20" height="9" rx="4.5" fill={JAUNE} />
-    </>
-  ),
-  /** Une équerre de chantier posée sur un agglo : implanter, puis compter. */
-  calculs: (
-    <>
-      <rect x="6" y="27" width="36" height="15" rx="3" fill={SARCELLE} />
-      <rect x="12" y="31" width="9" height="7" rx="1.5" fill={BLANC} opacity=".85" />
-      <rect x="27" y="31" width="9" height="7" rx="1.5" fill={BLANC} opacity=".85" />
-      <path d="M8 4h7v15h20v7H8Z" fill={ORANGE} />
-      <path d="M11 8h2M11 12h2M11 16h2M19 21v2M24 21v2M29 21v2" stroke={BLANC} strokeWidth="1.5" strokeLinecap="round" />
-    </>
-  ),
-  missions: (
-    <>
-      <ellipse cx="24" cy="42" rx="13" ry="3.5" fill={SARCELLE} opacity=".55" />
-      <path d="M24 3a14 14 0 0 1 14 14c0 10-14 25-14 25S10 27 10 17A14 14 0 0 1 24 3Z" fill={CORAIL} />
-      <circle cx="24" cy="17" r="5.5" fill={BLANC} />
-    </>
-  ),
-  actifs: (
-    <>
-      {dents}
-      <circle cx="24" cy="24" r="14" fill={VIOLET} />
-      <circle cx="24" cy="24" r="6.5" fill={JAUNE} />
-    </>
-  ),
-  "parc-auto": (
-    <>
-      <path d="M5 31v-6l5.2-10.4A3 3 0 0 1 12.9 13h22.2a3 3 0 0 1 2.7 1.6L43 25v6a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3Z" fill={BLEU} />
-      <path d="M13 23.5 16 17h16l3 6.5Z" fill={BLANC} opacity=".75" />
-      <rect x="37" y="26" width="5" height="3.5" rx="1.75" fill={JAUNE} />
-      <circle cx="14" cy="34" r="5.5" fill={PRUNE} />
-      <circle cx="34" cy="34" r="5.5" fill={PRUNE} />
-    </>
-  ),
-  "parc-informatique": (
-    <>
-      <rect x="8" y="8" width="32" height="23" rx="3" fill={SARCELLE} />
-      <rect x="12" y="12" width="24" height="15" rx="1.5" fill={BLANC} opacity=".55" />
-      <path d="M3 34h42l-3.4 5.1a2 2 0 0 1-1.7.9H8.1a2 2 0 0 1-1.7-.9Z" fill={CORAIL} />
-    </>
-  ),
-  comptabilite: (
-    <>
-      <rect x="9" y="3" width="30" height="42" rx="5" fill={PRUNE} />
-      <rect x="13" y="7" width="22" height="9" rx="2" fill={SARCELLE} />
-      {[0, 1, 2].map((l) =>
-        [0, 1, 2].map((c) => (
-          <rect key={`${l}${c}`} x={13 + c * 8} y={20 + l * 8} width="6" height="6" rx="1.5" fill={l === 2 && c === 2 ? CORAIL : JAUNE} opacity={l === 2 && c === 2 ? 1 : 0.9} />
-        )),
-      )}
-    </>
-  ),
-  tresorerie: (
-    <>
-      <rect x="9" y="5" width="26" height="14" rx="2.5" fill={JAUNE} transform="rotate(-8 22 12)" />
-      <rect x="4" y="14" width="38" height="28" rx="5" fill={SARCELLE} />
-      <rect x="29" y="23" width="15" height="10" rx="4" fill={ORANGE} />
-      <circle cx="35" cy="28" r="2.3" fill={BLANC} />
-    </>
-  ),
-  personnel: (
-    <>
-      <circle cx="32" cy="13" r="6.5" fill={VIOLET} />
-      <path d="M21 36a11 11 0 0 1 22 0v2H21Z" fill={VIOLET} />
-      <circle cx="18" cy="17" r="7.5" fill={CORAIL} />
-      <path d="M4 42a14 14 0 0 1 28 0Z" fill={CORAIL} />
-    </>
-  ),
-  presences: (
-    <>
-      <circle cx="20" cy="24" r="17" fill={BLEU} />
-      <path d="M20 13v11l7 4" stroke={BLANC} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <circle cx="35" cy="35" r="10" fill={SARCELLE} />
-      <path d="m30.5 35 3 3 6-6" stroke={BLANC} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    </>
-  ),
-  planning: (
-    <>
-      <rect x="4" y="8" width="34" height="32" rx="5" fill={VIOLET} />
-      <rect x="4" y="8" width="34" height="9" rx="4" fill={PRUNE} />
-      <rect x="11" y="4" width="4" height="8" rx="2" fill={JAUNE} />
-      <rect x="27" y="4" width="4" height="8" rx="2" fill={JAUNE} />
-      <rect x="10" y="22" width="14" height="4" rx="2" fill={BLANC} opacity=".85" />
-      <rect x="10" y="30" width="9" height="4" rx="2" fill={BLANC} opacity=".6" />
-      <circle cx="36" cy="36" r="9" fill={SARCELLE} />
-      <circle cx="36" cy="36" r="3.5" fill={BLANC} />
-    </>
-  ),
-  /** Un gâteau à deux étages et ses bougies. */
-  anniversaires: (
-    <>
-      <rect x="6" y="30" width="36" height="12" rx="4" fill={CORAIL} />
-      <rect x="11" y="19" width="26" height="12" rx="4" fill={VIOLET} />
-      <path d="M6 34c3 2.5 6 2.5 9 0s6-2.5 9 0 6 2.5 9 0 6-2.5 9 0" stroke={BLANC} strokeWidth="2.5" fill="none" strokeLinecap="round" opacity=".85" />
-      {[17, 24, 31].map((x) => (
-        <g key={x}>
-          <rect x={x - 1.5} y="10" width="3" height="9" rx="1.5" fill={SARCELLE} />
-          <path d={`M${x} 3.5c2 2.5 2 4.5 0 5.5-2-1-2-3 0-5.5Z`} fill={JAUNE} />
-        </g>
-      ))}
-    </>
-  ),
-  /** Un carnet d'adresses : couverture, onglets et une silhouette. */
-  contacts: (
-    <>
-      <rect x="9" y="4" width="32" height="40" rx="5" fill={SARCELLE} />
-      <rect x="5" y="11" width="8" height="5" rx="2.5" fill={JAUNE} />
-      <rect x="5" y="21" width="8" height="5" rx="2.5" fill={CORAIL} />
-      <rect x="5" y="31" width="8" height="5" rx="2.5" fill={VIOLET} />
-      <circle cx="27" cy="19" r="5" fill={BLANC} />
-      <path d="M17 35c1-5 5-7 10-7s9 2 10 7Z" fill={BLANC} opacity=".9" />
-    </>
-  ),
-  taches: (
-    <>
-      <rect x="8" y="6" width="32" height="38" rx="5" fill={SARCELLE} />
-      <rect x="17" y="2.5" width="14" height="7" rx="3" fill={JAUNE} />
-      {[17, 26, 35].map((y, i) => (
-        <g key={y}>
-          <circle cx="15.5" cy={y} r="3" fill={i < 2 ? CORAIL : BLANC} opacity={i < 2 ? 1 : 0.6} />
-          <rect x="21" y={y - 1.5} width="13" height="3" rx="1.5" fill={BLANC} opacity=".85" />
-        </g>
-      ))}
-    </>
-  ),
-  meeting: (
-    <>
-      <rect x="3" y="11" width="30" height="26" rx="6" fill={BLEU} />
-      <path d="M33 21.5 44 15v18l-11-6.5Z" fill={VIOLET} />
-      <circle cx="13" cy="21" r="3.5" fill={BLANC} />
-      <path d="M7 31a6 6 0 0 1 12 0Z" fill={BLANC} opacity=".85" />
-      <circle cx="23.5" cy="21" r="3.5" fill={JAUNE} />
-      <path d="M17.5 31a6 6 0 0 1 12 0Z" fill={JAUNE} opacity=".9" />
-    </>
-  ),
-  messagerie: (
-    <>
-      <path d="M17 12h22a5 5 0 0 1 5 5v13a5 5 0 0 1-5 5h-2v6l-7-6H17a5 5 0 0 1-5-5V17a5 5 0 0 1 5-5Z" fill={SARCELLE} />
-      <path d="M9 4h20a5 5 0 0 1 5 5v11a5 5 0 0 1-5 5H17l-7 6v-6H9a5 5 0 0 1-5-5V9a5 5 0 0 1 5-5Z" fill={ORANGE} />
-      <circle cx="12" cy="14.5" r="2" fill={BLANC} />
-      <circle cx="19" cy="14.5" r="2" fill={BLANC} />
-      <circle cx="26" cy="14.5" r="2" fill={BLANC} />
-    </>
-  ),
-  "boite-mail": (
-    <>
-      <rect x="4" y="12" width="40" height="28" rx="5" fill={CORAIL} />
-      <path d="m7 16 17 13 17-13" stroke={BLANC} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <circle cx="40" cy="11" r="7" fill={BLEU} />
-    </>
-  ),
-  documents: (
-    <>
-      <rect x="12" y="5" width="26" height="34" rx="3.5" fill={VIOLET} transform="rotate(10 25 22)" />
-      <path d="M8 9a3 3 0 0 1 3-3h15l9 9v25a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3Z" fill={BLEU} />
-      <path d="M26 6v6a3 3 0 0 0 3 3h6Z" fill={BLANC} opacity=".6" />
-      <path d="M14 24h14M14 30h14M14 36h8" stroke={BLANC} strokeWidth="3" strokeLinecap="round" />
-    </>
-  ),
-  reglement: (
-    <>
-      <rect x="9" y="4" width="30" height="40" rx="4" fill={BLEU} />
-      <rect x="15" y="12" width="18" height="3" rx="1.5" fill={BLANC} opacity=".9" />
-      <rect x="15" y="19" width="18" height="3" rx="1.5" fill={BLANC} opacity=".9" />
-      <rect x="15" y="26" width="11" height="3" rx="1.5" fill={BLANC} opacity=".9" />
-      <circle cx="35" cy="36" r="9" fill={SARCELLE} />
-      <path d="m30.5 36 3 3 6-6.5" stroke={BLANC} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-    </>
-  ),
-  guide: (
-    <>
-      <path d="M5 9c6-2 12-1.5 19 2.5V43C17 39 11 38.5 5 40.5Z" fill={VIOLET} />
-      <path d="M43 9c-6-2-12-1.5-19 2.5V43c7-4 13-4.5 19-2.5Z" fill={PRUNE} />
-      <circle cx="35" cy="14" r="7" fill={JAUNE} />
-      <path d="M33 11.5a2.5 2.5 0 1 1 3 2.4c-.8.3-1 .8-1 1.6M35 18.2v.1" stroke={PRUNE} strokeWidth="2" fill="none" strokeLinecap="round" />
-    </>
-  ),
-  visiteurs: (
-    <>
-      <rect x="10" y="4" width="28" height="40" rx="5" fill={SARCELLE} />
-      <rect x="19" y="2" width="10" height="6" rx="2" fill={CANARD} />
-      <circle cx="24" cy="19" r="6" fill={BLANC} />
-      <path d="M14.5 34a9.5 9.5 0 0 1 19 0Z" fill={BLANC} />
-      <rect x="15" y="37" width="18" height="3" rx="1.5" fill={JAUNE} />
-    </>
-  ),
-  courrier: (
-    <>
-      <rect x="4" y="11" width="40" height="28" rx="4" fill={ORANGE} />
-      <path d="M6 14 24 28 42 14" stroke={BLANC} strokeWidth="3" fill="none" strokeLinejoin="round" strokeLinecap="round" />
-      <rect x="31" y="27" width="11" height="9" rx="1.5" fill={JAUNE} />
-    </>
-  ),
-  transmissions: (
-    <>
-      <rect x="4" y="8" width="24" height="30" rx="3" fill={BLEU} />
-      <rect x="9" y="15" width="14" height="3" rx="1.5" fill={BLANC} opacity=".9" />
-      <rect x="9" y="22" width="10" height="3" rx="1.5" fill={BLANC} opacity=".9" />
-      <path d="M26 30h12l-4-5m4 5-4 5" stroke={ORANGE} strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="38" cy="14" r="6" fill={JAUNE} />
-    </>
-  ),
-  archives: (
-    <>
-      <rect x="9" y="17" width="30" height="25" rx="3" fill={JAUNE} />
-      <rect x="5" y="7" width="38" height="11" rx="3" fill={ORANGE} />
-      <rect x="18" y="24" width="12" height="5" rx="2.5" fill={ORANGE} />
-    </>
-  ),
-  utilisateurs: (
-    <>
-      <path d="M24 3 41 9.5V22c0 10.5-7.3 18-17 22C14.3 40 7 32.5 7 22V9.5Z" fill={SARCELLE} />
-      <circle cx="24" cy="18" r="5.5" fill={BLANC} />
-      <path d="M14.5 33a9.5 9.5 0 0 1 19 0Z" fill={BLANC} />
-      <circle cx="37" cy="36" r="7" fill={JAUNE} />
-    </>
-  ),
-  entreprise: (
-    <>
-      <rect x="7" y="5" width="21" height="38" rx="3" fill={BLEU} />
-      <rect x="25" y="17" width="16" height="26" rx="3" fill={SARCELLE} />
-      {[11, 18, 25, 32].map((y) => (
-        <g key={y}>
-          <rect x="11.5" y={y} width="4.5" height="4" rx="1" fill={BLANC} opacity=".8" />
-          <rect x="19" y={y} width="4.5" height="4" rx="1" fill={BLANC} opacity=".8" />
-        </g>
-      ))}
-      <rect x="30" y="23" width="6" height="4" rx="1" fill={BLANC} opacity=".8" />
-      <rect x="30" y="30" width="6" height="4" rx="1" fill={BLANC} opacity=".8" />
-    </>
-  ),
-  demarrage: (
-    <>
-      <rect x="5" y="27" width="38" height="16" rx="5" fill={VIOLET} />
-      <path d="M24 3 37 16h-7.5v14h-11V16H11Z" fill={ORANGE} />
-    </>
-  ),
-  communication: (
-    <>
-      <path d="M38 14a12 12 0 0 1 0 18M42.5 9.5a18 18 0 0 1 0 27" stroke={JAUNE} strokeWidth="3.5" strokeLinecap="round" fill="none" />
-      <path d="M11 17 33 7v32L11 29Z" fill={CORAIL} />
-      <rect x="4" y="16" width="10" height="14" rx="3" fill={PRUNE} />
-      <rect x="11" y="27" width="7" height="14" rx="3" fill={PRUNE} />
-    </>
-  ),
-  rapports: (
-    <>
-      <rect x="5" y="5" width="38" height="38" rx="8" fill={BLEU} />
-      <rect x="12" y="24" width="6" height="12" rx="2" fill={BLANC} />
-      <rect x="21" y="15" width="6" height="21" rx="2" fill={JAUNE} />
-      <rect x="30" y="20" width="6" height="16" rx="2" fill={BLANC} />
-    </>
-  ),
-  securite: (
-    <>
-      <rect x="4" y="13" width="30" height="20" rx="5" fill={CANARD} />
-      <path d="M34 19.5 44 14v18l-10-5.5Z" fill={SARCELLE} />
-      <circle cx="16" cy="23" r="6" fill={BLANC} opacity=".85" />
-      <circle cx="16" cy="23" r="3" fill={PRUNE} />
-      <circle cx="28.5" cy="17.5" r="2" fill={CORAIL} />
-      <rect x="15" y="33" width="4" height="9" rx="1.5" fill={PRUNE} />
-    </>
-  ),
-  enquetes: (
-    <>
-      <rect x="7" y="5" width="28" height="38" rx="4" fill={SARCELLE} />
-      <rect x="12" y="12" width="5" height="5" rx="1.5" fill={BLANC} opacity=".85" />
-      <rect x="20" y="13" width="10" height="3" rx="1.5" fill={BLANC} opacity=".85" />
-      <rect x="12" y="22" width="5" height="5" rx="1.5" fill={BLANC} opacity=".85" />
-      <rect x="20" y="23" width="10" height="3" rx="1.5" fill={BLANC} opacity=".85" />
-      <path d="m36 22 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z" fill={JAUNE} />
-    </>
-  ),
-  journal: (
-    <>
-      <circle cx="25" cy="25" r="19" fill={SARCELLE} />
-      <path d="M25 13v12l8 5" stroke={BLANC} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <path d="M3 9v10h10Z" fill={ORANGE} />
-    </>
-  ),
+const L = (d: string) => <path d={d} />;
+const C = (cx: number, cy: number, r: number) => <circle cx={cx} cy={cy} r={r} />;
+const R = (x: number, y: number, w: number, h: number, rx: number) => <rect x={x} y={y} width={w} height={h} rx={rx} />;
+
+const FEUILLE = (
+  <>
+    {L("M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z")}
+    {L("M14 2v4a2 2 0 0 0 2 2h4")}
+  </>
+);
+const PRESSE_PAPIERS = (
+  <>
+    {R(8, 2, 8, 4, 1)}
+    {L("M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2")}
+  </>
+);
+const CALCULETTE = (
+  <>
+    {R(4, 2, 16, 20, 2)}
+    {L("M8 6h8M16 14v4M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01")}
+  </>
+);
+
+const ICONES: Record<CleIcone, { teinte: Teinte; dessin: ReactNode }> = {
+  accueil: { teinte: T.violet, dessin: <>{R(3, 3, 7, 7, 1)}{R(14, 3, 7, 7, 1)}{R(14, 14, 7, 7, 1)}{R(3, 14, 7, 7, 1)}</> },
+  maison: {
+    teinte: T.orange,
+    dessin: (
+      <>
+        {L("M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8")}
+        {L("M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z")}
+      </>
+    ),
+  },
+  "tableau-de-bord": { teinte: T.vert, dessin: <>{L("M3 3v16a2 2 0 0 0 2 2h16")}{R(7, 9, 4, 8, 1)}{R(14, 6, 4, 11, 1)}</> },
+  validations: { teinte: T.rouge, dessin: <>{PRESSE_PAPIERS}{L("m9 14 2 2 4-4")}</> },
+  rapports: {
+    teinte: T.bleu,
+    dessin: (
+      <>
+        {L("M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z")}
+        {L("M21.21 15.89A10 10 0 1 1 8 2.83")}
+      </>
+    ),
+  },
+  enquetes: { teinte: T.indigo, dessin: <>{PRESSE_PAPIERS}{L("M12 11h4M12 16h4M8 11h.01M8 16h.01")}</> },
+  securite: {
+    teinte: T.ardoise,
+    dessin: L("M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"),
+  },
+  commercial: {
+    teinte: T.orange,
+    dessin: (
+      <>
+        {L("M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z")}
+        {C(7.5, 7.5, 0.5)}
+      </>
+    ),
+  },
+  stock: {
+    teinte: T.ambre,
+    dessin: (
+      <>
+        {L("M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z")}
+        {L("M12 22V12m-8.7-5 8.7 5 8.7-5M7.5 4.27l9 5.15")}
+      </>
+    ),
+  },
+  achats: { teinte: T.indigo, dessin: <>{C(8, 21, 1)}{C(19, 21, 1)}{L("M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12")}</> },
+  prestataires: {
+    teinte: T.sarcelle,
+    dessin: L("M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"),
+  },
+  marches: {
+    teinte: T.ambre,
+    dessin: (
+      <>
+        {L("m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Zm-14 0 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z")}
+        {L("M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2")}
+      </>
+    ),
+  },
+  projets: {
+    teinte: T.ciel,
+    dessin: (
+      <>
+        {L("M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z")}
+        {L("M8 10v4M12 10v2M16 10v6")}
+      </>
+    ),
+  },
+  calculs: {
+    teinte: T.orange,
+    dessin: (
+      <>
+        {L("M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z")}
+        {L("m14.5 12.5 2-2m-5-1 2-2m-5-1 2-2m7 11 2-2")}
+      </>
+    ),
+  },
+  missions: {
+    teinte: T.rose,
+    dessin: <>{L("M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0")}{C(12, 10, 3)}</>,
+  },
+  actifs: {
+    teinte: T.ambre,
+    dessin: (
+      <>
+        {R(2, 6, 20, 8, 1)}
+        {L("M17 14v7M7 14v7M17 3v3M7 3v3M10 14 2.3 6.3M14 6l7.7 7.7M8 6l8 8")}
+      </>
+    ),
+  },
+  "parc-auto": {
+    teinte: T.bleu,
+    dessin: (
+      <>
+        {L("M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2")}
+        {C(7, 17, 2)}
+        {L("M9 17h6")}
+        {C(17, 17, 2)}
+      </>
+    ),
+  },
+  "parc-informatique": { teinte: T.indigo, dessin: <>{R(2, 3, 20, 14, 2)}{L("M8 21h8M12 17v4")}</> },
+  comptabilite: { teinte: T.sarcelle, dessin: CALCULETTE },
+  tresorerie: {
+    teinte: T.ciel,
+    dessin: (
+      <>
+        {L("M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1")}
+        {L("M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4")}
+      </>
+    ),
+  },
+  personnel: { teinte: T.violet, dessin: <>{L("M16 10h2M16 14h2M6.17 15a3 3 0 0 1 5.66 0")}{C(9, 11, 2)}{R(2, 5, 20, 14, 2)}</> },
+  presences: { teinte: T.vert, dessin: <>{C(12, 12, 10)}{L("M12 6v6l4 2")}</> },
+  planning: {
+    teinte: T.bleu,
+    dessin: (
+      <>
+        {L("M8 2v4M16 2v4")}
+        {R(3, 4, 18, 18, 2)}
+        {L("M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01")}
+      </>
+    ),
+  },
+  anniversaires: {
+    teinte: T.rose,
+    dessin: (
+      <>
+        {L("M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8")}
+        {L("M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1M2 21h20M7 8v3M12 8v3M17 8v3M7 4h.01M12 4h.01M17 4h.01")}
+      </>
+    ),
+  },
+  contacts: { teinte: T.sarcelle, dessin: <>{L("M16 2v2M7 22v-2a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2M8 2v2")}{C(12, 11, 3)}{R(3, 4, 18, 18, 2)}</> },
+  reglement: {
+    teinte: T.ardoise,
+    dessin: (
+      <>
+        {L("M15 12h-5M15 8h-5M19 17V5a2 2 0 0 0-2-2H4")}
+        {L("M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3")}
+      </>
+    ),
+  },
+  guide: {
+    teinte: T.vert,
+    dessin: <>{L("M12 7v14")}{L("M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z")}</>,
+  },
+  visiteurs: { teinte: T.indigo, dessin: <>{L("m16 11 2 2 4-4M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2")}{C(9, 7, 4)}</> },
+  courrier: { teinte: T.rouge, dessin: <>{R(2, 4, 20, 16, 2)}{L("m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7")}</> },
+  transmissions: {
+    teinte: T.ciel,
+    dessin: (
+      <>
+        {L("M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z")}
+        {L("m21.854 2.147-10.94 10.939")}
+      </>
+    ),
+  },
+  taches: { teinte: T.violet, dessin: L("m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8") },
+  meeting: { teinte: T.bleu, dessin: <>{L("m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5")}{R(2, 6, 14, 12, 2)}</> },
+  messagerie: { teinte: T.sarcelle, dessin: L("M7.9 20A9 9 0 1 0 4 16.1L2 22Z") },
+  "boite-mail": {
+    teinte: T.rouge,
+    dessin: (
+      <>
+        {L("M22 12h-6l-2 3h-4l-2-3H2")}
+        {L("M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z")}
+      </>
+    ),
+  },
+  documents: { teinte: T.bleu, dessin: <>{FEUILLE}{L("M10 9H8M16 13H8M16 17H8")}</> },
+  archives: { teinte: T.ambre, dessin: <>{R(2, 3, 20, 5, 1)}{L("M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4")}</> },
+  utilisateurs: {
+    teinte: T.ardoise,
+    dessin: (
+      <>
+        {C(18, 15, 3)}
+        {C(9, 7, 4)}
+        {L("M10 15H6a4 4 0 0 0-4 4v2m19.7-4.6-.9-.3m-5.6-2.2-.9-.3m2.3 5.1.3-.9m2.2-6.5.3-.9m.2 7.4-.4-1m-2.4-5.4-.4-1m-2.1 5.3 1-.4m5.4-2.8 1-.4")}
+      </>
+    ),
+  },
+  entreprise: {
+    teinte: T.ardoise,
+    dessin: (
+      <>
+        {L("M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z")}
+        {L("M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2m12-13h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4")}
+      </>
+    ),
+  },
+  demarrage: { teinte: T.sarcelle, dessin: <>{FEUILLE}{L("M12 12v6m3-3-3-3-3 3")}</> },
+  communication: { teinte: T.orange, dessin: L("m3 11 18-5v12L3 14v-3zM11.6 16.8a3 3 0 1 1-5.8-1.6") },
+  journal: { teinte: T.ardoise, dessin: L("M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l4 2") },
 };
 
-export function IconeModule({ cle, className }: { cle: CleIcone; className?: string }) {
+/**
+ * L'icône seule, au trait. `teinte` la colore dans la couleur du module ;
+ * sans elle, elle prend la couleur du texte (barre latérale).
+ */
+export function IconeModule({ cle, className, teinte = false }: { cle: CleIcone; className?: string; teinte?: boolean }) {
+  const icone = ICONES[cle];
   return (
-    <svg viewBox="0 0 48 48" aria-hidden focusable="false" className={className}>
-      {DESSINS[cle]}
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      focusable="false"
+      className={className}
+      fill="none"
+      stroke={teinte ? icone.teinte.trait : "currentColor"}
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {icone.dessin}
     </svg>
+  );
+}
+
+/** L'icône dans son carré arrondi teinté : la tuile de l'écran d'accueil. */
+export function PastilleModule({ cle, className }: { cle: CleIcone; className?: string }) {
+  const { teinte } = ICONES[cle];
+  return (
+    <span className={`flex items-center justify-center rounded-[28%] ${className ?? ""}`} style={{ background: teinte.fond }}>
+      <IconeModule cle={cle} teinte className="size-[48%]" />
+    </span>
   );
 }
