@@ -527,9 +527,6 @@ export function FormulaireSalarie({
               <Champ libelle="Téléphone personnel">
                 <input name="telephone" type="tel" maxLength={30} placeholder="+225 07 00 00 00 00" className={`${CLASSE_CHAMP} chiffres`} />
               </Champ>
-              <Champ libelle="Contact professionnel" precision="Le numéro utilisé pour l'entreprise ; visible de toute l'équipe.">
-                <input name="telephoneProfessionnel" type="tel" maxLength={30} placeholder="+225 05 00 00 00 00" className={`${CLASSE_CHAMP} chiffres`} />
-              </Champ>
               <Champ libelle="E-mail">
                 <input name="email" type="email" maxLength={120} className={CLASSE_CHAMP} />
               </Champ>
@@ -557,6 +554,9 @@ export function FormulaireSalarie({
             <Section titre="Contrat et poste">
               <ChoixPostes postes={postes} ajout />
               <ChampService services={services} />
+              <Champ libelle="Contact professionnel" precision="Le numéro utilisé pour l'entreprise ; visible de toute l'équipe.">
+                <input name="telephoneProfessionnel" type="tel" maxLength={30} placeholder="+225 05 00 00 00 00" className={`${CLASSE_CHAMP} chiffres`} />
+              </Champ>
               <Champ libelle="Adresse e-mail professionnelle" precision="Se termine par @maria-groupe.com ; visible de toute l'équipe dans l'annuaire.">
                 <input
                   name="emailProfessionnel"

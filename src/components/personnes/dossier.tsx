@@ -456,11 +456,11 @@ export function FormulaireEtatProfessionnel({
       className="space-y-4"
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Champ libelle="Adresse e-mail professionnelle" precision="Celle de l'entreprise, distincte de l'adresse personnelle.">
-          <input name="emailProfessionnel" type="email" maxLength={120} pattern="[^@\s]+@[Mm][Aa][Rr][Ii][Aa]-[Gg][Rr][Oo][Uu][Pp][Ee]\.[Cc][Oo][Mm]" title="Une adresse se terminant par @maria-groupe.com" defaultValue={v("emailProfessionnel")} placeholder="prenom.nom@maria-groupe.com" className={CLASSE_CHAMP} />
-        </Champ>
         <Champ libelle="Contact professionnel" precision="Le numéro utilisé pour l'entreprise, distinct du numéro personnel ; visible de toute l'équipe.">
           <input name="telephoneProfessionnel" type="tel" maxLength={30} defaultValue={v("telephoneProfessionnel")} placeholder="+225 05 00 00 00 00" className={`${CLASSE_CHAMP} chiffres`} />
+        </Champ>
+        <Champ libelle="Adresse e-mail professionnelle" precision="Celle de l'entreprise, distincte de l'adresse personnelle.">
+          <input name="emailProfessionnel" type="email" maxLength={120} pattern="[^@\s]+@[Mm][Aa][Rr][Ii][Aa]-[Gg][Rr][Oo][Uu][Pp][Ee]\.[Cc][Oo][Mm]" title="Une adresse se terminant par @maria-groupe.com" defaultValue={v("emailProfessionnel")} placeholder="prenom.nom@maria-groupe.com" className={CLASSE_CHAMP} />
         </Champ>
         <ChoixPostes postes={optionsPoste(postes, [initial.poste, ...initial.postesAutres])} principal={initial.poste} autres={initial.postesAutres} />
         <Champ libelle="Service">
