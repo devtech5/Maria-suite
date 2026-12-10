@@ -47,7 +47,8 @@ describe("domaineDe", () => {
   it("allume l'entrée la plus précise", () => {
     expect(domaineDe("/rh/intervenants", GROUPES_MODULES)).toBe("terrain");
     expect(domaineDe("/rh/intervenants/abc", GROUPES_MODULES)).toBe("terrain");
-    expect(domaineDe("/rh/paie", GROUPES_MODULES)).toBe("rh");
+    expect(domaineDe("/paie", GROUPES_MODULES)).toBe("finance");
+    expect(domaineDe("/paie/bulletins/abc", GROUPES_MODULES)).toBe("finance");
     expect(domaineDe("/archives/dossiers", GROUPES_MODULES)).toBe("archives");
     expect(domaineDe("/archives", GROUPES_MODULES)).toBe("equipe");
     expect(domaineDe("/", GROUPES_MODULES)).toBe("pilotage");

@@ -841,6 +841,13 @@
       "when": 1796900172728,
       "tag": "0119_situations_travaux",
       "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1796928131488,
+      "tag": "0120_attestations_travail",
+      "breakpoints": true
     }
   ]
 }

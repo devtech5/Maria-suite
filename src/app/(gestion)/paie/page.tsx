@@ -24,7 +24,7 @@ const date = (iso: string) => JOUR.format(new Date(`${iso}T00:00:00Z`));
  * Paie du mois : préparer, saisir les éléments variables, valider (bulletins
  * numérotés et écriture de paie), payer les nets, verser la CNPS et l'impôt.
  */
-export default async function PagePaie({ searchParams }: PageProps<"/rh/paie">) {
+export default async function PagePaie({ searchParams }: PageProps<"/paie">) {
   const session = await exigerEntreprise();
   const [preparer, valider, payer, administrer] = await Promise.all([
     peut("personnes.paie.preparer"),
@@ -58,7 +58,7 @@ export default async function PagePaie({ searchParams }: PageProps<"/rh/paie">) 
         sousTitre={!detail ? "Pas encore préparée" : validee ? `Validée — écriture ${detail.periode.ecriture}` : "En préparation : les bulletins se recalculent jusqu'à la validation"}
         actions={
           <>
-            <Link href="/rh/paie/bareme" className="h-cible inline-flex items-center rounded-lg border border-[var(--filet)] bg-[var(--surface)] px-3.5 text-sm font-medium hover:bg-[var(--surface-creuse)]">
+            <Link href="/paie/bareme" className="h-cible inline-flex items-center rounded-lg border border-[var(--filet)] bg-[var(--surface)] px-3.5 text-sm font-medium hover:bg-[var(--surface-creuse)]">
               Barème
             </Link>
             <Link
@@ -86,7 +86,7 @@ export default async function PagePaie({ searchParams }: PageProps<"/rh/paie">) 
         ) : (
           <>
             <strong className="font-semibold">Barème non vérifié.</strong> Les taux CNPS et le barème de l&apos;impôt sur salaire sont ceux de la démonstration. Faites-les
-            contrôler par votre comptable, corrigez-les dans <Link href="/rh/paie/bareme" className="font-semibold underline">Barème</Link> et attestez-les : la paie ne
+            contrôler par votre comptable, corrigez-les dans <Link href="/paie/bareme" className="font-semibold underline">Barème</Link> et attestez-les : la paie ne
             peut pas être validée avant.
           </>
         )}
@@ -97,7 +97,7 @@ export default async function PagePaie({ searchParams }: PageProps<"/rh/paie">) 
           {periodes.map((p) => (
             <Link
               key={p.id}
-              href={`/rh/paie?mois=${p.mois}`}
+              href={`/paie?mois=${p.mois}`}
               aria-current={p.mois === mois ? "page" : undefined}
               className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold ${
                 p.mois === mois ? "bg-marque-600 text-white" : "bg-[var(--surface-creuse)] text-[var(--encre-douce)]"
@@ -152,7 +152,7 @@ export default async function PagePaie({ searchParams }: PageProps<"/rh/paie">) 
 
           <Recherche
             // « Tout afficher » reste sur le même mois ; le champ caché le garde à la soumission.
-            chemin={`/rh/paie?mois=${mois}`}
+            chemin={`/paie?mois=${mois}`}
             valeur={filtres.q}
             placeholder="Collaborateur, matricule, n° de bulletin, poste…"
             filtres={<input type="hidden" name="mois" value={mois} />}

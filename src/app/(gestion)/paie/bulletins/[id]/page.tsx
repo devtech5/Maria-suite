@@ -39,7 +39,7 @@ export default async function PageBulletin({ params }: { params: Promise<{ id: s
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div>
-          <Link href={`/rh/paie?mois=${detail.periode.mois}`} className="text-sm text-[var(--encre-douce)] hover:underline">
+          <Link href={`/paie?mois=${detail.periode.mois}`} className="text-sm text-[var(--encre-douce)] hover:underline">
             ← Paie de {libelleMois(detail.periode.mois)}
           </Link>
           <h1 className="mt-1 text-lg font-semibold">
@@ -48,7 +48,7 @@ export default async function PageBulletin({ params }: { params: Promise<{ id: s
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {precedent ? (
-            <Link href={`/rh/paie/bulletins/${precedent.id}`} className={LIEN} title={precedent.nom}>
+            <Link href={`/paie/bulletins/${precedent.id}`} className={LIEN} title={precedent.nom}>
               ← Précédent
             </Link>
           ) : null}
@@ -58,7 +58,7 @@ export default async function PageBulletin({ params }: { params: Promise<{ id: s
             </span>
           )}
           {suivant ? (
-            <Link href={`/rh/paie/bulletins/${suivant.id}`} className={LIEN} title={suivant.nom}>
+            <Link href={`/paie/bulletins/${suivant.id}`} className={LIEN} title={suivant.nom}>
               Suivant →
             </Link>
           ) : null}

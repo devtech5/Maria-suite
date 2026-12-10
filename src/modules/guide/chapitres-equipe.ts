@@ -635,7 +635,7 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
       {
         ancre: "paie",
         titre: "La paie",
-        chemin: "/rh/paie",
+        chemin: "/paie",
         texte: [
           "La paie du mois se prépare, se valide, puis se paie depuis la trésorerie. Un bulletin validé est numéroté et figé. Le bulletin tient compte des absences et des congés saisis dans Présences.",
           "Le barème (CNPS, ITS) est celui de l'entreprise en Côte d'Ivoire, à faire attester avant la première paie.",

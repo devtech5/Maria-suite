@@ -4,6 +4,7 @@ import { SousNavigation } from "@/components/coque/sous-navigation";
 import { lienRapports } from "@/lib/rapports/registre";
 import { peut } from "@/lib/droits/garde";
 import { moduleOuvert } from "@/lib/modules/garde";
+import { accesPaie } from "@/modules/paie/acces";
 
 /**
  * Le module s'appelle « Personnel », pas « RH & Paie » : il couvre deux
@@ -11,12 +12,17 @@ import { moduleOuvert } from "@/lib/modules/garde";
  *
  *   · Collaborateurs     — contrat, bulletin, CNPS, ITS
  *   · Intervenants — pointage, taux, bon de paiement
+ *
+ * La paie elle-même vit dans la Finance (`/paie`) : elle touche à l'argent.
+ * Il reste ici le registre des bulletins de salaire, pour qui porte un droit
+ * de paie, et les attestations de travail, pour qui voit les dossiers.
  */
 const SECTIONS = [
   { href: "/rh", libelle: "Collaborateurs" },
   { href: "/rh/documents", libelle: "Documents", dossier: true },
   { href: "/rh/intervenants", libelle: "Intervenants" },
-  { href: "/rh/paie", libelle: "Paie" },
+  { href: "/rh/bulletins", libelle: "Bulletins de salaire", paie: true },
+  { href: "/rh/attestations", libelle: "Attestations de travail", dossier: true },
   { href: "/rh/services", libelle: "Services" },
   { href: "/rh/postes", libelle: "Postes" },
 ];
@@ -29,7 +35,8 @@ export default async function LayoutRh({
   if (!(await peut("personnes.consulter"))) return <AccesRefuse droit="personnes.consulter" />;
   // Le suivi des documents ne se montre qu'à qui voit les dossiers.
   const dossiers = (await peut("personnes.dossier.consulter")) || (await peut("personnes.dossier.gerer"));
-  const entrees = SECTIONS.filter((s) => !s.dossier || dossiers).map(({ href, libelle }) => ({ href, libelle }));
+  const paie = await accesPaie();
+  const entrees = SECTIONS.filter((s) => (!s.dossier || dossiers) && (!s.paie || paie)).map(({ href, libelle }) => ({ href, libelle }));
 
   return (
     <>

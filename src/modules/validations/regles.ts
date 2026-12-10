@@ -138,7 +138,7 @@ export const CATEGORIES_VALIDATION: readonly CategorieValidation[] = [
     cle: "paie",
     titre: "Paie à valider",
     description: "Les bulletins ne se paient qu'une fois la période validée.",
-    href: "/rh/paie",
+    href: "/paie",
     droit: "personnes.paie.valider",
     table: "periodes_paie",
     attente: ["preparation"],

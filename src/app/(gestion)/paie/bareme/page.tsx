@@ -18,7 +18,7 @@ export default async function PageBareme() {
   return (
     <>
       <p className="mb-2 text-sm">
-        <Link href="/rh/paie" className="text-marque-600 hover:underline">
+        <Link href="/paie" className="text-marque-600 hover:underline">
           ← Paie
         </Link>
       </p>

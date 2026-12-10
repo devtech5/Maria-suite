@@ -202,7 +202,7 @@ export function alertes(
       module: "Paie",
       titre: "Salaires validés non payés",
       detail: `${paie.montantNonPaye.toLocaleString("fr-FR")} FCFA de nets à verser`,
-      href: "/rh/paie",
+      href: "/paie",
       nombre: paie.salairesNonPayes,
     });
   }
@@ -214,7 +214,7 @@ export function alertes(
       module: "Paie",
       titre: paie.declarationsEchues > 0 ? "Versements CNPS ou impôt en retard" : "Versements CNPS et impôt à faire",
       detail: `${paie.montantDeclarations.toLocaleString("fr-FR")} FCFA dus aux organismes`,
-      href: "/rh/paie",
+      href: "/paie",
       nombre: paie.declarationsDues,
     });
   }

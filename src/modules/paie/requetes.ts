@@ -102,3 +102,24 @@ export async function sortiesPaie(organizationId: string, aujourdhui: string): P
   }
   return sorties;
 }
+
+/** Tous les bulletins numérotés, du plus récent au plus ancien : le registre des bulletins de salaire. */
+export async function registreBulletins(organizationId: string) {
+  return db
+    .select({
+      id: bulletinsPaie.id,
+      numero: bulletinsPaie.numero,
+      matricule: bulletinsPaie.matricule,
+      nom: bulletinsPaie.nom,
+      poste: bulletinsPaie.poste,
+      net: bulletinsPaie.net,
+      payeLe: bulletinsPaie.payeLe,
+      annuleLe: bulletinsPaie.annuleLe,
+      mois: periodesPaie.mois,
+    })
+    .from(bulletinsPaie)
+    .innerJoin(periodesPaie, eq(periodesPaie.id, bulletinsPaie.periodeId))
+    .where(and(eq(bulletinsPaie.organizationId, organizationId), isNotNull(bulletinsPaie.numero), isNull(bulletinsPaie.deletedAt), isNull(periodesPaie.deletedAt)))
+    .orderBy(desc(periodesPaie.mois), asc(bulletinsPaie.numero))
+    .limit(2000);
+}
