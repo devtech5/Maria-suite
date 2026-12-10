@@ -14,9 +14,19 @@ export const TEXTE_SIGNATURE = "Maria Suite — propulsé par Fiessou ERP";
  * seule. D'où `print:hidden` : même un écran imprimé ne la reprend pas.
  * Un test garde les documents imprimés exempts de toute signature.
  */
-export function SignatureMaria({ className = "", surSombre = false }: { className?: string; surSombre?: boolean }) {
+export function SignatureMaria({
+  className = "",
+  surSombre = false,
+  bandeau = false,
+}: {
+  className?: string;
+  surSombre?: boolean;
+  /** Dans le bandeau bleu nuit du pied des écrans de gestion : en blanc et en gras. */
+  bandeau?: boolean;
+}) {
+  const teinte = bandeau ? "font-bold text-white" : surSombre ? "text-white/50" : "text-[var(--encre-faible)] opacity-70";
   return (
-    <p className={`select-none text-center text-[11px] tracking-wide print:hidden ${surSombre ? "text-white/50" : "text-[var(--encre-faible)] opacity-70"} ${className}`}>
+    <p className={`select-none text-center text-[11px] tracking-wide print:hidden ${teinte} ${className}`}>
       {TEXTE_SIGNATURE}
     </p>
   );
