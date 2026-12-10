@@ -159,7 +159,7 @@ function Rail({ sections, deplier }: { sections: Section[]; deplier: (cle: strin
             onClick={() => deplier(s.cle)}
             title={s.titre}
             aria-label={s.titre}
-            className={`flex size-10 items-center justify-center rounded-xl transition-colors ${actif ? "bg-nuit shadow-sm" : "hover:bg-[var(--surface-creuse)]"}`}
+            className={`flex size-10 items-center justify-center rounded-xl transition-colors ${actif ? "bg-nuit text-white shadow-sm" : "text-[var(--encre-douce)] hover:bg-[var(--surface-creuse)] hover:text-[var(--encre)]"}`}
           >
             <IconeModule cle={s.icone} className="size-5" />
           </button>
