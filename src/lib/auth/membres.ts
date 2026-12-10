@@ -1,9 +1,9 @@
 import "server-only";
 
-import { and, asc, desc, eq, isNull, ne } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, ne, notExists, or } from "drizzle-orm";
 
 import { db } from "@/db";
-import { memberships, roles, users } from "@/db/schema";
+import { employees, memberships, roles, users } from "@/db/schema";
 
 export interface Membre {
   membershipId: string;
@@ -170,4 +170,59 @@ export async function compteExclusifA(
     .limit(1);
 
   return !ailleurs;
+}
+
+export interface CollaborateurSansAcces {
+  employeeId: string;
+  nom: string;
+  poste: string;
+  service: string | null;
+  /** Adresse professionnelle de la fiche, proposée comme identifiant. */
+  emailProfessionnel: string | null;
+}
+
+/**
+ * Collaborateurs en poste qui n'ouvrent pas encore le logiciel : ceux qu'on
+ * peut choisir dans « Nouvel accès ».
+ *
+ * Un accès s'ouvre toujours à une personne du personnel. Le nom vient de sa
+ * fiche, et le compte s'y rattache (`employees.user_id`) : c'est ce lien qui
+ * donne à la personne son espace (ses congés, son pointage, son terrain).
+ *
+ * Une fiche déjà reliée à un compte reste proposée si ce compte n'a plus
+ * d'accès dans l'entreprise (supprimé) : on lui rouvre la porte.
+ */
+export async function collaborateursSansAcces(organizationId: string): Promise<CollaborateurSansAcces[]> {
+  return db
+    .select({
+      employeeId: employees.id,
+      nom: employees.nom,
+      poste: employees.poste,
+      service: employees.service,
+      emailProfessionnel: employees.emailProfessionnel,
+    })
+    .from(employees)
+    .where(
+      and(
+        eq(employees.organizationId, organizationId),
+        eq(employees.actif, true),
+        isNull(employees.deletedAt),
+        or(
+          isNull(employees.userId),
+          notExists(
+            db
+              .select({ id: memberships.id })
+              .from(memberships)
+              .where(
+                and(
+                  eq(memberships.organizationId, organizationId),
+                  eq(memberships.userId, employees.userId),
+                  isNull(memberships.deletedAt),
+                ),
+              ),
+          ),
+        ),
+      ),
+    )
+    .orderBy(asc(employees.nom));
 }

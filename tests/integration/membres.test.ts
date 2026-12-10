@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { db as Db } from "@/db";
-import { memberships, roles, sessions, users } from "@/db/schema";
+import { employees, memberships, roles, sessions, users } from "@/db/schema";
 import { newId } from "@/lib/ids";
 
 import { ouvrirBaseDeTest, semerEntreprise } from "./base";
@@ -24,7 +24,7 @@ vi.mock("@/lib/droits/garde", () => ({
 }));
 
 const { ajouterMembre, supprimerMembre } = await import("@/app/(gestion)/membres/actions");
-const { listerMembres, rattachementDe } = await import("@/lib/auth/membres");
+const { collaborateursSansAcces, listerMembres, rattachementDe } = await import("@/lib/auth/membres");
 
 let db: typeof Db;
 let fermer: () => Promise<void>;
@@ -54,7 +54,13 @@ async function semer() {
   await db.insert(memberships).values({ id: gerant, organizationId, userId: gerantId, roleId: roleGerant, status: "actif" });
   await db.insert(sessions).values({ id: newId(), userId: gerantId, tokenHash: `t-${gerantId}`, expiresAt: new Date(Date.now() + 3_600_000) });
 
-  return { organizationId, proprietaireId, proprietaire, gerantId, gerant, email, roleGerant };
+  const employeeId = newId();
+  await db.insert(employees).values({
+    id: employeeId, organizationId, matricule: `S-${employeeId}`, nom: "Fabrice Kouakou", poste: "Gérant",
+    debut: "2026-01-01", userId: gerantId, emailProfessionnel: email,
+  });
+
+  return { organizationId, proprietaireId, proprietaire, gerantId, gerant, email, roleGerant, employeeId };
 }
 
 describe("suppression d'un utilisateur", () => {
@@ -103,7 +109,7 @@ describe("suppression d'un utilisateur", () => {
     await supprimerMembre(e.gerant);
 
     const donnees = new FormData();
-    donnees.set("nom", "Fabrice");
+    donnees.set("employeeId", e.employeeId);
     donnees.set("email", e.email);
     donnees.set("roleId", e.roleGerant);
     const r = await ajouterMembre({}, donnees);
@@ -113,6 +119,44 @@ describe("suppression d'un utilisateur", () => {
     const [ligne] = await db.select().from(memberships).where(eq(memberships.id, e.gerant));
     expect(ligne.deletedAt).toBeNull();
     expect(ligne.status).toBe("actif");
+  });
+});
+
+describe("nouvel accès depuis le personnel", () => {
+  it("prend le nom de la fiche et y rattache le compte", async () => {
+    const e = await semer();
+    session.courante = { userId: e.proprietaireId, organizationId: e.organizationId, estProprietaire: true };
+    const ficheId = newId();
+    await db.insert(employees).values({
+      id: ficheId, organizationId: e.organizationId, matricule: `S-${ficheId}`, nom: "Awa Koné", poste: "Secrétaire", debut: "2026-02-01",
+    });
+    expect((await collaborateursSansAcces(e.organizationId)).map((c) => c.employeeId)).toEqual([ficheId]);
+
+    const donnees = new FormData();
+    donnees.set("employeeId", ficheId);
+    donnees.set("email", `awa-${ficheId}@maria-groupe.com`);
+    donnees.set("roleId", e.roleGerant);
+    const r = await ajouterMembre({}, donnees);
+    expect(r.ajoute).toBe("Awa Koné");
+
+    const [fiche] = await db.select().from(employees).where(eq(employees.id, ficheId));
+    const [compte] = await db.select().from(users).where(eq(users.id, fiche.userId!));
+    expect(compte.fullName).toBe("Awa Koné");
+    expect(await collaborateursSansAcces(e.organizationId)).toEqual([]);
+
+    // Une seconde fois : refusé, elle a déjà son accès.
+    expect((await ajouterMembre({}, donnees)).erreur).toMatch(/déjà un accès/);
+  });
+
+  it("refuse une fiche d'une autre entreprise", async () => {
+    const e = await semer();
+    const autre = await semer();
+    session.courante = { userId: e.proprietaireId, organizationId: e.organizationId, estProprietaire: true };
+    const donnees = new FormData();
+    donnees.set("employeeId", autre.employeeId);
+    donnees.set("email", `x-${newId()}@maria-groupe.com`);
+    donnees.set("roleId", e.roleGerant);
+    expect((await ajouterMembre({}, donnees)).erreur).toMatch(/personnel en poste/);
   });
 });
 

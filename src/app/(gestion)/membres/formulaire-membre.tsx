@@ -1,21 +1,29 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import Link from "next/link";
 
 import { Fenetre } from "@/components/ui/fenetre";
 import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
-import type { RoleAttribuable } from "@/lib/auth/membres";
+import type { CollaborateurSansAcces, RoleAttribuable } from "@/lib/auth/membres";
 import { ajouterMembre, type EtatMembre } from "./actions";
 import { MotDePasseRemis } from "./mot-de-passe-remis";
 
 /**
  * Ouverture d'un accès.
  *
- * Trois champs, pas davantage : le nom, l'adresse e-mail, le rôle. Tout le reste —
- * poste, contrat, salaire — relève du personnel, pas du compte de connexion,
- * et le demander ici laisserait croire que créer un accès, c'est embaucher.
+ * Trois champs : la personne, choisie dans le personnel, l'adresse e-mail et
+ * le rôle. Le nom ne se saisit pas : il vient de la fiche du collaborateur, à
+ * laquelle le compte se rattache pour lui ouvrir son espace. L'adresse
+ * professionnelle de la fiche est proposée, et reste modifiable.
  */
-export function FormulaireMembre({ roles }: { roles: RoleAttribuable[] }) {
+export function FormulaireMembre({
+  roles,
+  collaborateurs,
+}: {
+  roles: RoleAttribuable[];
+  collaborateurs: CollaborateurSansAcces[];
+}) {
   const [ouvert, setOuvert] = useState(false);
   const [etat, action, enCours] = useActionState<EtatMembre, FormData>(
     ajouterMembre,
@@ -28,10 +36,14 @@ export function FormulaireMembre({ roles }: { roles: RoleAttribuable[] }) {
   const [choisi, setChoisi] = useState<string | undefined>(undefined);
   const [dernierAjout, setDernierAjout] = useState(etat);
   const [remis, setRemis] = useState<EtatMembre | null>(null);
+  const [employeeId, setEmployeeId] = useState("");
+  const [email, setEmail] = useState("");
   if (etat !== dernierAjout) {
     setDernierAjout(etat);
     if (etat.ajoute) {
       setOuvert(false);
+      setEmployeeId("");
+      setEmail("");
       if (etat.motDePasse) setRemis(etat);
     }
   }
@@ -78,15 +90,43 @@ export function FormulaireMembre({ roles }: { roles: RoleAttribuable[] }) {
       <Fenetre ouverte={ouvert} titre="Nouvel accès" presentation="ample" onFermer={() => setOuvert(false)}>
     <form action={action} className="px-5 py-4 text-left">
 
+      {collaborateurs.length === 0 ? (
+        <p className="mb-4 rounded-lg bg-[var(--surface-creuse)] px-3 py-2.5 text-sm text-[var(--encre-douce)]">
+          Tous les collaborateurs en poste ont déjà un accès, ou le personnel est vide. Ajoutez d&apos;abord la
+          personne dans{" "}
+          <Link href="/rh" className="font-semibold text-marque-600 underline">
+            Personnel
+          </Link>
+          , puis revenez ici.
+        </p>
+      ) : null}
+
       <div className="grid gap-4 sm:grid-cols-3">
-        <Champ libelle="Nom">
-          <input
-            name="nom"
-            autoFocus
+        <Champ libelle="Collaborateur" precision="Le nom vient de sa fiche du personnel, et son compte s'y rattache.">
+          <select
+            name="employeeId"
             required
-            placeholder="Awa Koné"
+            autoFocus
+            value={employeeId}
+            disabled={collaborateurs.length === 0}
+            onChange={(evenement) => {
+              const id = evenement.target.value;
+              setEmployeeId(id);
+              const fiche = collaborateurs.find((c) => c.employeeId === id);
+              setEmail(fiche?.emailProfessionnel ?? "");
+            }}
             className={CLASSE_CHAMP}
-          />
+          >
+            <option value="" disabled>
+              Choisir dans le personnel…
+            </option>
+            {collaborateurs.map((c) => (
+              <option key={c.employeeId} value={c.employeeId}>
+                {c.nom} · {c.poste}
+                {c.service ? ` (${c.service})` : ""}
+              </option>
+            ))}
+          </select>
         </Champ>
 
         <Champ
@@ -100,6 +140,8 @@ export function FormulaireMembre({ roles }: { roles: RoleAttribuable[] }) {
             inputMode="email"
             autoCapitalize="none"
             spellCheck={false}
+            value={email}
+            onChange={(evenement) => setEmail(evenement.target.value)}
             placeholder="awa.kone@maria-groupe.com"
             className={CLASSE_CHAMP}
           />
@@ -133,7 +175,7 @@ export function FormulaireMembre({ roles }: { roles: RoleAttribuable[] }) {
       <div className="mt-4 flex justify-end">
         <button
           type="submit"
-          disabled={enCours}
+          disabled={enCours || collaborateurs.length === 0}
           className="h-cible rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white hover:bg-marque-700 disabled:opacity-50"
         >
           {enCours ? "Enregistrement…" : "Ouvrir l'accès"}
