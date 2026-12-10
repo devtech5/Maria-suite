@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { EnTeteDocument } from "@/components/impression/entete-document";
+import { PapierEnTete, PiedDocument, TitreDocument } from "@/components/impression/entete-document";
+import { ApercuA4, FeuilleA4 } from "@/components/impression/feuille-a4";
 import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { BoutonRetour } from "@/components/ui/bouton-retour";
 import { exigerEntreprise } from "@/lib/auth/dal";
@@ -112,28 +113,32 @@ export default async function ImpressionNotesAnnexes({ params }: { params: Promi
         <BoutonRetour href="/comptabilite/etats/notes" />
         <BoutonImprimer />
       </div>
-      <article className="mx-auto max-w-[210mm] bg-white px-[12mm] py-[12mm] text-[8.5pt] leading-snug text-black shadow print:shadow-none">
-        <EnTeteDocument identite={identite}>
-          <p className="text-lg font-bold uppercase">Notes annexes</p>
-          <p>Exercice du 01/01/{exercice} au 31/12/{exercice} — SYSCOHADA révisé</p>
-          <p>Notes établies depuis la comptabilité, comparées à l&apos;exercice {Number(exercice) - 1}, et notes rédigées par le comptable</p>
-        </EnTeteDocument>
+      <ApercuA4>
+        <FeuilleA4 entete={<PapierEnTete identite={identite} />} pied={<PiedDocument identite={identite} />}>
+          <div className="text-[8.5pt]">
+            <TitreDocument identite={identite}>
+              <p className="text-lg font-bold uppercase">Notes annexes</p>
+              <p>Exercice du 01/01/{exercice} au 31/12/{exercice} — SYSCOHADA révisé</p>
+              <p>Notes établies depuis la comptabilité, comparées à l&apos;exercice {Number(exercice) - 1}, et notes rédigées par le comptable</p>
+            </TitreDocument>
 
-        {notes.map((n) => (
-          <Note key={n.numero} note={n} />
-        ))}
+            {notes.map((n) => (
+              <Note key={n.numero} note={n} />
+            ))}
 
-        {aRediger.length > 0 && (
-          <p className="mt-6 font-bold print:hidden">
-            {aRediger.length} note{aRediger.length > 1 ? "s" : ""} encore à rédiger ({aRediger.join(", ")}) : Comptabilité › États financiers › Notes à rédiger.
-          </p>
-        )}
+            {aRediger.length > 0 && (
+              <p className="mt-6 font-bold print:hidden">
+                {aRediger.length} note{aRediger.length > 1 ? "s" : ""} encore à rédiger ({aRediger.join(", ")}) : Comptabilité › États financiers › Notes à rédiger.
+              </p>
+            )}
 
-        <p className="mt-6 text-[8pt] text-black/70">
-          Montants en francs CFA, soldes cumulés au 31 décembre. Entre parenthèses, les montants qui viennent en déduction. Chaque note retombe sur le poste
-          du bilan ou du compte de résultat qu&apos;elle détaille : reportez-les sur le formulaire en vigueur de la DGI.
-        </p>
-      </article>
+            <p className="mt-6 text-[8pt] text-black/70">
+              Montants en francs CFA, soldes cumulés au 31 décembre. Entre parenthèses, les montants qui viennent en déduction. Chaque note retombe sur le poste
+              du bilan ou du compte de résultat qu&apos;elle détaille : reportez-les sur le formulaire en vigueur de la DGI.
+            </p>
+          </div>
+        </FeuilleA4>
+      </ApercuA4>
     </main>
   );
 }

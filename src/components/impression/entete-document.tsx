@@ -4,6 +4,8 @@ import type { IdentiteEntreprise } from "@/lib/identite";
 import { fmt } from "@/lib/format";
 import { lignesPied } from "@/lib/pied-document";
 
+import { LogoEntete } from "./logo-entete";
+
 /**
  * Papier à en-tête de l'entreprise, commun à tous les documents A4 (modèle
  * « En-tête élégant » de MARIA GROUP) :
@@ -52,8 +54,7 @@ export function PapierEnTete({ identite }: { identite: IdentiteEntreprise }) {
   return (
     <header style={{ color: i.couleur }}>
       <div className="relative flex items-center justify-between gap-8">
-        {/* eslint-disable-next-line @next/next/no-img-element -- data URL ou SVG statique, rien à optimiser */}
-        <img src={i.logo ?? LOGO_MARQUE} alt={i.nom} className="max-h-[32mm] max-w-[62mm] object-contain" />
+        <LogoEntete src={i.logo ?? LOGO_MARQUE} alt={i.nom} className="max-h-[38mm] max-w-[80mm] shrink-0 object-contain" />
         <div className="flex flex-col items-end gap-[0.6mm] text-right text-[8pt] font-medium leading-[11.5pt]">
           <p className="mb-[1mm] text-[10pt] font-bold uppercase tracking-[0.12em]">{i.nom}</p>
           {coordonnees.map((ligne) => (

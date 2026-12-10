@@ -12,7 +12,7 @@ import { Filigrane } from "./entete-document";
  * qui ne joint pas fonts.gstatic.com faisait échouer tout le build. Servie
  * par l'application, aucune requête vers un tiers à l'ouverture d'une facture.
  */
-const montserrat = localFont({
+export const montserrat = localFont({
   src: [
     { path: "./polices/montserrat-latin-500-normal.woff2", weight: "500", style: "normal" },
     { path: "./polices/montserrat-latin-500-italic.woff2", weight: "500", style: "italic" },
@@ -51,7 +51,7 @@ const montserrat = localFont({
  */
 export function FeuilleA4({ children, entete, pied, paysage = false }: { children: ReactNode; entete?: ReactNode; pied?: ReactNode; paysage?: boolean }) {
   const format = paysage
-    ? "min-h-[210mm] w-[297mm] print:min-h-[209mm] [&>table>thead_img]:max-h-[24mm]"
+    ? "min-h-[210mm] w-[297mm] print:min-h-[209mm] [&>table>thead_img]:max-h-[28mm]"
     : "min-h-[297mm] w-[210mm] print:min-h-[296mm]";
   return (
     <article

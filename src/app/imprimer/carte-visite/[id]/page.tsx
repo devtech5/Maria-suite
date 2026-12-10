@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { AccesRefuse } from "@/components/coque/acces-refuse";
 import { LOGO_MARQUE } from "@/components/impression/entete-document";
+import { LogoEntete } from "@/components/impression/logo-entete";
 import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { BoutonRetour } from "@/components/ui/bouton-retour";
 import { Qr } from "@/components/visiteurs/qr";
@@ -75,8 +76,7 @@ export default async function CarteDeVisite({ params }: { params: Promise<{ id: 
               <p className="mt-[0.6mm] text-[2.7mm] font-semibold leading-[3.3mm]">{c.poste}</p>
               {c.service && <p className="text-[2.4mm] leading-[3mm] text-black/60">{c.service}</p>}
             </div>
-            {/* eslint-disable-next-line @next/next/no-img-element -- data URL ou SVG statique */}
-            <img src={identite.logo ?? LOGO_MARQUE} alt={identite.nom} className="max-h-[13mm] max-w-[22mm] shrink-0 object-contain" />
+            <LogoEntete src={identite.logo ?? LOGO_MARQUE} alt={identite.nom} className="max-h-[13mm] max-w-[22mm] shrink-0 object-contain" />
           </div>
           <div className="my-[2.5mm] h-[0.4mm] w-[14mm]" style={{ background: identite.couleurSecondaire }} />
           <div className="mt-auto space-y-[0.5mm] text-[2.45mm] leading-[3.1mm]">
@@ -107,8 +107,7 @@ export default async function CarteDeVisite({ params }: { params: Promise<{ id: 
         <div className="flex flex-1 items-center justify-between gap-[4mm] px-[6mm]">
           <div className="flex min-w-0 flex-1 flex-col items-center gap-[2mm] text-center">
             <div className="rounded-[1.5mm] bg-white px-[3mm] py-[2mm]">
-              {/* eslint-disable-next-line @next/next/no-img-element -- data URL ou SVG statique */}
-              <img src={identite.logo ?? LOGO_MARQUE} alt={identite.nom} className="max-h-[17mm] max-w-[30mm] object-contain" />
+              <LogoEntete src={identite.logo ?? LOGO_MARQUE} alt={identite.nom} className="max-h-[17mm] max-w-[30mm] object-contain" />
             </div>
             {identite.slogan && (
               <p className="text-[2.4mm] font-semibold italic leading-[3mm]" style={{ color: identite.couleurSecondaire }}>

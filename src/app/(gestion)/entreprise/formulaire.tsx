@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP_COMPACT } from "@/components/ui/primitives";
 import { assombrir, FILIGRANE_MARQUE, LOGO_MARQUE } from "@/components/impression/entete-document";
+import { LogoEntete } from "@/components/impression/logo-entete";
 import { lignesPied } from "@/lib/pied-document";
 import { montantSaisi } from "@/lib/saisie-montant";
 import { modifierIdentite } from "@/lib/identite-actions";
@@ -221,8 +222,7 @@ export function FormulaireIdentite({ initial, libelles }: { initial: Identite; l
           {/* eslint-disable-next-line @next/next/no-img-element -- SVG statique */}
           <img src={FILIGRANE_MARQUE} alt="" aria-hidden className="pointer-events-none absolute -bottom-6 -right-10 -z-10 w-48 opacity-[0.06]" />
           <div className="flex items-center justify-between gap-4" style={{ color: v.couleur }}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- data URL ou SVG statique, aperçu local */}
-            <img src={v.logo ?? LOGO_MARQUE} alt="" className="max-h-16 max-w-32 object-contain" />
+            <LogoEntete src={v.logo ?? LOGO_MARQUE} alt="" className="max-h-20 max-w-40 object-contain" />
             <div className="text-right text-[10px] font-medium leading-4">
               <p className="mb-0.5 text-[12px] font-bold uppercase tracking-[0.12em]">{v.nom || "Raison sociale"}</p>
               {[[v.adresse, v.ville].filter(Boolean).join(", "), v.telephone, v.email, v.siteWeb].filter(Boolean).map((l) => (

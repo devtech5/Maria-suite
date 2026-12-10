@@ -6,6 +6,8 @@ import { EnTetePage, Tableau, Td, Th } from "@/components/ui/primitives";
 import { accesVisiteurs } from "@/modules/visiteurs/acces";
 import { dureeLisible, dureeMinutes } from "@/modules/visiteurs/regles";
 import { presents } from "@/modules/visiteurs/requetes";
+import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
+import { identiteEntreprise } from "@/lib/identite";
 
 export const metadata: Metadata = { title: "Présents" };
 
@@ -24,8 +26,11 @@ export default async function PagePresents() {
   const parAccueil = new Map<string, typeof lignes>();
   for (const l of lignes) parAccueil.set(l.accueil, [...(parAccueil.get(l.accueil) ?? []), l]);
 
+  const identite = await identiteEntreprise(acces.session.organizationId);
+
   return (
     <>
+      <EnTeteImpression identite={identite} />
       <EnTetePage titre="Visiteurs présents" sousTitre={`${lignes.length} personne${lignes.length > 1 ? "s" : ""} sur place · ${HORODATAGE.format(maintenant)}`} actions={<BoutonImprimer />} />
       {lignes.length === 0 ? (
         <p className="rounded-xl border border-dashed border-[var(--filet)] px-4 py-8 text-center text-sm text-[var(--encre-douce)]">Aucun visiteur sur place.</p>
@@ -68,6 +73,7 @@ export default async function PagePresents() {
           ))}
         </div>
       )}
+      <PiedImpression identite={identite} />
     </>
   );
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ActionsPermission, FormulairePermission } from "@/components/presences/permissions";
@@ -53,14 +54,19 @@ function FichePermission({ p, fuseau }: { p: LignePermission; fuseau: string }) 
   if (p.decideLe) lignes.push([p.statut === "refuse" ? "Refusée" : "Décidée", `${instant(p.decideLe, fuseau)}${p.decideParNom ? `, par ${p.decideParNom}` : ""}`]);
   if (p.modifieLe.getTime() - (p.decideLe ?? p.creeLe).getTime() > 1000) lignes.push(["Dernière écriture", instant(p.modifieLe, fuseau)]);
   return (
-    <dl className="grid gap-x-6 gap-y-2.5 sm:grid-cols-[10rem_1fr]">
-      {lignes.map(([terme, valeur]) => (
-        <div key={terme} className="contents">
-          <dt className="text-[var(--encre-faible)]">{terme}</dt>
-          <dd className="font-medium">{valeur}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <dl className="grid gap-x-6 gap-y-2.5 sm:grid-cols-[10rem_1fr]">
+        {lignes.map(([terme, valeur]) => (
+          <div key={terme} className="contents">
+            <dt className="text-[var(--encre-faible)]">{terme}</dt>
+            <dd className="font-medium">{valeur}</dd>
+          </div>
+        ))}
+      </dl>
+      <Link href={`/imprimer/demande-permission/${p.id}`} className="mt-4 inline-block text-sm font-semibold text-marque-700 hover:underline">
+        Imprimer la demande sur papier à en-tête
+      </Link>
+    </>
   );
 }
 
@@ -193,6 +199,12 @@ export default async function PagePermissions({ searchParams }: PageProps<"/pres
         sousTitre="Sortir quelques heures, ou s'absenter une ou plusieurs journées, avec l'accord de votre responsable"
         actions={
           <div className="flex flex-wrap gap-2">
+            <Link
+              href="/imprimer/demande-permission"
+              className="h-cible inline-flex items-center rounded-lg border border-[var(--filet)] bg-[var(--surface)] px-4 text-sm font-semibold hover:bg-[var(--surface-creuse)]"
+            >
+              Formulaire vierge
+            </Link>
             {moi && droits.has("conges.demander") && <FormulairePermission aujourdhui={aujourdhui} debutMin={ajouterJours(aujourdhui, -REGULARISATION_JOURS)} />}
             {valideur && (
               <FormulairePermission salaries={salaries.map((s) => ({ id: s.id, nom: s.nom }))} aujourdhui={aujourdhui} debutMin={ajouterJours(aujourdhui, -REGULARISATION_JOURS)} />

@@ -415,9 +415,10 @@ const libelleTraitementSql = sql`(case ${demandesPermission.traitement} ${sql.jo
 
 export async function listerPermissions(
   organizationId: string,
-  filtre: { employeeId?: string; statuts?: LignePermission["statut"][]; limite?: number; filtres?: FiltresListe } = {},
+  filtre: { id?: string; employeeId?: string; statuts?: LignePermission["statut"][]; limite?: number; filtres?: FiltresListe } = {},
 ): Promise<LignePermission[]> {
   const conditions = [eq(demandesPermission.organizationId, organizationId), isNull(demandesPermission.deletedAt)];
+  if (filtre.id) conditions.push(eq(demandesPermission.id, filtre.id));
   if (filtre.employeeId) conditions.push(eq(demandesPermission.employeeId, filtre.employeeId));
   if (filtre.statuts?.length) conditions.push(inArray(demandesPermission.statut, filtre.statuts));
   if (filtre.filtres) {
@@ -474,6 +475,23 @@ export async function listerPermissions(
     libelleMotif: MOTIFS_PERMISSION[l.motif as MotifPermission] ?? l.motif,
     aJustificatif: Boolean(justificatif),
   }));
+}
+
+/** Ce que porte la demande de permission imprimée : la demande et la fiche du salarié. */
+export interface PermissionAImprimer extends LignePermission {
+  matricule: string;
+  poste: string;
+  service: string | null;
+}
+
+export async function permissionAImprimer(organizationId: string, id: string): Promise<PermissionAImprimer | null> {
+  const [p] = await listerPermissions(organizationId, { id, limite: 1 });
+  if (!p) return null;
+  const [e] = await db
+    .select({ matricule: employees.matricule, poste: employees.poste, service: employees.service })
+    .from(employees)
+    .where(and(eq(employees.organizationId, organizationId), eq(employees.id, p.employeeId)));
+  return e ? { ...p, ...e } : null;
 }
 
 /** Ce que porte la demande de congé imprimée : la demande, le salarié, qui a demandé et qui a décidé. */
