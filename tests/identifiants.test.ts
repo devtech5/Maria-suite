@@ -10,6 +10,7 @@ import {
   motifRefusMotDePasse,
   adresseAutorisee,
   normaliserEmail,
+  emailProfessionnelNormalise,
 } from "@/lib/auth/identifiants";
 
 describe("adresseAutorisee", () => {
@@ -115,5 +116,21 @@ describe("motDePasseProvisoire", () => {
   it("passe lui-même la règle des mots de passe", () => {
     const mdp = motDePasseProvisoire((max) => Math.floor(Math.random() * max));
     expect(motifRefusMotDePasse(mdp)).toBeNull();
+  });
+});
+
+describe("emailProfessionnelNormalise", () => {
+  it("admet le domaine exact et normalise la casse", () => {
+    expect(emailProfessionnelNormalise("  Awa.Kone@Maria-Groupe.com ")).toBe("awa.kone@maria-groupe.com");
+  });
+
+  it("refuse l'adresse du propriétaire : elle n'est pas professionnelle", () => {
+    expect(emailProfessionnelNormalise(ADRESSE_PROPRIETAIRE)).toBeNull();
+  });
+
+  it("refuse un domaine voisin, un sous-domaine ou une saisie invalide", () => {
+    for (const a of ["awa@maria-groupe.com.ci", "awa@faux-maria-groupe.com", "awa@rh.maria-groupe.com", "awa@gmail.com", "@maria-groupe.com", "awa@@maria-groupe.com", ""]) {
+      expect(emailProfessionnelNormalise(a)).toBeNull();
+    }
   });
 });

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { auditLogs } from "@/db/schema";
 import { exigerEntreprise } from "@/lib/auth/dal";
+import { emailProfessionnelNormalise, MOTIF_EMAIL_PROFESSIONNEL } from "@/lib/auth/identifiants";
 import { exigerDroit, peut, refusDroit } from "@/lib/droits/garde";
 import { violeContrainte } from "@/lib/erreurs-pg";
 import { newId } from "@/lib/ids";
@@ -79,6 +80,13 @@ const schemaSalarie = z.object({
 
   telephone: facultatif(30),
   telephoneProfessionnel: facultatif(30),
+  emailProfessionnel: z
+    .string()
+    .trim()
+    .max(120)
+    .refine((v) => emailProfessionnelNormalise(v) !== null, MOTIF_EMAIL_PROFESSIONNEL)
+    .transform((v) => emailProfessionnelNormalise(v) ?? v)
+    .optional(),
   email: z
     .string()
     .trim()
@@ -164,6 +172,7 @@ export async function embaucherSalarie(
           numeroCnps: valeurs.numeroCnps ?? null,
           telephone: valeurs.telephone ?? null,
           telephoneProfessionnel: valeurs.telephoneProfessionnel ?? null,
+          emailProfessionnel: valeurs.emailProfessionnel ?? null,
           email: valeurs.email ?? null,
           adresse: valeurs.adresse ?? null,
           notes: valeurs.notes ?? null,

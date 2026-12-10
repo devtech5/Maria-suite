@@ -40,6 +40,8 @@ export interface NouveauSalarie {
   telephone?: string | null;
   /** Numéro utilisé pour l'entreprise, distinct du personnel. */
   telephoneProfessionnel?: string | null;
+  /** Adresse `@maria-groupe.com` ; l'appelant l'a validée et normalisée. */
+  emailProfessionnel?: string | null;
   email?: string | null;
   adresse?: string | null;
   notes?: string | null;
@@ -105,6 +107,7 @@ export async function creerSalarieDans(
     numeroCnps: donnees.numeroCnps ?? null,
     telephone: donnees.telephone ?? null,
     telephoneProfessionnel: donnees.telephoneProfessionnel ?? null,
+    emailProfessionnel: donnees.emailProfessionnel ?? null,
     email: donnees.email ?? null,
     adresse: donnees.adresse ?? null,
     notes: donnees.notes ?? null,

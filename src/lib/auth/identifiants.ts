@@ -48,6 +48,20 @@ export function adresseAutorisee(email: string | null | undefined): boolean {
   return reste.length === 0 && locale.length > 0 && domaine === DOMAINE_AUTORISE;
 }
 
+/**
+ * Adresse e-mail PROFESSIONNELLE d'un collaborateur : le domaine
+ * `maria-groupe.com` seul, sans l'exception du propriétaire. Rend l'adresse
+ * normalisée, ou `null` si elle n'en est pas une.
+ */
+export function emailProfessionnelNormalise(saisie: string): string | null {
+  const adresse = normaliserEmail(saisie);
+  if (!adresse) return null;
+  const [locale, domaine, ...reste] = adresse.split("@");
+  return reste.length === 0 && locale.length > 0 && domaine === DOMAINE_AUTORISE ? adresse : null;
+}
+
+export const MOTIF_EMAIL_PROFESSIONNEL = `L'adresse professionnelle se termine par @${DOMAINE_AUTORISE}.`;
+
 export const LONGUEUR_MIN_MOT_DE_PASSE = 8;
 /** Au-delà, Argon2 travaille pour rien et une requête devient une arme. */
 export const LONGUEUR_MAX_MOT_DE_PASSE = 128;
