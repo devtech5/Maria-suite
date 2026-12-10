@@ -52,6 +52,14 @@ const DESSINS: Record<CleIcone, ReactNode> = {
       <rect x="32" y="6" width="9" height="35" rx="2.5" fill={JAUNE} />
     </>
   ),
+  /** Le presse-papiers et sa coche : ce qui attend une décision. */
+  validations: (
+    <>
+      <rect x="8" y="7" width="32" height="37" rx="5" fill={CORAIL} />
+      <rect x="16" y="3" width="16" height="9" rx="3" fill={JAUNE} />
+      <path d="M15.5 27.5 21.5 33.5 33 21" fill="none" stroke={BLANC} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
   commercial: (
     <>
       <circle cx="35" cy="35" r="9" fill={CORAIL} />

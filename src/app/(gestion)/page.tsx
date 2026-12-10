@@ -2,12 +2,17 @@ import type { Metadata } from "next";
 
 import Link from "next/link";
 
+import { Anneau, Barres, Courbes } from "@/components/ui/graphiques";
 import { CarteIndicateur, EnTetePage, Pastille } from "@/components/ui/primitives";
+import { libelleMois, variation } from "@/lib/series-mensuelles";
+import { seriesTableauDeBord } from "@/lib/series-tableau-de-bord";
+import { categoriesVisibles, recapituler } from "@/modules/validations/regles";
+import { etatValidations } from "@/modules/validations/requetes";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { fmt, fmtCompact, fmtEntier } from "@/lib/format";
 import { apercuActif, moduleOuvert } from "@/lib/modules/garde";
 import { droitsActifs } from "@/lib/droits/garde";
-import type { Droit } from "@/lib/droits/catalogue";
+import { definitionDroit, type Droit } from "@/lib/droits/catalogue";
 import {
   listerActifs,
   listerEcheances,
@@ -17,6 +22,7 @@ import { etatMissions } from "@/modules/missions/requetes";
 import { etatDepenses } from "@/modules/projets/requetes";
 import { LIBELLE_PRIORITE, joursAvantEcheance } from "@/modules/taches/calcul";
 import { tachesEnRetard } from "@/modules/taches/requetes";
+import { NATURES_BON, type NatureBon } from "@/modules/tresorerie/calcul";
 import { etatTresorerie, planDeTresorerie } from "@/modules/tresorerie/requetes";
 import { etatAchats } from "@/modules/achats/requetes";
 import { etatPaie } from "@/modules/paie/requetes";
@@ -307,6 +313,18 @@ export default async function PageTableauDeBord() {
   const activite = { creances, valeurStock: resume.valeur };
   const soldes = tresorerie(soldesComptes);
 
+  // Graphiques : chaque série suit le droit de l'écran d'où elle vient.
+  const voitLesVentes = moduleOuvert(definitionDroit("commercial.piece.consulter").moduleKey) && droits.has("commercial.piece.consulter");
+  const voitLaCaisse = voitLaTresorerieInterne;
+  const categoriesAValider = categoriesVisibles(droits, (d) => moduleOuvert(definitionDroit(d).moduleKey));
+  const [series, etatsValidation] = await Promise.all([
+    seriesTableauDeBord(session.organizationId, aujourdhui, { ventes: voitLesVentes, caisse: voitLaCaisse }),
+    categoriesAValider.length > 0 ? etatValidations(session.organizationId, categoriesAValider, 0) : Promise.resolve(null),
+  ]);
+  const validations = etatsValidation ? recapituler(etatsValidation) : null;
+  const etiquettes = series.mois.map(libelleMois);
+  const variationFacture = variation(series.factureHt);
+
   const critiques = liste.filter((a) => a.gravite === "critique");
   const total = soldes.reduce((somme, s) => somme + s.montant, 0);
 
@@ -377,6 +395,84 @@ export default async function PageTableauDeBord() {
           </div>
         </section>
 
+      )}
+
+      {/* -------------------------------------------------------- tendances */}
+      {(voitLesVentes || voitLaCaisse || validations) && (
+        <section className="mb-6">
+          <h2 className="mb-2.5 text-base font-semibold">Tendances des six derniers mois</h2>
+          <div className="grid gap-3 xl:grid-cols-3">
+            {voitLesVentes && (
+              <div className="rounded-2xl border border-[var(--filet)] bg-[var(--surface)] p-4 shadow-sm xl:col-span-2">
+                <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-semibold">Facturé et encaissé</h3>
+                    <p className="text-xs text-[var(--encre-faible)]">Factures émises hors taxes et règlements clients reçus, en FCFA</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="chiffres text-xl font-bold">{fmtCompact(series.factureHt[series.factureHt.length - 1] ?? 0)}</p>
+                    <p className="text-xs text-[var(--encre-faible)]">
+                      facturé ce mois
+                      {variationFacture !== null && (
+                        <span className={`ml-1 font-semibold ${variationFacture >= 0 ? "text-valide-600" : "text-danger-600"}`}>
+                          {variationFacture >= 0 ? "+" : "−"}
+                          {Math.abs(variationFacture)} %
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                </div>
+                <Courbes
+                  titre="Facturé hors taxes et encaissé par mois"
+                  etiquettes={etiquettes}
+                  series={[
+                    { nom: "Facturé HT", valeurs: series.factureHt },
+                    { nom: "Encaissé", valeurs: series.encaisse },
+                  ]}
+                />
+              </div>
+            )}
+
+            {validations && (
+              <Link
+                href="/validations"
+                className="flex flex-col rounded-2xl border border-[var(--filet)] bg-[var(--surface)] p-4 shadow-sm transition hover:shadow-md"
+              >
+                <h3 className="text-sm font-semibold">Validations</h3>
+                <p className="mb-3 text-xs text-[var(--encre-faible)]">En attente de votre décision, et décidées ce mois-ci</p>
+                <Anneau
+                  titre="Validations en attente, validées et rejetées ce mois-ci"
+                  unite="demandes"
+                  couleurs={["#f2a600", "#008a17", "#d64545"]}
+                  parts={[
+                    { libelle: "En attente", valeur: validations.enAttente },
+                    { libelle: "Validées", valeur: validations.valideesDuMois },
+                    { libelle: "Rejetées", valeur: validations.rejeteesDuMois },
+                  ]}
+                />
+                <span className="mt-auto pt-3 text-sm font-semibold text-marque-600">Ouvrir les validations →</span>
+              </Link>
+            )}
+
+            {voitLaCaisse && (
+              <>
+                <div className="rounded-2xl border border-[var(--filet)] bg-[var(--surface)] p-4 shadow-sm xl:col-span-2">
+                  <h3 className="text-sm font-semibold">Sorties de caisse</h3>
+                  <p className="mb-3 text-xs text-[var(--encre-faible)]">Bons de caisse décaissés par mois, en FCFA</p>
+                  <Barres titre="Bons de caisse décaissés par mois" etiquettes={etiquettes} valeurs={series.decaisse} couleur="#f47230" />
+                </div>
+                <div className="rounded-2xl border border-[var(--filet)] bg-[var(--surface)] p-4 shadow-sm">
+                  <h3 className="text-sm font-semibold">Sorties par nature</h3>
+                  <p className="mb-3 text-xs text-[var(--encre-faible)]">Bons de caisse décaissés sur six mois, en FCFA</p>
+                  <Anneau
+                    titre="Bons de caisse décaissés par nature sur six mois"
+                    parts={series.depensesParNature.map((d) => ({ libelle: NATURES_BON[d.nature as NatureBon]?.libelle ?? d.nature, valeur: d.total }))}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+        </section>
       )}
 
       {/* --------------------------------------------------------- à faire */}

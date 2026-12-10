@@ -5,8 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import type { Droit } from "@/lib/droits/catalogue";
+import { definitionDroit, type Droit } from "@/lib/droits/catalogue";
 import { entreeCourante, groupesVisibles, raccourcisCompte, type CleIcone } from "@/lib/navigation";
+import { categoriesVisibles } from "@/modules/validations/regles";
 
 import { IconeModule } from "./icone-module";
 import { MenuCompte } from "./menu-compte";
@@ -22,17 +23,24 @@ interface Entree {
 interface Section {
   cle: string;
   titre: string;
+  icone: CleIcone;
   entrees: Entree[];
 }
 
 /**
- * L'accueil et le tableau de bord ouvrent le Pilotage : ils ne sont le module
- * de personne, et chacun y a accès.
+ * L'accueil, le tableau de bord et les validations ouvrent le Pilotage : ils
+ * ne sont le module de personne. Les validations n'apparaissent qu'à qui a au
+ * moins une décision à prendre.
  */
-const ENTREES_PILOTAGE: Entree[] = [
-  { href: "/accueil", racine: "/accueil", libelle: "Accueil", icone: "maison" },
-  { href: "/", racine: "/", libelle: "Tableau de bord", icone: "tableau-de-bord" },
-];
+function entreesPilotage(droits: Droit[], modulesOuverts: string[]): Entree[] {
+  const ouverts = new Set([...modulesOuverts, "organisation"]);
+  const decide = categoriesVisibles(droits, (d) => ouverts.has(definitionDroit(d).moduleKey)).length > 0;
+  return [
+    { href: "/accueil", racine: "/accueil", libelle: "Accueil", icone: "maison" },
+    { href: "/", racine: "/", libelle: "Tableau de bord", icone: "tableau-de-bord" },
+    ...(decide ? [{ href: "/validations", racine: "/validations", libelle: "Validations", icone: "validations" } satisfies Entree] : []),
+  ];
+}
 
 /**
  * Sections visibles par la session. Le Pilotage existe toujours ; un autre
@@ -42,64 +50,121 @@ function sectionsVisibles(droits: Droit[], modulesOuverts: string[]): Section[] 
   const groupes = groupesVisibles(droits, modulesOuverts);
   const pilotage = groupes.find((g) => g.cle === "pilotage");
   return [
-    { cle: "pilotage", titre: "Pilotage", entrees: [...ENTREES_PILOTAGE, ...(pilotage?.modules ?? [])] },
-    ...groupes.filter((g) => g.cle !== "pilotage").map((g) => ({ cle: g.cle, titre: g.titre, entrees: g.modules })),
+    { cle: "pilotage", titre: "Pilotage", icone: "tableau-de-bord", entrees: [...entreesPilotage(droits, modulesOuverts), ...(pilotage?.modules ?? [])] },
+    ...groupes.filter((g) => g.cle !== "pilotage").map((g) => ({ cle: g.cle, titre: g.titre, icone: g.icone, entrees: g.modules })),
   ];
 }
 
-/** La marque, sur une carte blanche en tête de barre : le logo en couleurs y garde son or et son bleu. */
-function Marque() {
+/** La marque en tête de barre ; réduite à l'emblème quand la barre l'est. */
+function Marque({ reduite = false }: { reduite?: boolean }) {
   return (
-    <Link
-      href="/accueil"
-      aria-label="MARIA GROUP — accueil"
-      className="flex items-center gap-2.5 rounded-xl bg-white px-3 py-2 shadow-sm"
-    >
+    <Link href="/accueil" aria-label="MARIA GROUP — accueil" className={`flex items-center gap-2.5 rounded-xl ${reduite ? "justify-center p-1" : "px-2 py-1.5"}`}>
       <Image src="/marque/icone-couleur-detouree.png" alt="" width={230} height={237} unoptimized className="size-9 shrink-0" />
-      <span className="min-w-0 leading-tight">
-        <span className="block whitespace-nowrap text-[13px] font-bold tracking-[0.12em] text-nuit-profond">MARIA GROUP</span>
-        <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-or-700">Maria Suite</span>
-      </span>
+      {!reduite && (
+        <span className="min-w-0 leading-tight">
+          <span className="block whitespace-nowrap text-[13px] font-bold tracking-[0.12em] text-[var(--encre)]">MARIA GROUP</span>
+          <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-or-700">Maria Suite</span>
+        </span>
+      )}
     </Link>
   );
 }
 
-/** Les sections et leurs entrées : le même contenu dans la barre fixe et dans le tiroir du téléphone. */
-function ListeSections({ sections, onChoisir }: { sections: Section[]; onChoisir?: () => void }) {
+function Chevron({ ouvert }: { ouvert: boolean }) {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden className={`size-4 shrink-0 transition-transform duration-150 ${ouvert ? "rotate-90" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m7.5 5 5 5-5 5" />
+    </svg>
+  );
+}
+
+/**
+ * Les sections et leurs entrées : le même contenu dans la barre fixe et dans
+ * le tiroir du téléphone.
+ *
+ * Chaque domaine se replie : le Pilotage et le domaine de la page courante
+ * sont déroulés d'office, les autres d'un clic sur leur titre. Ce qu'on a
+ * ouvert ou fermé à la main le reste d'une page à l'autre.
+ */
+function ListeSections({ sections, ouvrir = null, onChoisir }: { sections: Section[]; ouvrir?: string | null; onChoisir?: () => void }) {
   const chemin = usePathname();
   const courante = entreeCourante(chemin, sections.flatMap((s) => s.entrees));
+  const domaine = sections.find((s) => s.entrees.some((e) => e.href === courante))?.cle ?? null;
+  const [bascules, setBascules] = useState<Record<string, boolean>>(() => (ouvrir ? { [ouvrir]: true } : {}));
+  const estOuverte = (cle: string) => bascules[cle] ?? (cle === "pilotage" || cle === domaine);
 
   return (
-    <nav aria-label="Modules" className="flex flex-col gap-4">
-      {sections.map((s) => (
-        <div key={s.cle}>
-          <p className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--encre-faible)]">{s.titre}</p>
-          <ul className="flex flex-col gap-0.5">
-            {s.entrees.map((e) => {
-              const actif = e.href === courante;
-              return (
-                <li key={e.href}>
-                  <Link
-                    href={e.href}
-                    onClick={onChoisir}
-                    aria-current={actif ? "page" : undefined}
-                    // L'entrée courante peut être loin dans la liste (Archives, Administration) : on l'amène à l'écran.
-                    ref={actif ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}
-                    className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
-                      actif
-                        ? "bg-or font-semibold text-white shadow-sm"
-                        : "text-[var(--encre-douce)] hover:bg-[var(--surface-creuse)] hover:text-white"
-                    }`}
-                  >
-                    <IconeModule cle={e.icone} className="size-[18px] shrink-0" />
-                    <span className="min-w-0 truncate">{e.libelle}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
+    <nav aria-label="Modules" className="flex flex-col gap-1">
+      {sections.map((s) => {
+        const ouverte = estOuverte(s.cle);
+        return (
+          <div key={s.cle}>
+            <button
+              type="button"
+              onClick={() => setBascules((b) => ({ ...b, [s.cle]: !ouverte }))}
+              aria-expanded={ouverte}
+              className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[11px] font-bold uppercase tracking-[0.08em] transition-colors hover:bg-[var(--surface-creuse)] ${
+                s.cle === domaine && !ouverte ? "text-marque-600" : "text-[var(--encre-faible)]"
+              }`}
+            >
+              <span className="min-w-0 flex-1 truncate">{s.titre}</span>
+              {!ouverte && (
+                <span className="chiffres rounded-full bg-[var(--surface-creuse)] px-1.5 text-[10px] font-semibold normal-case tracking-normal">{s.entrees.length}</span>
+              )}
+              <Chevron ouvert={ouverte} />
+            </button>
+            {ouverte && (
+              <ul className="mb-1 flex flex-col gap-0.5">
+                {s.entrees.map((e) => {
+                  const actif = e.href === courante;
+                  return (
+                    <li key={e.href}>
+                      <Link
+                        href={e.href}
+                        onClick={onChoisir}
+                        aria-current={actif ? "page" : undefined}
+                        // L'entrée courante peut être loin dans la liste (Archives, Administration) : on l'amène à l'écran.
+                        ref={actif ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}
+                        className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
+                          actif ? "bg-nuit font-semibold text-white shadow-sm" : "text-[var(--encre-douce)] hover:bg-[var(--surface-creuse)] hover:text-[var(--encre)]"
+                        }`}
+                      >
+                        <IconeModule cle={e.icone} className="size-[18px] shrink-0" />
+                        <span className="min-w-0 truncate">{e.libelle}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** La barre réduite : une icône par domaine. Un clic rouvre la barre sur ce domaine ; le survol en donne le nom. */
+function Rail({ sections, deplier }: { sections: Section[]; deplier: (cle: string) => void }) {
+  const chemin = usePathname();
+  const courante = entreeCourante(chemin, sections.flatMap((s) => s.entrees));
+  return (
+    <nav aria-label="Domaines" className="flex flex-col items-center gap-1.5">
+      {sections.map((s) => {
+        const actif = s.entrees.some((e) => e.href === courante);
+        return (
+          <button
+            key={s.cle}
+            type="button"
+            onClick={() => deplier(s.cle)}
+            title={s.titre}
+            aria-label={s.titre}
+            className={`flex size-10 items-center justify-center rounded-xl transition-colors ${actif ? "bg-nuit shadow-sm" : "hover:bg-[var(--surface-creuse)]"}`}
+          >
+            <IconeModule cle={s.icone} className="size-5" />
+          </button>
+        );
+      })}
     </nav>
   );
 }
@@ -107,19 +172,48 @@ function ListeSections({ sections, onChoisir }: { sections: Section[]; onChoisir
 /**
  * Barre latérale des écrans de gestion, sur grand écran.
  *
- * Bleu nuit de la charte, la marque en tête sur une carte blanche, puis
- * chaque domaine en intertitre et ses entrées en dessous. L'entrée courante
- * passe en or MARIA, texte blanc. Seule la liste défile : la marque reste en place.
+ * Simple et claire : la marque en tête, puis les domaines en titres
+ * repliables. Un bouton la réduit à un rail d'icônes, une par domaine, pour
+ * laisser la place au contenu.
  */
 export function BarreLaterale({ droits, modulesOuverts }: { droits: Droit[]; modulesOuverts: string[] }) {
   const sections = sectionsVisibles(droits, modulesOuverts);
+  const [reduite, setReduite] = useState(false);
+  // Le domaine choisi depuis le rail : la liste remonte (clé) et l'ouvre.
+  const [demande, setDemande] = useState<{ cle: string; n: number } | null>(null);
+
   return (
-    <aside className="nav-sombre barre-laterale hidden w-64 shrink-0 flex-col lg:flex">
-      <div className="shrink-0 p-3">
-        <Marque />
+    <aside className={`hidden shrink-0 flex-col border-r border-[var(--filet)] bg-[var(--surface)] lg:flex ${reduite ? "w-[4.25rem]" : "w-64"}`}>
+      <div className={`flex shrink-0 items-center gap-1 p-3 ${reduite ? "flex-col" : ""}`}>
+        <div className="min-w-0 flex-1">
+          <Marque reduite={reduite} />
+        </div>
+        <button
+          type="button"
+          onClick={() => setReduite((r) => !r)}
+          aria-label={reduite ? "Déplier la barre latérale" : "Réduire la barre latérale"}
+          title={reduite ? "Déplier" : "Réduire"}
+          className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[var(--encre-faible)] hover:bg-[var(--surface-creuse)] hover:text-[var(--encre)]"
+        >
+          <svg viewBox="0 0 20 20" aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="2.5" y="3.5" width="15" height="13" rx="2.5" />
+            <path d="M7.5 3.5v13" />
+            {reduite ? <path d="m11 8 2 2-2 2" /> : <path d="m13 8-2 2 2 2" />}
+          </svg>
+        </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-1">
-        <ListeSections sections={sections} />
+        {reduite ? (
+          <Rail
+            sections={sections}
+            deplier={(cle) => {
+              setDemande((d) => ({ cle, n: (d?.n ?? 0) + 1 }));
+              setReduite(false);
+            }}
+          />
+        ) : (
+          <ListeSections key={demande?.n ?? 0} sections={sections} ouvrir={demande?.cle ?? null} />
+        )}
       </div>
     </aside>
   );
@@ -203,7 +297,7 @@ export function EnTete({
       {tiroirOuvert && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <button type="button" aria-label="Fermer le menu" onClick={() => setOuvertSur(null)} className="absolute inset-0 bg-black/50" />
-          <div className="nav-sombre barre-laterale absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col shadow-xl">
+          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-[var(--surface)] shadow-xl">
             <div className="shrink-0 p-3">
               <Marque />
             </div>

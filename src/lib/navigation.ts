@@ -10,7 +10,7 @@ import { REPRISE_OUVERTE } from "@/modules/reprise/calcul";
  */
 
 export const CLES_ICONE = [
-  "accueil", "maison", "tableau-de-bord", "enquetes", "securite",
+  "accueil", "maison", "tableau-de-bord", "validations", "enquetes", "securite",
   "commercial", "stock", "achats", "prestataires", "marches",
   "projets", "calculs", "missions", "actifs", "parc-auto", "parc-informatique",
   "comptabilite", "tresorerie",

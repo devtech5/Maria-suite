@@ -10,9 +10,11 @@ import { BandeauAnniversaires } from "@/components/personnes/anniversaires";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { nomDuRole } from "@/lib/auth/roles";
 import { droitsActifs } from "@/lib/droits/garde";
-import { modulesOuverts } from "@/lib/modules/garde";
+import { definitionDroit } from "@/lib/droits/catalogue";
+import { moduleOuvert, modulesOuverts } from "@/lib/modules/garde";
 import { groupesVisibles, raccourcisCompte, type CleIcone } from "@/lib/navigation";
 import { anniversairesPour } from "@/modules/personnes/anniversaires-annonces";
+import { categoriesVisibles } from "@/modules/validations/regles";
 
 export const metadata: Metadata = { title: "Accueil" };
 
@@ -42,8 +44,11 @@ export default async function PageAccueil() {
   type EntreeTuile = { href: string; libelle: string; description: string; icone: CleIcone };
   const tableauDeBord: EntreeTuile = { href: "/", libelle: "Tableau de bord", description: "Où est l'argent, ce que la journée a produit, ce qui attend une décision.", icone: "tableau-de-bord" };
 
-  // Le tableau de bord ouvre la grille, les modules suivent dans l'ordre de la barre.
-  const tuiles: EntreeTuile[] = [tableauDeBord, ...groupes.flatMap((g) => g.modules)];
+  const validations: EntreeTuile = { href: "/validations", libelle: "Validations", description: "Tout ce qui attend une décision, et ce qui a été décidé ce mois-ci.", icone: "validations" };
+  const decide = categoriesVisibles(droits, (d) => moduleOuvert(definitionDroit(d).moduleKey)).length > 0;
+
+  // Le tableau de bord et les validations ouvrent la grille, les modules suivent dans l'ordre de la barre.
+  const tuiles: EntreeTuile[] = [tableauDeBord, ...(decide ? [validations] : []), ...groupes.flatMap((g) => g.modules)];
 
   return (
     <main className="flex flex-1 flex-col px-4 pt-3 lg:px-10">
@@ -85,7 +90,7 @@ export default async function PageAccueil() {
         )}
 
         {/* `flex-wrap` et non `grid` : une dernière rangée incomplète reste centrée. */}
-        <ul className="mt-[clamp(1.5rem,5vh,3rem)] flex max-w-[56rem] flex-wrap justify-center gap-y-[clamp(0.75rem,3vh,1.75rem)]">
+        <ul className="mt-[clamp(1.5rem,5vh,3rem)] flex max-w-[72rem] flex-wrap justify-center gap-y-[clamp(1rem,3.5vh,2.25rem)]">
           {tuiles.map((t) => (
             <Tuile key={t.href} {...t} />
           ))}
@@ -101,12 +106,12 @@ export default async function PageAccueil() {
 
 function Tuile({ href, libelle, description, icone }: { href: string; libelle: string; description: string; icone: CleIcone }) {
   return (
-    <li className="w-24 sm:w-32">
+    <li className="w-28 sm:w-36 xl:w-40">
       <Link href={href} title={description} className="group flex flex-col items-center gap-2 rounded-xl p-1 text-center outline-none focus-visible:ring-2 focus-visible:ring-marque-500">
-        <span className="flex size-16 items-center justify-center rounded-2xl border border-[var(--filet)] bg-[var(--surface)] shadow-sm transition duration-150 group-hover:-translate-y-0.5 group-hover:shadow-md sm:size-[clamp(3.5rem,8.5vh,4.5rem)]">
+        <span className="flex size-20 items-center justify-center rounded-3xl border border-[var(--filet)] bg-[var(--surface)] shadow-sm transition duration-150 group-hover:-translate-y-0.5 group-hover:shadow-md sm:size-[clamp(4.75rem,11.5vh,6.25rem)]">
           <IconeModule cle={icone} className="size-[62%]" />
         </span>
-        <span className="text-xs font-medium leading-tight text-[var(--encre)] sm:text-sm">{libelle}</span>
+        <span className="text-sm font-medium leading-tight text-[var(--encre)] sm:text-[15px]">{libelle}</span>
         <span className="sr-only">{description}</span>
       </Link>
     </li>
