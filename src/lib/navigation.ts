@@ -210,6 +210,21 @@ export const GROUPES_MODULES: GroupeModules[] = [
  * documents » sur un module fermé mène à un écran d'attente, ce qui est pire
  * qu'une entrée absente.
  */
+/**
+ * L'ordre des secteurs sur l'écran d'accueil : la finance d'abord, puis les
+ * départements. Un domaine absent de la liste se range à la fin, dans l'ordre
+ * de la barre, pour qu'un nouveau domaine ne disparaisse jamais de l'accueil.
+ */
+export const ORDRE_SECTEURS_ACCUEIL = ["finance", "pilotage", "commerce", "rh", "terrain", "biens", "archives", "securite", "administration", "equipe"] as const;
+
+export function ordonnerSecteurs<T extends { cle: string }>(groupes: T[]): T[] {
+  const rang = (cle: string) => {
+    const i = (ORDRE_SECTEURS_ACCUEIL as readonly string[]).indexOf(cle);
+    return i === -1 ? ORDRE_SECTEURS_ACCUEIL.length : i;
+  };
+  return groupes.map((g, i) => ({ g, i })).sort((a, b) => rang(a.g.cle) - rang(b.g.cle) || a.i - b.i).map(({ g }) => g);
+}
+
 export const RACCOURCIS_COMPTE: { href: string; libelle: string; module: string }[] = [
   { href: "/taches", libelle: "Mes tâches", module: "taches" },
   { href: "/planning", libelle: "Mon planning", module: "planning" },

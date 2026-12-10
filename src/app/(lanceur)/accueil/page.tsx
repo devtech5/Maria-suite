@@ -4,7 +4,7 @@ import Link from "next/link";
 import { MenuCompte } from "@/components/coque/menu-compte";
 import { Calculette } from "@/components/coque/calculette";
 import { Cloche } from "@/components/coque/cloche";
-import { PastilleModule } from "@/components/coque/icone-module";
+import { IconeModule, PastilleModule } from "@/components/coque/icone-module";
 import { EmblemeMaria, SignatureMaria } from "@/components/coque/signature";
 import { BandeauAnniversaires } from "@/components/personnes/anniversaires";
 import { exigerEntreprise } from "@/lib/auth/dal";
@@ -12,7 +12,7 @@ import { nomDuRole } from "@/lib/auth/roles";
 import { droitsActifs } from "@/lib/droits/garde";
 import { definitionDroit } from "@/lib/droits/catalogue";
 import { moduleOuvert, modulesOuverts } from "@/lib/modules/garde";
-import { groupesVisibles, raccourcisCompte, type CleIcone } from "@/lib/navigation";
+import { groupesVisibles, ordonnerSecteurs, raccourcisCompte, type CleIcone } from "@/lib/navigation";
 import { anniversairesPour } from "@/modules/personnes/anniversaires-annonces";
 import { categoriesVisibles } from "@/modules/validations/regles";
 
@@ -20,7 +20,8 @@ export const metadata: Metadata = { title: "Accueil" };
 
 /**
  * Écran d'arrivée après connexion : tous les modules que CETTE session peut
- * ouvrir, rangés par famille comme dans la barre du haut.
+ * ouvrir, rangés par secteur — une carte par domaine, la finance d'abord
+ * (`ordonnerSecteurs`), les icônes du secteur à l'intérieur.
  *
  * Un lanceur plein écran, sans barre du haut ni fil d'Ariane, à la manière
  * d'un écran de téléphone : une icône, un nom, rien d'autre — on reconnaît une icône plus vite qu'on ne lit une phrase. La
@@ -47,8 +48,18 @@ export default async function PageAccueil() {
   const validations: EntreeTuile = { href: "/validations", libelle: "Validations", description: "Tout ce qui attend une décision, et ce qui a été décidé ce mois-ci.", icone: "validations" };
   const decide = categoriesVisibles(droits, (d) => moduleOuvert(definitionDroit(d).moduleKey)).length > 0;
 
-  // Le tableau de bord et les validations ouvrent la grille, les modules suivent dans l'ordre de la barre.
-  const tuiles: EntreeTuile[] = [tableauDeBord, ...(decide ? [validations] : []), ...groupes.flatMap((g) => g.modules)];
+  // Le tableau de bord et les validations ouvrent le secteur Pilotage, qui existe même sans rapports.
+  type Secteur = { cle: string; titre: string; icone: CleIcone; tuiles: EntreeTuile[] };
+  const pilotage = groupes.find((g) => g.cle === "pilotage");
+  const secteurs: Secteur[] = ordonnerSecteurs([
+    {
+      cle: "pilotage",
+      titre: pilotage?.titre ?? "Pilotage",
+      icone: "tableau-de-bord" as CleIcone,
+      tuiles: [tableauDeBord, ...(decide ? [validations] : []), ...(pilotage?.modules ?? [])],
+    },
+    ...groupes.filter((g) => g.cle !== "pilotage").map((g) => ({ cle: g.cle, titre: g.titre, icone: g.icone, tuiles: g.modules })),
+  ]);
 
   return (
     <main className="flex flex-1 flex-col px-4 pt-3 lg:px-10">
@@ -65,14 +76,7 @@ export default async function PageAccueil() {
         />
       </div>
 
-      {/*
-        Grille centrée dans l'écran, sans défilement sur un ordinateur : une
-        seule grille, rangée par famille (même ordre que la barre du haut),
-        sans intertitres — cinq titres de section coûtent cinq rangées.
-        Tailles et écarts suivent la hauteur de l'écran (vh), pour tenir sur
-        un portable de 768 px comme sur un grand moniteur.
-      */}
-      <div className="flex flex-1 flex-col items-center justify-center py-6">
+      <div className="flex flex-1 flex-col items-center py-6">
         <EmblemeMaria className="mb-3 size-[clamp(3rem,8vh,4.5rem)]" />
         <h1 className="text-center text-2xl font-bold tracking-tight sm:text-3xl">{session.organizationNom}</h1>
         <span aria-hidden className="mt-2 h-0.5 w-10 rounded-full bg-or" />
@@ -89,12 +93,26 @@ export default async function PageAccueil() {
           </p>
         )}
 
-        {/* `flex-wrap` et non `grid` : une dernière rangée incomplète reste centrée. */}
-        <ul className="mt-[clamp(1.5rem,5vh,3rem)] flex max-w-[72rem] flex-wrap justify-center gap-y-[clamp(1rem,3.5vh,2.25rem)]">
-          {tuiles.map((t) => (
-            <Tuile key={t.href} {...t} />
+        {/*
+          Une carte par secteur. Colonnes CSS et non grille : des cartes de
+          hauteurs différentes s'empilent sans laisser de trou.
+        */}
+        <div className="mt-[clamp(1.5rem,4vh,2.5rem)] w-full max-w-[80rem] columns-1 gap-5 md:columns-2 xl:columns-3">
+          {secteurs.map((s) => (
+            <section key={s.cle} aria-labelledby={`secteur-${s.cle}`} className="mb-5 break-inside-avoid rounded-[2rem] border border-[var(--filet)] bg-[var(--surface)] p-5 shadow-[0_1px_2px_rgb(15_34_54/0.04),0_8px_24px_rgb(15_34_54/0.05)]">
+              <h2 id={`secteur-${s.cle}`} className="flex items-center gap-2 text-base font-bold tracking-tight text-[var(--encre)]">
+                <IconeModule cle={s.icone} className="size-5 text-[var(--encre-douce)]" />
+                {s.titre}
+                <span className="ml-auto rounded-full bg-[var(--surface-creuse)] px-2 py-0.5 text-xs font-semibold text-[var(--encre-douce)]">{s.tuiles.length}</span>
+              </h2>
+              <ul className="mt-4 grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-4 md:grid-cols-3">
+                {s.tuiles.map((t) => (
+                  <Tuile key={t.href} {...t} />
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       </div>
 
       <footer className="flex justify-center pb-3 pt-2">
@@ -106,12 +124,12 @@ export default async function PageAccueil() {
 
 function Tuile({ href, libelle, description, icone }: { href: string; libelle: string; description: string; icone: CleIcone }) {
   return (
-    <li className="w-28 sm:w-36 xl:w-40">
+    <li>
       <Link href={href} title={description} className="group flex flex-col items-center gap-2 rounded-xl p-1 text-center outline-none focus-visible:ring-2 focus-visible:ring-marque-500">
-        <span className="flex size-20 items-center justify-center rounded-[28%] border border-[var(--filet)] bg-[var(--surface)] shadow-[0_1px_2px_rgb(15_34_54/0.05),0_4px_14px_rgb(15_34_54/0.06)] transition duration-200 ease-out group-hover:scale-110 group-hover:shadow-[0_6px_22px_rgb(15_34_54/0.12)] group-focus-visible:scale-110 sm:size-[clamp(4.75rem,11.5vh,6.25rem)]">
+        <span className="flex size-[4.5rem] items-center justify-center rounded-[28%] border border-[var(--filet)] bg-[var(--surface)] shadow-[0_1px_2px_rgb(15_34_54/0.05),0_4px_14px_rgb(15_34_54/0.06)] transition duration-200 ease-out group-hover:scale-110 group-hover:shadow-[0_6px_22px_rgb(15_34_54/0.12)] group-focus-visible:scale-110 sm:size-20">
           <PastilleModule cle={icone} className="size-[66%] transition-transform duration-200 ease-out group-hover:scale-105" />
         </span>
-        <span className="text-sm font-semibold leading-tight text-[var(--encre)] sm:text-[15px]">{libelle}</span>
+        <span className="text-[13px] font-semibold leading-tight text-[var(--encre)] sm:text-sm">{libelle}</span>
         <span className="sr-only">{description}</span>
       </Link>
     </li>
