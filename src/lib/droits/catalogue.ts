@@ -1325,6 +1325,21 @@ const PLANNING_PERSONNEL = ["planning.utiliser"] as const satisfies readonly Dro
 /** Lire l'annuaire : chaque collaborateur y cherche un collègue. Les numéros personnels n'y figurent pas. */
 const ANNUAIRE_PERSONNEL = ["contacts.consulter"] as const satisfies readonly Droit[];
 
+/**
+ * Ce que tout rôle préréglé de collaborateur reçoit : écrire, se réunir,
+ * trouver un collègue, suivre ses tâches et son planning, demander un congé,
+ * archiver ses pièces. S'y ajoute `DROITS_DE_TOUS` (règlement, guide, PV,
+ * courrier et transmissions reçus, terrain).
+ */
+const SOCLE_COLLABORATEUR = [
+  ...ARCHIVAGE_PERSONNEL,
+  ...TACHES_PERSONNELLES,
+  ...PLANNING_PERSONNEL,
+  ...ANNUAIRE_PERSONNEL,
+  "messagerie.utiliser",
+  "meeting.participer",
+] as const satisfies readonly Droit[];
+
 const CONSULTATION_COMMERCE = [
   "tiers.fiche.consulter",
   "stock.article.consulter",
@@ -1455,6 +1470,113 @@ export const PRESETS_ROLES = [
       ...ANNUAIRE_PERSONNEL,
       "messagerie.utiliser",
       "meeting.participer",
+    ],
+  },
+  {
+    cle: "responsable_rh",
+    modules: ["personnes", "presences"],
+    nom: "Responsable RH",
+    description:
+      "Tient le personnel : dossiers, contrats, congés et permissions à décider, " +
+      "planning de l'équipe, intervenants et préparation de la paie. Ne la valide pas.",
+    droits: [
+      "personnes.consulter",
+      "personnes.salarie.gerer",
+      "personnes.dossier.consulter",
+      "personnes.dossier.gerer",
+      "personnes.intervenant.gerer",
+      "personnes.pointage.saisir",
+      "personnes.paie.preparer",
+      "conges.valider",
+      "presences.consulter",
+      "planning.equipe.consulter",
+      "perdiem.consulter",
+      "boite_mail.utiliser",
+      "visiteurs.annoncer",
+      "transmissions.emettre",
+      ...SOCLE_COLLABORATEUR,
+    ],
+  },
+  {
+    cle: "chef_projet",
+    modules: ["projet"],
+    nom: "Chef de projet",
+    description:
+      "Conduit les projets et les chantiers : missions, calculs, intervenants, prestataires " +
+      "et matériels. Demande les dépenses et les bons de caisse, attribue les tâches de son équipe.",
+    droits: [
+      "projet.consulter",
+      "projet.gerer",
+      "calculs.utiliser",
+      "missions.consulter",
+      "missions.mission.gerer",
+      "missions.terrain.saisir",
+      "personnes.consulter",
+      "personnes.pointage.saisir",
+      "prestataires.consulter",
+      "actifs.consulter",
+      "actifs.intervention.saisir",
+      "depense.demander",
+      "tresorerie.bon.demander",
+      "taches.attribuer",
+      "planning.equipe.consulter",
+      "visiteurs.annoncer",
+      "transmissions.emettre",
+      ...SOCLE_COLLABORATEUR,
+    ],
+  },
+  {
+    cle: "logistique",
+    modules: ["parc_auto", "parc_informatique", "actifs", "moyens_generaux"],
+    nom: "Logistique / moyens généraux",
+    description:
+      "Tient les véhicules, le parc informatique, le matériel et les fournitures. " +
+      "Demande les bons de caisse de son service.",
+    droits: [
+      "parc_auto.consulter",
+      "parc_auto.vehicule.gerer",
+      "parc_auto.carburant.saisir",
+      "parc_informatique.consulter",
+      "parc_informatique.equipement.gerer",
+      "actifs.consulter",
+      "actifs.fiche.gerer",
+      "actifs.intervention.saisir",
+      "actifs.echeance.gerer",
+      "moyens_generaux.consulter",
+      "moyens_generaux.gerer",
+      "tresorerie.bon.demander",
+      "visiteurs.annoncer",
+      "transmissions.emettre",
+      ...SOCLE_COLLABORATEUR,
+    ],
+  },
+  {
+    cle: "accueil_securite",
+    modules: ["visiteurs", "courrier", "securite"],
+    nom: "Accueil / sécurité",
+    description: "Reçoit les visiteurs, enregistre le courrier et les colis, surveille les caméras.",
+    droits: [
+      "visiteurs.accueillir",
+      "visiteurs.annoncer",
+      "courrier.consulter",
+      "courrier.enregistrer",
+      "securite.consulter",
+      "securite.visionner",
+      ...SOCLE_COLLABORATEUR,
+    ],
+  },
+  {
+    cle: "collaborateur",
+    nom: "Collaborateur",
+    description:
+      "Le compte de base : messagerie, réunions, annuaire, tâches, planning, congés, archives " +
+      "personnelles, ses missions et ses demandes de bon de caisse.",
+    droits: [
+      "missions.consulter",
+      "missions.terrain.saisir",
+      "tresorerie.bon.demander",
+      "visiteurs.annoncer",
+      ...SOCLE_COLLABORATEUR,
     ],
   },
 ] as const satisfies readonly PresetRole[];
