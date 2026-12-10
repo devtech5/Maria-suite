@@ -116,6 +116,7 @@ describe("installation de MARIA GROUP SARL", () => {
       "commercial",
       "comptable",
       "gerant",
+      "gerant_adjoint",
       "logistique",
       "proprietaire",
       "responsable_rh",
