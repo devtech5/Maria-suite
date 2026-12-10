@@ -58,11 +58,16 @@ function sectionsVisibles(droits: Droit[], modulesOuverts: string[]): Section[] 
 /** La marque en tête de barre ; réduite à l'emblème quand la barre l'est. */
 function Marque({ reduite = false }: { reduite?: boolean }) {
   return (
-    <Link href="/accueil" aria-label="MARIA GROUP — accueil" className={`flex items-center gap-2.5 rounded-xl ${reduite ? "justify-center p-1" : "px-2 py-1.5"}`}>
-      <Image src="/marque/icone-couleur-detouree.png" alt="" width={230} height={237} unoptimized className="size-9 shrink-0" />
+    <Link
+      href="/accueil"
+      aria-label="MARIA GROUP — accueil"
+      // Carte blanche, comme sur le modèle : le logo garde ses couleurs sur le bleu nuit.
+      className={`flex items-center gap-2.5 rounded-2xl bg-white shadow-[0_2px_10px_rgb(0_0_0/0.18)] outline-none focus-visible:ring-2 focus-visible:ring-or ${reduite ? "size-11 justify-center" : "px-3 py-2.5"}`}
+    >
+      <Image src="/marque/icone-couleur-detouree.png" alt="" width={230} height={237} unoptimized className={`${reduite ? "size-8" : "size-9"} shrink-0`} />
       {!reduite && (
         <span className="min-w-0 leading-tight">
-          <span className="block whitespace-nowrap text-[13px] font-bold tracking-[0.12em] text-[var(--encre)]">MARIA GROUP</span>
+          <span className="block whitespace-nowrap text-[13px] font-bold tracking-[0.12em] text-nuit">MARIA GROUP</span>
           <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-or-700">Maria Suite</span>
         </span>
       )}
@@ -103,13 +108,13 @@ function ListeSections({ sections, ouvrir = null, onChoisir }: { sections: Secti
               type="button"
               onClick={() => setBascules((b) => ({ ...b, [s.cle]: !ouverte }))}
               aria-expanded={ouverte}
-              className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[11px] font-bold uppercase tracking-[0.08em] transition-colors hover:bg-[var(--surface-creuse)] ${
-                s.cle === domaine && !ouverte ? "text-marque-600" : "text-[var(--encre-faible)]"
+              className={`flex w-full items-center gap-2 rounded-lg px-3 pb-1.5 pt-3 text-left text-[11px] font-bold uppercase tracking-[0.1em] transition-colors hover:text-white ${
+                s.cle === domaine && !ouverte ? "text-white" : "text-or"
               }`}
             >
               <span className="min-w-0 flex-1 truncate">{s.titre}</span>
               {!ouverte && (
-                <span className="chiffres rounded-full bg-[var(--surface-creuse)] px-1.5 text-[10px] font-semibold normal-case tracking-normal">{s.entrees.length}</span>
+                <span className="chiffres rounded-full bg-white/10 px-1.5 text-[10px] font-semibold normal-case tracking-normal text-white/80">{s.entrees.length}</span>
               )}
               <Chevron ouvert={ouverte} />
             </button>
@@ -125,8 +130,8 @@ function ListeSections({ sections, ouvrir = null, onChoisir }: { sections: Secti
                         aria-current={actif ? "page" : undefined}
                         // L'entrée courante peut être loin dans la liste (Archives, Administration) : on l'amène à l'écran.
                         ref={actif ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}
-                        className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
-                          actif ? "bg-nuit font-semibold text-white shadow-sm" : "text-[var(--encre-douce)] hover:bg-[var(--surface-creuse)] hover:text-[var(--encre)]"
+                        className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-or ${
+                          actif ? "bg-white font-semibold text-nuit shadow-[0_2px_8px_rgb(0_0_0/0.18)]" : "text-white/85 hover:bg-white/10 hover:text-white"
                         }`}
                       >
                         <IconeModule cle={e.icone} className="size-[18px] shrink-0" />
@@ -159,7 +164,7 @@ function Rail({ sections, deplier }: { sections: Section[]; deplier: (cle: strin
             onClick={() => deplier(s.cle)}
             title={s.titre}
             aria-label={s.titre}
-            className={`flex size-10 items-center justify-center rounded-xl transition-colors ${actif ? "bg-nuit text-white shadow-sm" : "text-[var(--encre-douce)] hover:bg-[var(--surface-creuse)] hover:text-[var(--encre)]"}`}
+            className={`flex size-10 items-center justify-center rounded-xl transition-colors ${actif ? "bg-white text-nuit shadow-[0_2px_8px_rgb(0_0_0/0.18)]" : "text-white/85 hover:bg-white/10 hover:text-white"}`}
           >
             <IconeModule cle={s.icone} className="size-5" />
           </button>
@@ -172,8 +177,9 @@ function Rail({ sections, deplier }: { sections: Section[]; deplier: (cle: strin
 /**
  * Barre latérale des écrans de gestion, sur grand écran.
  *
- * Simple et claire : la marque en tête, puis les domaines en titres
- * repliables. Un bouton la réduit à un rail d'icônes, une par domaine, pour
+ * Bleu nuit de la charte, sur le modèle de Holy Suite : la marque dans une
+ * carte blanche, les domaines en titres or repliables, l'entrée active en
+ * pastille blanche. Un bouton la réduit à un rail d'icônes, une par domaine, pour
  * laisser la place au contenu.
  */
 export function BarreLaterale({ droits, modulesOuverts }: { droits: Droit[]; modulesOuverts: string[] }) {
@@ -183,7 +189,7 @@ export function BarreLaterale({ droits, modulesOuverts }: { droits: Droit[]; mod
   const [demande, setDemande] = useState<{ cle: string; n: number } | null>(null);
 
   return (
-    <aside className={`hidden shrink-0 flex-col border-r border-[var(--filet)] bg-[var(--surface)] lg:flex ${reduite ? "w-[4.25rem]" : "w-64"}`}>
+    <aside className={`nav-sombre barre-laterale hidden shrink-0 flex-col lg:flex ${reduite ? "w-[4.25rem]" : "w-64"}`}>
       <div className={`flex shrink-0 items-center gap-1 p-3 ${reduite ? "flex-col" : ""}`}>
         <div className="min-w-0 flex-1">
           <Marque reduite={reduite} />
@@ -193,7 +199,7 @@ export function BarreLaterale({ droits, modulesOuverts }: { droits: Droit[]; mod
           onClick={() => setReduite((r) => !r)}
           aria-label={reduite ? "Déplier la barre latérale" : "Réduire la barre latérale"}
           title={reduite ? "Déplier" : "Réduire"}
-          className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[var(--encre-faible)] hover:bg-[var(--surface-creuse)] hover:text-[var(--encre)]"
+          className="flex size-8 shrink-0 items-center justify-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white"
         >
           <svg viewBox="0 0 20 20" aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <rect x="2.5" y="3.5" width="15" height="13" rx="2.5" />
@@ -297,7 +303,7 @@ export function EnTete({
       {tiroirOuvert && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <button type="button" aria-label="Fermer le menu" onClick={() => setOuvertSur(null)} className="absolute inset-0 bg-black/50" />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-[var(--surface)] shadow-xl">
+          <div className="nav-sombre barre-laterale absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col shadow-xl">
             <div className="shrink-0 p-3">
               <Marque />
             </div>
