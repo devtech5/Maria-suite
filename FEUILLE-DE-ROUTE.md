@@ -121,6 +121,12 @@ l'annuaire INTERNE de l'entreprise (pas les contacts clients, `contacts_tiers`).
   d'ouvrage tiers, en plus de nos propres chantiers.
 - Situations de travaux : **retenue de garantie de 5 %** par défaut, modifiable
   par marché ; avance de démarrage, TVA 18 %.
+  **Lot 1 livré** (décembre 2026) : conditions du marché sur le projet,
+  situations numérotées `SIT-AAAA-NNNNN` calculées en cumul, décompte
+  consultable et imprimable. À confirmer : retenue appliquée au HT, avance
+  remboursée au prorata par défaut (seuils réglables par marché). Plus tard :
+  facture au client depuis la situation, libération de la retenue à la
+  réception, situation détaillée par poste du DQE.
 - Bureau d'études (DQE, BPU, métrés), journal de chantier, PV, non-conformités,
   essais, réceptions avec réserves, cautions bancaires.
 

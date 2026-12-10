@@ -877,6 +877,14 @@ export const DROITS = [
       "Voir les projets qui vous sont confiés (comme agent, superviseur ou chef de projet) et y relever ce qui est constaté, " +
       "avec photo et position GPS. Accordé à tous les comptes : seuls les projets où vous êtes en poste apparaissent.",
   },
+  {
+    cle: "projet.situations.gerer",
+    moduleKey: "projet",
+    libelle: "Établir les situations de travaux",
+    description:
+      "Fixer les conditions du marché d'un projet (montant HT, retenue de garantie, avance de démarrage, TVA), " +
+      "établir chaque situation de travaux numérotée, et annuler la dernière avec un motif.",
+  },
 
   // ---------------------------------------------------------------- calculs
   {

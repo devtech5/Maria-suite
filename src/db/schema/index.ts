@@ -48,6 +48,7 @@ export * from "@/modules/fiscalite/schema";
 export * from "@/modules/missions/schema";
 export * from "@/modules/facturation/schema";
 export * from "@/modules/projets/schema";
+export * from "@/modules/projets/situations-schema";
 export * from "@/modules/parc-auto/schema";
 export * from "@/modules/parc-informatique/schema";
 export * from "@/modules/moyens-generaux/schema";

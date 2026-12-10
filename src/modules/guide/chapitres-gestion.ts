@@ -299,6 +299,17 @@ export const CHAPITRES_GESTION: Chapitre[] = [
           "Une dépense payée ne se réécrit jamais : si son montant, sa nature, sa TVA ou son projet changent, l'écriture du paiement est contrepassée et une nouvelle passée, datées du jour. Annulée ou supprimée, l'argent revient au compte qui l'avait payée. Une dépense approuvée modifiée par quelqu'un qui ne peut pas l'approuver repasse à l'approbation.",
         ],
       },
+      {
+        ancre: "situations",
+        titre: "Situations de travaux",
+        chemin: "/projets",
+        texte: [
+          "Sur la fiche d'un chantier, « Fixer les conditions du marché » : montant HT (repris du prix de vente), retenue de garantie (5 % par défaut), avance de démarrage et seuils de son remboursement, TVA (18 %). Elles se figent à la première situation.",
+          "Chaque situation déclare le CUMUL HT des travaux exécutés à date. Le décompte (cumul, situations précédentes, cette situation) se lit avant d'enregistrer : TVA, retenue de garantie, remboursement de l'avance et net à payer. La situation reçoit son numéro SIT-AAAA-NNNNN et ne se modifie plus.",
+          "Seule la dernière situation s'annule, avec un motif : la suivante repartira du cumul précédent. Le droit « Établir les situations de travaux » est nécessaire.",
+        ],
+        etapes: ["Fixer les conditions du marché.", "Établir la situation : cumul HT à date et date d'arrêté.", "Ouvrir son numéro pour lire et imprimer le décompte."],
+      },
     ],
     quiz: [
       {
