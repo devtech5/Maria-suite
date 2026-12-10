@@ -116,8 +116,8 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
           </main>
 
           {/* Pied de page de la plateforme : sa signature. Hors impression, et jamais sur un document de l'entreprise. */}
-          <footer className="shrink-0 border-t border-[var(--filet)] bg-[var(--surface)] py-1.5 print:hidden">
-            <SignatureMaria />
+          <footer className="shrink-0 bg-nuit py-1.5 print:hidden">
+            <SignatureMaria bandeau />
           </footer>
         </div>
       </div>
