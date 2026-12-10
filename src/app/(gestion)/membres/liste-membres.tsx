@@ -3,12 +3,14 @@
 import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 
+import { confirmer } from "@/components/ui/dialogues";
 import { Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
 import type { RoleAttribuable } from "@/lib/auth/membres";
 import {
   changerRoleMembre,
   changerStatutMembre,
   reinitialiserMotDePasse,
+  supprimerMembre,
   type ResultatReinitialisation,
 } from "./actions";
 import { FenetreModules, type ModuleDuMembre } from "./fenetre-modules";
@@ -61,15 +63,19 @@ const ETIQUETTES = {
  * contrôles y sont absents plutôt que désactivés puis refusés — un bouton qui
  * ne mène jamais nulle part n'a pas à être affiché. Le serveur refuse quand
  * même : l'écran cache, l'action refuse.
+ *
+ * « Supprimer » n'apparaît que pour le propriétaire (`peutSupprimer`).
  */
 export function ListeMembres({
   membres,
   roles,
   moiId,
+  peutSupprimer,
 }: {
   membres: LigneMembre[];
   roles: RoleAttribuable[];
   moiId: string;
+  peutSupprimer: boolean;
 }) {
   const [remis, setRemis] = useState<{
     nom: string;
@@ -91,6 +97,22 @@ export function ListeMembres({
       } else {
         setErreur(resultat.message);
       }
+    });
+  }
+
+  async function supprimer(membre: LigneMembre) {
+    setErreur(null);
+    const ok = await confirmer(`Supprimer ${membre.nom} ?`, {
+      detail:
+        "La personne disparaît de la liste et ne peut plus se connecter. Ce qu'elle a saisi, encaissé ou validé " +
+        "garde son nom dans l'historique. Pour lui redonner un accès plus tard, recréez un compte avec la même adresse.",
+      action: "Supprimer",
+      danger: true,
+    });
+    if (!ok) return;
+    demarrer(async () => {
+      const resultat = await supprimerMembre(membre.membershipId);
+      if (!resultat.ok) setErreur(resultat.message);
     });
   }
 
@@ -194,6 +216,18 @@ export function ListeMembres({
                           {membre.statut === "suspendu" ? "Rétablir" : "Suspendre"}
                         </button>
                       </form>
+                      {peutSupprimer && (
+                        <button
+                          type="button"
+                          disabled={enCours}
+                          onClick={() => supprimer(membre)}
+                          aria-label={`Supprimer ${membre.nom}`}
+                          title="Supprimer"
+                          className={`${CLASSE_ICONE} hover:text-danger-600`}
+                        >
+                          <Icone titre="Supprimer" d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+                        </button>
+                      )}
                     </span>
                   )}
                 </Td>

@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -95,14 +95,35 @@ export async function ajouterMembre(
 
   try {
     const [existant] = await db
-      .select({ id: users.id })
+      .select({ id: users.id, aUnMotDePasse: sql<boolean>`${users.passwordHash} is not null` })
       .from(users)
       .where(eq(users.email, email));
+
+    // Un accès supprimé se rouvre plutôt qu'il ne se recrée : le rattachement
+    // garde son identifiant, et l'historique de la personne la retrouve.
+    const [supprime] = existant
+      ? await db
+          .select({ id: memberships.id })
+          .from(memberships)
+          .where(
+            and(
+              eq(memberships.organizationId, session.organizationId),
+              eq(memberships.userId, existant.id),
+              isNotNull(memberships.deletedAt),
+            ),
+          )
+      : [];
+
+    // Un compte neuf, ou un compte dont la suppression a effacé le mot de
+    // passe, reçoit un mot de passe provisoire. Le second cas seulement s'il
+    // n'a d'accès nulle part ailleurs : sinon ce serait entrer chez le voisin.
+    const sansMotDePasse =
+      existant && !existant.aUnMotDePasse && (await compteExclusifA(session.organizationId, existant.id));
 
     // Le hachage se fait hors transaction : Argon2 prend ses cinquante
     // millisecondes, une connexion du pooler n'a pas à les attendre.
     let empreinte: string | undefined;
-    if (!existant) {
+    if (!existant || sansMotDePasse) {
       provisoire = genererMotDePasseProvisoire();
       empreinte = await hacherMotDePasse(provisoire);
     }
@@ -119,17 +140,29 @@ export async function ajouterMembre(
           passwordHash: empreinte,
           mustChangePassword: true,
         });
+      } else if (sansMotDePasse) {
+        await tx
+          .update(users)
+          .set({ passwordHash: empreinte, mustChangePassword: true, failedLogins: 0, lockedUntil: null, updatedAt: new Date() })
+          .where(eq(users.id, userId));
       }
 
-      await tx.insert(memberships).values({
-        id: newId(),
-        organizationId: session.organizationId,
-        userId,
-        roleId: role.id,
-        status: "actif",
-        isOwner: false,
-        joinedAt: new Date(),
-      });
+      if (supprime) {
+        await tx
+          .update(memberships)
+          .set({ roleId: role.id, status: "actif", deletedAt: null, joinedAt: new Date(), updatedAt: new Date() })
+          .where(eq(memberships.id, supprime.id));
+      } else {
+        await tx.insert(memberships).values({
+          id: newId(),
+          organizationId: session.organizationId,
+          userId,
+          roleId: role.id,
+          status: "actif",
+          isOwner: false,
+          joinedAt: new Date(),
+        });
+      }
 
       await tx.insert(auditLogs).values({
         id: newId(),
@@ -296,9 +329,9 @@ export async function changerRoleMembre(donnees: FormData): Promise<void> {
 /**
  * Suspend un accès, ou le rétablit.
  *
- * Pas de suppression : le rattachement porte l'historique de qui a encaissé,
- * saisi, corrigé. L'effacer laisserait des pièces sans auteur, et une caisse
- * dont on ne sait plus qui la tenait ne se contrôle plus.
+ * Suspendre se défait d'un clic. Supprimer (`supprimerMembre`, propriétaire
+ * seulement) retire la personne de la liste, sans effacer l'historique de qui
+ * a encaissé, saisi, corrigé.
  */
 export async function changerStatutMembre(donnees: FormData): Promise<void> {
   const session = await exigerDroit("organisation.membre.gerer");
@@ -337,6 +370,75 @@ export async function changerStatutMembre(donnees: FormData): Promise<void> {
   });
 
   revalidatePath("/membres");
+}
+
+/**
+ * Supprime l'accès d'un utilisateur. Réservé au propriétaire.
+ *
+ * La suppression est logique : le rattachement reste en base, marqué
+ * `deleted_at`. Les pièces qu'il a saisies, encaissées ou validées gardent
+ * leur auteur, et le journal reste lisible. La personne disparaît de la liste
+ * des utilisateurs, ne peut plus se connecter à l'entreprise, et ses sessions
+ * ouvertes sont fermées.
+ *
+ * Si le compte n'a d'accès nulle part ailleurs, son mot de passe est effacé :
+ * il ne s'ouvre plus du tout. Lui redonner un accès plus tard (même adresse)
+ * rouvre le même rattachement avec un nouveau mot de passe provisoire.
+ *
+ * Ni le propriétaire ni soi-même ne se suppriment.
+ */
+export async function supprimerMembre(membershipId: string): Promise<ResultatAcces> {
+  const session = await exigerEntreprise();
+  if (!session.estProprietaire) {
+    return { ok: false, message: "Seul le propriétaire supprime un utilisateur." };
+  }
+
+  const rattachement = await rattachementDe(session.organizationId, membershipId);
+  if (!rattachement) return { ok: false, message: "Utilisateur introuvable." };
+  if (rattachement.proprietaire) return { ok: false, message: "Le compte du propriétaire ne se supprime pas." };
+  if (rattachement.userId === session.userId) return { ok: false, message: "On ne supprime pas son propre compte." };
+
+  const exclusif = await compteExclusifA(session.organizationId, rattachement.userId);
+  const [compte] = await db
+    .select({ nom: users.fullName, email: users.email })
+    .from(users)
+    .where(eq(users.id, rattachement.userId));
+
+  await db.transaction(async (tx) => {
+    const maintenant = new Date();
+    await tx
+      .update(memberships)
+      .set({ status: "suspendu", deletedAt: maintenant, updatedAt: maintenant })
+      .where(eq(memberships.id, membershipId));
+
+    // Ses réglages d'accès ne sont pas de l'historique : un accès rouvert
+    // repart des modules de son rôle.
+    await tx.delete(accesModules).where(eq(accesModules.membershipId, membershipId));
+
+    if (exclusif) {
+      await tx
+        .update(users)
+        .set({ passwordHash: null, mustChangePassword: true, updatedAt: maintenant })
+        .where(eq(users.id, rattachement.userId));
+      await tx
+        .update(sessions)
+        .set({ revokedAt: maintenant })
+        .where(and(eq(sessions.userId, rattachement.userId), isNull(sessions.revokedAt)));
+    }
+
+    await tx.insert(auditLogs).values({
+      id: newId(),
+      organizationId: session.organizationId,
+      userId: session.userId,
+      action: "membre.supprimer",
+      entityType: "membership",
+      entityId: rattachement.userId,
+      before: { nom: compte?.nom, email: compte?.email },
+    });
+  });
+
+  revalidatePath("/membres", "layout");
+  return { ok: true, message: `${compte?.nom ?? "L'utilisateur"} n'a plus accès au logiciel.` };
 }
 
 // ---------------------------------------------------------- accès par module

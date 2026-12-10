@@ -29,7 +29,8 @@ export default async function PageAccesMembre({ params }: { params: Promise<{ id
     ficheAcces(session.organizationId, id),
     modulesCoupes(session.organizationId),
   ]);
-  if (!fiche) notFound();
+  // Le compte du propriétaire n'existe pas pour un gérant, même par l'adresse.
+  if (!fiche || (fiche.proprietaire && !session.estProprietaire)) notFound();
 
   const modifiable = !fiche.proprietaire && fiche.userId !== session.userId;
 

@@ -65,7 +65,7 @@ async function identiteDe(tx: Transaction, organizationId: string, f: FicheComme
     if (!e) throw new Error("Ce collaborateur ne figure pas au Personnel.");
     userId = userId ?? e.userId;
     if (userId) {
-      const [membre] = await tx.select({ id: memberships.id }).from(memberships).where(and(eq(memberships.organizationId, organizationId), eq(memberships.userId, userId)));
+      const [membre] = await tx.select({ id: memberships.id }).from(memberships).where(and(eq(memberships.organizationId, organizationId), eq(memberships.userId, userId), isNull(memberships.deletedAt)));
       // Le compte du collaborateur a pu être retiré de l'entreprise : le commercial reste, sans caisse.
       if (!membre) userId = null;
     }
@@ -75,7 +75,7 @@ async function identiteDe(tx: Transaction, organizationId: string, f: FicheComme
   const [membre] = await tx
     .select({ id: memberships.id })
     .from(memberships)
-    .where(and(eq(memberships.organizationId, organizationId), eq(memberships.userId, userId)));
+    .where(and(eq(memberships.organizationId, organizationId), eq(memberships.userId, userId), isNull(memberships.deletedAt)));
   if (!membre) throw new Error("Ce compte n'appartient pas à l'entreprise.");
   const [u] = await tx.select({ nom: users.fullName, telephone: users.phone }).from(users).where(eq(users.id, userId));
   if (!u) throw new Error("Compte introuvable.");
