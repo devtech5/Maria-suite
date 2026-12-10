@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { exigerEntreprise } from "@/lib/auth/dal";
+import { emailProfessionnelNormalise, MOTIF_EMAIL_PROFESSIONNEL } from "@/lib/auth/identifiants";
 import { refusDroit } from "@/lib/droits/garde";
 import { stockageConfigure, urlSignee } from "@/lib/stockage";
 
@@ -167,7 +168,8 @@ const schemaEtatProfessionnel = z.object({
     .string()
     .trim()
     .max(120)
-    .refine((v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), "Adresse e-mail professionnelle invalide.")
+    .refine((v) => emailProfessionnelNormalise(v) !== null, MOTIF_EMAIL_PROFESSIONNEL)
+    .transform((v) => emailProfessionnelNormalise(v) ?? v)
     .nullable(),
   telephoneProfessionnel: z.string().trim().max(30).nullable(),
   poste: z.string({ error: "La fonction est obligatoire." }).trim().min(1, "La fonction est obligatoire.").max(120),

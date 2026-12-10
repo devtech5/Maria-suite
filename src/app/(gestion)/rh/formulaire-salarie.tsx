@@ -557,6 +557,17 @@ export function FormulaireSalarie({
             <Section titre="Contrat et poste">
               <ChoixPostes postes={postes} ajout />
               <ChampService services={services} />
+              <Champ libelle="Adresse e-mail professionnelle" precision="Se termine par @maria-groupe.com ; visible de toute l'équipe dans l'annuaire.">
+                <input
+                  name="emailProfessionnel"
+                  type="email"
+                  maxLength={120}
+                  pattern="[^@\s]+@[Mm][Aa][Rr][Ii][Aa]-[Gg][Rr][Oo][Uu][Pp][Ee]\.[Cc][Oo][Mm]"
+                  title="Une adresse se terminant par @maria-groupe.com"
+                  placeholder="prenom.nom@maria-groupe.com"
+                  className={CLASSE_CHAMP}
+                />
+              </Champ>
               <Champ libelle="N° CNPS" precision="Sans lui, aucune déclaration sociale n'est possible.">
                 <input name="numeroCnps" maxLength={30} placeholder="0123456789" className={`${CLASSE_CHAMP} chiffres`} />
               </Champ>
