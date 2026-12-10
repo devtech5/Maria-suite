@@ -4,11 +4,11 @@ import Link from "next/link";
 /**
  * Indicateur de tête. Une valeur, son libellé, une précision facultative.
  *
- * Carte pleine en dégradé, reprise de Ferme360 : le ton se lit avant le
- * chiffre — bleu nuit pour un compte, vert pour ce qui va bien, or pour ce qui
- * demande de l'attention, rouge pour ce qui presse. Les couleurs sont fixes
- * dans les deux thèmes (`.carte-degrade`, `globals.css`) : le texte blanc y
- * garde son contraste.
+ * Carte à fond blanc et simple bordure, à la demande du propriétaire : plus
+ * de cartes pleines en couleur pour le moment. Le ton ne colore plus que le
+ * chiffre et son repère — vert pour ce qui va bien, or pour ce qui demande de
+ * l'attention, rouge pour ce qui presse ; un compte reste à l'encre. Les
+ * dégradés (`.carte-degrade`, `globals.css`) restent définis pour y revenir.
  *
  * Avec `href`, la carte devient cliquable et prend un survol, sans changer
  * d'allure. C'est ce qui permet à une alerte du tableau de bord de mener vers
@@ -16,6 +16,24 @@ import Link from "next/link";
  * cartes côte à côte qui ne se ressemblent qu'à moitié se lisent comme deux
  * écrans juxtaposés.
  */
+type TonCarte = "neutre" | "marque" | "alerte" | "danger" | "valide";
+
+const REPERE_TON: Record<TonCarte, string> = {
+  neutre: "bg-nuit",
+  marque: "bg-marque-500",
+  valide: "bg-valide-600",
+  alerte: "bg-or",
+  danger: "bg-danger-600",
+};
+
+const CHIFFRE_TON: Record<TonCarte, string> = {
+  neutre: "text-[var(--encre)]",
+  marque: "text-[var(--encre)]",
+  valide: "text-valide-600",
+  alerte: "text-alerte-600",
+  danger: "text-danger-600",
+};
+
 export function CarteIndicateur({
   libelle,
   valeur,
@@ -28,15 +46,18 @@ export function CarteIndicateur({
   valeur: string;
   unite?: string;
   precision?: ReactNode;
-  ton?: "neutre" | "marque" | "alerte" | "danger" | "valide";
+  ton?: TonCarte;
   href?: string;
 }) {
   const contenu = (
     <>
-      <p className="text-[10px] font-bold uppercase tracking-wider opacity-90">{libelle}</p>
-      <p className="chiffres mt-1 text-xl font-bold sm:text-2xl">
+      <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--encre-faible)]">
+        <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${REPERE_TON[ton]}`} />
+        {libelle}
+      </p>
+      <p className={`chiffres mt-1 text-xl font-bold sm:text-2xl ${CHIFFRE_TON[ton]}`}>
         {valeur}
-        {unite && <span className="ml-1 text-sm font-semibold opacity-85">{unite}</span>}
+        {unite && <span className="ml-1 text-sm font-semibold text-[var(--encre-douce)]">{unite}</span>}
       </p>
       {precision && <div className="mt-0.5 text-xs text-[var(--encre-douce)]">{precision}</div>}
     </>
@@ -44,12 +65,12 @@ export function CarteIndicateur({
 
   // `min-w-0` : dans une grille à deux colonnes sur téléphone, un montant long
   // ne doit pas pousser sa voisine hors de l'écran.
-  const habillage = `carte-degrade carte-${ton} min-w-0 rounded-2xl p-3 shadow-sm sm:p-4`;
+  const habillage = "min-w-0 rounded-2xl border border-[var(--filet)] bg-[var(--surface)] p-3 text-[var(--encre)] sm:p-4";
 
   // `h-full` sur le lien : dans une grille, une carte au texte plus court
   // laisserait sinon un vide sous elle et casserait l'alignement de la rangée.
   return href ? (
-    <Link href={href} className={`${habillage} block h-full transition hover:-translate-y-px hover:shadow-md hover:brightness-110`}>
+    <Link href={href} className={`${habillage} block h-full transition hover:-translate-y-px hover:border-marque-300 hover:shadow-sm`}>
       {contenu}
     </Link>
   ) : (
