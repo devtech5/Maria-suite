@@ -40,6 +40,7 @@ import * as planning from "@/modules/planning/schema";
 import * as presences from "@/modules/presences/schema";
 import * as prestataires from "@/modules/prestataires/schema";
 import * as projets from "@/modules/projets/schema";
+import * as projetsSituations from "@/modules/projets/situations-schema";
 import * as projetsTerrain from "@/modules/projets/terrain-schema";
 import * as prospection from "@/modules/prospection/schema";
 import * as pv from "@/modules/pv/schema";
@@ -87,7 +88,7 @@ const GROUPES: { libelle: string; schemas: Record<string, unknown>[] }[] = [
   { libelle: "Planning", schemas: [planning] },
   { libelle: "Per diem", schemas: [perdiem] },
   { libelle: "Missions", schemas: [missions] },
-  { libelle: "Projets", schemas: [projets, projetsTerrain] },
+  { libelle: "Projets", schemas: [projets, projetsTerrain, projetsSituations] },
   { libelle: "Calculs chantier", schemas: [calculs] },
   { libelle: "Actifs", schemas: [actifs] },
   { libelle: "Parc auto", schemas: [parcAuto] },

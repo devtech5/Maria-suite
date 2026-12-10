@@ -816,6 +816,31 @@ suit) ; la première part de l'équipe du projet. La fiche du projet liste
 ses réunions. Le texte des points suit la mise en forme des
 tâches (`src/modules/taches/mise-en-forme.ts`), rendue en éléments React.
 
+## Situations de travaux
+
+`src/modules/projets/situations*.ts` (règles pures dans
+`situations-regles.ts`, base dans `situations.ts`). Les conditions du
+marché d'un projet (`conditions_situations`, une ligne par projet) :
+montant HT (proposé depuis `projets.prix_vente`), retenue de garantie en
+points de base (500 par défaut), avance de démarrage et seuils de son
+remboursement (`remboursement_debut_bp` → `remboursement_fin_bp`, 0 → 10 000
+par défaut : au prorata), TVA (1 800). Elles se figent dès qu'une situation
+active existe.
+
+Une situation (`situations_travaux`, `SIT-AAAA-NNNNN`, `document_sequences`
+clé `situation_travaux`) déclare le CUMUL HT des travaux à date. Tout se
+calcule en cumul (`cumulAu`), la situation est la différence avec le cumul
+ENREGISTRÉ de la précédente (`decompter`) : pas d'arrondi qui s'accumule,
+la dernière retombe sur le marché. Retenue sur le HT ; net à payer = HT +
+TVA − retenue − remboursement d'avance. Produits en `BigInt`. `decompte` et
+`conditions` sont figés en JSON. Le cumul progresse strictement, sans
+dépasser le marché ; la date d'arrêté ne recule pas. Seule la dernière
+s'annule (motif) ; le numéro reste, le rang se libère (index unique partiel
+sur les actives). La ligne des conditions est verrouillée (`FOR UPDATE`) à
+l'établissement comme à l'annulation. Droit : `projet.situations.gerer` ;
+la lecture suit `projet.consulter`. Écrans : section de la fiche projet,
+décompte à `/projets/[id]/situations/[situationId]`.
+
 ## Calculs chantier
 
 `src/modules/calculs/` (règles pures dans `regles.ts`). Béton et fer,
