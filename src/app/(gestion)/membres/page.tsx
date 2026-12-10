@@ -4,7 +4,7 @@ import { EnTetePage, EtatVide } from "@/components/ui/primitives";
 import { Recherche } from "@/components/ui/recherche";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { modulesCoupes, modulesDesactivesParRole, niveauxParMembre, restrictionsParMembre } from "@/lib/auth/acces";
-import { listerMembres, rolesAttribuables } from "@/lib/auth/membres";
+import { collaborateursSansAcces, listerMembres, rolesAttribuables } from "@/lib/auth/membres";
 import { rolesDeLEntreprise } from "@/lib/auth/roles";
 import { modulesDuRole } from "@/lib/droits/acces";
 import { TOUS_LES_DROITS } from "@/lib/droits/catalogue";
@@ -25,7 +25,7 @@ export default async function PageMembres({ searchParams }: PageProps<"/membres"
   const session = await exigerEntreprise();
   const { q } = lireFiltresListe(await searchParams);
 
-  const [membres, roles, restrictions, tousLesRoles, niveaux, desactivesParRole, coupes] = await Promise.all([
+  const [membres, roles, restrictions, tousLesRoles, niveaux, desactivesParRole, coupes, collaborateurs] = await Promise.all([
     // Un gérant voit tout l'écran, sauf le compte du propriétaire.
     listerMembres(session.organizationId, { sansProprietaire: !session.estProprietaire }),
     rolesAttribuables(session.organizationId),
@@ -34,6 +34,7 @@ export default async function PageMembres({ searchParams }: PageProps<"/membres"
     niveauxParMembre(session.organizationId),
     modulesDesactivesParRole(session.organizationId),
     modulesCoupes(session.organizationId),
+    collaborateursSansAcces(session.organizationId),
   ]);
 
   // Les modules proposés à une personne : ceux que son rôle ouvre, parmi les
@@ -93,7 +94,7 @@ export default async function PageMembres({ searchParams }: PageProps<"/membres"
             ? "Vous êtes seul à ouvrir le logiciel"
             : `${membres.length} accès · ${actifs} en activité`
         }
-        actions={<FormulaireMembre roles={roles} />}
+        actions={<FormulaireMembre roles={roles} collaborateurs={collaborateurs} />}
       />
 
       <Recherche

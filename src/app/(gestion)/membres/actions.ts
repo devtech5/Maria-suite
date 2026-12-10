@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -9,6 +9,7 @@ import {
   accesModules,
   accesModulesRoles,
   auditLogs,
+  employees,
   memberships,
   organizationModules,
   roles,
@@ -17,7 +18,7 @@ import {
 } from "@/db/schema";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { MOTIF_ADRESSE_REFUSEE, adresseAutorisee, normaliserEmail } from "@/lib/auth/identifiants";
-import { compteExclusifA, rattachementDe } from "@/lib/auth/membres";
+import { collaborateursSansAcces, compteExclusifA, rattachementDe } from "@/lib/auth/membres";
 import { genererMotDePasseProvisoire, hacherMotDePasse } from "@/lib/auth/mot-de-passe";
 import { exigerDroit, refusDroit } from "@/lib/droits/garde";
 import { newId } from "@/lib/ids";
@@ -37,7 +38,7 @@ export interface EtatMembre {
 }
 
 const schemaAjout = z.object({
-  nom: z.string().trim().min(2, "Indiquez le nom de la personne."),
+  employeeId: z.uuid("Choisissez la personne dans le personnel."),
   email: z.string().trim().min(1, "Indiquez une adresse e-mail."),
   roleId: z.uuid("Choisissez un rôle."),
 });
@@ -63,7 +64,7 @@ export async function ajouterMembre(
   if (refus) return refus;
 
   const analyse = schemaAjout.safeParse({
-    nom: donnees.get("nom"),
+    employeeId: donnees.get("employeeId"),
     email: donnees.get("email"),
     roleId: donnees.get("roleId"),
   });
@@ -73,6 +74,25 @@ export async function ajouterMembre(
   const email = normaliserEmail(analyse.data.email);
   if (!email) return { erreur: "Adresse e-mail invalide." };
   if (!adresseAutorisee(email)) return { erreur: MOTIF_ADRESSE_REFUSEE };
+
+  // La personne vient du personnel, jamais d'un nom saisi : son compte se
+  // rattache à sa fiche, et c'est ce lien qui lui ouvre son espace. La fiche
+  // est relue ici, l'identifiant venant du navigateur.
+  const [fiche] = await db
+    .select({ id: employees.id, nom: employees.nom })
+    .from(employees)
+    .where(
+      and(
+        eq(employees.id, analyse.data.employeeId),
+        eq(employees.organizationId, session.organizationId),
+        eq(employees.actif, true),
+        isNull(employees.deletedAt),
+      ),
+    );
+  if (!fiche) return { erreur: "Ce collaborateur n'est pas dans le personnel en poste." };
+  if (!(await collaborateursSansAcces(session.organizationId)).some((c) => c.employeeId === fiche.id)) {
+    return { erreur: `${fiche.nom} a déjà un accès au logiciel.` };
+  }
 
   // Le rôle vient du navigateur : il doit appartenir à cette entreprise, sinon
   // un identifiant deviné donnerait les droits d'un rôle d'ailleurs.
@@ -98,6 +118,23 @@ export async function ajouterMembre(
       .select({ id: users.id, aUnMotDePasse: sql<boolean>`${users.passwordHash} is not null` })
       .from(users)
       .where(eq(users.email, email));
+
+    // Un compte déjà rattaché à une AUTRE fiche du personnel ne se rattache
+    // pas à celle-ci : deux collaborateurs ne partagent pas un espace.
+    if (existant) {
+      const [autre] = await db
+        .select({ nom: employees.nom })
+        .from(employees)
+        .where(
+          and(
+            eq(employees.organizationId, session.organizationId),
+            eq(employees.userId, existant.id),
+            ne(employees.id, fiche.id),
+            isNull(employees.deletedAt),
+          ),
+        );
+      if (autre) return { erreur: `Cette adresse est déjà celle du compte de ${autre.nom}.` };
+    }
 
     // Un accès supprimé se rouvre plutôt qu'il ne se recrée : le rattachement
     // garde son identifiant, et l'historique de la personne la retrouve.
@@ -136,7 +173,7 @@ export async function ajouterMembre(
         await tx.insert(users).values({
           id: userId,
           email,
-          fullName: analyse.data.nom,
+          fullName: fiche.nom,
           passwordHash: empreinte,
           mustChangePassword: true,
         });
@@ -164,6 +201,11 @@ export async function ajouterMembre(
         });
       }
 
+      await tx
+        .update(employees)
+        .set({ userId, updatedAt: new Date() })
+        .where(eq(employees.id, fiche.id));
+
       await tx.insert(auditLogs).values({
         id: newId(),
         organizationId: session.organizationId,
@@ -171,7 +213,7 @@ export async function ajouterMembre(
         action: "membre.ajouter",
         entityType: "membership",
         entityId: userId,
-        after: { email, nom: analyse.data.nom, role: role.nom, compteCree: !existant },
+        after: { email, nom: fiche.nom, employeeId: fiche.id, role: role.nom, compteCree: !existant },
       });
     });
   } catch (erreur) {
@@ -184,7 +226,7 @@ export async function ajouterMembre(
   }
 
   revalidatePath("/membres");
-  return { ajoute: analyse.data.nom, email, motDePasse: provisoire };
+  return { ajoute: fiche.nom, email, motDePasse: provisoire };
 }
 
 export type ResultatReinitialisation =
