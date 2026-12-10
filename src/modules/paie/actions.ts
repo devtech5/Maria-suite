@@ -187,7 +187,7 @@ async function compteDuSalarie(organizationId: string, employeId: string): Promi
 
 async function prevenir(organizationId: string, auteur: string, employeId: string, titre: string, corps: string, mois: string) {
   const compte = await compteDuSalarie(organizationId, employeId);
-  if (compte && compte !== auteur) await notifier(organizationId, [compte], { categorie: "paie", titre, corps, lien: `/rh/paie?mois=${mois}` });
+  if (compte && compte !== auteur) await notifier(organizationId, [compte], { categorie: "paie", titre, corps, lien: `/paie?mois=${mois}` });
 }
 
 /**

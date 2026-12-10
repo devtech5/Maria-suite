@@ -323,7 +323,7 @@ export function TableBulletins({
                         <Pastille ton="alerte">À payer</Pastille>
                       ))}
                     {b.numero && (
-                      <Link href={`/rh/paie/bulletins/${b.id}`} className="text-xs font-semibold text-marque-600 hover:underline">
+                      <Link href={`/paie/bulletins/${b.id}`} className="text-xs font-semibold text-marque-600 hover:underline">
                         {b.numero}
                       </Link>
                     )}
@@ -456,7 +456,7 @@ function GestesBulletin({
         </div>
         <div className="sticky bottom-0 flex justify-end gap-2 border-t border-[var(--filet)] bg-[var(--surface)] px-5 py-3">
           {b.numero && (
-            <Link href={`/rh/paie/bulletins/${b.id}`} className="h-cible inline-flex items-center rounded-lg border border-[var(--filet)] px-3.5 text-sm font-semibold hover:bg-[var(--surface-creuse)]">
+            <Link href={`/paie/bulletins/${b.id}`} className="h-cible inline-flex items-center rounded-lg border border-[var(--filet)] px-3.5 text-sm font-semibold hover:bg-[var(--surface-creuse)]">
               Bulletin A4
             </Link>
           )}

@@ -20,7 +20,7 @@ export function PreparerMois({ moisCourant, mois, dejaValidee }: { moisCourant: 
         <button
           type="button"
           disabled={op.enCours || !choisi}
-          onClick={() => op.lancer(() => preparerPaie(choisi), () => routeur.push(`/rh/paie?mois=${choisi}`))}
+          onClick={() => op.lancer(() => preparerPaie(choisi), () => routeur.push(`/paie?mois=${choisi}`))}
           className="h-cible rounded-lg bg-marque-600 px-3.5 text-sm font-semibold text-white disabled:opacity-50"
         >
           {op.enCours ? "Calcul…" : "Préparer / recalculer"}

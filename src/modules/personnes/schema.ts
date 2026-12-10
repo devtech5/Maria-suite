@@ -625,3 +625,51 @@ export const anniversairesAnnonces = pgTable(
     check("anniversaires_annonces_nature", sql`${t.nature} in ('rappel', 'jour')`),
   ],
 );
+
+/**
+ * Attestation de travail délivrée à un collaborateur en poste.
+ *
+ * Pièce numérotée (`ATT-AAAA-NNNNN`, `document_sequences` clé
+ * `attestation_travail`) : le numéro s'attribue dans la transaction qui la
+ * crée. Ce qu'elle atteste est FIGÉ à la délivrance (nom, poste, contrat,
+ * dates) : la fiche peut changer ensuite, la feuille remise ne change pas.
+ * Elle ne se supprime pas ; elle s'annule, avec un motif, et reste visible.
+ */
+export const attestationsTravail = pgTable(
+  "attestations_travail",
+  {
+    id: primaryId(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    employeeId: uuid("employee_id")
+      .notNull()
+      .references(() => employees.id, { onDelete: "restrict" }),
+    numero: text("numero").notNull(),
+    civilite: text("civilite"),
+    sexe: text("sexe"),
+    nom: text("nom").notNull(),
+    matricule: text("matricule").notNull(),
+    poste: text("poste").notNull(),
+    contrat: typeContrat("contrat").notNull(),
+    debut: date("debut").notNull(),
+    fin: date("fin"),
+    /** Qui signe, et en quelle qualité : « Koffi Bernard », « Gérant ». */
+    signataireNom: text("signataire_nom").notNull(),
+    signataireQualite: text("signataire_qualite").notNull(),
+    /** Jour de délivrance, dans le fuseau de l'entreprise. */
+    delivreeLe: date("delivree_le").notNull(),
+    delivreeParUserId: uuid("delivree_par_user_id").notNull(),
+    annuleLe: timestamp("annule_le", { withTimezone: true }),
+    motifAnnulation: text("motif_annulation"),
+    ...timestamps,
+    ...rowVersion,
+  },
+  (t) => [
+    unique("attestations_travail_numero").on(t.organizationId, t.numero),
+    index("attestations_travail_employe_idx").on(t.organizationId, t.employeeId),
+    check("attestations_travail_annulation", sql`${t.annuleLe} IS NULL OR ${t.motifAnnulation} IS NOT NULL`),
+    check("attestations_travail_civilite", sql`${t.civilite} IS NULL OR ${t.civilite} IN ('M', 'Mme', 'Mlle')`),
+    check("attestations_travail_sexe", sql`${t.sexe} IS NULL OR ${t.sexe} IN ('F', 'M')`),
+  ],
+);

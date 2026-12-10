@@ -147,7 +147,7 @@ export default async function PageChargesFixes({ searchParams }: { searchParams:
       <section className="mb-6">
         <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
           <h2 className="text-base font-semibold">Salaires</h2>
-          <Link href={`/rh/paie?mois=${mois}`} className="text-sm font-semibold text-marque-600 hover:underline">
+          <Link href={`/paie?mois=${mois}`} className="text-sm font-semibold text-marque-600 hover:underline">
             Ouvrir la paie de {libelleMois(mois)} →
           </Link>
         </div>

@@ -206,7 +206,7 @@ export default async function PageFiscalite() {
                   return (
                     <tr key={p.id}>
                       <Td fort>
-                        <Link href={`/rh/paie?mois=${p.mois}`} className="whitespace-nowrap hover:underline">
+                        <Link href={`/paie?mois=${p.mois}`} className="whitespace-nowrap hover:underline">
                           {libelleMois(p.mois)}
                         </Link>
                       </Td>
