@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
 import {
   cfaVersEuro,
@@ -118,7 +118,7 @@ function Calcul() {
   }
 
   return (
-    <div>
+    <div className="flex h-full min-h-0 flex-col">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -134,7 +134,7 @@ function Calcul() {
           inputMode="decimal"
           autoComplete="off"
           placeholder="25 000 × 3 + 18 %"
-          className="chiffres w-full bg-transparent text-right text-base outline-none placeholder:text-[var(--encre-faible)]"
+          className="chiffres w-full bg-transparent text-right text-[clamp(1rem,5cqw,1.5rem)] outline-none placeholder:text-[var(--encre-faible)]"
         />
         <p className="flex min-h-9 items-baseline justify-end gap-2 text-right" aria-live="polite">
           {resultat && "erreur" in resultat ? (
@@ -142,24 +142,25 @@ function Calcul() {
           ) : resultat ? (
             <>
               {!resultat.exact && <span className="text-[11px] text-[var(--encre-faible)]">arrondi</span>}
-              <button type="button" onClick={() => void copier()} title="Copier le résultat" className="chiffres text-2xl font-bold">
+              <button type="button" onClick={() => void copier()} title="Copier le résultat" className="chiffres text-[clamp(1.5rem,9cqw,3rem)] font-bold">
                 {resultat.texte}
               </button>
             </>
           ) : (
-            <span className="chiffres text-2xl font-bold text-[var(--encre-faible)]">0</span>
+            <span className="chiffres text-[clamp(1.5rem,9cqw,3rem)] font-bold text-[var(--encre-faible)]">0</span>
           )}
         </p>
         {copie && <p className="text-right text-[11px] text-valide-600">Copié</p>}
       </form>
 
-      <div className="mt-2 grid grid-cols-4 gap-1.5">
+      {/* Les touches occupent la hauteur libre : agrandir la fenêtre agrandit le clavier. */}
+      <div className="mt-2 grid min-h-[15rem] flex-1 auto-rows-fr grid-cols-4 gap-1.5">
         {TOUCHES.map((t) => (
           <button
             key={t.libelle}
             type="button"
             onClick={() => toucher(t)}
-            className={`chiffres h-11 rounded-lg text-base font-semibold ${
+            className={`chiffres min-h-9 rounded-lg text-[clamp(1rem,5.5cqw,1.75rem)] font-semibold ${
               t.ton === "egal"
                 ? "col-span-3 bg-marque-600 text-white hover:bg-marque-700"
                 : t.ton === "op"
@@ -366,38 +367,128 @@ function Outils() {
   );
 }
 
+/** Taille et position de la fenêtre, gardées d'une ouverture à l'autre. */
+interface Cadre {
+  x: number;
+  y: number;
+  largeur: number;
+  hauteur: number;
+}
+
+const CLE_CADRE = "maria-calculette-cadre";
+const LARGEUR_MIN = 280;
+const HAUTEUR_MIN = 440;
+
+function lireCadre(): Cadre | null {
+  try {
+    const brut = localStorage.getItem(CLE_CADRE);
+    const c = brut ? (JSON.parse(brut) as Partial<Cadre>) : null;
+    if (c && [c.x, c.y, c.largeur, c.hauteur].every((v) => typeof v === "number" && Number.isFinite(v))) return c as Cadre;
+  } catch {
+    // Stockage indisponible : la fenêtre s'ouvre à sa place par défaut.
+  }
+  return null;
+}
+
+/** Ramène la fenêtre dans l'écran : jamais perdue hors champ après un changement de taille d'écran. */
+function dansLEcran(c: Cadre): Cadre {
+  const l = Math.min(Math.max(c.largeur, LARGEUR_MIN), window.innerWidth - 16);
+  const h = Math.min(Math.max(c.hauteur, HAUTEUR_MIN), window.innerHeight - 16);
+  return {
+    largeur: l,
+    hauteur: h,
+    x: Math.min(Math.max(8, c.x), window.innerWidth - l - 8),
+    y: Math.min(Math.max(8, c.y), window.innerHeight - h - 8),
+  };
+}
+
+function cadreParDefaut(): Cadre {
+  const largeur = Math.min(340, window.innerWidth - 16);
+  return dansLEcran({ largeur, hauteur: 540, x: window.innerWidth - largeur - 24, y: 64 });
+}
+
 /**
  * Calculette de l'en-tête, ouverte à tout utilisateur connecté : elle
  * ne lit ni n'écrit rien sur le serveur, et ne demande donc aucun droit.
+ *
+ * Une fenêtre flottante : elle se déplace par sa barre de titre, se
+ * redimensionne par son coin (le clavier grandit avec elle) et reste ouverte
+ * pendant qu'on travaille dans la page. Taille et position sont retenues.
  */
 export function Calculette() {
   const [ouvert, setOuvert] = useState(false);
   const [onglet, setOnglet] = useState<"calcul" | "outils">("calcul");
-  const panneau = useRef<HTMLDivElement>(null);
+  const [cadre, setCadre] = useState<Cadre | null>(null);
+  const glisse = useRef<{ dx: number; dy: number } | null>(null);
+  const tire = useRef<{ x: number; y: number; largeur: number; hauteur: number } | null>(null);
+
+  function retenir(c: Cadre) {
+    try {
+      localStorage.setItem(CLE_CADRE, JSON.stringify(c));
+    } catch {
+      // Navigation privée : la position vaut pour la page.
+    }
+  }
+
+  function basculer() {
+    if (!ouvert) setCadre(dansLEcran(lireCadre() ?? cadreParDefaut()));
+    setOuvert((o) => !o);
+  }
 
   useEffect(() => {
     if (!ouvert) return;
-    const dehors = (e: MouseEvent) => {
-      if (panneau.current && !panneau.current.contains(e.target as Node)) setOuvert(false);
-    };
     const echap = (e: KeyboardEvent) => e.key === "Escape" && setOuvert(false);
-    document.addEventListener("mousedown", dehors);
+    const redimension = () => setCadre((c) => (c ? dansLEcran(c) : c));
     document.addEventListener("keydown", echap);
+    window.addEventListener("resize", redimension);
     return () => {
-      document.removeEventListener("mousedown", dehors);
       document.removeEventListener("keydown", echap);
+      window.removeEventListener("resize", redimension);
     };
   }, [ouvert]);
 
+  function debutGlisser(e: ReactPointerEvent<HTMLDivElement>) {
+    if (!cadre || (e.target as HTMLElement).closest("button")) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    glisse.current = { dx: e.clientX - cadre.x, dy: e.clientY - cadre.y };
+  }
+  function glisser(e: ReactPointerEvent<HTMLDivElement>) {
+    const g = glisse.current;
+    if (!g) return;
+    setCadre((c) => (c ? dansLEcran({ ...c, x: e.clientX - g.dx, y: e.clientY - g.dy }) : c));
+  }
+  function finGlisser() {
+    if (!glisse.current) return;
+    glisse.current = null;
+    if (cadre) retenir(cadre);
+  }
+
+  function debutTirer(e: ReactPointerEvent<HTMLDivElement>) {
+    if (!cadre) return;
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    tire.current = { x: e.clientX, y: e.clientY, largeur: cadre.largeur, hauteur: cadre.hauteur };
+  }
+  function tirer(e: ReactPointerEvent<HTMLDivElement>) {
+    const t = tire.current;
+    if (!t) return;
+    setCadre((c) => (c ? dansLEcran({ ...c, largeur: t.largeur + e.clientX - t.x, hauteur: t.hauteur + e.clientY - t.y }) : c));
+  }
+  function finTirer() {
+    if (!tire.current) return;
+    tire.current = null;
+    if (cadre) retenir(cadre);
+  }
+
   return (
-    <div ref={panneau} className="relative flex items-center">
+    <div className="relative flex items-center">
       <button
         type="button"
-        onClick={() => setOuvert((o) => !o)}
+        onClick={basculer}
         aria-label="Calculette"
         aria-expanded={ouvert}
         title="Calculette"
-        className="flex size-9 items-center justify-center rounded-lg text-[var(--encre-douce)] hover:bg-[var(--surface-creuse)] hover:text-[var(--encre)]"
+        className={`flex size-9 items-center justify-center rounded-lg hover:bg-[var(--surface-creuse)] hover:text-[var(--encre)] ${ouvert ? "bg-[var(--surface-creuse)] text-[var(--encre)]" : "text-[var(--encre-douce)]"}`}
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-5" aria-hidden>
           <rect x="4" y="2" width="16" height="20" rx="2" />
@@ -405,35 +496,85 @@ export function Calculette() {
         </svg>
       </button>
 
-      {ouvert && (
+      {ouvert && cadre && (
         <div
           role="dialog"
           aria-label="Calculette"
-          className="fixed inset-x-2 top-14 z-50 rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-3 shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-80"
+          style={{ left: cadre.x, top: cadre.y, width: cadre.largeur, height: cadre.hauteur }}
+          className="@container fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-[var(--filet)] bg-[var(--surface)] shadow-2xl"
         >
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex gap-1 text-sm">
-              {(
-                [
-                  ["calcul", "Calcul"],
-                  ["outils", "Outils"],
-                ] as const
-              ).map(([cle, libelle]) => (
-                <button
-                  key={cle}
-                  type="button"
-                  onClick={() => setOnglet(cle)}
-                  className={`rounded-md px-2.5 py-1 font-medium ${onglet === cle ? "bg-marque-50 text-marque-700" : "text-[var(--encre-douce)] hover:text-[var(--encre)]"}`}
-                >
-                  {libelle}
-                </button>
-              ))}
+          {/* Barre de titre : la poignée de déplacement. */}
+          <div
+            onPointerDown={debutGlisser}
+            onPointerMove={glisser}
+            onPointerUp={finGlisser}
+            onPointerCancel={finGlisser}
+            className="flex shrink-0 cursor-grab touch-none select-none items-center justify-between gap-2 border-b border-[var(--filet)] px-3 py-2 active:cursor-grabbing"
+            title="Glisser pour déplacer"
+          >
+            <div className="flex items-center gap-2">
+              <svg viewBox="0 0 20 20" aria-hidden className="size-4 text-[var(--encre-faible)]" fill="currentColor">
+                {[5, 10, 15].flatMap((x) => [7, 13].map((y) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.4" />))}
+              </svg>
+              <div className="flex gap-1 text-sm">
+                {(
+                  [
+                    ["calcul", "Calcul"],
+                    ["outils", "Outils"],
+                  ] as const
+                ).map(([cle, libelle]) => (
+                  <button
+                    key={cle}
+                    type="button"
+                    onClick={() => setOnglet(cle)}
+                    className={`rounded-md px-2.5 py-1 font-medium ${onglet === cle ? "bg-marque-50 text-marque-700" : "text-[var(--encre-douce)] hover:text-[var(--encre)]"}`}
+                  >
+                    {libelle}
+                  </button>
+                ))}
+              </div>
             </div>
-            <button type="button" onClick={() => setOuvert(false)} aria-label="Fermer la calculette" className="text-lg leading-none text-[var(--encre-faible)] hover:text-[var(--encre)]">
-              ×
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  const c = cadreParDefaut();
+                  setCadre(c);
+                  retenir(c);
+                }}
+                aria-label="Remettre la calculette à sa place"
+                title="Remettre à sa place"
+                className="flex size-7 items-center justify-center rounded-md text-[var(--encre-faible)] hover:bg-[var(--surface-creuse)] hover:text-[var(--encre)]"
+              >
+                <svg viewBox="0 0 20 20" aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 10a6 6 0 1 0 2-4.5M4 4v3.5h3.5" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                onClick={() => setOuvert(false)}
+                aria-label="Fermer la calculette"
+                className="flex size-7 items-center justify-center rounded-md text-lg leading-none text-[var(--encre-faible)] hover:bg-[var(--surface-creuse)] hover:text-[var(--encre)]"
+              >
+                ×
+              </button>
+            </div>
           </div>
-          {onglet === "calcul" ? <Calcul /> : <Outils />}
+          <div className="min-h-0 flex-1 overflow-y-auto p-3">{onglet === "calcul" ? <Calcul /> : <Outils />}</div>
+          {/* Coin de redimensionnement. */}
+          <div
+            onPointerDown={debutTirer}
+            onPointerMove={tirer}
+            onPointerUp={finTirer}
+            onPointerCancel={finTirer}
+            title="Glisser pour redimensionner"
+            aria-hidden
+            className="absolute bottom-0 right-0 size-5 cursor-nwse-resize touch-none"
+          >
+            <svg viewBox="0 0 20 20" className="size-5 text-[var(--encre-faible)]" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+              <path d="M16 8 8 16M16 12l-4 4" />
+            </svg>
+          </div>
         </div>
       )}
     </div>
