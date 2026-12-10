@@ -10,6 +10,7 @@ import { droitsActifs } from "@/lib/droits/garde";
 import { identiteEntreprise } from "@/lib/identite";
 import { rapport } from "@/lib/rapports/registre";
 import { formaterValeur, lirePeriode, periodesRapides, totaux, type ResultatRapport, type TypeColonne } from "@/lib/rapports/types";
+import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
 
 export async function generateMetadata({ params }: { params: Promise<{ cle: string }> }): Promise<Metadata> {
   const { cle } = await params;
@@ -63,6 +64,7 @@ export default async function PageRapport({
 
   return (
     <div className="print:text-[10pt]">
+      <EnTeteImpression identite={identite} />
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-[var(--encre-faible)] print:hidden">
         <Link href={`/rapports?module=${definition.module}`} className="hover:underline">
           Rapports
@@ -73,7 +75,6 @@ export default async function PageRapport({
 
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="hidden text-sm font-semibold print:block">{identite.nom}</p>
           <h1 className="text-xl font-bold tracking-tight">{definition.titre}</h1>
           <p className="mt-0.5 text-sm text-[var(--encre-douce)]">
             {situation ? `Situation au ${dateFr(periode.au)}` : `Du ${dateFr(periode.du)} au ${dateFr(periode.au)}`}
@@ -169,6 +170,7 @@ export default async function PageRapport({
           </tbody>
         </Tableau>
       )}
+      <PiedImpression identite={identite} />
     </div>
   );
 }
