@@ -88,6 +88,8 @@ export const messages = pgTable(
     genre: text("genre").notNull().default("texte"),
     /** Contenu d'un message structuré ; `corps` en garde le résumé lisible. */
     donnees: jsonb("donnees").$type<Record<string, unknown>>(),
+    /** Dernière modification du texte par son auteur : affiche « modifié ». */
+    modifieLe: timestamp("modifie_le", { withTimezone: true }),
     ...timestamps,
   },
   (t) => [
