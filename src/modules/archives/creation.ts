@@ -8,6 +8,7 @@ import { estDoublon } from "@/lib/erreurs-pg";
 import { newId } from "@/lib/ids";
 import { prochainNumero } from "@/lib/sequences";
 import { cheminDe, deposer, lireFichier, supprimer } from "@/lib/stockage";
+import { TAILLE_MAX_FICHIER, TAILLE_MAX_FICHIER_DOSSIER } from "@/lib/taille-fichiers";
 
 import { depotDossierPermis, dossierVisible, familleDe, refusEnvoi, retraitPossible, type RegleDossier } from "./calcul";
 import { empreinte } from "./empreinte";
@@ -93,6 +94,7 @@ export async function archiverPour(
   const refus = refusEnvoi(
     envoi.fichiers.map((f) => ({ nom: f.nom, typeMime: f.typeMime, taille: f.contenu.byteLength })),
     await espaceUtilise(organizationId, userId),
+    envoi.dossierId ? TAILLE_MAX_FICHIER_DOSSIER : TAILLE_MAX_FICHIER,
   );
   if (refus) throw new Error(refus);
 

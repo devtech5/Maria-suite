@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { TAILLE_MAX_FICHIER } from "@/lib/taille-fichiers";
+import { TAILLE_MAX_TELEVERSEMENT } from "@/lib/taille-fichiers";
 import { EN_TETE_NOM, PREFIXE_JETON } from "@/lib/televersements-commun";
 
 // Le dépôt de fichiers vit dans un dossier jetable : le même adaptateur disque qu'en production.
@@ -75,11 +75,11 @@ describe("envoi préalable d'un fichier, puis reprise par son jeton", () => {
     expect(await resoudreTeleversements(donnees)).toMatch(/n'est plus disponible/);
   });
 
-  it("refuse un fichier de plus de 15 Mo, et l'envoi sans session", async () => {
+  it("refuse un fichier de plus de 25 Mo, et l'envoi sans session", async () => {
     session.courante = { organizationId: ORG, userId: AWA, verrouillee: false };
-    const tropLourd = await POST(envoi(new Uint8Array(TAILLE_MAX_FICHIER + 1)));
+    const tropLourd = await POST(envoi(new Uint8Array(TAILLE_MAX_TELEVERSEMENT + 1)));
     expect(tropLourd.status).toBe(413);
-    expect(((await tropLourd.json()) as { message: string }).message).toMatch(/15 Mo au plus par fichier/);
+    expect(((await tropLourd.json()) as { message: string }).message).toMatch(/25 Mo au plus par fichier/);
 
     session.courante = null;
     expect((await POST(envoi(new TextEncoder().encode("x")))).status).toBe(401);

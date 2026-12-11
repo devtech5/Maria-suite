@@ -9,7 +9,9 @@ import {
   refusTailleFichiers,
   TAILLE_MAX_ENVOI,
   TAILLE_MAX_FICHIER,
+  TAILLE_MAX_FICHIER_DOSSIER,
   TAILLE_MAX_PIECES_COURRIEL,
+  TAILLE_MAX_TELEVERSEMENT,
 } from "@/lib/taille-fichiers";
 
 import config from "../next.config";
@@ -31,6 +33,21 @@ describe("plafond par fichier soumis", () => {
     expect(refusTailleFichier("plan.pdf", 15 * MO)).toBeNull();
     expect(refusTailleFichier("plan.pdf", 15 * MO + 1)).toBe("« plan.pdf » pèse 15,1 Mo : 15 Mo au plus par fichier.");
     expect(refusTailleFichier("film.mp4", 46.9 * MO)).toBe("« film.mp4 » pèse 46,9 Mo : 15 Mo au plus par fichier.");
+  });
+
+  it("monte à 25 Mo pour un dépôt dans un dossier partagé, et l'envoi préalable suit", () => {
+    expect(TAILLE_MAX_FICHIER_DOSSIER).toBe(25 * MO);
+    expect(refusTailleFichier("plaquette.pdf", 25 * MO, TAILLE_MAX_FICHIER_DOSSIER)).toBeNull();
+    expect(refusTailleFichier("plaquette.pdf", 25 * MO + 1, TAILLE_MAX_FICHIER_DOSSIER)).toBe(
+      "« plaquette.pdf » pèse 25,1 Mo : 25 Mo au plus par fichier.",
+    );
+    // Hors dossier, 20 Mo reste refusé.
+    expect(refusTailleFichiers([{ name: "plaquette.pdf", size: 20 * MO }])).toMatch(/15 Mo au plus par fichier/);
+    expect(refusTailleFichiers([{ name: "plaquette.pdf", size: 20 * MO }], TAILLE_MAX_FICHIER_DOSSIER)).toBeNull();
+    // L'envoi préalable accepte le plus grand des plafonds ; chaque action applique le sien.
+    expect(TAILLE_MAX_TELEVERSEMENT).toBe(TAILLE_MAX_FICHIER_DOSSIER);
+    // Quatre fichiers de 25 Mo tiennent dans un envoi.
+    expect(4 * TAILLE_MAX_FICHIER_DOSSIER).toBeLessThanOrEqual(TAILLE_MAX_ENVOI);
   });
 
   it("juge chaque fichier, pas la somme : six fichiers de 7,8 Mo passent ensemble", () => {
