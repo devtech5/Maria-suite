@@ -88,6 +88,12 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
     droits: ["tresorerie.consulter", "tresorerie.caisse.tenir"],
   },
   {
+    cle: "projet",
+    resume: "Projets : conduit les projets comme le chef de projet (missions, calculs, intervenants, demandes de dépense, tâches de l'équipe).",
+    motif: /responsable (de |du |des )?projets?\b/,
+    droits: droitsDe("chef_projet"),
+  },
+  {
     cle: "financement",
     resume: "Recherche de financement : projets, rapports, marchés et courriers.",
     motif: /financement|bailleur/,
