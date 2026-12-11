@@ -1,9 +1,9 @@
 import "server-only";
 
-import { and, asc, desc, eq, isNull, ne, notExists, or } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, ne, notExists, or, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { employees, memberships, roles, users } from "@/db/schema";
+import { employees, memberships, postes, roles, users } from "@/db/schema";
 
 export interface Membre {
   membershipId: string;
@@ -75,6 +75,8 @@ export interface RoleAttribuable {
   description: string | null;
   /** Fourni par Maria Suite : ses droits viennent du code, il ne se recompose pas. */
   systeme: boolean;
+  /** Rôle d'un poste du référentiel (`postes.role_id`) : la liste le range avec les postes. */
+  poste: boolean;
 }
 
 /**
@@ -100,6 +102,10 @@ export async function rolesAttribuables(
       nom: roles.name,
       description: roles.description,
       systeme: roles.isSystem,
+      // Colonnes qualifiées en toutes lettres : dans une sélection sur une
+      // seule table, Drizzle les rendrait sans préfixe, et « id » désignerait
+      // alors celui du poste.
+      poste: sql<boolean>`exists (select 1 from ${postes} p where p.role_id = "roles"."id" and p.deleted_at is null)`,
     })
     .from(roles)
     .where(

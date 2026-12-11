@@ -16,7 +16,11 @@
  * possible ; le script les signale et laisse la décision à un humain.
  */
 import { config as loadEnv } from "dotenv";
+import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+
+import { poserRolesDesPostes } from "../db/roles-postes";
+import * as schema from "../db/schema";
 
 import { DROITS, PRESETS_ROLES, type DefinitionDroit, type PresetRole } from "../lib/droits/catalogue";
 
@@ -71,6 +75,10 @@ async function main() {
   }
 
   await installerRolesPresets();
+
+  // Un rôle par poste de travail, comme au démarrage (`src/db/roles-postes.ts`).
+  const crees = await poserRolesDesPostes(drizzle(sql, { schema }));
+  if (crees > 0) console.log(`${crees} rôle(s) de poste créé(s).`);
 }
 
 /**

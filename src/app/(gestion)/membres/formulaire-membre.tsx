@@ -8,6 +8,7 @@ import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
 import type { CollaborateurSansAcces, RoleAttribuable } from "@/lib/auth/membres";
 import { ajouterMembre, type EtatMembre } from "./actions";
 import { MotDePasseRemis } from "./mot-de-passe-remis";
+import { OptionsRoles } from "./options-roles";
 
 /**
  * Ouverture d'un accès.
@@ -154,11 +155,7 @@ export function FormulaireMembre({
             onChange={(evenement) => setChoisi(evenement.target.value)}
             className={CLASSE_CHAMP}
           >
-            {roles.map((role) => (
-              <option key={role.id} value={role.id}>
-                {role.nom}
-              </option>
-            ))}
+            <OptionsRoles roles={roles} />
           </select>
         </Champ>
       </div>

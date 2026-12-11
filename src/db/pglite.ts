@@ -29,6 +29,8 @@ export function ouvrirPglite(url: string): Promise<unknown> {
 
     const { synchroniserDroits } = await import("./droits");
     await synchroniserDroits((texte, valeurs) => client.query(texte, valeurs));
+    const { poserRolesDesPostes } = await import("./roles-postes");
+    await poserRolesDesPostes(instance as unknown as Parameters<typeof poserRolesDesPostes>[0]);
 
     console.info(`\n  Base locale PGlite prête : ${dossier}\n`);
 

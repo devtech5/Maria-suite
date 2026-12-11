@@ -1000,6 +1000,7 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         chemin: "/membres/roles",
         texte: [
           "Un rôle préréglé (gérant, comptable, secrétaire…) vient de Maria Suite ; un rôle composé choisit ses droits case par case. On n'accorde que les droits que l'on détient soi-même.",
+          "Chaque poste du personnel (architecte, gardien, PDG…) est aussi un rôle, rangé sous « Postes » dans la liste : un rôle composé à son nom, avec les droits du compte de base et ceux de son métier, qui se modifient ici. Un poste qui est déjà un rôle préréglé (comptable, commercial…) y renvoie sans doublon.",
           "L'onglet Modules ouvre ou coupe un module pour toute l'entreprise : coupé, il disparaît du menu et du guide.",
         ],
       },

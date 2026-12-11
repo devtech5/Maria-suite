@@ -22,6 +22,7 @@ import {
   rowVersion,
   timestamps,
 } from "@/db/schema/_shared";
+import { roles } from "@/db/schema/rbac";
 import { organizations } from "@/db/schema/tenancy";
 import { NATURES_PIECE } from "./pieces";
 import { moyenReglement } from "@/modules/ventes/schema";
@@ -91,6 +92,17 @@ export const postes = pgTable(
      * cadre_moyen, maitrise, employe. Nulle tant que le poste n'est pas classé.
      */
     categorie: text("categorie"),
+    /**
+     * Rôle d'accès du poste, proposé dans « Utilisateurs » sous le même nom
+     * (`src/db/roles-postes.ts`). Nul si le rôle a été supprimé, ou tant
+     * qu'il n'est pas posé.
+     */
+    roleId: uuid("role_id").references(() => roles.id, { onDelete: "set null" }),
+    /**
+     * Le rôle a été posé (ou rattaché à un rôle existant) : il ne se recrée
+     * plus, même supprimé depuis — supprimer un rôle est une décision.
+     */
+    roleProposeLe: timestamp("role_propose_le", { withTimezone: true }),
 
     ...timestamps,
     ...rowVersion,

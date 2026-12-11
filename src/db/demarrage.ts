@@ -7,6 +7,8 @@ import postgres from "postgres";
 import { synchroniserDroits } from "./droits";
 import { effacerAuDemarrage } from "./effacement";
 import { installerEntreprise, PROPRIETAIRE } from "./installation";
+import { poserRolesDesPostes } from "./roles-postes";
+import * as schema from "./schema";
 
 /** Clé du verrou consultatif : deux démarrages simultanés ne migrent pas ensemble. */
 const VERROU_MIGRATION = 727_001;
@@ -30,7 +32,8 @@ export async function migrerAuDemarrage(): Promise<void> {
   const client = postgres(url, { max: 1, onnotice: () => {} });
   try {
     await client`select pg_advisory_lock(${VERROU_MIGRATION})`;
-    await migrate(drizzle(client), { migrationsFolder: resolve(/*turbopackIgnore: true*/ "./drizzle") });
+    const instance = drizzle(client, { schema });
+    await migrate(instance, { migrationsFolder: resolve(/*turbopackIgnore: true*/ "./drizzle") });
     await synchroniserDroits(async (texte, valeurs) => ({
       rows: await client.unsafe(texte, (valeurs ?? []) as never[]),
     }));
@@ -41,6 +44,8 @@ export async function migrerAuDemarrage(): Promise<void> {
     if (confirmation) {
       await effacerAuDemarrageJournalise((texte, valeurs) => client.unsafe(texte, (valeurs ?? []) as never[]), confirmation);
     }
+    // Après l'installation : une entreprise qui vient de naître a ses postes.
+    await poserRolesDesPostesJournalise(instance);
     await client`select pg_advisory_unlock(${VERROU_MIGRATION})`;
     console.info(JSON.stringify({ evenement: "migrations_appliquees", horodatage: new Date().toISOString() }));
   } finally {
@@ -82,6 +87,26 @@ async function installerAuDemarrage(requete: Parameters<typeof installerEntrepri
     console.error(
       JSON.stringify({
         evenement: "installation_refusee",
+        message: erreur instanceof Error ? erreur.message : String(erreur),
+        horodatage: new Date().toISOString(),
+      }),
+    );
+  }
+}
+
+/**
+ * Un rôle par poste de travail, pour les postes qui n'en ont pas encore reçu
+ * (`poserRolesDesPostes`). Un échec se journalise sans arrêter le serveur :
+ * la liste des rôles attendra le démarrage suivant.
+ */
+async function poserRolesDesPostesJournalise(instance: Parameters<typeof poserRolesDesPostes>[0]): Promise<void> {
+  try {
+    const crees = await poserRolesDesPostes(instance);
+    if (crees > 0) console.info(JSON.stringify({ evenement: "roles_des_postes_poses", roles: crees, horodatage: new Date().toISOString() }));
+  } catch (erreur) {
+    console.error(
+      JSON.stringify({
+        evenement: "roles_des_postes_en_echec",
         message: erreur instanceof Error ? erreur.message : String(erreur),
         horodatage: new Date().toISOString(),
       }),
