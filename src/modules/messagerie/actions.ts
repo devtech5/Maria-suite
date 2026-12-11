@@ -21,6 +21,7 @@ import {
   ecrireStructure,
   effacerMessage,
   marquerConversationLue,
+  modifierMessage as modifierMessageDe,
   ouvrirConversationPrivee,
   renommerGroupe,
   repondreEvenementPour,
@@ -185,6 +186,19 @@ export async function supprimerMessage(messageId: string): Promise<Resultat> {
   try {
     await effacerMessage(session.organizationId, session.userId, messageId);
     return { ok: true, message: "Message supprimé." };
+  } catch (erreur) {
+    return { ok: false, message: lisible(erreur) };
+  }
+}
+
+export async function modifierMessage(messageId: string, corps: string): Promise<Resultat> {
+  const session = await exigerEntreprise();
+  const refus = await refusDroit("messagerie.utiliser");
+  if (refus) return { ok: false, message: refus.erreur };
+  if (!UUID.test(messageId)) return { ok: false, message: "Message inconnu." };
+  try {
+    await modifierMessageDe(session.organizationId, session.userId, messageId, String(corps ?? ""));
+    return { ok: true, message: "Message modifié." };
   } catch (erreur) {
     return { ok: false, message: lisible(erreur) };
   }

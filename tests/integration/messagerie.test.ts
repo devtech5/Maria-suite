@@ -12,6 +12,7 @@ import {
   ecrire,
   effacerMessage,
   marquerConversationLue,
+  modifierMessage,
   ouvrirConversationPrivee,
   retirerMembre,
   totalNonLus,
@@ -76,6 +77,28 @@ describe("conversation privée", () => {
     await expect(effacerMessage(org, yao, id)).rejects.toThrow(/propres messages/);
     await effacerMessage(org, awa, id);
     expect((await conversation(org, yao, c1))?.messages[0].efface).toBe(true);
+  });
+});
+
+describe("modification d'un message", () => {
+  it("l'auteur seul corrige son texte ; l'aperçu suit ; un message supprimé ne se modifie plus", async () => {
+    const c = await ouvrirConversationPrivee(org, patron, yao);
+    const { id } = await ecrire(org, patron, c, "Rendez-vous à 10 h", null);
+    expect((await conversation(org, yao, c))?.messages.at(-1)?.modifie).toBe(false);
+
+    await expect(modifierMessage(org, yao, id, "Piraté")).rejects.toThrow(/propres messages/);
+    await expect(modifierMessage(org, patron, id, "   ")).rejects.toThrow(/vide/);
+    await expect(modifierMessage(org, patron, id, "x".repeat(4001))).rejects.toThrow(/trop long/);
+
+    await modifierMessage(org, patron, id, "  Rendez-vous à 11 h  ");
+    const vu = (await conversation(org, yao, c))?.messages.at(-1);
+    expect(vu?.corps).toBe("Rendez-vous à 11 h");
+    expect(vu?.modifie).toBe(true);
+    expect((await conversationsDe(org, yao)).find((x) => x.id === c)?.apercu).toBe("Rendez-vous à 11 h");
+
+    await effacerMessage(org, patron, id);
+    await expect(modifierMessage(org, patron, id, "Encore")).rejects.toThrow(/introuvable/);
+    expect((await conversation(org, yao, c))?.messages.at(-1)?.modifie).toBe(false);
   });
 });
 

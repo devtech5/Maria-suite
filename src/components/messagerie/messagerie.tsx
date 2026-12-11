@@ -18,6 +18,7 @@ import {
   ouvrirPieceJointe,
   renommer,
   retirerDuGroupe,
+  modifierMessage,
   supprimerMessage,
 } from "@/modules/messagerie/actions";
 import type { DetailConversation, MembreEchangeable, MessageAffiche, ResumeConversation } from "@/modules/messagerie/conversations";
@@ -1082,8 +1083,39 @@ function CarteFichier({ nom, typeMime, octets, children }: { nom: string; typeMi
 
 function Bulle({ message, mien, groupe, suite, recharger, ecrireAContact }: { message: MessageAffiche; mien: boolean; groupe: boolean; suite: boolean; recharger: () => void; ecrireAContact: (userId: string) => void }) {
   const [, demarrer] = useTransition();
-  const [efface, setEfface] = useState(message.efface);
+  const [effaceIci, setEfface] = useState(false);
   const [menu, setMenu] = useState(false);
+  // Texte en cours de correction ; null hors édition.
+  const [edition, setEdition] = useState<string | null>(null);
+  const [erreurEdition, setErreurEdition] = useState<string | null>(null);
+  const [enregistrement, setEnregistrement] = useState(false);
+  // Correction faite ici, affichée tant que le relevé n'a pas rapporté le nouveau texte.
+  const [corrige, setCorrige] = useState<{ base: string | null; texte: string | null } | null>(null);
+  const efface = effaceIci || message.efface;
+  const correctionLocale = corrige !== null && corrige.base === message.corps;
+  const corps = correctionLocale ? corrige.texte : message.corps;
+  const modifie = message.modifie || correctionLocale;
+  const modifiable = mien && message.genre === "texte" && (message.corps !== null || message.piece !== null);
+
+  async function enregistrer() {
+    if (edition === null || enregistrement) return;
+    const texte = edition.trim();
+    if (texte === (corps ?? "")) {
+      setEdition(null);
+      return;
+    }
+    setEnregistrement(true);
+    setErreurEdition(null);
+    const r = await modifierMessage(message.id, texte).catch(() => ({ ok: false as const, message: "L'opération n'a pas abouti. Réessayez." }));
+    setEnregistrement(false);
+    if (!r.ok) {
+      setErreurEdition(r.message);
+      return;
+    }
+    setCorrige({ base: message.corps, texte: texte || null });
+    setEdition(null);
+    recharger();
+  }
   const vu = message.autres > 0 && message.luPar >= message.autres;
   const image = message.piece?.typeMime.startsWith("image/");
   const cote = mien ? "justify-end" : "justify-start";
@@ -1116,10 +1148,58 @@ function Bulle({ message, mien, groupe, suite, recharger, ecrireAContact }: { me
         {message.evenement && <BlocEvenement message={message} recharger={recharger} />}
         {message.contact && <BlocContact message={message} mien={mien} onEcrire={ecrireAContact} />}
         <div className="px-1">
-          {message.corps && message.genre === "texte" && <span className="whitespace-pre-wrap break-words text-[14.5px] leading-5">{message.corps}</span>}
+          {edition !== null ? (
+            <div className="min-w-[14rem] py-1 sm:min-w-[20rem]">
+              <textarea
+                autoFocus
+                value={edition}
+                onChange={(e) => setEdition(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    setEdition(null);
+                    setErreurEdition(null);
+                  } else if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    void enregistrer();
+                  }
+                }}
+                onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
+                maxLength={4000}
+                rows={Math.min(8, Math.max(2, edition.split("\n").length))}
+                aria-label="Modifier le message"
+                className="block w-full resize-y rounded-md border border-[var(--filet)] bg-[var(--surface)] px-2 py-1.5 text-[14.5px] leading-5 text-[var(--encre)] outline-none focus:border-[var(--discussion-accent)]"
+              />
+              {erreurEdition && <p className="mt-1 text-xs text-danger-600">{erreurEdition}</p>}
+              <div className="mt-1.5 flex items-center justify-end gap-2 text-xs">
+                <span className="mr-auto text-[var(--bulle-faible)]">Entrée pour enregistrer · Échap pour annuler</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEdition(null);
+                    setErreurEdition(null);
+                  }}
+                  className="rounded-md px-2 py-1 text-[var(--encre-faible)] hover:bg-[var(--surface-creuse)]"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void enregistrer()}
+                  disabled={enregistrement || (!edition.trim() && !message.piece)}
+                  className="rounded-md bg-[var(--discussion-accent)] px-2.5 py-1 font-medium text-white disabled:opacity-50"
+                >
+                  {enregistrement ? "Enregistrement…" : "Enregistrer"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            corps && message.genre === "texte" && <span className="whitespace-pre-wrap break-words text-[14.5px] leading-5">{corps}</span>
+          )}
           {/* L'heure flotte en bas à droite ; l'espace réservé évite qu'elle chevauche la dernière ligne. */}
-          <span aria-hidden className="inline-block w-16" />
+          <span aria-hidden className={`inline-block ${modifie ? "w-24" : "w-16"}`} />
           <span className="float-right -mb-0.5 ml-2 mt-1 flex items-center gap-1 text-[11px] leading-none text-[var(--bulle-faible)]">
+            {modifie && <span className="italic">modifié</span>}
             {HEURE.format(new Date(message.le))}
             {mien && <Coches lu={vu} />}
           </span>
@@ -1135,16 +1215,29 @@ function Bulle({ message, mien, groupe, suite, recharger, ecrireAContact }: { me
         </button>
         {menu && (
           <div className="absolute right-1 top-7 z-20 w-40 overflow-hidden rounded-lg border border-[var(--filet)] bg-[var(--surface)] py-1 text-sm text-[var(--encre)] shadow-lg" onMouseLeave={() => setMenu(false)}>
-            {message.corps && (
+            {corps && (
               <button
                 type="button"
                 className="block w-full px-3 py-2 text-left hover:bg-[var(--surface-creuse)]"
                 onClick={() => {
-                  void navigator.clipboard?.writeText(message.corps ?? "").catch(() => undefined);
+                  void navigator.clipboard?.writeText(corps ?? "").catch(() => undefined);
                   setMenu(false);
                 }}
               >
                 Copier
+              </button>
+            )}
+            {modifiable && (
+              <button
+                type="button"
+                className="block w-full px-3 py-2 text-left hover:bg-[var(--surface-creuse)]"
+                onClick={() => {
+                  setMenu(false);
+                  setErreurEdition(null);
+                  setEdition(corps ?? "");
+                }}
+              >
+                Modifier
               </button>
             )}
             {mien && (
@@ -1163,7 +1256,7 @@ function Bulle({ message, mien, groupe, suite, recharger, ecrireAContact }: { me
                 Supprimer
               </button>
             )}
-            {!message.corps && !mien && <p className="px-3 py-2 text-[var(--encre-faible)]">Aucune option</p>}
+            {!corps && !mien && <p className="px-3 py-2 text-[var(--encre-faible)]">Aucune option</p>}
           </div>
         )}
       </div>

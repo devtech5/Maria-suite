@@ -248,6 +248,34 @@ export async function effacerMessage(organizationId: string, userId: string, mes
   if (m.chemin) await supprimer(m.chemin);
 }
 
+/**
+ * Corrige le texte de son propre message. Seul un message texte encore
+ * présent se modifie : ni un message supprimé, ni un sondage, un événement
+ * ou un contact, dont les réponses porteraient sur un autre contenu. La
+ * légende d'une pièce jointe se corrige ; la pièce, elle, ne change pas.
+ */
+export async function modifierMessage(organizationId: string, userId: string, messageId: string, corps: string): Promise<{ le: Date }> {
+  const [m] = await db
+    .select({ auteurId: messages.auteurId, genre: messages.genre, chemin: messages.chemin, corps: messages.corps, conversationId: messages.conversationId })
+    .from(messages)
+    .where(and(eq(messages.id, messageId), eq(messages.organizationId, organizationId), isNull(messages.deletedAt)));
+  if (!m) throw new Error("Message introuvable.");
+  if (m.auteurId !== userId) throw new Error("On ne modifie que ses propres messages.");
+  if (m.genre !== "texte") throw new Error("Un sondage, un événement ou un contact ne se modifie pas.");
+  const p = await participation(organizationId, m.conversationId, userId);
+  if (!p || p.retireLe) throw new Error("Vous ne participez plus à cette conversation.");
+  const texte = corps.trim() || null;
+  if (!texte && !m.chemin) throw new Error("Message vide : supprimez-le plutôt.");
+  if (texte && texte.length > 4000) throw new Error("Message trop long : 4 000 caractères au plus.");
+  const le = new Date();
+  if (texte === m.corps) return { le };
+  await db
+    .update(messages)
+    .set({ corps: texte, modifieLe: le, updatedAt: le })
+    .where(eq(messages.id, messageId));
+  return { le };
+}
+
 export async function marquerConversationLue(organizationId: string, userId: string, conversationId: string): Promise<void> {
   await db
     .update(participants)
@@ -348,6 +376,8 @@ export interface MessageAffiche {
   evenement: (DonneesEvenement & { resultat: ResultatEvenement }) | null;
   contact: DonneesContact | null;
   efface: boolean;
+  /** Le texte a été corrigé par son auteur après l'envoi. */
+  modifie: boolean;
   le: string;
   /** Autres participants actifs qui l'ont lu. */
   luPar: number;
@@ -431,6 +461,7 @@ export async function conversation(organizationId: string, userId: string, conve
           : null,
       contact: m.genre === "contact" && m.donnees ? (m.donnees as unknown as DonneesContact) : null,
       efface: m.deletedAt !== null,
+      modifie: m.deletedAt === null && m.modifieLe !== null,
       le: m.createdAt.toISOString(),
       luPar: autresActifs.filter((a) => a.luJusquAu && a.luJusquAu >= m.createdAt).length,
       autres: autresActifs.length,
