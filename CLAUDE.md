@@ -300,7 +300,9 @@ quotidienne). `MIGRATIONS_AU_DEMARRAGE=1` fait appliquer migrations et droits
 par `instrumentation.ts` au démarrage (`src/db/demarrage.ts`).
 
 La production tourne sur Dokploy : build **Dockerfile**
-(Nixpacks prend Node 18, où pnpm 11 plante), base PostgreSQL gérée par Dokploy
+(Nixpacks prend Node 18, où pnpm 11 plante ; l'image est en Node 26 LTS,
+qui ne livre plus corepack : pnpm s'y installe par npm à la version de
+`packageManager`), base PostgreSQL gérée par Dokploy
 sur le réseau interne, volume nommé sur `/donnees/fichiers`. Section « Avec
 Dokploy » de `DEPLOIEMENT.md`.
 

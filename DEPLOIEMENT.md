@@ -84,7 +84,7 @@ alphanumérique, ou encoder ces caractères (`@` s'écrit `%40`).
 
 **Dockerfile, pas Nixpacks.** Nixpacks devine la version de Node et a pris
 Node 18 : pnpm 11 (`packageManager`) y plante dès l'installation, sur
-`ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING`. Le Dockerfile fixe Node 22, construit
+`ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING`. Le Dockerfile fixe Node 26 (LTS), construit
 argon2 sur Debian, tourne sans privilège et prépare `/donnees/fichiers`.
 
 **Volume Mount, pas Bind Mount.** Un dossier de l'hôte appartient à `root`, et

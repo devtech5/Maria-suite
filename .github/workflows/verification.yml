@@ -12,14 +12,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
 
+      # Node 26 ne livre plus corepack : pnpm à la version de `packageManager`.
       - name: pnpm
-        run: corepack enable
+        run: npm install -g "$(node -p "require('./package.json').packageManager")"
 
       - name: Dépendances
         run: pnpm install --frozen-lockfile

@@ -12,7 +12,7 @@ d'un pays voisin.
 
 ## Démarrer
 
-Prérequis : Node 22+ et pnpm. La plateforme ne dépend que de PostgreSQL et
+Prérequis : Node 26 (LTS) et pnpm. La plateforme ne dépend que de PostgreSQL et
 d'un dossier pour les pièces jointes — aucun service d'hébergeur.
 
 ```bash
