@@ -245,8 +245,10 @@ export function ListeMembres({
  * Le rôle se change sur place, sans bouton de validation.
  *
  * Un « Enregistrer » par ligne ferait un tableau de boutons ; le changement
- * part au relâchement de la liste déroulante, comme partout ailleurs dans
- * l'application.
+ * part au relâchement de la liste déroulante, mais seulement après une
+ * confirmation : un rôle ouvre ou ferme des modules entiers, et un mauvais
+ * choix dans la liste ne doit pas s'appliquer à l'insu de la personne.
+ * Annuler remet la liste sur le rôle d'origine.
  */
 function SelecteurRole({
   membre,
@@ -256,6 +258,8 @@ function SelecteurRole({
   roles: RoleAttribuable[];
 }) {
   const formulaire = useRef<HTMLFormElement>(null);
+  // Le dernier rôle confirmé : la liste y revient si l'on annule.
+  const roleEnPlace = useRef(membre.roleId);
 
   // Un rôle qui n'est plus attribuable — le propriétaire, ou un rôle supprimé
   // depuis — reste affiché, sans pouvoir être repris. Sans cette option, le
@@ -263,13 +267,38 @@ function SelecteurRole({
   // membre un rôle qui n'est pas le sien.
   const horsListe = !roles.some((role) => role.id === membre.roleId);
 
+  const nomDuRole = (id: string) =>
+    id === membre.roleId ? membre.roleNom : (roles.find((role) => role.id === id)?.nom ?? "—");
+
   return (
     <form ref={formulaire} action={changerRoleMembre}>
       <input type="hidden" name="membershipId" value={membre.membershipId} />
       <select
         name="roleId"
         defaultValue={membre.roleId}
-        onChange={() => formulaire.current?.requestSubmit()}
+        onChange={async (evenement) => {
+          const liste = evenement.currentTarget;
+          const nouveau = liste.value;
+          const ancienNom = nomDuRole(roleEnPlace.current);
+          const nouveauNom = nomDuRole(nouveau);
+          const ok = await confirmer(
+            `Changer le rôle de ${membre.nom} de « ${ancienNom} » vers « ${nouveauNom} » ?`,
+            {
+              titre: `Changer le rôle de ${membre.nom} ?`,
+              detail:
+                `De « ${ancienNom} » vers « ${nouveauNom} ». ` +
+                "Ses modules et ses droits suivront le nouveau rôle.",
+              action: "Changer le rôle",
+              danger: false,
+            },
+          );
+          if (!ok) {
+            liste.value = roleEnPlace.current;
+            return;
+          }
+          roleEnPlace.current = nouveau;
+          formulaire.current?.requestSubmit();
+        }}
         aria-label={`Rôle de ${membre.nom}`}
         className="h-cible rounded-lg border border-[var(--filet)] bg-[var(--fond)] px-2.5 text-sm outline-none focus:border-marque-500"
       >
