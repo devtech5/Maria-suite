@@ -71,6 +71,7 @@ export const GROUPES_MODULES: GroupeModules[] = [
     court: "Équipe",
     icone: "messagerie",
     modules: [
+      // Ouvert à tous (`DROITS_DE_TOUS`) : chacun branche sa propre adresse.
       { href: "/boite-mail", racine: "/boite-mail", icone: "boite-mail", libelle: "Boîte mail", description: "Vos e-mails, sans quitter Maria Suite.", droit: "boite_mail.utiliser" },
       { href: "/messagerie", racine: "/messagerie", icone: "messagerie", libelle: "Messagerie", description: "Discussions privées et groupes de l'équipe.", droit: "messagerie.utiliser" },
       { href: "/communication", racine: "/communication", icone: "communication", libelle: "Messages groupés", description: "Envois aux clients et messages groupés.", droit: "communication.consulter" },
@@ -152,9 +153,12 @@ export const GROUPES_MODULES: GroupeModules[] = [
     icone: "comptabilite",
     modules: [
       { href: "/comptabilite", racine: "/comptabilite", icone: "comptabilite", libelle: "Comptabilité", description: "Écritures SYSCOHADA, balance et déclarations.", droit: "comptabilite.ecriture.consulter" },
-      { href: "/tresorerie", racine: "/tresorerie", icone: "tresorerie", libelle: "Trésorerie", description: "Caisses, banques, bons et plan de trésorerie.", droit: "tresorerie.bon.demander" },
+      // Les comptes et la banque : qui ne fait que demander des bons (tout le
+      // monde) n'y voit que la caisse, que « Bon de caisse » ouvre déjà.
+      { href: "/tresorerie", racine: "/tresorerie", icone: "tresorerie", libelle: "Trésorerie", description: "Caisses, banques, bons et plan de trésorerie.", droit: "tresorerie.consulter" },
       { href: "/paie", racine: "/paie", icone: "personnel", libelle: "Paie", description: "Préparer, valider et payer la paie du mois : bulletins, CNPS et impôt sur salaire.", droit: "personnes.paie.preparer" },
       { href: "/perdiem", racine: "/perdiem", icone: "tresorerie", libelle: "Perdiem", description: "Barème des montants par jour, perdiem des collaborateurs en mission : attribution et paiement.", droit: "perdiem.consulter" },
+      // Ouvert à tous (`DROITS_DE_TOUS`) : chacun demande ses dépenses de caisse.
       { href: "/tresorerie/caisse", racine: "/tresorerie/caisse", icone: "tresorerie", libelle: "Bon de caisse", description: "Bons de caisse : demande, validation et décaissement.", droit: "tresorerie.bon.demander" },
     ],
   },

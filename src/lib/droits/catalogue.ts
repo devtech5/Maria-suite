@@ -1187,7 +1187,9 @@ const CLES = new Set<string>(TOUS_LES_DROITS);
  * personne : il s'impose à chacun, et chacun doit pouvoir le relire. Le
  * guide d'utilisation non plus : il n'explique que ce qu'on peut ouvrir.
  * Recevoir le courrier qu'on vous impute non plus : la direction impute à
- * qui elle veut.
+ * qui elle veut. Sa boîte mail et la demande de bon de caisse non plus, à la
+ * demande du propriétaire : tout compte consulte ses e-mails et demande une
+ * dépense de caisse ; l'approbation et le décaissement restent à qui les tient.
  *
  * Ajoutés par la garde des droits (`droitsActifs`) avant les restrictions :
  * un module coupé pour l'entreprise les retire comme les autres. Ils ne se
@@ -1201,6 +1203,8 @@ export const DROITS_DE_TOUS: readonly Droit[] = [
   "projet.terrain.collecter",
   "pv.consulter",
   "pv.rediger",
+  "boite_mail.utiliser",
+  "tresorerie.bon.demander",
 ];
 
 /** Les droits d'un rôle, augmentés de ceux de tout compte. */
@@ -1340,7 +1344,7 @@ const ANNUAIRE_PERSONNEL = ["contacts.consulter"] as const satisfies readonly Dr
  * Ce que tout rôle préréglé de collaborateur reçoit : écrire, se réunir,
  * trouver un collègue, suivre ses tâches et son planning, demander un congé,
  * archiver ses pièces. S'y ajoute `DROITS_DE_TOUS` (règlement, guide, PV,
- * courrier et transmissions reçus, terrain).
+ * courrier et transmissions reçus, terrain, boîte mail, bon de caisse).
  */
 const SOCLE_COLLABORATEUR = [
   ...ARCHIVAGE_PERSONNEL,
