@@ -8,6 +8,7 @@ import { tracerPour } from "@/lib/audit";
 import { utilisateursAyantDroit } from "@/lib/droits/destinataires";
 import { newId } from "@/lib/ids";
 import { cheminDe, deposer, supprimer } from "@/lib/stockage";
+import { refusTailleFichier } from "@/lib/taille-fichiers";
 
 import {
   corpsDuGenre,
@@ -200,7 +201,8 @@ export async function ecrire(
   if (piece) {
     const ext = TYPES_PIECE_JOINTE[piece.typeMime];
     if (!ext) throw new Error("Format non accepté : photo, vidéo, PDF, Word ou Excel.");
-    if (piece.contenu.byteLength > 10 * 1024 * 1024) throw new Error("Fichier trop lourd : 10 Mo au plus.");
+    const tropLourd = refusTailleFichier(piece.nom, piece.contenu.byteLength);
+    if (tropLourd) throw new Error(tropLourd);
     chemin = cheminDe(organizationId, id, ext);
     const depot = await deposer({ chemin, contenu: piece.contenu, typeMime: piece.typeMime });
     if (!depot.ok) throw new Error(depot.raison);

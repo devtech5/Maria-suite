@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 
 import { saisir } from "@/components/ui/dialogues";
 import { Retour, type Resultat } from "@/components/ui/operations";
+import { refusTailleFichier } from "@/lib/taille-fichiers";
 import { joindreFichierTache, publierMessage } from "@/modules/taches/actions";
-import { FICHIER_MAX_OCTETS, MESSAGE_MAX, TYPES_FICHIER } from "@/modules/taches/suivi-regles";
+import { MESSAGE_MAX, TYPES_FICHIER } from "@/modules/taches/suivi-regles";
 
 import { useTaches } from "./contexte";
 import { CorpsMessage } from "@/components/ui/texte-mis-en-forme";
@@ -135,7 +136,8 @@ export function Editeur({ t, relire }: { t: TacheAffichee; relire: () => void })
   };
 
   const joindre = (f: File) => {
-    if (f.size > FICHIER_MAX_OCTETS) return setResultat({ ok: false, message: "Fichier trop lourd : 10 Mo au plus." });
+    const tropLourd = refusTailleFichier(f.name, f.size);
+    if (tropLourd) return setResultat({ ok: false, message: tropLourd });
     const donnees = new FormData();
     donnees.set("tacheId", t.id);
     donnees.set("fichier", f);

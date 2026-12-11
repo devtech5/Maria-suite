@@ -278,7 +278,7 @@ export async function joindreFichier(
   acteur: Acteur,
 ): Promise<{ numero: string }> {
   const tache = await tacheDePartie(db, organizationId, tacheId, acteur);
-  const verdict = verifierFichier({ taille: fichier.contenu.byteLength, typeMime: fichier.typeMime });
+  const verdict = verifierFichier({ nom: fichier.nom, taille: fichier.contenu.byteLength, typeMime: fichier.typeMime });
   if (!verdict.ok) throw new Error(verdict.message);
 
   const id = newId();

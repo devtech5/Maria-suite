@@ -10,6 +10,7 @@ import type { Droit } from "@/lib/droits/catalogue";
 import { peut, refusDroit } from "@/lib/droits/garde";
 import { estDoublon } from "@/lib/erreurs-pg";
 import { stockageConfigure, urlSignee } from "@/lib/stockage";
+import { refusTailleFichier } from "@/lib/taille-fichiers";
 
 import {
   annulerCommandeDans,
@@ -205,7 +206,8 @@ export async function enregistrerFacture(donnees: FormData): Promise<Resultat> {
     let justificatif = null;
     if (fichier) {
       if (!stockageConfigure()) return { ok: false, message: "Le dépôt de fichiers n'est pas configuré : enregistrez sans justificatif." };
-      if (fichier.size > 10 * 1024 * 1024) return { ok: false, message: "Justificatif trop lourd : 10 Mo au plus." };
+      const tropLourd = refusTailleFichier(fichier.name, fichier.size);
+      if (tropLourd) return { ok: false, message: tropLourd };
       if (!TYPES_JUSTIFICATIF.has(fichier.type)) return { ok: false, message: "Justificatif : photo ou PDF." };
       justificatif = { nom: fichier.name, typeMime: fichier.type, contenu: await fichier.arrayBuffer() };
     }

@@ -10,7 +10,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut, refusDroit } from "@/lib/droits/garde";
 import { utilisateursAyantDroit } from "@/lib/droits/destinataires";
 import { stockageConfigure } from "@/lib/stockage";
-import { FICHIER_MAX_OCTETS } from "@/modules/taches/suivi-regles";
+import { refusTailleFichier } from "@/lib/taille-fichiers";
 import { notifier } from "@/modules/communication/notifications";
 
 import {
@@ -291,7 +291,8 @@ export async function joindrePiece(donnees: FormData): Promise<Resultat> {
   const brut = donnees.get("fichier");
   if (typeof pvId !== "string" || !UUID.test(pvId) || !(brut instanceof File) || brut.size === 0) return { ok: false, message: "Choisissez un fichier." };
   if (!stockageConfigure()) return { ok: false, message: "Le dépôt de fichiers n'est pas configuré (STOCKAGE_LOCAL) : la pièce ne peut pas être jointe." };
-  if (brut.size > FICHIER_MAX_OCTETS) return { ok: false, message: "Fichier trop lourd : 10 Mo au plus." };
+  const tropLourd = refusTailleFichier(brut.name, brut.size);
+  if (tropLourd) return { ok: false, message: tropLourd };
   const { organizationId, acteur: qui } = await acteur();
   try {
     const { nom } = await joindreFichierPv(organizationId, pvId, { nom: brut.name, typeMime: brut.type, contenu: await brut.arrayBuffer() }, qui);

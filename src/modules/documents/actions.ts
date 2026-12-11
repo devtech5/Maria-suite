@@ -8,6 +8,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { refusDroit } from "@/lib/droits/garde";
 import { stockageConfigure } from "@/lib/stockage";
 import { tracer } from "@/lib/audit";
+import { refusTailleFichier } from "@/lib/taille-fichiers";
 
 import {
   creerDemandeSignatureDans,
@@ -20,15 +21,6 @@ import { urlDocument } from "./requetes";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
 
-/**
- * Plafond de taille d'un fichier joint.
- *
- * Dix mégaoctets couvrent une photo de bon de livraison prise au téléphone et
- * un contrat scanné. Au-delà, ce n'est plus une pièce jointe — et sur une
- * connexion mobile ivoirienne, le téléversement n'aboutirait de toute façon
- * pas.
- */
-const TAILLE_MAX_OCTETS = 10 * 1024 * 1024;
 
 /**
  * Types acceptés.
@@ -130,11 +122,9 @@ export async function deposerDocument(
           "sans pièce jointe, ou renseignez STOCKAGE_LOCAL.",
       };
     }
-    if (brut.size > TAILLE_MAX_OCTETS) {
-      return {
-        erreur: `Fichier trop lourd : ${Math.round(brut.size / 1024 / 1024)} Mo pour un maximum de 10 Mo.`,
-      };
-    }
+    // 15 Mo par fichier, comme partout (`src/lib/taille-fichiers.ts`).
+    const tropLourd = refusTailleFichier(brut.name, brut.size);
+    if (tropLourd) return { erreur: tropLourd };
     if (!TYPES_ACCEPTES.has(brut.type)) {
       return {
         erreur: `Format non accepté (${brut.type || "inconnu"}). PDF, image ou document bureautique.`,

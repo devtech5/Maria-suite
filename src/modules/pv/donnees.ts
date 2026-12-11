@@ -886,7 +886,7 @@ export async function joindreFichierPv(
   acteur: ActeurPv,
 ): Promise<{ nom: string }> {
   await pvPourPieces(db, organizationId, pvId, acteur);
-  const verdict = verifierFichier({ taille: fichier.contenu.byteLength, typeMime: fichier.typeMime });
+  const verdict = verifierFichier({ nom: fichier.nom, taille: fichier.contenu.byteLength, typeMime: fichier.typeMime });
   if (!verdict.ok) throw new Error(verdict.message);
 
   const id = newId();

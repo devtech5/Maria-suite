@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { stockageConfigure, urlSignee } from "@/lib/stockage";
+import { refusTailleFichiers } from "@/lib/taille-fichiers";
 
 import {
   changerRoleMembrePour,
@@ -101,7 +102,6 @@ export async function retirerMembre(projetId: string, membreId: string): Promise
 
 // ------------------------------------------------------------------ relevés
 
-const TAILLE_MAX = 10 * 1024 * 1024;
 const TYPES_IMAGE = new Set(["image/jpeg", "image/png", "image/webp", "image/heic"]);
 
 /**
@@ -116,8 +116,8 @@ async function lirePreuves(d: FormData): Promise<FichierPreuve[] | string> {
   if (lues.length === 0) return [];
   if (!stockageConfigure()) return "Le dépôt de fichiers n'est pas configuré : les preuves ne peuvent pas être enregistrées.";
   if (lues.length > PREUVES_MAX) return `${PREUVES_MAX} preuves au plus par relevé.`;
-  const total = lues.reduce((s, l) => s + l.fichier.size, 0);
-  if (total > TAILLE_MAX) return `Envoi trop lourd : ${Math.ceil(total / 1024 / 1024)} Mo pour 10 Mo au plus.`;
+  const tropLourd = refusTailleFichiers(lues.map((l) => l.fichier));
+  if (tropLourd) return tropLourd;
   for (const l of lues) if (!TYPES_IMAGE.has(l.fichier.type)) return `« ${l.fichier.name} » : format non accepté, image seulement.`;
   return Promise.all(lues.map(async (l) => ({ nature: l.nature, nom: l.fichier.name, typeMime: l.fichier.type, contenu: await l.fichier.arrayBuffer() })));
 }

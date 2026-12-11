@@ -59,7 +59,7 @@ export default async function PageDossier({ params }: PageProps<"/archives/dossi
               <FormulaireRepliable libelle="Déposer ici" titre={`Déposer dans « ${dossier.nom} »`} action={archiver}>
                 <input type="hidden" name="dossierId" value={dossier.id} />
                 <div className="space-y-3">
-                  <ChoixFichiers libelle="Fichiers (10 Mo par envoi)" accept={ACCEPT_ARCHIVES} reduirePhotos={false} requis />
+                  <ChoixFichiers libelle="Fichiers" accept={ACCEPT_ARCHIVES} reduirePhotos={false} requis />
                   <label className="block">
                     <span className="mb-1 block text-xs font-semibold text-[var(--encre-faible)]">Titre (fichier seul)</span>
                     <input name="titre" maxLength={160} placeholder="Sinon, le nom du fichier" className={CLASSE_CHAMP} />

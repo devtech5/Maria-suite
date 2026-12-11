@@ -7,6 +7,7 @@ import { auditLogs } from "@/db/schema";
 import { newId } from "@/lib/ids";
 import { prochainNumero, type Transaction } from "@/lib/sequences";
 import { cheminDe, deposer, supprimer } from "@/lib/stockage";
+import { refusTailleFichier } from "@/lib/taille-fichiers";
 import { envoyerMessage } from "@/modules/communication/envoi";
 import { tiers } from "@/modules/tiers/schema";
 
@@ -66,7 +67,8 @@ const TYPES: Record<string, string> = {
 async function deposerFichier(organizationId: string, f: FichierRecu): Promise<{ chemin: string; nomFichier: string; typeMime: string }> {
   const ext = TYPES[f.typeMime];
   if (!ext) throw new Error(`« ${f.nom} » : format non accepté. PDF, photo, Word ou Excel.`);
-  if (f.contenu.byteLength > 10 * 1024 * 1024) throw new Error(`« ${f.nom} » dépasse 10 Mo.`);
+  const tropLourd = refusTailleFichier(f.nom, f.contenu.byteLength);
+  if (tropLourd) throw new Error(tropLourd);
   const chemin = cheminDe(organizationId, newId(), ext);
   const depot = await deposer({ chemin, contenu: f.contenu, typeMime: f.typeMime });
   if (!depot.ok) throw new Error(depot.raison);

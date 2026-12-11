@@ -232,6 +232,17 @@ isole les lignes.
 Sans `STOCKAGE_LOCAL`, le module reste utilisable : les fiches se créent, les
 échéances se suivent, et seul l'ajout de pièce refuse en disant pourquoi.
 
+**15 Mo par fichier soumis**, partout (`src/lib/taille-fichiers.ts` :
+`refusTailleFichier`, `refusTailleFichiers`) ; plusieurs fichiers partent
+ensemble jusqu'à 100 Mo, et `ChoixFichiers` écarte un fichier trop lourd dès
+le choix. Les plafonds des requêtes suivent : `serverActions.bodySizeLimit`
+ET `proxyClientMaxBodySize` dans `next.config.ts` — sans ce dernier, le
+proxy TRONQUE en silence tout corps de plus de 10 Mo —, `max_size` du
+`Caddyfile` en MiB ; `tests/taille-fichiers.test.ts` les vérifie. Gardent
+leur plafond : un e-mail (15 Mo en tout, base64 compris il reste sous les
+25 Mo des serveurs), les imports de texte (CSV, règlement) et les photos de
+visiteurs, réduites dans le navigateur.
+
 ## Base locale sans serveur : PGlite
 
 `pnpm dev:local` démarre l'application sur PGlite, un vrai PostgreSQL compilé

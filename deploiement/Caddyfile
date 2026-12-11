@@ -3,9 +3,11 @@
 {$DOMAINE} {
 	encode zstd gzip
 
-	# Pièces jointes jusqu'à 10 Mo, plus l'enveloppe multipart.
+	# 15 Mo par fichier, 100 Mo par envoi de plusieurs fichiers, plus
+	# l'enveloppe multipart (src/lib/taille-fichiers.ts, next.config.ts). MiB et
+	# non MB : Caddy compte MB en puissances de 1000, Next en 1024.
 	request_body {
-		max_size 12MB
+		max_size 102MiB
 	}
 
 	header {

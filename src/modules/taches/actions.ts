@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut, refusDroit } from "@/lib/droits/garde";
 import { stockageConfigure } from "@/lib/stockage";
+import { refusTailleFichier } from "@/lib/taille-fichiers";
 
 import type { Acteur, Geste } from "./calcul";
 import { TYPES_COLONNE } from "./colonnes";
@@ -29,7 +30,6 @@ import {
   urlFichierTache,
   type SuiviTache,
 } from "./suivi";
-import { FICHIER_MAX_OCTETS } from "./suivi-regles";
 import { notifier } from "@/modules/communication/notifications";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -405,7 +405,8 @@ export async function joindreFichierTache(donnees: FormData): Promise<Resultat> 
   const brut = donnees.get("fichier");
   if (typeof tacheId !== "string" || !UUID.test(tacheId) || !(brut instanceof File) || brut.size === 0) return { ok: false, message: "Choisissez un fichier." };
   if (!stockageConfigure()) return { ok: false, message: "Le dépôt de fichiers n'est pas configuré (STOCKAGE_LOCAL) : la pièce ne peut pas être jointe." };
-  if (brut.size > FICHIER_MAX_OCTETS) return { ok: false, message: "Fichier trop lourd : 10 Mo au plus." };
+  const tropLourd = refusTailleFichier(brut.name, brut.size);
+  if (tropLourd) return { ok: false, message: tropLourd };
   const fichier = { nom: brut.name, typeMime: brut.type, contenu: await brut.arrayBuffer() };
   return enSuivi(
     (org, qui) => joindreFichier(org, tacheId, fichier, qui),

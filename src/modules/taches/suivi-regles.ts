@@ -4,13 +4,15 @@
  * rejoue toujours les mêmes règles.
  */
 
+import { refusTailleFichier, TAILLE_MAX_FICHIER } from "@/lib/taille-fichiers";
+
 import { LIBELLE_PRIORITE, LIBELLE_STATUT, type Priorite, type Statut } from "./calcul";
 
 export const TITRE_SOUS_TACHE_MAX = 200;
 export const MESSAGE_MAX = 5000;
 export const SOUS_TACHES_MAX = 100;
-/** 10 Mo : un plan, un devis, quelques photos de chantier. */
-export const FICHIER_MAX_OCTETS = 10 * 1024 * 1024;
+/** 15 Mo par fichier, comme partout (`src/lib/taille-fichiers.ts`). */
+export const FICHIER_MAX_OCTETS = TAILLE_MAX_FICHIER;
 
 /** Formats admis : PDF, images, bureautique, texte. Rien d'exécutable. */
 export const TYPES_FICHIER: Record<string, string> = {
@@ -52,9 +54,10 @@ export function normaliserMessage(corps: string): Verdict<string> {
   return { ok: true, valeur: propre };
 }
 
-export function verifierFichier(f: { taille: number; typeMime: string }): Verdict<string> {
+export function verifierFichier(f: { nom?: string; taille: number; typeMime: string }): Verdict<string> {
   if (f.taille <= 0) return { ok: false, message: "Fichier vide." };
-  if (f.taille > FICHIER_MAX_OCTETS) return { ok: false, message: `Fichier trop lourd : ${Math.ceil(f.taille / 1024 / 1024)} Mo pour 10 Mo au plus.` };
+  const tropLourd = refusTailleFichier(f.nom ?? "Le fichier", f.taille);
+  if (tropLourd) return { ok: false, message: tropLourd };
   const extension = TYPES_FICHIER[f.typeMime];
   if (!extension) return { ok: false, message: "Format non accepté : PDF, image, document bureautique ou texte." };
   return { ok: true, valeur: extension };

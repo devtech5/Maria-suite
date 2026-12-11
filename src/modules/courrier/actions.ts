@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { stockageConfigure } from "@/lib/stockage";
+import { refusTailleFichier } from "@/lib/taille-fichiers";
 
 import { accesCourrier } from "./acces";
 import type { SaisiePli, Sens } from "./regles";
@@ -23,7 +24,6 @@ export type Resultat = { ok: true; message: string; id?: string } | { ok: false;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TYPES = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
-const TAILLE_MAX = 10 * 1024 * 1024;
 
 function lisible(erreur: unknown): string {
   const message = erreur instanceof Error ? erreur.message : "";
@@ -47,7 +47,8 @@ function fichierDe(d: FormData, ...champs: string[]): File | string | null {
     const f = d.get(champ);
     if (!(f instanceof File) || f.size === 0) continue;
     if (!TYPES.has(f.type)) return `« ${f.name} » : format non accepté, PDF ou photo.`;
-    if (f.size > TAILLE_MAX) return `« ${f.name} » : ${Math.ceil(f.size / 1024 / 1024)} Mo pour 10 Mo au plus.`;
+    const tropLourd = refusTailleFichier(f.name, f.size);
+    if (tropLourd) return tropLourd;
     if (!stockageConfigure()) return "Le dépôt de fichiers n'est pas configuré : la pièce ne peut pas être enregistrée.";
     return f;
   }

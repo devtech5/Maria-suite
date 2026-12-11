@@ -39,6 +39,7 @@ import {
 import { annulerAvanceDans, modifierAvanceDans, supprimerAvanceDans } from "./correction-avances";
 import { annulerDecaissementDans, modifierBonDans, supprimerBonDans } from "./correction-bons";
 import { bonsCaisse, comptesTresorerie } from "./schema";
+import { refusTailleFichier } from "@/lib/taille-fichiers";
 import { notifierDetenteurs } from "@/modules/communication/notifications";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -275,7 +276,8 @@ export async function decaisserBon(id: string, donnees: FormData): Promise<Resul
     let justificatif = null;
     if (brut) {
       if (!stockageConfigure()) return { ok: false, message: "Le dépôt de fichiers n'est pas configuré : décaissez sans justificatif ou configurez-le." };
-      if (brut.size > 10 * 1024 * 1024) return { ok: false, message: "Justificatif trop lourd : 10 Mo au plus." };
+      const tropLourd = refusTailleFichier(brut.name, brut.size);
+      if (tropLourd) return { ok: false, message: tropLourd };
       if (!TYPES_JUSTIFICATIF.has(brut.type)) return { ok: false, message: "Justificatif : photo ou PDF." };
       justificatif = { nom: brut.name, typeMime: brut.type, contenu: await brut.arrayBuffer() };
     }

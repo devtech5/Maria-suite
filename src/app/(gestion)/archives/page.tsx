@@ -67,7 +67,7 @@ export default async function PageMesArchives({ searchParams }: PageProps<"/arch
             <FormulaireRepliable libelle="Archiver des fichiers" titre="Nouvelle archive" action={archiver}>
               <div className="space-y-3">
                 <ChoixFichiers
-                  libelle="Fichiers — PDF, photos, bureautique, CSV, audio, vidéo, ZIP (10 Mo par envoi)"
+                  libelle="Fichiers — PDF, photos, bureautique, CSV, audio, vidéo, ZIP"
                   accept={ACCEPT_ARCHIVES}
                   reduirePhotos={false}
                   requis

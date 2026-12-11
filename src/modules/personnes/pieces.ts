@@ -1,7 +1,7 @@
 /**
  * Dossier du collaborateur : ce que chaque pièce porte, et ce qu'elle dit du dossier.
  *
- * Fichier sans dépendance : lu par le serveur (validation, alertes) et par le
+ * Fichier sans dépendance (le plafond de taille non plus) : lu par le serveur (validation, alertes) et par le
  * navigateur (formulaire qui n'affiche que les champs de la nature choisie).
  *
  * Une pièce n'est pas qu'un fichier. Une CNI a un numéro et une date de fin de
@@ -9,6 +9,8 @@
  * données — pas le scan — qui permettent de prévenir qu'un permis expire le
  * mois prochain, ou de retrouver le compte où verser un salaire.
  */
+
+import { TAILLE_MAX_FICHIER } from "@/lib/taille-fichiers";
 
 export const NATURES_PIECE = [
   "cni",
@@ -211,8 +213,8 @@ export const TYPES_PIECE: Record<string, string> = {
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
 };
 
-/** 10 Mo : la limite des actions serveur, enveloppe comprise, est à 11. */
-export const TAILLE_MAX_PIECE = 10 * 1024 * 1024;
+/** 15 Mo par fichier, comme partout (`src/lib/taille-fichiers.ts`). */
+export const TAILLE_MAX_PIECE = TAILLE_MAX_FICHIER;
 
 /**
  * Photo d'identité réduite dans le navigateur, gardée en base pour le badge

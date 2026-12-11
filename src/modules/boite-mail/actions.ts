@@ -11,6 +11,7 @@ import { adresseAutorisee } from "@/lib/auth/identifiants";
 import { chiffrer, dechiffrer } from "@/lib/chiffrement";
 import { refusDroit } from "@/lib/droits/garde";
 import { newId } from "@/lib/ids";
+import { enMo, TAILLE_MAX_PIECES_COURRIEL } from "@/lib/taille-fichiers";
 
 import { deviner } from "./fournisseurs";
 import * as imap from "./imap";
@@ -239,7 +240,7 @@ function listeAdresses(v: FormDataEntryValue | null): string[] {
     .filter(Boolean);
 }
 
-/** Envoie un e-mail depuis la boîte connectée, pièces jointes comprises (10 Mo en tout). */
+/** Envoie un e-mail depuis la boîte connectée, pièces jointes comprises (15 Mo en tout). */
 export async function envoyerCourriel(d: FormData): Promise<Resultat> {
   const m = await maConnexion();
   if (echoue(m)) return m;
@@ -258,7 +259,10 @@ export async function envoyerCourriel(d: FormData): Promise<Resultat> {
       .filter((f): f is File => f instanceof File && f.size > 0)
       .map(async (f) => ({ nom: f.name, type: f.type || "application/octet-stream", contenu: Buffer.from(await f.arrayBuffer()) })),
   );
-  if (pieces.reduce((s, p) => s + p.contenu.byteLength, 0) > 10 * 1024 * 1024) return { ok: false, message: "Pièces jointes trop lourdes : 10 Mo en tout." };
+  const poids = pieces.reduce((s, p) => s + p.contenu.byteLength, 0);
+  if (poids > TAILLE_MAX_PIECES_COURRIEL) {
+    return { ok: false, message: `Pièces jointes trop lourdes : ${enMo(poids)} pour ${enMo(TAILLE_MAX_PIECES_COURRIEL)} en tout.` };
+  }
   const references = String(d.get("references") ?? "")
     .split(/\s+/)
     .filter(Boolean);

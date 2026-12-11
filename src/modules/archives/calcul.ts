@@ -11,6 +11,8 @@
  *     ligne au journal, consultable par l'administrateur légal.
  */
 
+import { refusTailleEnvoi } from "@/lib/taille-fichiers";
+
 /**
  * Délai pendant lequel l'auteur peut retirer une archive de son espace.
  *
@@ -23,11 +25,6 @@ export const DELAI_RETRAIT_HEURES = 24;
 /** Espace d'archivage par personne. Au-delà, le dépôt refuse en le disant. */
 export const QUOTA_OCTETS = 500 * 1024 * 1024;
 
-/**
- * Plafond d'un envoi. Une action serveur accepte 11 Mo en tout : au-delà, la
- * requête n'arrive pas, et l'utilisateur n'aurait aucun message.
- */
-export const ENVOI_MAX_OCTETS = 10 * 1024 * 1024;
 export const FICHIERS_MAX_PAR_ENVOI = 10;
 
 /**
@@ -177,10 +174,10 @@ export function refusEnvoi(
   if (fichiers.length === 0) return "Choisissez au moins un fichier.";
   if (fichiers.length > FICHIERS_MAX_PAR_ENVOI) return `${FICHIERS_MAX_PAR_ENVOI} fichiers au plus par envoi.`;
 
+  // 15 Mo par fichier, et l'envoi sous le plafond des requêtes (`src/lib/taille-fichiers.ts`).
+  const tropLourd = refusTailleEnvoi(fichiers);
+  if (tropLourd) return tropLourd;
   const total = fichiers.reduce((s, f) => s + f.taille, 0);
-  if (total > ENVOI_MAX_OCTETS) {
-    return `Envoi trop lourd : ${tailleLisible(total)} pour 10 Mo au plus. Envoyez en plusieurs fois.`;
-  }
   if (dejaUtilise + total > QUOTA_OCTETS) {
     return `Espace insuffisant : il reste ${tailleLisible(Math.max(0, QUOTA_OCTETS - dejaUtilise))} sur ${tailleLisible(QUOTA_OCTETS)}.`;
   }

@@ -178,7 +178,7 @@ export function FormulaireDocument({
 
             <Champ
               libelle="Pièce jointe"
-              precision="PDF, image ou bureautique. 10 Mo au maximum. Facultative."
+              precision="PDF, image ou bureautique. 15 Mo au maximum. Facultative."
             >
               <input
                 name="fichier"

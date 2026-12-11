@@ -6,6 +6,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import type { Droit } from "@/lib/droits/catalogue";
 import { refusDroit } from "@/lib/droits/garde";
 import { stockageConfigure, urlSignee } from "@/lib/stockage";
+import { refusTailleFichier } from "@/lib/taille-fichiers";
 
 import { annulerIntervenantPour, cheminDecharge, confierIntervenantPour, fixerBudgetPour, payerIntervenantPour, type Decharge } from "./intervenants";
 
@@ -13,7 +14,6 @@ export type Resultat = { ok: true; message: string } | { ok: false; message: str
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TYPES = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
-const TAILLE_MAX = 10 * 1024 * 1024;
 
 const texte = (d: FormData, c: string): string => {
   const v = d.get(c);
@@ -83,7 +83,8 @@ async function lireDecharge(d: FormData): Promise<Decharge | null | string> {
     const f = d.get(champ);
     if (!(f instanceof File) || f.size === 0) continue;
     if (!TYPES.has(f.type)) return `« ${f.name} » : format non accepté, photo ou PDF.`;
-    if (f.size > TAILLE_MAX) return `« ${f.name} » : 10 Mo au plus.`;
+    const tropLourd = refusTailleFichier(f.name, f.size);
+    if (tropLourd) return tropLourd;
     if (!stockageConfigure()) return "Le dépôt de fichiers n'est pas configuré : la décharge ne peut pas être enregistrée.";
     return { nom: f.name, typeMime: f.type, contenu: await f.arrayBuffer() };
   }
