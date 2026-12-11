@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { definitionDroit } from "@/lib/droits/catalogue";
+import { avecDroitsDeTous, definitionDroit, presetRole, resoudreDroits } from "@/lib/droits/catalogue";
 import { destinationApresConnexion, domaineDe, entreeCourante, GROUPES_MODULES, groupesVisibles } from "@/lib/navigation";
 
 const tous = GROUPES_MODULES.flatMap((g) => g.modules);
@@ -11,6 +11,22 @@ describe("groupesVisibles", () => {
     const groupes = groupesVisibles(["taches.consulter", "messagerie.utiliser"], ["taches", "messagerie"]);
     expect(groupes.map((g) => g.titre)).toEqual(["Équipe", "Ressources humaines"]);
     expect(groupes.flatMap((g) => g.modules.map((m) => m.href))).toEqual(["/messagerie", "/taches"]);
+  });
+
+  it("ouvre à tout compte, même d'un rôle sans aucun droit, la boîte mail et le bon de caisse", () => {
+    // Un rôle composé vide, puis l'agent d'accueil, dont le rôle ne porte ni l'un ni l'autre.
+    expect(presetRole("accueil_securite")!.droits).not.toEqual(expect.arrayContaining(["boite_mail.utiliser"]));
+    expect(presetRole("accueil_securite")!.droits).not.toEqual(expect.arrayContaining(["tresorerie.bon.demander"]));
+    for (const duRole of [new Set<never>(), resoudreDroits({ cleRole: "accueil_securite", estProprietaire: false })]) {
+      const droits = avecDroitsDeTous(duRole);
+      expect(droits.has("boite_mail.utiliser")).toBe(true);
+      expect(droits.has("tresorerie.bon.demander")).toBe(true);
+    }
+    const hrefs = groupesVisibles(avecDroitsDeTous(new Set()), ["boite_mail", "tresorerie"]).flatMap((g) => g.modules.map((m) => m.href));
+    expect(hrefs).toEqual(expect.arrayContaining(["/boite-mail", "/tresorerie/caisse"]));
+    // Demander un bon n'ouvre pas les comptes : « Trésorerie » reste à qui la consulte.
+    expect(hrefs).not.toContain("/tresorerie");
+    expect(groupesVisibles(["tresorerie.consulter"], ["tresorerie"]).flatMap((g) => g.modules.map((m) => m.href))).toEqual(["/tresorerie"]);
   });
 
   it("cache un module fermé sur l'instance, même si le rôle a le droit", () => {

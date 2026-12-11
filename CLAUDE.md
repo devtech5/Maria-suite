@@ -350,6 +350,14 @@ remise dans la liste ; une seule fois par poste (`postes.role_propose_le`) :
 un rôle supprimé ne revient pas. `postes.role_id` les relie ; renommer le
 poste renomme le rôle composé qui portait encore l'ancien nom.
 
+**Ouvert à tous les comptes** (`DROITS_DE_TOUS`, `src/lib/droits/catalogue.ts`) :
+règlement, guide, courrier et transmissions reçus, terrain, PV, et, à la
+demande du propriétaire, boîte mail et demande de bon de caisse. Ajoutés à
+tout rôle, préréglé ou composé, avant les restrictions (module coupé,
+modules par rôle, niveau de la personne) ; sans case à la composition d'un
+rôle. Demander un bon n'ouvre que « Bon de caisse » : l'entrée
+« Trésorerie » du menu suit `tresorerie.consulter`.
+
 **Responsable informatique** (rôle fourni `responsable_informatique`,
 migration 0123) : TOUS les droits, comme le propriétaire, pour le support
 des collaborateurs ; le poste du même nom (service DSI) s'y rattache. Restent
