@@ -6,6 +6,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { refusDroit } from "@/lib/droits/garde";
 import { identiteEntreprise } from "@/lib/identite";
 import { urlSignee } from "@/lib/stockage";
+import { resoudreTeleversements } from "@/lib/televersements";
 
 import type { StatutSoumission } from "./calcul";
 import {
@@ -49,6 +50,9 @@ function entier(d: FormData, champ: string): number | null {
 }
 
 async function fichier(d: FormData, champ = "fichier"): Promise<FichierRecu | null> {
+  // Levée dans `operer`, qui rend le motif tel quel.
+  const perdu = await resoudreTeleversements(d);
+  if (perdu) throw new Error(perdu);
   const brut = d.get(champ);
   if (!(brut instanceof File) || brut.size === 0) return null;
   return { nom: brut.name || "document", typeMime: brut.type, contenu: await brut.arrayBuffer() };

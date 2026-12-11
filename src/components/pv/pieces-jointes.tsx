@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { confirmer } from "@/components/ui/dialogues";
 import { Retour, type Resultat } from "@/components/ui/operations";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
+import { versJeton } from "@/components/ui/televersements";
 import { joindrePiece, ouvrirPiece, retirerPiece } from "@/modules/pv/actions";
 import { PIECES_MAX } from "@/modules/pv/regles";
 import { tailleLisible, TYPES_FICHIER } from "@/modules/taches/suivi-regles";
@@ -54,7 +55,8 @@ export function PiecesJointesPv({ pvId, pieces, modifiables }: { pvId: string; p
         }
         const donnees = new FormData();
         donnees.set("pvId", pvId);
-        donnees.set("fichier", f);
+        // Envoyé d'abord, avec sa progression ; l'action ne reçoit que le jeton.
+        donnees.set("fichier", await versJeton(f));
         const r = await joindrePiece(donnees);
         if (!r.ok) setResultat(r);
       }

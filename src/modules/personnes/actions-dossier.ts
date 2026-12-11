@@ -7,6 +7,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { emailProfessionnelNormalise, MOTIF_EMAIL_PROFESSIONNEL } from "@/lib/auth/identifiants";
 import { refusDroit } from "@/lib/droits/garde";
 import { stockageConfigure, urlSignee } from "@/lib/stockage";
+import { resoudreTeleversements } from "@/lib/televersements";
 
 import {
   ajouterPiecePour,
@@ -65,6 +66,8 @@ export async function ajouterPiece(employeeId: string, donnees: FormData): Promi
   });
   if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
 
+  const perdu = await resoudreTeleversements(donnees);
+  if (perdu) return { ok: false, message: perdu };
   const fichier = await fichierDe(donnees, "fichier");
   if (fichier && !stockageConfigure()) {
     return { ok: false, message: "Le dépôt de fichiers n'est pas configuré : enregistrez la pièce sans fichier, ou configurez le dépôt." };

@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 
+import { IndicateurActivite } from "@/components/coque/indicateur-activite";
 import { Dialogues } from "@/components/ui/dialogues";
+import { PanneauTeleversements } from "@/components/ui/televersements";
 
 import { EnregistrerServiceWorker } from "./enregistrer-sw";
 import "./globals.css";
@@ -41,8 +44,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: RESTAURER_THEME }} />
       </head>
       <body>
+        {/* Retour du clic et barre de chargement, sur tous les écrans. */}
+        <Suspense fallback={null}>
+          <IndicateurActivite />
+        </Suspense>
         {children}
         <Dialogues />
+        {/* Progression des fichiers envoyés, quel que soit l'écran. */}
+        <PanneauTeleversements />
         <EnregistrerServiceWorker />
       </body>
     </html>

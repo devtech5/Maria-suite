@@ -119,7 +119,7 @@ function ChampsReleve({ membres, parDefaut }: { membres: ChoixMembre[]; parDefau
         <label className="mt-3 block rounded-xl border border-dashed border-[var(--filet)] bg-[var(--surface-creuse)] p-3 text-sm">
           <span className="font-medium">Captures d&apos;écran</span>
           <span className="block text-xs text-[var(--encre-faible)]">Un relevé de compteur, un message, un plan… {PREUVES_MAX} preuves au plus en tout.</span>
-          <input name="capture" type="file" accept="image/png,image/jpeg,image/webp" multiple className="mt-2 block w-full text-sm" />
+          <input name="capture" type="file" data-televersement accept="image/png,image/jpeg,image/webp" multiple className="mt-2 block w-full text-sm" />
         </label>
       </fieldset>
     </div>

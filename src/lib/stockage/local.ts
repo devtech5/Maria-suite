@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { env } from "@/env";
@@ -19,7 +19,10 @@ import type { FichierADeposer, ResultatDepot } from "./index";
  */
 
 /** `<org>/<id>.<ext>` et rien d'autre : ni `..`, ni séparateur parasite. */
-const CHEMIN = /^[0-9a-f-]{36}\/[0-9a-f-]{36}(\.[a-z0-9]{1,8})?$/;
+const CHEMIN = /^[0-9a-f-]{36}\/(televersements\/)?[0-9a-f-]{36}(\.[a-z0-9]{1,8})?$/;
+
+/** Sous-dossier des fichiers envoyés avant leur formulaire (`src/lib/televersements.ts`). */
+export const DOSSIER_TELEVERSEMENTS = "televersements";
 
 export function cheminValide(chemin: string): boolean {
   return CHEMIN.test(chemin);
@@ -76,6 +79,44 @@ export async function lireLocal(chemin: string): Promise<Uint8Array | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Efface les fichiers envoyés avant leur formulaire et jamais repris, plus
+ * vieux que `avant`. Ne regarde QUE les sous-dossiers `televersements` :
+ * aucune pièce déposée pour de bon n'y vit.
+ */
+export async function purgerTeleversementsLocal(avant: Date): Promise<number> {
+  let effaces = 0;
+  let entreprises: string[];
+  try {
+    entreprises = await readdir(racine());
+  } catch {
+    return 0;
+  }
+  for (const entreprise of entreprises) {
+    if (!/^[0-9a-f-]{36}$/.test(entreprise)) continue;
+    const dossier = path.join(/*turbopackIgnore: true*/ racine(), entreprise, DOSSIER_TELEVERSEMENTS);
+    let noms: string[];
+    try {
+      noms = await readdir(dossier);
+    } catch {
+      continue;
+    }
+    for (const nom of noms) {
+      if (!/^[0-9a-f-]{36}$/.test(nom)) continue;
+      const fichier = path.join(/*turbopackIgnore: true*/ dossier, nom);
+      try {
+        if ((await stat(fichier)).mtime < avant) {
+          await rm(fichier, { force: true });
+          effaces += 1;
+        }
+      } catch {
+        // Effacé entre-temps par un autre processus : rien à faire.
+      }
+    }
+  }
+  return effaces;
 }
 
 export async function supprimerLocal(chemin: string): Promise<boolean> {

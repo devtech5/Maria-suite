@@ -12,6 +12,7 @@ import { chiffrer, dechiffrer } from "@/lib/chiffrement";
 import { refusDroit } from "@/lib/droits/garde";
 import { newId } from "@/lib/ids";
 import { enMo, TAILLE_MAX_PIECES_COURRIEL } from "@/lib/taille-fichiers";
+import { resoudreTeleversements } from "@/lib/televersements";
 
 import { deviner } from "./fournisseurs";
 import * as imap from "./imap";
@@ -253,6 +254,8 @@ export async function envoyerCourriel(d: FormData): Promise<Resultat> {
   const objet = String(d.get("objet") ?? "").trim().slice(0, 300);
   const texte = String(d.get("texte") ?? "");
   if (!objet && !texte.trim()) return { ok: false, message: "Message vide." };
+  const perdu = await resoudreTeleversements(d);
+  if (perdu) return { ok: false, message: perdu };
   const pieces = await Promise.all(
     d
       .getAll("pieces")

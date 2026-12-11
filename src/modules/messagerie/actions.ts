@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { exigerEntreprise, session as lireSessionCourante } from "@/lib/auth/dal";
 import { peut, refusDroit } from "@/lib/droits/garde";
 import { urlSignee } from "@/lib/stockage";
+import { resoudreTeleversements } from "@/lib/televersements";
 import { notifier } from "@/modules/communication/notifications";
 
 import { validerEvenement, validerSondage, type DonneesContact, type DonneesEvenement, type DonneesSondage } from "./genres";
@@ -96,6 +97,8 @@ export async function envoyer(conversationId: string, donnees: FormData): Promis
   if (refus) return { ok: false, message: refus.erreur };
   if (!UUID.test(conversationId)) return { ok: false, message: "Conversation inconnue." };
   const corps = String(donnees.get("corps") ?? "");
+  const perdu = await resoudreTeleversements(donnees);
+  if (perdu) return { ok: false, message: perdu };
   const brut = donnees.get("fichier");
   const piece = brut instanceof File && brut.size > 0 ? { nom: brut.name || "fichier", typeMime: brut.type, contenu: await brut.arrayBuffer() } : null;
   try {

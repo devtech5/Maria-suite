@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useApercu } from "@/components/ui/apercu";
 import { Pastille, type TonPastille } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
+import { versJeton } from "@/components/ui/televersements";
 import {
   cloreMission,
   joindrePhoto,
@@ -435,8 +436,9 @@ function SaisieEtape({
                   const donnees = new FormData();
                   donnees.set("missionId", missionId);
                   donnees.set("etapeId", etape.id);
-                  donnees.set("photo", fichier);
                   try {
+                    // Envoyée d'abord, avec sa progression ; l'action ne reçoit que le jeton.
+                    donnees.set("photo", await versJeton(fichier));
                     const reponse = await joindrePhoto(donnees);
                     setMessage(
                       reponse.ok

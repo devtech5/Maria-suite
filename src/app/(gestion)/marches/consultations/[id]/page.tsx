@@ -108,7 +108,7 @@ export default async function PageConsultation({ params }: { params: Promise<{ i
                               <input name="noteTechnique" inputMode="numeric" defaultValue={o.noteTechnique ?? ""} className={`${CLASSE_CHAMP} chiffres`} />
                             </Champ>
                             <Champ libelle="Offre reçue (fichier)">
-                              <input name="fichier" type="file" accept="application/pdf,image/*,.doc,.docx,.xls,.xlsx" className="block w-full text-sm" />
+                              <input name="fichier" type="file" data-televersement accept="application/pdf,image/*,.doc,.docx,.xls,.xlsx" className="block w-full text-sm" />
                             </Champ>
                             <Champ libelle="Commentaire">
                               <input name="commentaire" defaultValue={o.commentaire ?? ""} className={CLASSE_CHAMP} />

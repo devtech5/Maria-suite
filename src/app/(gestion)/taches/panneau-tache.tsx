@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { avertir, confirmer } from "@/components/ui/dialogues";
 import { Retour, type Resultat } from "@/components/ui/operations";
 import { LIBELLE_TAILLE_MAX_FICHIER, refusTailleFichier } from "@/lib/taille-fichiers";
+import { versJeton } from "@/components/ui/televersements";
 import {
   chargerSuivi,
   cocherDansMessage,
@@ -267,8 +268,11 @@ function Fichiers({ t, suivi, relire }: { t: TacheAffichee; suivi: SuiviTache | 
     if (tropLourd) return void avertir(tropLourd);
     const donnees = new FormData();
     donnees.set("tacheId", t.id);
-    donnees.set("fichier", fichier);
-    lancer(() => joindreFichierTache(donnees));
+    // Envoyé d'abord, avec sa progression ; l'action ne reçoit que le jeton.
+    lancer(async () => {
+      donnees.set("fichier", await versJeton(fichier));
+      return joindreFichierTache(donnees);
+    });
   };
 
   return (

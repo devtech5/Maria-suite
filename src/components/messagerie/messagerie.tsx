@@ -8,6 +8,7 @@ import { Avatar } from "@/components/ui/courrier";
 import { BlocContact, BlocEvenement, BlocSondage, FenetreContact, FenetreEvenement, FenetreSondage, MenuJoindre, type GenreAJoindre } from "./joindre";
 import { confirmer } from "@/components/ui/dialogues";
 import { LIBELLE_TAILLE_MAX_FICHIER, refusTailleFichier } from "@/lib/taille-fichiers";
+import { versJeton } from "@/components/ui/televersements";
 import {
   actualiser,
   ajouterAuGroupe,
@@ -668,7 +669,8 @@ function Fil({
   async function expedier(envoi: Envoi) {
     const donnees = new FormData();
     donnees.set("corps", envoi.corps);
-    if (envoi.fichier) donnees.set("fichier", envoi.fichier);
+    // Le fichier part d'abord, avec sa progression ; le message ne porte que le jeton.
+    if (envoi.fichier) donnees.set("fichier", await versJeton(envoi.fichier));
     const r = await envoyer(conversation.id, donnees).catch(() => ({ ok: false as const, message: "Réseau indisponible : message non envoyé." }));
     if (!r.ok) {
       setEnAttente((liste) => liste.map((e) => (e.cle === envoi.cle ? { ...e, etat: "echec", erreur: r.message } : e)));

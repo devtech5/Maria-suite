@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { stockageConfigure } from "@/lib/stockage";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
+import { resoudreTeleversements } from "@/lib/televersements";
 
 import { accesTransmissions } from "./acces";
 import type { Sens } from "./regles";
@@ -41,7 +42,9 @@ function rafraichir() {
   revalidatePath("/transmissions", "layout");
 }
 
-function preuveDe(d: FormData): File | string | null {
+async function preuveDe(d: FormData): Promise<File | string | null> {
+  const perdu = await resoudreTeleversements(d);
+  if (perdu) return perdu;
   for (const champ of ["preuve_photo", "preuve"]) {
     const f = d.get(champ);
     if (!(f instanceof File) || f.size === 0) continue;
@@ -66,7 +69,7 @@ export async function creerTransmission(sens: Sens, d: FormData): Promise<Result
   const a = await accesTransmissions();
   if (!a.emettre) return { ok: false, message: "Vous n'établissez pas de bordereaux de transmission." };
   if (sens !== "interne" && sens !== "sortante" && sens !== "entrante") return { ok: false, message: "Sens inconnu." };
-  const preuve = preuveDe(d);
+  const preuve = await preuveDe(d);
   if (typeof preuve === "string") return { ok: false, message: preuve };
   let pieces: unknown = null;
   try {
@@ -109,7 +112,7 @@ async function charger(id: string) {
 export async function transmettre(id: string, d: FormData): Promise<Resultat> {
   const { a, t } = await charger(id);
   if (!t || !a.gere(t)) return { ok: false, message: "Bordereau introuvable." };
-  const preuve = preuveDe(d);
+  const preuve = await preuveDe(d);
   if (typeof preuve === "string") return { ok: false, message: preuve };
   try {
     await transmettrePour(a.session.organizationId, a.session.userId, id, texte(d, "moyen"));
@@ -126,7 +129,7 @@ export async function accuser(id: string, d: FormData): Promise<Resultat> {
   const { a, t } = await charger(id);
   if (!t) return { ok: false, message: "Bordereau introuvable." };
   if (t.sens === "sortante" && !a.gere(t)) return { ok: false, message: "Bordereau introuvable." };
-  const preuve = preuveDe(d);
+  const preuve = await preuveDe(d);
   if (typeof preuve === "string") return { ok: false, message: preuve };
   try {
     await accuserPour(a.session.organizationId, a.session.userId, id, texte(d, "signataire"));
@@ -141,7 +144,7 @@ export async function accuser(id: string, d: FormData): Promise<Resultat> {
 export async function recevoir(id: string, d: FormData): Promise<Resultat> {
   const { a, t } = await charger(id);
   if (!t || !a.gere(t)) return { ok: false, message: "Bordereau introuvable." };
-  const preuve = preuveDe(d);
+  const preuve = await preuveDe(d);
   if (typeof preuve === "string") return { ok: false, message: preuve };
   try {
     await recevoirPour(a.session.organizationId, a.session.userId, id, texte(d, "moyen"));
@@ -189,7 +192,7 @@ export async function annuler(id: string): Promise<Resultat> {
 export async function joindrePreuve(id: string, d: FormData): Promise<Resultat> {
   const { a, t } = await charger(id);
   if (!t || !(a.gere(t) || t.destinataireUserId === a.moi)) return { ok: false, message: "Bordereau introuvable." };
-  const preuve = preuveDe(d);
+  const preuve = await preuveDe(d);
   if (typeof preuve === "string") return { ok: false, message: preuve };
   if (!preuve) return { ok: false, message: "Aucun fichier reçu." };
   const refus = await joindre(a.session.organizationId, a.session.userId, id, preuve);

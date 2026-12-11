@@ -9,6 +9,7 @@ import { refusDroit } from "@/lib/droits/garde";
 import { stockageConfigure } from "@/lib/stockage";
 import { tracer } from "@/lib/audit";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
+import { resoudreTeleversements } from "@/lib/televersements";
 
 import {
   creerDemandeSignatureDans,
@@ -111,6 +112,8 @@ export async function deposerDocument(
   }
 
   // ------------------------------------------------------------- le fichier
+  const perdu = await resoudreTeleversements(donnees);
+  if (perdu) return { erreur: perdu };
   const brut = donnees.get("fichier");
   let fichier: { nom: string; typeMime: string; contenu: ArrayBuffer } | null = null;
 

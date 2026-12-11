@@ -11,6 +11,7 @@ import { peut, refusDroit } from "@/lib/droits/garde";
 import { estDoublon } from "@/lib/erreurs-pg";
 import { stockageConfigure, urlSignee } from "@/lib/stockage";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
+import { resoudreTeleversements } from "@/lib/televersements";
 
 import {
   annulerCommandeDans,
@@ -202,6 +203,8 @@ export async function enregistrerFacture(donnees: FormData): Promise<Resultat> {
     const analyse = schemaFacture.safeParse(brut);
     if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
 
+    const perdu = await resoudreTeleversements(donnees);
+    if (perdu) return { ok: false, message: perdu };
     const fichier = donnees.getAll("fichier").find((v): v is File => v instanceof File && v.size > 0);
     let justificatif = null;
     if (fichier) {

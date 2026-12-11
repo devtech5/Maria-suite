@@ -10,6 +10,7 @@ import { peut, refusDroit } from "@/lib/droits/garde";
 import { newId } from "@/lib/ids";
 import { cheminDe, deposer, supprimer as supprimerFichier, urlSignee } from "@/lib/stockage";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
+import { resoudreTeleversements } from "@/lib/televersements";
 import { notifier, notifierDetenteurs } from "@/modules/communication/notifications";
 
 import { NATURES_CONGE, formatJours, heureValide, jourLocal, type NatureConge } from "./calcul";
@@ -255,6 +256,8 @@ export async function demanderConge(d: FormData): Promise<Resultat> {
 
   // Justificatif facultatif : certificat médical, acte de naissance…
   let justificatif: string | null = null;
+  const perdu = await resoudreTeleversements(d);
+  if (perdu) return { ok: false, message: perdu };
   const fichier = d.get("justificatif");
   if (fichier instanceof File && fichier.size > 0) {
     const tropLourd = refusTailleFichier(fichier.name, fichier.size);
@@ -440,6 +443,8 @@ export async function ajusterSolde(d: FormData): Promise<Resultat> {
 
 /** Dépose un justificatif joint au formulaire ; `null` sans fichier. */
 async function deposerJustificatif(organizationId: string, d: FormData): Promise<{ ok: true; chemin: string | null } | { ok: false; message: string }> {
+  const perdu = await resoudreTeleversements(d);
+  if (perdu) return { ok: false, message: perdu };
   const fichier = d.get("justificatif");
   if (!(fichier instanceof File) || fichier.size === 0) return { ok: true, chemin: null };
   const tropLourd = refusTailleFichier(fichier.name, fichier.size);

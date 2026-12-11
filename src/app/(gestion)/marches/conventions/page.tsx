@@ -83,7 +83,7 @@ export default async function PageConventions({ searchParams }: PageProps<"/marc
                   <input name="objet" className={CLASSE_CHAMP} />
                 </Champ>
                 <Champ libelle="Document signé">
-                  <input name="fichier" type="file" accept="application/pdf,image/*,.doc,.docx" className="block w-full text-sm" />
+                  <input name="fichier" type="file" data-televersement accept="application/pdf,image/*,.doc,.docx" className="block w-full text-sm" />
                 </Champ>
                 <label className="flex items-center gap-2 self-end pb-2 text-sm">
                   <input type="checkbox" name="reconductionTacite" className="size-4" />

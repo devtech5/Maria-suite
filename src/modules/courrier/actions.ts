@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { stockageConfigure } from "@/lib/stockage";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
+import { resoudreTeleversements } from "@/lib/televersements";
 
 import { accesCourrier } from "./acces";
 import type { SaisiePli, Sens } from "./regles";
@@ -42,7 +43,9 @@ function rafraichir() {
 }
 
 /** Le premier fichier non vide parmi les champs donnés (la caméra, puis le choix de fichier). */
-function fichierDe(d: FormData, ...champs: string[]): File | string | null {
+async function fichierDe(d: FormData, ...champs: string[]): Promise<File | string | null> {
+  const perdu = await resoudreTeleversements(d);
+  if (perdu) return perdu;
   for (const champ of champs) {
     const f = d.get(champ);
     if (!(f instanceof File) || f.size === 0) continue;
@@ -60,7 +63,7 @@ export async function enregistrerPli(sens: Sens, d: FormData): Promise<Resultat>
   const a = await accesCourrier();
   if (!a.enregistrer) return { ok: false, message: "L'enregistrement du courrier revient au secrétariat." };
   if (sens !== "arrivee" && sens !== "depart") return { ok: false, message: "Sens inconnu." };
-  const scan = fichierDe(d, "scan_photo", "scan");
+  const scan = await fichierDe(d, "scan_photo", "scan");
   if (typeof scan === "string") return { ok: false, message: scan };
   const saisie: SaisiePli = {
     objet: texte(d, "objet"),
@@ -152,7 +155,7 @@ export async function remettrePli(id: string, d: FormData): Promise<Resultat> {
   const a = await accesCourrier();
   if (!a.enregistrer) return { ok: false, message: "La remise revient au secrétariat." };
   if (!UUID.test(id)) return { ok: false, message: "Courrier introuvable." };
-  const decharge = fichierDe(d, "decharge_photo", "decharge");
+  const decharge = await fichierDe(d, "decharge_photo", "decharge");
   if (typeof decharge === "string") return { ok: false, message: decharge };
   try {
     await remettrePour(a.session.organizationId, a.session.userId, id, { dechargeNom: texte(d, "dechargeNom") });
@@ -169,7 +172,7 @@ export async function joindrePiece(id: string, piece: PieceDePli, d: FormData): 
   const a = await accesCourrier();
   if (!a.enregistrer) return { ok: false, message: "Les pièces se joignent par le secrétariat." };
   if (!UUID.test(id) || (piece !== "scan" && piece !== "decharge")) return { ok: false, message: "Courrier introuvable." };
-  const f = fichierDe(d, `${piece}_photo`, piece);
+  const f = await fichierDe(d, `${piece}_photo`, piece);
   if (typeof f === "string") return { ok: false, message: f };
   if (!f) return { ok: false, message: "Aucun fichier reçu." };
   try {

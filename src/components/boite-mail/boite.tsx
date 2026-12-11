@@ -20,6 +20,7 @@ import { useApercu } from "@/components/ui/apercu";
 import { confirmer } from "@/components/ui/dialogues";
 import { CLASSE_CHAMP_COMPACT } from "@/components/ui/primitives";
 import { enMo, TAILLE_MAX_PIECES_COURRIEL } from "@/lib/taille-fichiers";
+import { versJeton } from "@/components/ui/televersements";
 import {
   archiverMessage,
   deconnecterBoite,
@@ -671,11 +672,12 @@ function Redaction({ initial, fermer, envoye }: { initial: Brouillon; fermer: ()
         if (tropLourd) return setErreur(`Pièces jointes trop lourdes : ${taille(poids)} pour ${enMo(PLAFOND_PIECES)} au plus.`);
         const d = new FormData(e.currentTarget);
         d.delete("pieces");
-        for (const f of pieces) d.append("pieces", f);
         if (initial.enReponseA) d.set("enReponseA", initial.enReponseA);
         if (initial.references?.length) d.set("references", initial.references.join(" "));
         setErreur(null);
         demarrer(async () => {
+          // Les pièces partent d'abord, avec leur progression ; le message ne porte que leurs jetons.
+          for (const f of await Promise.all(pieces.map(versJeton))) d.append("pieces", f);
           const r = await envoyerCourriel(d);
           if (r.ok) envoye(pieces.length ? `Message envoyé avec ${pieces.length} pièce${pieces.length > 1 ? "s" : ""} jointe${pieces.length > 1 ? "s" : ""}.` : "Message envoyé.");
           else setErreur(r.message);

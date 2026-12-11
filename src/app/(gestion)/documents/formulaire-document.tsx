@@ -183,6 +183,7 @@ export function FormulaireDocument({
               <input
                 name="fichier"
                 type="file"
+                data-televersement
                 disabled={!stockageActif}
                 accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx"
                 className="w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--surface-creuse)] file:px-3 file:py-2 file:text-sm file:font-semibold disabled:opacity-50"

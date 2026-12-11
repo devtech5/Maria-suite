@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { LIBELLE_TAILLE_MAX_FICHIER, refusTailleFichier, refusTailleFichiers } from "@/lib/taille-fichiers";
+import { empreinteFichier } from "@/lib/televersements-commun";
 
 import { useApercu } from "./apercu";
+import { BarreProgression, pourcentage, televerser, useEnvois } from "./televersements";
 
 /**
  * Choix de photos et de PDF, avec aperçu avant envoi.
@@ -20,6 +22,10 @@ import { useApercu } from "./apercu";
  * Un fichier de plus de 15 Mo (`src/lib/taille-fichiers.ts`) est écarté dès
  * le choix, en le disant : le serveur le refuserait de toute façon, après un
  * envoi de plusieurs minutes sur une connexion mobile.
+ *
+ * Chaque fichier retenu part aussitôt (`televerser`), avec sa barre de
+ * progression sur sa vignette ; le formulaire n'enverra que son jeton.
+ * L'action serveur commence donc par `resoudreTeleversements`.
  */
 const COTE_MAX = 1600;
 
@@ -72,6 +78,7 @@ export function ChoixFichiers({
   const [choisis, setChoisis] = useState<Choisi[]>([]);
   const [preparation, setPreparation] = useState(false);
   const [refus, setRefus] = useState<string | null>(null);
+  const envois = useEnvois();
 
   // Les aperçus sont des URL d'objet : à libérer, sinon la mémoire du téléphone y passe.
   useEffect(() => () => choisis.forEach((c) => c.apercu && URL.revokeObjectURL(c.apercu)), [choisis]);
@@ -105,6 +112,7 @@ export function ChoixFichiers({
     synchroniser(tous);
     setChoisis(tous.map((f) => ({ fichier: f, apercu: f.type.startsWith("image/") ? URL.createObjectURL(f) : null })));
     setPreparation(false);
+    if (!refusEnvoi) for (const f of retenus) void televerser(f);
   }
 
   function retirer(index: number) {
@@ -115,6 +123,11 @@ export function ChoixFichiers({
   }
 
   const poids = choisis.reduce((s, c) => s + c.fichier.size, 0);
+  const etats = choisis.map((c) => envois.find((e) => e.cle === empreinteFichier(c.fichier)));
+  const enRoute = etats.filter((e) => e?.etat === "envoi");
+  const progression = enRoute.length
+    ? Math.floor((enRoute.reduce((s, e) => s + e!.envoye, 0) * 100) / Math.max(1, enRoute.reduce((s, e) => s + e!.taille, 0)))
+    : null;
 
   return (
     <div>
@@ -124,6 +137,7 @@ export function ChoixFichiers({
         ref={champ}
         name={name}
         type="file"
+        data-televersement="gere"
         multiple
         accept={accept}
         required={requis && choisis.length === 0}
@@ -152,6 +166,11 @@ export function ChoixFichiers({
             >
               ×
             </button>
+            {etats[i] && etats[i]!.etat !== "echec" && (
+              <div className="absolute inset-x-1 bottom-1">
+                <BarreProgression pourcentage={pourcentage(etats[i]) ?? 0} fini={etats[i]!.etat === "fini"} libelle={`Envoi de ${c.fichier.name}`} />
+              </div>
+            )}
           </figure>
         ))}
         <button
@@ -172,7 +191,9 @@ export function ChoixFichiers({
       <p className="mt-1 text-[11px] text-[var(--encre-faible)]">
         {preparation
           ? "Préparation des photos…"
-          : choisis.length > 0
+          : progression !== null
+            ? `Envoi en cours : ${progression} % — le formulaire partira une fois les fichiers envoyés.`
+            : choisis.length > 0
             ? `${choisis.length} fichier${choisis.length > 1 ? "s" : ""} · ${(poids / 1024 / 1024).toFixed(1).replace(".", ",")} Mo · ${LIBELLE_TAILLE_MAX_FICHIER} au plus par fichier`
             : `${LIBELLE_TAILLE_MAX_FICHIER} au plus par fichier.`}
       </p>
