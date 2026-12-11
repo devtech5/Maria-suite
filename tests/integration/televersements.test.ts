@@ -75,11 +75,11 @@ describe("envoi préalable d'un fichier, puis reprise par son jeton", () => {
     expect(await resoudreTeleversements(donnees)).toMatch(/n'est plus disponible/);
   });
 
-  it("refuse un fichier de plus de 25 Mo, et l'envoi sans session", async () => {
+  it("refuse un fichier de plus de 50 Mo, et l'envoi sans session", async () => {
     session.courante = { organizationId: ORG, userId: AWA, verrouillee: false };
     const tropLourd = await POST(envoi(new Uint8Array(TAILLE_MAX_TELEVERSEMENT + 1)));
     expect(tropLourd.status).toBe(413);
-    expect(((await tropLourd.json()) as { message: string }).message).toMatch(/25 Mo au plus par fichier/);
+    expect(((await tropLourd.json()) as { message: string }).message).toMatch(/50 Mo au plus par fichier/);
 
     session.courante = null;
     expect((await POST(envoi(new TextEncoder().encode("x")))).status).toBe(401);

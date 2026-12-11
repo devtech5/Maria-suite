@@ -74,7 +74,7 @@ export function ChoixFichiers({
    * garder l'original, octet pour octet, sinon son empreinte ne prouve rien.
    */
   reduirePhotos?: boolean;
-  /** Plafond par fichier : 15 Mo, sauf là où une règle l'élève (dossiers partagés : 25 Mo). */
+  /** Plafond par fichier : 15 Mo, sauf là où une règle l'élève (dossiers partagés : 50 Mo). */
   tailleMax?: number;
 }) {
   const champ = useRef<HTMLInputElement>(null);

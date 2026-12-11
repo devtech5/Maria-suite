@@ -10,7 +10,7 @@ import { prochainNumero } from "@/lib/sequences";
 import { cheminDe, deposer, lireFichier, supprimer } from "@/lib/stockage";
 import { TAILLE_MAX_FICHIER, TAILLE_MAX_FICHIER_DOSSIER } from "@/lib/taille-fichiers";
 
-import { depotDossierPermis, dossierVisible, familleDe, refusEnvoi, retraitPossible, type RegleDossier } from "./calcul";
+import { depotDossierPermis, dossierVisible, familleDe, refusEnvoi, retraitPossible, type RegleDossier, typeEffectif } from "./calcul";
 import { empreinte } from "./empreinte";
 import { accesDossiersArchives, archives, dossiersArchives } from "./schema";
 
@@ -91,17 +91,19 @@ export async function archiverPour(
     }
   }
 
+  // Un type muet (« » ou octet-stream) se déduit de l'extension : RAR, PSD, MKV sous Windows.
+  const fichiers = envoi.fichiers.map((f) => ({ ...f, typeMime: typeEffectif(f.nom, f.typeMime) }));
   const refus = refusEnvoi(
-    envoi.fichiers.map((f) => ({ nom: f.nom, typeMime: f.typeMime, taille: f.contenu.byteLength })),
+    fichiers.map((f) => ({ nom: f.nom, typeMime: f.typeMime, taille: f.contenu.byteLength })),
     await espaceUtilise(organizationId, userId),
     envoi.dossierId ? TAILLE_MAX_FICHIER_DOSSIER : TAILLE_MAX_FICHIER,
   );
   if (refus) throw new Error(refus);
 
-  const seul = envoi.fichiers.length === 1;
+  const seul = fichiers.length === 1;
   const numeros: string[] = [];
 
-  for (const fichier of envoi.fichiers) {
+  for (const fichier of fichiers) {
     const id = newId();
     const chemin = cheminDe(organizationId, id, extensionDe(fichier.nom));
     const sceau = empreinte(fichier.contenu);

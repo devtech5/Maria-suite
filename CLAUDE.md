@@ -234,7 +234,7 @@ Sans `STOCKAGE_LOCAL`, le module reste utilisable : les fiches se créent, les
 
 **15 Mo par fichier soumis**, partout (`src/lib/taille-fichiers.ts` :
 `refusTailleFichier`, `refusTailleFichiers`), sauf le dépôt dans un dossier
-partagé des archives : 25 Mo (`TAILLE_MAX_FICHIER_DOSSIER`, `tailleMax` de
+partagé des archives : 50 Mo (`TAILLE_MAX_FICHIER_DOSSIER`, `tailleMax` de
 `ChoixFichiers`) ; plusieurs fichiers partent
 ensemble jusqu'à 100 Mo, et `ChoixFichiers` écarte un fichier trop lourd dès
 le choix. Les plafonds des requêtes suivent : `serverActions.bodySizeLimit`

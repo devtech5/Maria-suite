@@ -90,12 +90,12 @@ describe("dépôt accordé membre par membre, sur une vraie base", () => {
     await expect(archiverPour(org, kone, { dossierId: id, fichiers: [pdf()] })).rejects.toThrow(/n'accepte pas/);
   });
 
-  it("accepte 25 Mo par fichier dans un dossier partagé, 15 Mo dans son espace", async () => {
+  it("accepte 50 Mo par fichier dans un dossier partagé, 15 Mo dans son espace", async () => {
     const { id } = await creerDossierPour(org, admin, { nom: "Communication", visibilite: "tous", depotOuvert: true, membres: [], deposants: [] });
     const plaquette = (octets: number) => ({ nom: "plaquette.pdf", typeMime: "application/pdf", contenu: new Uint8Array(octets).buffer as ArrayBuffer });
     const { numeros } = await archiverPour(org, awa, { dossierId: id, fichiers: [plaquette(20 * 1024 * 1024)] });
     expect(numeros).toHaveLength(1);
     await expect(archiverPour(org, awa, { fichiers: [plaquette(20 * 1024 * 1024)] })).rejects.toThrow(/15 Mo au plus par fichier/);
-    await expect(archiverPour(org, awa, { dossierId: id, fichiers: [plaquette(25 * 1024 * 1024 + 1)] })).rejects.toThrow(/25 Mo au plus par fichier/);
+    await expect(archiverPour(org, awa, { dossierId: id, fichiers: [plaquette(50 * 1024 * 1024 + 1)] })).rejects.toThrow(/50 Mo au plus par fichier/);
   });
 });

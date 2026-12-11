@@ -8,6 +8,7 @@ import {
   extensionDe,
   familleDe,
   libelleFormat,
+  typeEffectif,
   TYPES_ARCHIVABLES,
   heuresAvantScellement,
   partQuota,
@@ -69,9 +70,9 @@ describe("contrôle d'un envoi", () => {
 
   it("juge chaque fichier, pas la somme : six fichiers de 8 Mo passent", () => {
     expect(refusEnvoi([pdf(TAILLE_MAX_FICHIER)], 0)).toBeNull();
-    // Dans un dossier partagé : 25 Mo par fichier.
+    // Dans un dossier partagé : 50 Mo par fichier.
     expect(refusEnvoi([pdf(20 * 1024 * 1024)], 0, TAILLE_MAX_FICHIER_DOSSIER)).toBeNull();
-    expect(refusEnvoi([pdf(TAILLE_MAX_FICHIER_DOSSIER + 1, "plan.pdf")], 0, TAILLE_MAX_FICHIER_DOSSIER)).toMatch(/25 Mo au plus par fichier/);
+    expect(refusEnvoi([pdf(TAILLE_MAX_FICHIER_DOSSIER + 1, "plan.pdf")], 0, TAILLE_MAX_FICHIER_DOSSIER)).toMatch(/50 Mo au plus par fichier/);
     expect(refusEnvoi(Array.from({ length: 6 }, () => pdf(8 * 1024 * 1024)), 0)).toBeNull();
     expect(TAILLE_MAX_ENVOI).toBeGreaterThanOrEqual(6 * TAILLE_MAX_FICHIER);
   });
@@ -93,6 +94,24 @@ describe("présentation", () => {
     expect(familleDe("application/pdf")).toBe("pdf");
     expect(familleDe("text/csv")).toBe("tableur");
     expect(familleDe("application/inconnu")).toBe("autre");
+  });
+
+  it("déduit de l'extension le type d'un fichier que le navigateur n'annonce pas", () => {
+    expect(typeEffectif("visuel.psd", "")).toBe("image/vnd.adobe.photoshop");
+    expect(typeEffectif("lot.RAR", "application/octet-stream")).toBe("application/vnd.rar");
+    expect(typeEffectif("spot.mkv", "")).toBe("video/x-matroska");
+    expect(typeEffectif("logo.ai", "")).toBe("application/postscript");
+    // Un type annoncé et précis n'est jamais remplacé.
+    expect(typeEffectif("facture.pdf", "application/x-msdownload")).toBe("application/x-msdownload");
+    // Une extension inconnue reste muette, donc refusée.
+    expect(typeEffectif("outil.exe", "")).toBe("");
+    expect(refusEnvoi([{ nom: "outil.exe", typeMime: typeEffectif("outil.exe", ""), taille: 10 }], 0)).toMatch(/format non accepté/);
+  });
+
+  it("accepte les formats de la communication", () => {
+    for (const nom of ["logo.svg", "affiche.psd", "logo.ai", "logo.eps", "spot.webm", "spot.avi", "spot.mkv", "visuels.rar", "visuels.7z"]) {
+      expect(refusEnvoi([{ nom, typeMime: typeEffectif(nom, ""), taille: 10 }], 0)).toBeNull();
+    }
   });
 
   it("nomme chaque format accepté en clair", () => {
