@@ -20,10 +20,22 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { MOTIF_ADRESSE_REFUSEE, adresseAutorisee, normaliserEmail } from "@/lib/auth/identifiants";
 import { collaborateursSansAcces, compteExclusifA, rattachementDe } from "@/lib/auth/membres";
 import { genererMotDePasseProvisoire, hacherMotDePasse } from "@/lib/auth/mot-de-passe";
-import { exigerDroit, refusDroit } from "@/lib/droits/garde";
+import { droitsDuRoleId } from "@/lib/auth/roles";
+import { droitsHorsPortee } from "@/lib/droits/catalogue";
+import { droitsDuRoleCourant, exigerDroit, refusDroit } from "@/lib/droits/garde";
 import { newId } from "@/lib/ids";
 import { getModule } from "@/modules/registry";
 import { estDoublon } from "@/lib/erreurs-pg";
+
+/**
+ * Refus d'attribuer un rôle plus large que ses propres droits, ou null.
+ * Le propriétaire détient tout : il attribue tout rôle.
+ */
+async function refusRoleHorsPortee(organizationId: string, roleId: string, nom: string): Promise<string | null> {
+  const manquants = droitsHorsPortee(await droitsDuRoleCourant(), await droitsDuRoleId(organizationId, roleId));
+  if (manquants.length === 0) return null;
+  return `Le rôle « ${nom} » ouvre des droits que vous n'avez pas : seul qui les détient tous peut l'attribuer.`;
+}
 
 export interface EtatMembre {
   erreur?: string;
@@ -110,6 +122,8 @@ export async function ajouterMembre(
   if (role.cle === "proprietaire") {
     return { erreur: "Le rôle de propriétaire ne s'attribue pas." };
   }
+  const horsPortee = await refusRoleHorsPortee(session.organizationId, role.id, role.nom);
+  if (horsPortee) return { erreur: horsPortee };
 
   let provisoire: string | undefined;
 
@@ -347,6 +361,8 @@ export async function changerRoleMembre(donnees: FormData): Promise<void> {
   if (role.cle === "proprietaire") {
     throw new Error("Le rôle de propriétaire ne s'attribue pas.");
   }
+  const horsPortee = await refusRoleHorsPortee(session.organizationId, role.id, role.nom);
+  if (horsPortee) throw new Error(horsPortee);
 
   await db.transaction(async (tx) => {
     await tx

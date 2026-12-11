@@ -47,6 +47,17 @@ export const droitsActifs = cache(async (): Promise<Set<Droit>> => {
   return appliquerRestrictions(avecDroitsDeTous(duRole), restrictions);
 });
 
+/**
+ * Droits du rôle de la session, avant toute restriction par module : ce que
+ * l'on détient, pour décider des rôles que l'on peut attribuer. Un module
+ * coupé retire ses droits à tous, propriétaire compris ; s'il comptait ici,
+ * personne ne pourrait attribuer un rôle qui porte ses droits.
+ */
+export const droitsDuRoleCourant = cache(async (): Promise<Set<Droit>> => {
+  const session = await exigerEntreprise({ malgreVerrou: true, malgreReglement: true });
+  return avecDroitsDeTous(await droitsDuRole(session));
+});
+
 /** Droits que le rôle accorde, avant toute restriction par module. */
 async function droitsDuRole(session: SessionEntreprise): Promise<Set<Droit>> {
   if (session.estProprietaire || presetRole(session.roleCle)) {

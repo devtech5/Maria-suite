@@ -18,10 +18,15 @@ const session = vi.hoisted(() => ({
 
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/lib/auth/dal", () => ({ exigerEntreprise: async () => session.courante }));
-vi.mock("@/lib/droits/garde", () => ({
-  refusDroit: async () => null,
-  exigerDroit: async () => session.courante,
-}));
+vi.mock("@/lib/droits/garde", async () => {
+  const { presetRole, TOUS_LES_DROITS } = await import("@/lib/droits/catalogue");
+  return {
+    refusDroit: async () => null,
+    exigerDroit: async () => session.courante,
+    // Le propriétaire détient tout ; un autre compte, les droits du gérant.
+    droitsDuRoleCourant: async () => new Set(session.courante.estProprietaire ? TOUS_LES_DROITS : presetRole("gerant")!.droits),
+  };
+});
 
 const { ajouterMembre, supprimerMembre } = await import("@/app/(gestion)/membres/actions");
 const { collaborateursSansAcces, listerMembres, rattachementDe } = await import("@/lib/auth/membres");
@@ -146,6 +151,27 @@ describe("nouvel accès depuis le personnel", () => {
 
     // Une seconde fois : refusé, elle a déjà son accès.
     expect((await ajouterMembre({}, donnees)).erreur).toMatch(/déjà un accès/);
+  });
+
+  it("n'attribue pas un rôle plus large que celui qui l'attribue", async () => {
+    const e = await semer();
+    const informatique = newId();
+    await db.insert(roles).values({ id: informatique, organizationId: e.organizationId, key: "responsable_informatique", name: "Responsable informatique" });
+    const ficheId = newId();
+    await db.insert(employees).values({
+      id: ficheId, organizationId: e.organizationId, matricule: `S-${ficheId}`, nom: "Yao Support", poste: "Responsable informatique", debut: "2026-01-01",
+    });
+    const donnees = new FormData();
+    donnees.set("employeeId", ficheId);
+    donnees.set("email", `yao-${ficheId}@maria-groupe.com`);
+    donnees.set("roleId", informatique);
+
+    // Le gérant n'a pas les paramètres de l'entreprise, que ce rôle ouvre.
+    session.courante = { userId: e.gerantId, organizationId: e.organizationId, estProprietaire: false };
+    expect((await ajouterMembre({}, donnees)).erreur).toMatch(/droits que vous n'avez pas/);
+
+    session.courante = { userId: e.proprietaireId, organizationId: e.organizationId, estProprietaire: true };
+    expect((await ajouterMembre({}, donnees)).ajoute).toBe("Yao Support");
   });
 
   it("refuse une fiche d'une autre entreprise", async () => {

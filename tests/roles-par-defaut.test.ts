@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { droitConnu, presetRole, PRESETS_ROLES } from "@/lib/droits/catalogue";
+import { avecDroitsDeTous, droitConnu, DROITS_DE_TOUS, droitsHorsPortee, presetRole, PRESETS_ROLES, TOUS_LES_DROITS } from "@/lib/droits/catalogue";
 
 const NOUVEAUX = ["gerant_adjoint", "responsable_rh", "chef_projet", "logistique", "accueil_securite", "collaborateur"];
 const SOCLE = ["messagerie.utiliser", "meeting.participer", "contacts.consulter", "taches.consulter", "planning.utiliser", "conges.demander", "archives.consulter"];
@@ -46,5 +46,22 @@ describe("rôles préréglés par défaut", () => {
     expect(presetRole("logistique")!.droits).toEqual(expect.arrayContaining(["parc_auto.consulter", "parc_informatique.consulter", "moyens_generaux.gerer"]));
     expect(presetRole("accueil_securite")!.droits).toEqual(expect.arrayContaining(["visiteurs.accueillir", "securite.consulter", "courrier.enregistrer"]));
     expect(presetRole("collaborateur")!.droits).toEqual(expect.arrayContaining(["missions.consulter", "tresorerie.bon.demander"]));
+  });
+});
+
+describe("responsable informatique", () => {
+  it("détient tous les droits, comme le propriétaire, pour le support", () => {
+    expect([...presetRole("responsable_informatique")!.droits].sort()).toEqual([...TOUS_LES_DROITS].sort());
+  });
+
+  it("ne s'attribue que par qui détient tous ses droits", () => {
+    const droits = presetRole("responsable_informatique")!.droits;
+    const gerant = avecDroitsDeTous(new Set(presetRole("gerant")!.droits));
+    expect(droitsHorsPortee(gerant, droits)).toEqual(["organisation.parametres.gerer"]);
+    expect(droitsHorsPortee(avecDroitsDeTous(new Set(TOUS_LES_DROITS)), droits)).toEqual([]);
+    expect(droitsHorsPortee(avecDroitsDeTous(new Set(droits)), droits)).toEqual([]);
+    expect(droitsHorsPortee(gerant, presetRole("magasinier")!.droits)).toEqual([]);
+    // Les droits de tous ne se détiennent pas : ils ne bloquent rien.
+    expect(droitsHorsPortee(new Set(), DROITS_DE_TOUS)).toEqual([]);
   });
 });

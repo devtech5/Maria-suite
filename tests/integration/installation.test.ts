@@ -119,6 +119,7 @@ describe("installation de MARIA GROUP SARL", () => {
       "gerant_adjoint",
       "logistique",
       "proprietaire",
+      "responsable_informatique",
       "responsable_rh",
       "secretaire",
     ]);

@@ -90,3 +90,22 @@ export async function nomDuRole(roleId: string | null): Promise<string | null> {
   const [role] = await db.select({ nom: roles.name }).from(roles).where(eq(roles.id, roleId));
   return role?.nom ?? null;
 }
+
+/**
+ * Droits qu'accorde un rôle de l'entreprise : ceux du code pour un rôle
+ * fourni, ceux de `role_permissions` pour un rôle composé.
+ */
+export async function droitsDuRoleId(organizationId: string, roleId: string): Promise<Droit[]> {
+  const [role] = await db
+    .select({ cle: roles.key })
+    .from(roles)
+    .where(and(eq(roles.id, roleId), eq(roles.organizationId, organizationId)));
+  if (!role) return [];
+  const preset = presetRole(role.cle);
+  if (preset) return [...preset.droits];
+  const accords = await db
+    .select({ cle: rolePermissions.permissionKey })
+    .from(rolePermissions)
+    .where(eq(rolePermissions.roleId, roleId));
+  return accords.map((a) => a.cle).filter(droitConnu);
+}

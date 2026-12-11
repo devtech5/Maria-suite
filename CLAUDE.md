@@ -310,6 +310,17 @@ remise dans la liste ; une seule fois par poste (`postes.role_propose_le`) :
 un rôle supprimé ne revient pas. `postes.role_id` les relie ; renommer le
 poste renomme le rôle composé qui portait encore l'ancien nom.
 
+**Responsable informatique** (rôle fourni `responsable_informatique`,
+migration 0123) : TOUS les droits, comme le propriétaire, pour le support
+des collaborateurs ; le poste du même nom (service DSI) s'y rattache. Restent
+au seul propriétaire (`estProprietaire`) : console des données, modules par
+rôle, suppression d'un compte, compte du propriétaire, approbation de ses
+propres demandes. **On n'attribue qu'un rôle dont on détient tous les
+droits** (`droitsHorsPortee` contre `droitsDuRoleCourant`, droits du rôle
+avant restrictions) : la liste d'Utilisateurs ne propose pas les autres, et
+`ajouterMembre` comme `changerRoleMembre` les refusent. Un gérant n'attribue
+donc pas ce rôle.
+
 **Adresses admises — règle stricte.** Seules deux sortes d'adresses ouvrent
 la plateforme : `michael.kadio05@gmail.com`, seule adresse Gmail permise, et
 les adresses du domaine exact `@maria-groupe.com`. Une seule fonction en
