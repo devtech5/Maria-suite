@@ -128,7 +128,7 @@ export const SERVICES_DE_DEPART: readonly ServiceDeDepart[] = [
     libelle: "Bureau d'études et architecture",
     pole: "metiers",
     mission: "Conception des ouvrages : plans, études techniques, métrés, devis estimatifs, permis de construire.",
-    postes: ["Architecte", "Ingénieur(e) génie civil", "Dessinateur(trice) projeteur(se)", "Métreur(se)"],
+    postes: ["Architecte", "Architecte d'intérieur", "Ingénieur(e) génie civil", "Dessinateur(trice) projeteur(se)", "Métreur(se)"],
   },
   {
     code: "TRV",
@@ -164,6 +164,30 @@ export const SERVICES_DE_DEPART: readonly ServiceDeDepart[] = [
     pole: "metiers",
     mission: "Montage de projets, études de faisabilité, dossiers bailleurs et banques, levée de fonds, partenariats.",
     postes: ["Chef de projet", "Chargé(e) de recherche de financement", "Analyste financier(ère)"],
+  },
+
+  // Pôles demandés par la direction (migration 0122) : ils regroupent une
+  // activité entière, au-dessus des services de métier qui l'exercent.
+  {
+    code: "PBTP",
+    libelle: "Pôle BTP",
+    pole: "metiers",
+    mission: "Activité bâtiment et travaux publics : coordination des études, des chantiers et du contrôle des ouvrages.",
+    postes: [],
+  },
+  {
+    code: "PMIN",
+    libelle: "Pôle minier",
+    pole: "metiers",
+    mission: "Activité minière : permis, prospection, exploitation et suivi des sites.",
+    postes: [],
+  },
+  {
+    code: "CPRF",
+    libelle: "Conception de projet et recherche de partenaire financier",
+    pole: "metiers",
+    mission: "Montage des projets, recherche de partenaires financiers, bailleurs et investisseurs.",
+    postes: [],
   },
 ];
 

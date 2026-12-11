@@ -16,7 +16,8 @@
  * les douze premiers (migration 0064), les postes complémentaires
  * (migration 0066), puis ceux des services métiers — communication, BTP,
  * immobilier, mines, recherche de financement — et des fonctions support
- * qui manquaient (migration 0070, `services.ts`).
+ * qui manquaient (migration 0070, `services.ts`), puis l'architecte
+ * d'intérieur (migration 0122).
  */
 export const POSTES_DE_DEPART = [
   "Assistant(e)",
@@ -63,6 +64,7 @@ export const POSTES_DE_DEPART = [
   "Ingénieur(e) des mines",
   "Chargé(e) de recherche de financement",
   "Analyste financier(ère)",
+  "Architecte d'intérieur",
 ] as const;
 
 export const LONGUEUR_MAX_POSTE = 80;

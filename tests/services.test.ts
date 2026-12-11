@@ -24,7 +24,7 @@ describe("services de l'entreprise", () => {
   it("couvre la direction, les fonctions support et chaque métier exercé", () => {
     for (const pole of LISTE_POLES) expect(SERVICES_DE_DEPART.some((s) => s.pole === pole), pole).toBe(true);
     const metiers = SERVICES_DE_DEPART.filter((s) => s.pole === "metiers").map((s) => s.code);
-    expect(metiers).toEqual(["CEV", "BET", "TRV", "CTL", "IMM", "MIN", "IPF"]);
+    expect(metiers).toEqual(["CEV", "BET", "TRV", "CTL", "IMM", "MIN", "IPF", "PBTP", "PMIN", "CPRF"]);
   });
 
   it("n'a ni libellé ni sigle en double", () => {
