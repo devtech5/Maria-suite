@@ -869,6 +869,13 @@
       "when": 1796990322206,
       "tag": "0123_role_responsable_informatique",
       "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1796998340532,
+      "tag": "0124_entrees_masquees",
+      "breakpoints": true
     }
   ]
 }

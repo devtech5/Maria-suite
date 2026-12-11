@@ -29,7 +29,7 @@ export default async function PageRecherche({ searchParams }: PageProps<"/recher
   const q = (typeof brut === "string" ? brut : "").trim().slice(0, LONGUEUR_MAX_RECHERCHE);
   const mots = motsRecherche(q);
 
-  const groupes = groupesVisibles(await droitsActifs(), modulesOuverts());
+  const groupes = groupesVisibles(await droitsActifs(), modulesOuverts(), session.entreesMasquees);
   const ouverts = groupes.flatMap((g) => g.modules);
   const visible = (racine: string) => ouverts.some((m) => relevDe(racine, m.racine));
 

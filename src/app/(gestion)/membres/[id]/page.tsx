@@ -6,10 +6,12 @@ import { EnTetePage, Pastille } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { ficheAcces, modulesCoupes } from "@/lib/auth/acces";
 import { niveauEffectif } from "@/lib/droits/acces";
+import { avecDroitsDeTous, definitionDroit } from "@/lib/droits/catalogue";
 import { modulesOuverts } from "@/lib/modules/garde";
+import { GROUPES_MODULES, entreeMasquable } from "@/lib/navigation";
 import { getModule } from "@/modules/registry";
 
-import { GrilleAcces, type LigneAcces } from "../grille-acces";
+import { GrilleAcces, MenuMembre, type DomaineMenuMembre, type LigneAcces } from "../grille-acces";
 
 export const metadata: Metadata = { title: "Accès d'un utilisateur" };
 
@@ -49,6 +51,35 @@ export default async function PageAccesMembre({ params }: { params: Promise<{ id
       };
     });
 
+  // Le menu, entrée par entrée. Les écrans d'administration n'y sont pas :
+  // ils ne se masquent pas.
+  const ouverts = new Set(modulesOuverts());
+  const droits = avecDroitsDeTous(fiche.droitsDuRole);
+  const domaines: DomaineMenuMembre[] = GROUPES_MODULES.map((groupe) => ({
+    cle: groupe.cle,
+    titre: groupe.titre,
+    entrees: groupe.modules
+      .filter((e) => entreeMasquable(e) && ouverts.has(definitionDroit(e.droit).moduleKey))
+      .map((e) => {
+        const cleModule = definitionDroit(e.droit).moduleKey;
+        const absente = coupes.has(cleModule)
+          ? "Module coupé pour l'entreprise"
+          : fiche.niveaux.get(cleModule) === "aucun"
+            ? "Module fermé (niveau Aucun)"
+            : !fiche.proprietaire && !droits.has(e.droit)
+              ? "Hors de son rôle"
+              : null;
+        return {
+          href: e.href,
+          libelle: e.libelle,
+          description: e.description,
+          masquee: fiche.entreesMasquees.includes(e.href),
+          absente,
+        };
+      }),
+  })).filter((d) => d.entrees.length > 0);
+  const nombreMasquees = fiche.entreesMasquees.length;
+
   return (
     <>
       <p className="mb-2 text-sm">
@@ -78,6 +109,23 @@ export default async function PageAccesMembre({ params }: { params: Promise<{ id
         lecture ; « Aucun » fait disparaître le module de son menu. Pour donner
         davantage, changez son rôle.
       </p>
+
+      <h2 id="menu" className="mt-10 mb-1 text-lg font-semibold">
+        Menu{" "}
+        {nombreMasquees > 0 && (
+          <Pastille ton="alerte">
+            {nombreMasquees} entrée{nombreMasquees > 1 ? "s" : ""} masquée{nombreMasquees > 1 ? "s" : ""}
+          </Pastille>
+        )}
+      </h2>
+      <p className="mb-4 max-w-[70ch] text-sm text-[var(--encre-douce)]">
+        Chaque entrée du menu, une à une : Caméras, Visiteurs, Perdiem, Mon
+        courrier, Mon terrain… Masquée, elle disparaît de son menu, de son
+        accueil et de sa recherche, et sa page ne s&apos;ouvre plus, même par
+        son adresse. Masquer retire, n&apos;accorde jamais : le rôle décide
+        toujours de ce qui reste.
+      </p>
+      <MenuMembre membershipId={fiche.membershipId} domaines={domaines} modifiable={modifiable} />
     </>
   );
 }

@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import { avecDroitsDeTous, definitionDroit, presetRole, resoudreDroits } from "@/lib/droits/catalogue";
-import { destinationApresConnexion, domaineDe, entreeCourante, GROUPES_MODULES, groupesVisibles } from "@/lib/navigation";
+import {
+  cheminMasque,
+  destinationApresConnexion,
+  domaineDe,
+  entreeCourante,
+  entreeMasquable,
+  GROUPES_MODULES,
+  groupesVisibles,
+  raccourcisCompte,
+  TOUTES_LES_ENTREES,
+} from "@/lib/navigation";
 
 const tous = GROUPES_MODULES.flatMap((g) => g.modules);
 const modulesDe = (droits: string[]) => droits.map((d) => definitionDroit(d as never).moduleKey);
@@ -113,5 +123,57 @@ describe("entreeCourante", () => {
   it("n'allume le tableau de bord que sur sa propre page", () => {
     expect(entreeCourante("/", entrees)).toBe("/");
     expect(entreeCourante("/mot-de-passe", entrees)).toBeNull();
+  });
+});
+
+describe("entrées du menu masquées à un compte", () => {
+  const ID = "0193b0c4-7a1e-7c3d-9f00-1234567890ab";
+
+  it("retire l'entrée du menu, sans toucher aux autres du même domaine", () => {
+    const droits = ["securite.consulter", "visiteurs.annoncer"] as never[];
+    const avant = groupesVisibles(droits, ["securite", "visiteurs"]).flatMap((g) => g.modules.map((m) => m.href));
+    expect(avant).toEqual(expect.arrayContaining(["/securite", "/visiteurs"]));
+    const apres = groupesVisibles(droits, ["securite", "visiteurs"], ["/securite"]).flatMap((g) => g.modules.map((m) => m.href));
+    expect(apres).toContain("/visiteurs");
+    expect(apres).not.toContain("/securite");
+  });
+
+  it("ferme la page et ses sous-pages, même par l'adresse", () => {
+    expect(cheminMasque("/securite", ["/securite"])).toBe(true);
+    expect(cheminMasque("/securite/cameras/nouvelle", ["/securite"])).toBe(true);
+    expect(cheminMasque("/perdiem?statut=attente", ["/perdiem"])).toBe(true);
+    expect(cheminMasque("/securite", [])).toBe(false);
+    expect(cheminMasque("/visiteurs", ["/securite"])).toBe(false);
+  });
+
+  it("laisse l'entrée la plus précise décider : masquer Trésorerie laisse Bon de caisse", () => {
+    expect(cheminMasque("/tresorerie", ["/tresorerie"])).toBe(true);
+    expect(cheminMasque("/tresorerie/caisse", ["/tresorerie"])).toBe(false);
+    expect(cheminMasque("/tresorerie/caisse", ["/tresorerie/caisse"])).toBe(true);
+    expect(cheminMasque("/tresorerie", ["/tresorerie/caisse"])).toBe(false);
+  });
+
+  it("garde ouverte la fiche d'un objet qu'une autre entrée du module mène à ouvrir", () => {
+    // Le registre du courrier masqué : le pli imputé s'ouvre toujours depuis « Mon courrier ».
+    expect(cheminMasque("/courrier", ["/courrier"])).toBe(true);
+    expect(cheminMasque(`/courrier/${ID}`, ["/courrier"])).toBe(false);
+    // Les deux masqués : plus rien du module ne s'ouvre.
+    expect(cheminMasque(`/courrier/${ID}`, ["/courrier", "/courrier/mon-courrier"])).toBe(true);
+    expect(cheminMasque("/courrier/mon-courrier", ["/courrier/mon-courrier"])).toBe(true);
+  });
+
+  it("ne masque jamais l'administration", () => {
+    const membres = TOUTES_LES_ENTREES.find((e) => e.href === "/membres")!;
+    expect(entreeMasquable(membres)).toBe(false);
+    for (const href of ["/securite", "/visiteurs", "/perdiem", "/enquetes", "/courrier/mon-courrier", "/terrain"]) {
+      const entree = TOUTES_LES_ENTREES.find((e) => e.href === href);
+      expect(entree, href).toBeDefined();
+      expect(entreeMasquable(entree!), href).toBe(true);
+    }
+  });
+
+  it("retire aussi le raccourci du menu de compte", () => {
+    expect(raccourcisCompte(["taches", "planning"]).map((r) => r.href)).toContain("/taches");
+    expect(raccourcisCompte(["taches", "planning"], ["/taches"]).map((r) => r.href)).not.toContain("/taches");
   });
 });

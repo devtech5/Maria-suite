@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Pastille } from "@/components/ui/primitives";
 import type { NiveauAcces } from "@/lib/droits/acces";
 
-import { basculerModule, definirAcces, type ResultatAcces } from "./actions";
+import { basculerEntreeMenu, basculerModule, definirAcces, type ResultatAcces } from "./actions";
 
 export interface LigneAcces {
   cle: string;
@@ -183,6 +183,99 @@ export function BasculesModules({
           </li>
         ))}
       </ul>
+    </>
+  );
+}
+
+export interface EntreeMenuMembre {
+  href: string;
+  libelle: string;
+  description: string;
+  masquee: boolean;
+  /** Pourquoi l'entrée n'apparaît pas de toute façon (hors du rôle, module fermé), ou null. */
+  absente: string | null;
+}
+
+export interface DomaineMenuMembre {
+  cle: string;
+  titre: string;
+  entrees: EntreeMenuMembre[];
+}
+
+/**
+ * Le menu d'un compte, entrée par entrée : chaque interrupteur montre ou
+ * masque UNE entrée (Caméras, Visiteurs, Mon courrier…), sans toucher au
+ * rôle. Une entrée que le rôle n'ouvre pas reste réglable : masquée, elle
+ * le restera si le rôle change.
+ */
+export function MenuMembre({
+  membershipId,
+  domaines,
+  modifiable,
+}: {
+  membershipId: string;
+  domaines: DomaineMenuMembre[];
+  modifiable: boolean;
+}) {
+  const [resultat, setResultat] = useState<ResultatAcces | null>(null);
+  const [enCours, demarrer] = useTransition();
+  const routeur = useRouter();
+
+  function basculer(entree: EntreeMenuMembre) {
+    setResultat(null);
+    demarrer(async () => {
+      const r = await basculerEntreeMenu(membershipId, entree.href, !entree.masquee);
+      setResultat(r);
+      if (r.ok) routeur.refresh();
+    });
+  }
+
+  return (
+    <>
+      <Retour resultat={resultat} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        {domaines.map((domaine) => (
+          <section
+            key={domaine.cle}
+            aria-label={domaine.titre}
+            className="overflow-hidden rounded-xl border border-[var(--filet)] bg-[var(--surface)]"
+          >
+            <h3 className="border-b border-[var(--filet)] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--encre-faible)]">
+              {domaine.titre}
+            </h3>
+            <ul className="divide-y divide-[var(--filet)]">
+              {domaine.entrees.map((entree) => (
+                <li key={entree.href} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <div className="min-w-0">
+                    <p className={`text-sm font-medium ${entree.masquee ? "text-[var(--encre-faible)] line-through" : ""}`}>
+                      {entree.libelle}
+                    </p>
+                    {entree.absente && <p className="text-xs text-[var(--encre-faible)]">{entree.absente}</p>}
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={!entree.masquee}
+                    aria-label={`${entree.masquee ? "Montrer" : "Masquer"} ${entree.libelle}`}
+                    title={entree.masquee ? "Masquée : cliquez pour la montrer" : "Visible : cliquez pour la masquer"}
+                    disabled={!modifiable || enCours}
+                    onClick={() => basculer(entree)}
+                    className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
+                      entree.masquee ? "bg-[var(--filet)]" : "bg-valide-500"
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-1 size-5 rounded-full bg-white shadow transition-all ${
+                        entree.masquee ? "left-1" : "left-6"
+                      }`}
+                    />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </>
   );
 }

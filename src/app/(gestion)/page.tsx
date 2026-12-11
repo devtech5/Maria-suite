@@ -13,6 +13,7 @@ import { fmt, fmtCompact, fmtDateIso, fmtEntier } from "@/lib/format";
 import { apercuActif, moduleOuvert } from "@/lib/modules/garde";
 import { droitsActifs } from "@/lib/droits/garde";
 import { definitionDroit, type Droit } from "@/lib/droits/catalogue";
+import { cheminMasque } from "@/lib/navigation";
 import {
   listerActifs,
   listerEcheances,
@@ -286,7 +287,8 @@ export default async function PageTableauDeBord() {
       : toutesLesAlertes.filter((alerte) => alerte.source === "base")
   ).filter((alerte) => {
     const droit = droitRequis(alerte.href);
-    return droit === null || droits.has(droit);
+    // Une alerte qui mène à un écran masqué au compte ne s'affiche pas non plus.
+    return (droit === null || droits.has(droit)) && !cheminMasque(alerte.href, session.entreesMasquees);
   });
 
   // Les créances sont la somme des encours non lettrés, tous clients
@@ -319,7 +321,9 @@ export default async function PageTableauDeBord() {
     { href: "/tresorerie/caisse", libelle: "Bon de caisse", icone: "M3 7h18v10H3zM12 12h.01M7 12h.01", droit: "tresorerie.bon.demander" as Droit },
     { href: "/validations", libelle: "Valider", icone: "M9 3h6v3H9zM6 5h12v16H6zM9 13l2 2 4-4", droit: null },
     { href: "/rapports", libelle: "Rapports", icone: "M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-6", droit: "rapports.consulter" as Droit },
-  ].filter((a) => (a.droit === null ? categoriesAValider.length > 0 : droits.has(a.droit) && moduleOuvert(definitionDroit(a.droit).moduleKey)));
+  ]
+    .filter((a) => (a.droit === null ? categoriesAValider.length > 0 : droits.has(a.droit) && moduleOuvert(definitionDroit(a.droit).moduleKey)))
+    .filter((a) => !cheminMasque(a.href, session.entreesMasquees));
   const etiquettes = series.mois.map(libelleMois);
   const variationFacture = variation(series.factureHt);
 

@@ -1,11 +1,14 @@
 import "server-only";
 
 import { cache } from "react";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { moduleOuvert } from "@/lib/modules/garde";
+import { cheminMasque } from "@/lib/navigation";
 import { CLE_MODULE_REGLEMENT, versionAAccepter } from "@/modules/reglement/garde";
 
+import { EN_TETE_CHEMIN } from "./chemin";
 import { CONNEXION_EXPIREE, lireSession, type SessionActive } from "./session";
 
 /**
@@ -47,6 +50,9 @@ const reglementEnAttente = cache(async (organizationId: string, userId: string):
   moduleOuvert(CLE_MODULE_REGLEMENT) ? versionAAccepter(organizationId, userId) : null,
 );
 
+/** Où mène un écran masqué au compte : l'accueil, qui le dit. */
+export const ECRAN_MASQUE = "/accueil?masque=1";
+
 /** L'écran où se lit et s'accepte le règlement en vigueur. */
 export const LECTURE_REGLEMENT = "/lecture-reglement";
 
@@ -85,5 +91,11 @@ export async function exigerEntreprise(options: OptionsSession = {}): Promise<
   // à chaque page et à chaque action, et non dans un layout : un layout ne
   // se rejoue pas d'une page à l'autre.
   if (!options.malgreReglement && (await reglementEnAttente(active.organizationId, active.userId))) redirect(LECTURE_REGLEMENT);
+  // Écran masqué au compte par l'administrateur : fermé, même par son
+  // adresse, page comme action. Le chemin vient du proxy (`EN_TETE_CHEMIN`).
+  if (active.entreesMasquees.length > 0) {
+    const chemin = (await headers()).get(EN_TETE_CHEMIN);
+    if (chemin && cheminMasque(chemin, active.entreesMasquees)) redirect(ECRAN_MASQUE);
+  }
   return active as SessionActive & { organizationId: string };
 }

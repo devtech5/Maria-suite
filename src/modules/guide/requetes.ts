@@ -4,6 +4,7 @@ import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { memberships, users } from "@/db/schema";
+import { session } from "@/lib/auth/dal";
 import { droitsActifs } from "@/lib/droits/garde";
 import { modulesOuverts } from "@/lib/modules/garde";
 import { groupesVisibles } from "@/lib/navigation";
@@ -20,7 +21,8 @@ import { guideLectures, guideQuiz } from "./schema";
 
 /** Les chapitres de la session courante : même filtre que le menu. */
 export async function chapitresDeLaSession(): Promise<Chapitre[]> {
-  const entrees = groupesVisibles(await droitsActifs(), modulesOuverts()).flatMap((g) => g.modules.map((m) => m.href));
+  const masquees = (await session())?.entreesMasquees ?? [];
+  const entrees = groupesVisibles(await droitsActifs(), modulesOuverts(), masquees).flatMap((g) => g.modules.map((m) => m.href));
   return chapitresPour(CHAPITRES, entrees);
 }
 

@@ -369,6 +369,21 @@ avant restrictions) : la liste d'Utilisateurs ne propose pas les autres, et
 `ajouterMembre` comme `changerRoleMembre` les refusent. Un gérant n'attribue
 donc pas ce rôle.
 
+**Menu par compte.** Sur `/membres/[id]`, section « Menu » : chaque entrée
+de `GROUPES_MODULES` se masque pour UN compte (`memberships.entrees_masquees`,
+tableau de `href`, action `basculerEntreeMenu`, droit
+`organisation.membre.gerer`, tracée `membre.menu`). Masquer retire, n'accorde
+jamais ; ni le propriétaire, ni soi-même, ni l'administration
+(`entreeMasquable` : module `organisation`). L'entrée sort du menu, de
+l'accueil, de la recherche, du guide, des raccourcis et du tableau de bord
+(`groupesVisibles`, `raccourcisCompte`, `cheminMasque`), et `exigerEntreprise`
+renvoie vers `/accueil?masque=1` toute page qui en relève, même par
+l'adresse : le proxy passe le chemin dans l'en-tête `x-maria-chemin`.
+L'entrée la plus précise décide (masquer « Trésorerie » laisse « Bon de
+caisse ») ; la fiche d'un objet (`…/<uuid>`) reste ouverte si une autre entrée
+du même module est visible (« Mon courrier » ouvre `/courrier/<id>`). Une
+nouvelle entrée de menu se masque d'elle-même.
+
 **Adresses admises — règle stricte.** Seules deux sortes d'adresses ouvrent
 la plateforme : `michael.kadio05@gmail.com`, seule adresse Gmail permise, et
 les adresses du domaine exact `@maria-groupe.com`. Une seule fonction en

@@ -24,6 +24,7 @@ import { droitsDuRoleId } from "@/lib/auth/roles";
 import { droitsHorsPortee } from "@/lib/droits/catalogue";
 import { droitsDuRoleCourant, exigerDroit, refusDroit } from "@/lib/droits/garde";
 import { newId } from "@/lib/ids";
+import { TOUTES_LES_ENTREES, entreeMasquable } from "@/lib/navigation";
 import { getModule } from "@/modules/registry";
 import { estDoublon } from "@/lib/erreurs-pg";
 
@@ -564,6 +565,67 @@ export async function definirAcces(
 
   revalidatePath("/membres", "layout");
   return { ok: true, message: "Accès mis à jour." };
+}
+
+/**
+ * Masque ou rend une entrée du menu à UN compte : Caméras, Visiteurs,
+ * Perdiem, Mon courrier… L'entrée disparaît de son menu, de son accueil et
+ * de sa recherche, et sa page ne s'ouvre plus, même par l'adresse
+ * (`exigerEntreprise`). Masquer retire, n'accorde jamais : les droits du
+ * rôle s'appliquent toujours.
+ *
+ * Le tableau se modifie en une instruction (`array_append` /
+ * `array_remove`) : deux clics rapprochés ne s'écrasent pas.
+ */
+export async function basculerEntreeMenu(
+  membershipId: string,
+  href: string,
+  masquer: boolean,
+): Promise<ResultatAcces> {
+  const session = await exigerEntreprise();
+  const refus = await refusDroit("organisation.membre.gerer");
+  if (refus) return { ok: false, message: refus.erreur };
+
+  const entree = TOUTES_LES_ENTREES.find((e) => e.href === href);
+  if (!entree) return { ok: false, message: "Entrée du menu inconnue." };
+  if (!entreeMasquable(entree)) {
+    return { ok: false, message: "Les écrans d'administration ne se masquent pas : ils sont déjà réservés à qui administre." };
+  }
+
+  const rattachement = await rattachementDe(session.organizationId, membershipId);
+  if (!rattachement) return { ok: false, message: "Membre introuvable." };
+  if (rattachement.proprietaire) {
+    return { ok: false, message: "Le propriétaire voit tout le menu." };
+  }
+  if (rattachement.userId === session.userId) {
+    return { ok: false, message: "On ne règle pas son propre menu." };
+  }
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(memberships)
+      .set({
+        // Retirer d'abord : masquer deux fois ne crée pas de doublon.
+        entreesMasquees: masquer
+          ? sql`array_append(array_remove(${memberships.entreesMasquees}, ${href}::text), ${href}::text)`
+          : sql`array_remove(${memberships.entreesMasquees}, ${href}::text)`,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(memberships.id, membershipId), eq(memberships.organizationId, session.organizationId)));
+
+    await tx.insert(auditLogs).values({
+      id: newId(),
+      organizationId: session.organizationId,
+      userId: session.userId,
+      action: "membre.menu",
+      entityType: "membership",
+      entityId: rattachement.userId,
+      after: { entree: href, libelle: entree.libelle, masquee: masquer },
+    });
+  });
+
+  revalidatePath("/membres", "layout");
+  return { ok: true, message: masquer ? `« ${entree.libelle} » est masqué.` : `« ${entree.libelle} » est de nouveau visible.` };
 }
 
 /**

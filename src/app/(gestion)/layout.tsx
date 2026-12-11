@@ -51,7 +51,7 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
   const droits = [...(await droitsActifs())];
   const ouverts = modulesOuverts();
   // Le « ? » de chaque écran : les sections du guide que cette session peut lire.
-  const visibles = groupesVisibles(droits, ouverts);
+  const visibles = groupesVisibles(droits, ouverts, session.entreesMasquees);
   const aides = visibles.some((g) => g.modules.some((m) => m.href === "/guide"))
     ? cheminsAide(chapitresPour(CHAPITRES, visibles.flatMap((g) => g.modules.map((m) => m.href))), RACINES)
     : null;
@@ -83,7 +83,7 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
       <div id="coque-gestion" className="flex h-dvh overflow-hidden print:block print:h-auto print:overflow-visible">
         {/* À l'impression, seule la page sort : ni bandeaux, ni menu, ni en-tête. */}
         <div className="contents print:hidden">
-          <BarreLaterale droits={droits} modulesOuverts={ouverts} />
+          <BarreLaterale droits={droits} modulesOuverts={ouverts} masquees={session.entreesMasquees} />
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col print:block">
@@ -92,6 +92,7 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
             <EnTete
               droits={droits}
               modulesOuverts={ouverts}
+              masquees={session.entreesMasquees}
               nomUtilisateur={session.nom}
               entrepriseActive={session.organizationNom}
               contexte={<FilAriane entreprise={session.organizationNom} exercice={exerciceCourant} exercices={[exerciceCourant]} />}

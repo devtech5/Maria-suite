@@ -1,8 +1,8 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { db as Db } from "@/db";
-import { employees, memberships, roles, sessions, users } from "@/db/schema";
+import { auditLogs, employees, memberships, roles, sessions, users } from "@/db/schema";
 import { newId } from "@/lib/ids";
 
 import { ouvrirBaseDeTest, semerEntreprise } from "./base";
@@ -28,7 +28,8 @@ vi.mock("@/lib/droits/garde", async () => {
   };
 });
 
-const { ajouterMembre, supprimerMembre } = await import("@/app/(gestion)/membres/actions");
+const { ajouterMembre, basculerEntreeMenu, supprimerMembre } = await import("@/app/(gestion)/membres/actions");
+const { ficheAcces } = await import("@/lib/auth/acces");
 const { collaborateursSansAcces, listerMembres, rattachementDe } = await import("@/lib/auth/membres");
 
 let db: typeof Db;
@@ -191,5 +192,50 @@ describe("liste vue par un gérant", () => {
     const e = await semer();
     const liste = await listerMembres(e.organizationId, { sansProprietaire: true });
     expect(liste.map((m) => m.membershipId)).toEqual([e.gerant]);
+  });
+});
+
+describe("menu d'un compte, entrée par entrée", () => {
+  beforeEach(() => {
+    session.courante = { userId: "", organizationId: "", estProprietaire: false };
+  });
+
+  it("masque puis rend une entrée, sans doublon, et le trace", async () => {
+    const e = await semer();
+    session.courante = { userId: e.proprietaireId, organizationId: e.organizationId, estProprietaire: true };
+
+    expect((await basculerEntreeMenu(e.gerant, "/securite", true)).ok).toBe(true);
+    expect((await basculerEntreeMenu(e.gerant, "/securite", true)).ok).toBe(true);
+    expect((await basculerEntreeMenu(e.gerant, "/courrier/mon-courrier", true)).ok).toBe(true);
+    expect((await ficheAcces(e.organizationId, e.gerant))!.entreesMasquees).toEqual(["/securite", "/courrier/mon-courrier"]);
+
+    expect((await basculerEntreeMenu(e.gerant, "/securite", false)).ok).toBe(true);
+    expect((await ficheAcces(e.organizationId, e.gerant))!.entreesMasquees).toEqual(["/courrier/mon-courrier"]);
+
+    const traces = await db
+      .select()
+      .from(auditLogs)
+      .where(and(eq(auditLogs.organizationId, e.organizationId), eq(auditLogs.action, "membre.menu")));
+    expect(traces).toHaveLength(4);
+  });
+
+  it("refuse une entrée inconnue, l'administration, le propriétaire et soi-même", async () => {
+    const e = await semer();
+    session.courante = { userId: e.proprietaireId, organizationId: e.organizationId, estProprietaire: true };
+    expect((await basculerEntreeMenu(e.gerant, "/n-existe-pas", true)).ok).toBe(false);
+    expect((await basculerEntreeMenu(e.gerant, "/membres", true)).ok).toBe(false);
+    expect((await basculerEntreeMenu(e.proprietaire, "/securite", true)).ok).toBe(false);
+
+    session.courante = { userId: e.gerantId, organizationId: e.organizationId, estProprietaire: false };
+    expect((await basculerEntreeMenu(e.gerant, "/securite", true)).ok).toBe(false);
+    expect((await ficheAcces(e.organizationId, e.gerant))!.entreesMasquees).toEqual([]);
+  });
+
+  it("ne touche pas le compte d'une autre entreprise", async () => {
+    const e = await semer();
+    const autre = await semer();
+    session.courante = { userId: e.proprietaireId, organizationId: e.organizationId, estProprietaire: true };
+    expect((await basculerEntreeMenu(autre.gerant, "/securite", true)).ok).toBe(false);
+    expect((await ficheAcces(autre.organizationId, autre.gerant))!.entreesMasquees).toEqual([]);
   });
 });

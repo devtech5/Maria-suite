@@ -60,6 +60,11 @@ export interface SessionActive {
   /** Créateur de l'entreprise : tous les droits, sans condition. */
   estProprietaire: boolean;
   /**
+   * Entrées du menu masquées pour ce compte par l'administrateur (`href`).
+   * Toujours vide pour le propriétaire. Voir `cheminMasque`.
+   */
+  entreesMasquees: readonly string[];
+  /**
    * Appareil de cette session, tel qu'il s'est annoncé à l'ouverture.
    *
    * Exposé parce que la caisse en a besoin : c'est lui qui rattache un poste
@@ -169,6 +174,7 @@ export async function lireSession(): Promise<SessionActive | null> {
       roleId: memberships.roleId,
       roleCle: roles.key,
       estProprietaire: memberships.isOwner,
+      entreesMasquees: memberships.entreesMasquees,
       delaiVerrouillage: organizations.delaiVerrouillageMinutes,
     })
     .from(memberships)
@@ -214,6 +220,8 @@ export async function lireSession(): Promise<SessionActive | null> {
     roleId: actif?.roleId ?? null,
     roleCle: actif?.roleCle ?? null,
     estProprietaire: actif?.estProprietaire ?? false,
+    // Le propriétaire ne se masque rien : l'entreprise est la sienne.
+    entreesMasquees: actif && !actif.estProprietaire ? actif.entreesMasquees : [],
     deviceId: ligne.deviceId,
     verrouillee: sessionVerrouillee({
       verrouilleeLe: ligne.verrouilleeLe,

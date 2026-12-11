@@ -146,6 +146,17 @@ export const memberships = pgTable(
     invitedByUserId: uuid("invited_by_user_id"),
     joinedAt: timestamp("joined_at", { withTimezone: true }),
 
+    /**
+     * Entrées du menu masquées pour ce compte, par leur chemin (`href` de
+     * `GROUPES_MODULES`) : « Caméras », « Mon courrier »… Réglées par
+     * l'administrateur sur la fiche d'accès ; elles disparaissent du menu et
+     * leurs pages se ferment (`cheminMasque`). Jamais pour le propriétaire.
+     */
+    entreesMasquees: text("entrees_masquees")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+
     ...timestamps,
     ...rowVersion,
   },

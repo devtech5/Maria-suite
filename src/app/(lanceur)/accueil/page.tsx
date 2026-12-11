@@ -31,7 +31,7 @@ export const metadata: Metadata = { title: "Accueil" };
  * entière. Rien n'y figure qui refuserait ensuite l'entrée : même filtre que
  * la barre (droit du rôle ET module ouvert), même liste (`lib/navigation`).
  */
-export default async function PageAccueil() {
+export default async function PageAccueil({ searchParams }: PageProps<"/accueil">) {
   const session = await exigerEntreprise();
   const [droits, role] = await Promise.all([droitsActifs(), nomDuRole(session.roleId)]);
   const ouverts = modulesOuverts();
@@ -39,7 +39,9 @@ export default async function PageAccueil() {
   const anniversaires = ouverts.includes("personnes")
     ? (await anniversairesPour(session.organizationId, { direction: droits.has("personnes.salarie.gerer"), horizon: 7 })).prochains
     : [];
-  const groupes = groupesVisibles(droits, ouverts);
+  const groupes = groupesVisibles(droits, ouverts, session.entreesMasquees);
+  // Renvoyé d'un écran masqué à son compte (`ECRAN_MASQUE`) : on le lui dit.
+  const depuisMasque = (await searchParams).masque === "1";
   const total = groupes.reduce((s, g) => s + g.modules.length, 0);
 
   type EntreeTuile = { href: string; libelle: string; description: string; icone: CleIcone };
@@ -72,7 +74,7 @@ export default async function PageAccueil() {
           nomUtilisateur={session.nom}
           entrepriseActive={session.organizationNom}
           gereLesMembres={droits.has("organisation.membre.gerer")}
-          raccourcis={raccourcisCompte(ouverts)}
+          raccourcis={raccourcisCompte(ouverts, session.entreesMasquees)}
         />
       </div>
 
@@ -84,6 +86,12 @@ export default async function PageAccueil() {
           {session.nom}
           {role && <> · {role}</>} · {total} module{total > 1 ? "s" : ""}
         </p>
+
+        {depuisMasque && (
+          <p role="status" className="mt-4 max-w-md rounded-xl border border-[var(--filet)] bg-[var(--surface)] px-4 py-3 text-center text-sm text-[var(--encre-douce)]">
+            Cet écran n&apos;est pas ouvert pour votre compte. Adressez-vous à l&apos;administrateur si vous en avez besoin.
+          </p>
+        )}
 
         <BandeauAnniversaires prochains={anniversaires} lien={droits.has("planning.utiliser") ? "/anniversaires" : null} />
 
