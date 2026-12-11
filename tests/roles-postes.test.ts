@@ -20,6 +20,8 @@ describe("rôle d'un poste", () => {
     expect(presetDuPoste("Magasinier(ère)")?.cle).toBe("magasinier");
     expect(presetDuPoste("Secrétaire")?.cle).toBe("secretaire");
     expect(presetDuPoste("Responsable des ressources humaines")?.cle).toBe("responsable_rh");
+    expect(presetDuPoste("Responsable informatique")?.cle).toBe("responsable_informatique");
+    expect(presetDuPoste("Informaticien")).toBeUndefined();
     expect(presetDuPoste("Architecte")).toBeUndefined();
   });
 

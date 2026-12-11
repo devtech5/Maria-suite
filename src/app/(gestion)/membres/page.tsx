@@ -7,7 +7,8 @@ import { modulesCoupes, modulesDesactivesParRole, niveauxParMembre, restrictions
 import { collaborateursSansAcces, listerMembres, rolesAttribuables } from "@/lib/auth/membres";
 import { rolesDeLEntreprise } from "@/lib/auth/roles";
 import { modulesDuRole } from "@/lib/droits/acces";
-import { TOUS_LES_DROITS } from "@/lib/droits/catalogue";
+import { droitsHorsPortee, TOUS_LES_DROITS } from "@/lib/droits/catalogue";
+import { droitsDuRoleCourant } from "@/lib/droits/garde";
 import { iconeDuModule } from "@/lib/modules/icones";
 import { modulesOuverts } from "@/lib/modules/garde";
 import { getModule } from "@/modules/registry";
@@ -25,7 +26,7 @@ export default async function PageMembres({ searchParams }: PageProps<"/membres"
   const session = await exigerEntreprise();
   const { q } = lireFiltresListe(await searchParams);
 
-  const [membres, roles, restrictions, tousLesRoles, niveaux, desactivesParRole, coupes, collaborateurs] = await Promise.all([
+  const [membres, proposables, restrictions, tousLesRoles, niveaux, desactivesParRole, coupes, collaborateurs, detenus] = await Promise.all([
     // Un gérant voit tout l'écran, sauf le compte du propriétaire.
     listerMembres(session.organizationId, { sansProprietaire: !session.estProprietaire }),
     rolesAttribuables(session.organizationId),
@@ -35,12 +36,16 @@ export default async function PageMembres({ searchParams }: PageProps<"/membres"
     modulesDesactivesParRole(session.organizationId),
     modulesCoupes(session.organizationId),
     collaborateursSansAcces(session.organizationId),
+    droitsDuRoleCourant(),
   ]);
 
   // Les modules proposés à une personne : ceux que son rôle ouvre, parmi les
   // modules en service. Le propriétaire les a tous, sans désactivation.
   const enService = modulesOuverts().filter((cle) => !coupes.has(cle) && getModule(cle));
   const droitsDuRole = new Map(tousLesRoles.map((r) => [r.id, r.droits]));
+  // On n'attribue qu'un rôle dont on détient tous les droits : la liste ne
+  // propose pas les autres, l'action les refuse de toute façon.
+  const roles = proposables.filter((r) => droitsHorsPortee(detenus, droitsDuRole.get(r.id) ?? []).length === 0);
   const horodatage = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Abidjan" });
 
   const actifs = membres.filter((membre) => membre.statut === "actif").length;

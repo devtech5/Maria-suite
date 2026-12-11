@@ -98,7 +98,7 @@ export const SERVICES_DE_DEPART: readonly ServiceDeDepart[] = [
     libelle: "Informatique",
     pole: "support",
     mission: "Parc informatique, réseau, logiciels, messagerie et sécurité des données.",
-    postes: ["Informaticien"],
+    postes: ["Responsable informatique", "Informaticien"],
   },
   {
     code: "QHSE",

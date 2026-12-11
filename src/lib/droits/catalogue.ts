@@ -1279,6 +1279,17 @@ export function droitsAccordables(
   return retenus;
 }
 
+/**
+ * Droits d'un rôle que l'on ne détient pas soi-même. Attribuer un rôle,
+ * c'est accorder ses droits : on n'accorde que ce que l'on détient
+ * (`droitsAccordables`). Sans cette règle, un gérant ouvrirait à un tiers
+ * les paramètres de l'entreprise en lui donnant un rôle plus large que le
+ * sien. Le propriétaire détient tout ; les droits de tous ne comptent pas.
+ */
+export function droitsHorsPortee(detenus: ReadonlySet<Droit>, droitsDuRole: readonly Droit[]): Droit[] {
+  return droitsDuRole.filter((d) => !detenus.has(d) && !DROITS_DE_TOUS.includes(d));
+}
+
 // --------------------------------------------------------------------- rôles
 
 /**
@@ -1360,6 +1371,14 @@ export const PRESETS_ROLES = [
       "Tient l'exploitation au quotidien. Tout sauf ce qui engage " +
       "financièrement l'entreprise.",
     droits: TOUS_LES_DROITS.filter((cle) => cle !== "organisation.parametres.gerer"),
+  },
+  {
+    cle: "responsable_informatique",
+    nom: "Responsable informatique",
+    description:
+      "Support et dépannage des collaborateurs : tous les droits, comme le propriétaire, pour " +
+      "voir et reprendre ce que chacun voit. Seul qui détient tous ces droits peut l'attribuer.",
+    droits: TOUS_LES_DROITS,
   },
   {
     cle: "gerant_adjoint",
