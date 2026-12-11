@@ -41,6 +41,8 @@ describe("rôle d'un poste", () => {
         "Responsable administratif et financier",
         "Analyste financier(ère)",
         "Chargé(e) de recherche de financement",
+        "Responsable projet",
+        "Responsable de projets",
         "Caissier(ère)",
         "Chargé(e) des ressources humaines",
         "Homme de main / Protocole",
@@ -69,6 +71,8 @@ describe("rôle d'un poste", () => {
       "Responsable administratif et financier": "finance",
       "Analyste financier(ère)": "analyse",
       "Chargé(e) de recherche de financement": "financement",
+      "Responsable projet": "projet",
+      "Responsable de projets": "projet",
       "Caissier(ère)": "caisse",
       "Chargé(e) des ressources humaines": "rh",
       "Homme de main / Protocole": "protocole",
@@ -114,6 +118,13 @@ describe("rôle d'un poste", () => {
     }
     expect(roleDuPoste("Ingénieur(e) génie civil")).toMatchObject({ genre: "compose", cle: "ingenieur-genie-civil", nom: "Ingénieur(e) génie civil" });
     expect(cleRoleDuPoste("!!", "0192f0aa-1234")).toBe("poste-0192f0aa");
+  });
+
+  it("donne au responsable projet un rôle à son nom, avec les droits du chef de projet", () => {
+    expect(presetDuPoste("Responsable projet")).toBeUndefined();
+    const role = roleDuPoste("Responsable projet");
+    expect(role).toMatchObject({ genre: "compose", cle: "responsable-projet", nom: "Responsable projet" });
+    expect(droitsDuPoste("Responsable projet")).toEqual(expect.arrayContaining([...presetRole("chef_projet")!.droits]));
   });
 
   it("dit dans sa description ce que le rôle ouvre et où il se modifie", () => {

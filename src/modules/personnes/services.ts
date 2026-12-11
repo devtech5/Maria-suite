@@ -163,7 +163,7 @@ export const SERVICES_DE_DEPART: readonly ServiceDeDepart[] = [
     libelle: "Conception de projets et financement",
     pole: "metiers",
     mission: "Montage de projets, études de faisabilité, dossiers bailleurs et banques, levée de fonds, partenariats.",
-    postes: ["Chef de projet", "Chargé(e) de recherche de financement", "Analyste financier(ère)"],
+    postes: ["Chef de projet", "Responsable projet", "Chargé(e) de recherche de financement", "Analyste financier(ère)"],
   },
 
   // Pôles demandés par la direction (migration 0122) : ils regroupent une
