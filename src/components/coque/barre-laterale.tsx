@@ -46,8 +46,8 @@ function entreesPilotage(droits: Droit[], modulesOuverts: string[]): Entree[] {
  * Sections visibles par la session. Le Pilotage existe toujours ; un autre
  * domaine sans module ouvert disparaît : un intertitre seul n'informe de rien.
  */
-function sectionsVisibles(droits: Droit[], modulesOuverts: string[]): Section[] {
-  const groupes = groupesVisibles(droits, modulesOuverts);
+function sectionsVisibles(droits: Droit[], modulesOuverts: string[], masquees: readonly string[]): Section[] {
+  const groupes = groupesVisibles(droits, modulesOuverts, masquees);
   const pilotage = groupes.find((g) => g.cle === "pilotage");
   return [
     { cle: "pilotage", titre: "Pilotage", icone: "tableau-de-bord", entrees: [...entreesPilotage(droits, modulesOuverts), ...(pilotage?.modules ?? [])] },
@@ -182,8 +182,17 @@ function Rail({ sections, deplier }: { sections: Section[]; deplier: (cle: strin
  * pastille blanche. Un bouton la réduit à un rail d'icônes, une par domaine, pour
  * laisser la place au contenu.
  */
-export function BarreLaterale({ droits, modulesOuverts }: { droits: Droit[]; modulesOuverts: string[] }) {
-  const sections = sectionsVisibles(droits, modulesOuverts);
+export function BarreLaterale({
+  droits,
+  modulesOuverts,
+  masquees,
+}: {
+  droits: Droit[];
+  modulesOuverts: string[];
+  /** Entrées masquées au compte par l'administrateur. */
+  masquees: readonly string[];
+}) {
+  const sections = sectionsVisibles(droits, modulesOuverts, masquees);
   const [reduite, setReduite] = useState(false);
   // Le domaine choisi depuis le rail : la liste remonte (clé) et l'ouvre.
   const [demande, setDemande] = useState<{ cle: string; n: number } | null>(null);
@@ -235,6 +244,7 @@ export function BarreLaterale({ droits, modulesOuverts }: { droits: Droit[]; mod
 export function EnTete({
   droits,
   modulesOuverts,
+  masquees,
   nomUtilisateur,
   entrepriseActive,
   contexte,
@@ -244,6 +254,8 @@ export function EnTete({
   droits: Droit[];
   /** Modules ouverts sur l'instance : un droit accordé ne suffit pas à afficher un module coupé. */
   modulesOuverts: string[];
+  /** Entrées masquées au compte par l'administrateur. */
+  masquees: readonly string[];
   nomUtilisateur: string;
   entrepriseActive: string | null;
   /** Entreprise et exercice, à gauche. */
@@ -296,7 +308,7 @@ export function EnTete({
           nomUtilisateur={nomUtilisateur}
           entrepriseActive={entrepriseActive}
           gereLesMembres={droits.includes("organisation.membre.gerer")}
-          raccourcis={raccourcisCompte(modulesOuverts)}
+          raccourcis={raccourcisCompte(modulesOuverts, masquees)}
         />
       </div>
 
@@ -308,7 +320,7 @@ export function EnTete({
               <Marque />
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-1">
-              <ListeSections sections={sectionsVisibles(droits, modulesOuverts)} onChoisir={() => setOuvertSur(null)} />
+              <ListeSections sections={sectionsVisibles(droits, modulesOuverts, masquees)} onChoisir={() => setOuvertSur(null)} />
             </div>
           </div>
         </div>

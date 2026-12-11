@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { EN_TETE_CHEMIN } from "@/lib/auth/chemin";
 import { COOKIE_SESSION } from "@/lib/auth/session";
 
 /**
@@ -27,11 +28,22 @@ const ROUTES_PUBLIQUES = ["/connexion"];
  */
 const ROUTES_LIBRES = ["/mot-de-passe-oublie", "/reinitialiser", "/consulter/", "/desinscription/", "/avis/", "/api/video/"];
 
+/**
+ * Laisse passer la requête en lui posant le chemin demandé (`EN_TETE_CHEMIN`),
+ * qu'une page ou une action lit pour fermer un écran masqué au compte. Écrasé
+ * à chaque fois : la valeur envoyée par le navigateur ne compte pas.
+ */
+function suite(requete: NextRequest): NextResponse {
+  const enTetes = new Headers(requete.headers);
+  enTetes.set(EN_TETE_CHEMIN, requete.nextUrl.pathname);
+  return NextResponse.next({ request: { headers: enTetes } });
+}
+
 export default function proxy(requete: NextRequest) {
   const chemin = requete.nextUrl.pathname;
   const aUnCookie = Boolean(requete.cookies.get(COOKIE_SESSION)?.value);
   const estPublique = ROUTES_PUBLIQUES.some((route) => chemin.startsWith(route));
-  if (ROUTES_LIBRES.some((route) => chemin.startsWith(route))) return NextResponse.next();
+  if (ROUTES_LIBRES.some((route) => chemin.startsWith(route))) return suite(requete);
 
   if (!aUnCookie && !estPublique) {
     const destination = new URL("/connexion", requete.nextUrl);
@@ -45,14 +57,14 @@ export default function proxy(requete: NextRequest) {
     // On l'efface et on sert la connexion — au pire, ce lien déconnecte le
     // navigateur qui le suit, ce que fait déjà le bouton de déconnexion.
     if (requete.nextUrl.searchParams.has("expiree")) {
-      const reponse = NextResponse.next();
+      const reponse = suite(requete);
       reponse.cookies.delete(COOKIE_SESSION);
       return reponse;
     }
     return NextResponse.redirect(new URL("/accueil", requete.nextUrl));
   }
 
-  return NextResponse.next();
+  return suite(requete);
 }
 
 export const config = {

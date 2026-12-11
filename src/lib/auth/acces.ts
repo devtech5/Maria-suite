@@ -35,6 +35,8 @@ export interface FicheAcces {
   droitsDuRole: Set<Droit>;
   /** Niveaux posés, par module. Absent : complet. */
   niveaux: Map<string, NiveauAcces>;
+  /** Entrées du menu masquées au compte (`href`). */
+  entreesMasquees: string[];
 }
 
 /**
@@ -56,6 +58,7 @@ export async function ficheAcces(
       roleCle: roles.key,
       roleNom: roles.name,
       proprietaire: memberships.isOwner,
+      entreesMasquees: memberships.entreesMasquees,
     })
     .from(memberships)
     .innerJoin(users, eq(users.id, memberships.userId))
@@ -96,6 +99,7 @@ export async function ficheAcces(
       accords: accords.map((a) => a.cle),
     }),
     niveaux: new Map(niveaux.map((n) => [n.cle, n.niveau])),
+    entreesMasquees: membre.entreesMasquees,
   };
 }
 

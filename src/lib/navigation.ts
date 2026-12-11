@@ -240,10 +240,15 @@ export const RACCOURCIS_COMPTE: { href: string; libelle: string; module: string 
   { href: "/mot-de-passe", libelle: "Changer de mot de passe", module: "organisation" },
 ];
 
-/** Les raccourcis du menu de compte dont le module est ouvert. */
-export function raccourcisCompte(modulesOuverts: Iterable<string>): { href: string; libelle: string }[] {
+/** Les raccourcis du menu de compte dont le module est ouvert et l'écran pas masqué au compte. */
+export function raccourcisCompte(
+  modulesOuverts: Iterable<string>,
+  masquees: readonly string[] = [],
+): { href: string; libelle: string }[] {
   const ouverts = new Set([...modulesOuverts, "organisation"]);
-  return RACCOURCIS_COMPTE.filter((r) => ouverts.has(r.module)).map(({ href, libelle }) => ({ href, libelle }));
+  return RACCOURCIS_COMPTE.filter((r) => ouverts.has(r.module) && !cheminMasque(r.href, masquees)).map(
+    ({ href, libelle }) => ({ href, libelle }),
+  );
 }
 
 /**
@@ -253,14 +258,69 @@ export function raccourcisCompte(modulesOuverts: Iterable<string>): { href: stri
  *
  * Du confort, pas une protection — chaque module revérifie son droit.
  */
-export function groupesVisibles(droits: Iterable<Droit>, modulesOuverts: Iterable<string>): GroupeModules[] {
+export function groupesVisibles(
+  droits: Iterable<Droit>,
+  modulesOuverts: Iterable<string>,
+  /** Entrées masquées pour le compte par l'administrateur (`href`). */
+  masquees: readonly string[] = [],
+): GroupeModules[] {
   const accordes = new Set(droits);
   // Le transverse (utilisateurs, mot de passe) n'est pas un module : toujours ouvert.
   const ouverts = new Set([...modulesOuverts, "organisation"]);
   return GROUPES_MODULES.map((g) => ({
     ...g,
-    modules: g.modules.filter((m) => accordes.has(m.droit) && ouverts.has(definitionDroit(m.droit).moduleKey)),
+    modules: g.modules.filter(
+      (m) => accordes.has(m.droit) && ouverts.has(definitionDroit(m.droit).moduleKey) && !masquees.includes(m.href),
+    ),
   })).filter((g) => g.modules.length > 0);
+}
+
+/** Toutes les entrées du menu, dans l'ordre de la carte. */
+export const TOUTES_LES_ENTREES: readonly EntreeModule[] = GROUPES_MODULES.flatMap((g) => g.modules);
+
+/**
+ * Une entrée se masque pour un compte, sauf celles de l'administration
+ * (Utilisateurs, Entreprise, Journal…) : le transverse ne se restreint pas,
+ * et ses écrans sont déjà réservés à qui administre.
+ */
+export function entreeMasquable(entree: Pick<EntreeModule, "droit">): boolean {
+  return definitionDroit(entree.droit).moduleKey !== "organisation";
+}
+
+/** La fiche d'un objet : un segment de chemin qui est un identifiant. */
+const SEGMENT_IDENTIFIANT = /\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\/|$)/i;
+
+function moduleDeLEntree(href: string): string | undefined {
+  const entree = TOUTES_LES_ENTREES.find((e) => e.href === href);
+  return entree ? definitionDroit(entree.droit).moduleKey : undefined;
+}
+
+/**
+ * Vrai si ce chemin relève d'une entrée masquée pour le compte : la page ne
+ * s'ouvre pas, même par son adresse. L'entrée la plus précise décide
+ * (`entreeCourante`) : masquer « Trésorerie » laisse « Bon de caisse ».
+ *
+ * Une exception : la fiche d'un objet (`…/<identifiant>`) reste ouverte si
+ * une AUTRE entrée du même module est visible. « Mon courrier » ouvre le pli
+ * imputé sous `/courrier/<id>`, « Mes transmissions » le bordereau sous
+ * `/transmissions/<id>`, « Mon terrain » le projet : masquer le registre ne
+ * doit pas fermer ce que chacun reçoit. Les droits, eux, s'appliquent
+ * toujours ; masquer ne fait que retirer.
+ */
+export function cheminMasque(chemin: string, masquees: readonly string[]): boolean {
+  if (masquees.length === 0) return false;
+  // Un lien peut porter sa recherche (« /stock?alerte=1 ») : seul le chemin compte.
+  chemin = chemin.split(/[?#]/)[0];
+  const href = entreeCourante(chemin, [...TOUTES_LES_ENTREES]);
+  if (!href || !masquees.includes(href)) return false;
+  if (SEGMENT_IDENTIFIANT.test(chemin)) {
+    const cleModule = moduleDeLEntree(href);
+    const autreVisible = TOUTES_LES_ENTREES.some(
+      (e) => e.href !== href && !masquees.includes(e.href) && definitionDroit(e.droit).moduleKey === cleModule,
+    );
+    if (autreVisible) return false;
+  }
+  return true;
 }
 
 /** Un chemin relève d'une entrée s'il est sa racine ou s'il descend d'elle — « /stockage » n'est pas « /stock ». */

@@ -986,7 +986,7 @@ export const CHAPITRES_GESTION: Chapitre[] = [
     cle: "utilisateurs",
     titre: "Utilisateurs, rôles et modules",
     entree: "/membres",
-    resume: "Inviter, attribuer un rôle, composer un rôle, ouvrir ou couper un module.",
+    resume: "Inviter, attribuer un rôle, composer un rôle, ouvrir ou couper un module, masquer des écrans à une personne.",
     sections: [
       {
         ancre: "inviter",
@@ -1002,6 +1002,14 @@ export const CHAPITRES_GESTION: Chapitre[] = [
           "Un rôle préréglé (gérant, comptable, secrétaire…) vient de Maria Suite ; un rôle composé choisit ses droits case par case. On n'accorde que les droits que l'on détient soi-même.",
           "Chaque poste du personnel (architecte, gardien, PDG…) est aussi un rôle, rangé sous « Postes » dans la liste : un rôle composé à son nom, avec les droits du compte de base et ceux de son métier, qui se modifient ici. Un poste qui est déjà un rôle préréglé (comptable, commercial…) y renvoie sans doublon.",
           "L'onglet Modules ouvre ou coupe un module pour toute l'entreprise : coupé, il disparaît du menu et du guide.",
+        ],
+      },
+      {
+        ancre: "menu",
+        titre: "Masquer des écrans à une personne",
+        texte: [
+          "Ouvrez un utilisateur dans la liste : la section « Menu » reprend chaque entrée du menu, une à une (Caméras, Visiteurs, Perdiem, Enquêtes, Mon courrier, Mon terrain…). Un interrupteur la montre ou la masque pour ce seul compte, sans toucher à son rôle.",
+          "Masquée, l'entrée disparaît de son menu, de son accueil et de sa recherche, et sa page ne s'ouvre plus, même par son adresse. Masquer retire, n'accorde jamais. Les écrans d'administration ne se masquent pas, et le propriétaire voit toujours tout.",
         ],
       },
     ],
