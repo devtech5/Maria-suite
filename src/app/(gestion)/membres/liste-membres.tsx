@@ -15,6 +15,7 @@ import {
 } from "./actions";
 import { FenetreModules, type ModuleDuMembre } from "./fenetre-modules";
 import { MotDePasseRemis } from "./mot-de-passe-remis";
+import { OptionsRoles } from "./options-roles";
 
 export interface LigneMembre {
   membershipId: string;
@@ -277,11 +278,7 @@ function SelecteurRole({
             {membre.roleNom}
           </option>
         )}
-        {roles.map((role) => (
-          <option key={role.id} value={role.id}>
-            {role.nom}
-          </option>
-        ))}
+        <OptionsRoles roles={roles} />
       </select>
     </form>
   );

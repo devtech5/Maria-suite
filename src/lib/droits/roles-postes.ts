@@ -1,0 +1,287 @@
+/**
+ * Le rôle d'accès que reçoit chaque poste de travail.
+ *
+ * Chaque poste du référentiel (`postes`) est proposé comme rôle dans
+ * « Utilisateurs ». Deux cas :
+ *
+ *   · le poste est un rôle fourni sous un autre accord — « Commercial(e) »
+ *     et « Commercial », « Responsable des ressources humaines » et
+ *     « Responsable RH » : il s'y rattache, sans doublon dans la liste ;
+ *   · sinon, un rôle COMPOSÉ porte son nom, avec les droits du compte de
+ *     base (Collaborateur) et ceux de sa famille de métier. Composé et non
+ *     fourni : l'entreprise en recompose les droits dans l'onglet Rôles.
+ *
+ * Fichier sans base ni React, comme le catalogue : ce qui se décide ici se
+ * teste sans PostgreSQL.
+ */
+
+import { presetRole, PRESETS_ROLES, type Droit, type PresetRole } from "./catalogue";
+
+/**
+ * Le libellé réduit à ses mots : minuscules, sans accents, sans marque du
+ * féminin entre parenthèses. « Directeur(trice) général(e) » donne
+ * « directeur general », « Magasinier(ère) » donne « magasinier ».
+ */
+export function motsDuLibelle(libelle: string): string {
+  return libelle
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/** Postes qui sont un rôle fourni sous un autre nom. */
+const ALIAS_PRESETS: Readonly<Record<string, string>> = {
+  "responsable des ressources humaines": "responsable_rh",
+  "responsable ressources humaines": "responsable_rh",
+};
+
+/** Le rôle fourni auquel le poste revient, ou `undefined`. Jamais celui du propriétaire. */
+export function presetDuPoste(libelle: string): PresetRole | undefined {
+  const mots = motsDuLibelle(libelle);
+  if (!mots) return undefined;
+  const alias = ALIAS_PRESETS[mots];
+  if (alias) return presetRole(alias);
+  return (PRESETS_ROLES as readonly PresetRole[]).find((p) => p.cle !== "proprietaire" && motsDuLibelle(p.nom) === mots);
+}
+
+function droitsDe(cle: string): readonly Droit[] {
+  const preset = presetRole(cle);
+  if (!preset) throw new Error(`Rôle fourni inconnu : ${cle}`);
+  return preset.droits;
+}
+
+export interface FamillePoste {
+  cle: string;
+  /** Ce que la famille ouvre, en une phrase : la description du rôle. */
+  resume: string;
+  /** Les mots du libellé qui y mènent, essayés dans l'ordre des familles. */
+  motif: RegExp | null;
+  /** Ajoutés au compte de base. */
+  droits: readonly Droit[];
+}
+
+/**
+ * Les familles de métier, de la plus précise à la plus large : le premier
+ * motif qui répond l'emporte (« Technicien biomédical » est de la
+ * maintenance avant d'être un technicien du bâtiment).
+ */
+export const FAMILLES_POSTES: readonly FamillePoste[] = [
+  {
+    cle: "direction",
+    resume: "Direction : les droits du gérant, tout sauf les paramètres de l'entreprise.",
+    motif: /\bpdg\b|\bdg\b|directeur general|president/,
+    droits: droitsDe("gerant"),
+  },
+  {
+    cle: "finance",
+    resume: "Finance : comptabilité, trésorerie, achats et paie à préparer ; approuve dépenses et bons de caisse.",
+    motif: /administratif et financier|\bdaf\b|\braf\b|directeur financier|tresorier/,
+    droits: [...droitsDe("comptable"), "depense.approuver", "tresorerie.bon.approuver"],
+  },
+  {
+    cle: "caisse",
+    resume: "Caisse : tient la caisse et décaisse les bons approuvés.",
+    motif: /caissier/,
+    droits: ["tresorerie.consulter", "tresorerie.caisse.tenir"],
+  },
+  {
+    cle: "financement",
+    resume: "Recherche de financement : projets, rapports, marchés et courriers.",
+    motif: /financement|bailleur/,
+    droits: [
+      "projet.consulter",
+      "rapports.consulter",
+      "marches.consulter",
+      "tiers.fiche.consulter",
+      "documents.consulter",
+      "documents.courrier.rediger",
+      "boite_mail.utiliser",
+    ],
+  },
+  {
+    cle: "analyse",
+    resume: "Analyse financière : consulte écritures, rapports, trésorerie et pièces, sans rien saisir.",
+    motif: /analyste|financier|controleur de gestion|auditeur/,
+    droits: [
+      "comptabilite.ecriture.consulter",
+      "rapports.consulter",
+      "tresorerie.consulter",
+      "commercial.piece.consulter",
+      "achats.consulter",
+      "projet.consulter",
+    ],
+  },
+  {
+    cle: "rh",
+    resume: "Ressources humaines : dossiers, contrats, intervenants et pointages ; ne décide pas des congés.",
+    motif: /ressources humaines|\brh\b|paie/,
+    droits: [
+      "personnes.consulter",
+      "personnes.salarie.gerer",
+      "personnes.dossier.consulter",
+      "personnes.dossier.gerer",
+      "personnes.intervenant.gerer",
+      "personnes.pointage.saisir",
+      "presences.consulter",
+      "planning.equipe.consulter",
+      "boite_mail.utiliser",
+      "transmissions.emettre",
+    ],
+  },
+  {
+    cle: "secretariat",
+    resume: "Secrétariat : accueil, courrier, planning de l'équipe en lecture, courriers officiels.",
+    motif: /assistant|receptionniste|secretaire|standardiste/,
+    droits: droitsDe("secretaire"),
+  },
+  {
+    cle: "protocole",
+    resume: "Protocole : reçoit les visiteurs, voit qui est disponible dans l'équipe.",
+    motif: /protocole|hotesse|accueil/,
+    droits: ["visiteurs.accueillir", "planning.equipe.consulter"],
+  },
+  {
+    cle: "securite",
+    resume: "Sécurité : visiteurs, courrier et colis à l'entrée, caméras.",
+    motif: /gardien|vigile|securite/,
+    droits: droitsDe("accueil_securite"),
+  },
+  {
+    cle: "informatique",
+    resume: "Informatique : parc informatique et licences.",
+    motif: /informati|developpeur|reseau/,
+    droits: ["parc_informatique.consulter", "parc_informatique.equipement.gerer", "parc_informatique.licence.gerer"],
+  },
+  {
+    cle: "conduite",
+    resume: "Conduite : véhicules et carburant.",
+    motif: /chauffeur|livreur|coursier/,
+    droits: ["parc_auto.consulter", "parc_auto.carburant.saisir"],
+  },
+  {
+    cle: "maintenance",
+    resume: "Maintenance : matériels et leurs interventions.",
+    motif: /biomedical|maintenance|electricien|mecanicien|plombier/,
+    droits: ["actifs.consulter", "actifs.intervention.saisir", "moyens_generaux.consulter"],
+  },
+  {
+    cle: "direction_commerciale",
+    resume: "Direction commerciale : clients, devis et factures, prospection de l'équipe.",
+    motif: /responsable commercial|directeur commercial|chef des ventes/,
+    droits: [...droitsDe("commercial"), "commercial.prospection.superviser"],
+  },
+  {
+    cle: "commercial",
+    resume: "Commercial : prospecte, suit ses clients, prépare devis et factures ; n'encaisse pas.",
+    motif: /commercial|delegue|vente|immobilier/,
+    droits: droitsDe("commercial"),
+  },
+  {
+    cle: "achats",
+    resume: "Achats : fournisseurs, commandes et réceptions.",
+    motif: /achat|acheteur|approvisionnement/,
+    droits: [
+      "achats.consulter",
+      "achats.commande.gerer",
+      "achats.reception.saisir",
+      "tiers.fiche.consulter",
+      "tiers.fiche.gerer",
+      "stock.article.consulter",
+      "prestataires.consulter",
+    ],
+  },
+  {
+    cle: "communication",
+    resume: "Communication : campagnes et messages aux clients.",
+    motif: /communication|graphiste|community|marketing/,
+    droits: ["communication.consulter", "communication.campagne.gerer", "documents.consulter"],
+  },
+  {
+    cle: "juridique",
+    resume: "Juridique : documents, signatures, courriers et marchés.",
+    motif: /juriste|juridique|avocat/,
+    droits: [
+      "documents.consulter",
+      "documents.gerer",
+      "documents.signature.demander",
+      "documents.courrier.rediger",
+      "marches.consulter",
+      "tiers.fiche.consulter",
+    ],
+  },
+  {
+    cle: "chantier",
+    resume: "Chantier : projets, calculs, pointage des intervenants, tâches de l'équipe, demandes de dépense.",
+    motif: /conducteur de travaux|chef de chantier|chef d equipe/,
+    droits: [
+      "projet.consulter",
+      "projet.terrain.collecter",
+      "calculs.utiliser",
+      "personnes.consulter",
+      "personnes.pointage.saisir",
+      "prestataires.consulter",
+      "actifs.consulter",
+      "actifs.intervention.saisir",
+      "depense.demander",
+      "taches.attribuer",
+      "planning.equipe.consulter",
+      "transmissions.emettre",
+    ],
+  },
+  {
+    cle: "etudes",
+    resume: "Études et technique : projets, relevés de terrain, calculs chantier, transmissions.",
+    motif: /architecte|ingenieur|technicien|dessinateur|metreur|geometre|topographe|geologue|controleur|qhse|btp|travaux/,
+    droits: ["projet.consulter", "projet.terrain.collecter", "calculs.utiliser", "documents.consulter", "transmissions.emettre"],
+  },
+];
+
+/** Le compte de base, que tout rôle de poste reçoit. */
+const FAMILLE_DE_BASE: FamillePoste = {
+  cle: "base",
+  resume: "Le compte de base : messagerie, réunions, annuaire, tâches, planning, congés, missions.",
+  motif: null,
+  droits: [],
+};
+
+export function familleDuPoste(libelle: string): FamillePoste {
+  const mots = motsDuLibelle(libelle);
+  return FAMILLES_POSTES.find((f) => f.motif?.test(mots)) ?? FAMILLE_DE_BASE;
+}
+
+/** Le compte de base suivi de la famille, sans doublon. */
+export function droitsDuPoste(libelle: string): Droit[] {
+  return [...new Set<Droit>([...droitsDe("collaborateur"), ...familleDuPoste(libelle).droits])];
+}
+
+/** Clé d'un rôle tiré d'un poste : celle du libellé, jamais celle d'un rôle fourni. */
+export function cleRoleDuPoste(libelle: string, secours: string): string {
+  const base = motsDuLibelle(libelle).replace(/ /g, "-").slice(0, 40).replace(/-$/, "");
+  const cle = base || `poste-${secours.slice(0, 8)}`;
+  return presetRole(cle) ? `poste-${cle}`.slice(0, 40) : cle;
+}
+
+export type RoleDuPoste =
+  | { genre: "fourni"; cle: string }
+  | { genre: "compose"; cle: string; nom: string; description: string; droits: Droit[] };
+
+/**
+ * Le rôle à proposer pour un poste : un rôle fourni à rejoindre, ou le rôle
+ * composé à créer. `secours` (l'identifiant du poste) fait la clé d'un
+ * libellé sans lettre ni chiffre.
+ */
+export function roleDuPoste(libelle: string, secours = ""): RoleDuPoste {
+  const preset = presetDuPoste(libelle);
+  if (preset) return { genre: "fourni", cle: preset.cle };
+  const nom = libelle.replace(/\s+/g, " ").trim();
+  return {
+    genre: "compose",
+    cle: cleRoleDuPoste(nom, secours),
+    nom,
+    description: `Rôle du référentiel des postes. ${familleDuPoste(nom).resume} Ses droits se modifient dans l'onglet Rôles.`,
+    droits: droitsDuPoste(nom),
+  };
+}

@@ -3,6 +3,7 @@ import "server-only";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db";
+import { poserRolesDesPostes, renommerRoleDuPosteDans } from "@/db/roles-postes";
 import { tracerPour } from "@/lib/audit";
 import { newId } from "@/lib/ids";
 import type { Transaction } from "@/lib/sequences";
@@ -193,27 +194,34 @@ async function libellesExistants(organizationId: string, saufId?: string): Promi
   return lignes.filter((l) => l.id !== saufId).map((l) => l.libelle);
 }
 
-/** Ajoute un poste en fin de liste. */
+/**
+ * Ajoute un poste en fin de liste, et son rôle dans « Utilisateurs »
+ * (`poserRolesDesPostes`), dans la même transaction.
+ */
 export async function ajouterPostePour(organizationId: string, userId: string, saisie: string): Promise<string> {
   const libelle = normaliserLibellePoste(saisie);
   const refus = motifRefusLibellePoste(libelle, await libellesExistants(organizationId));
   if (refus) throw new Error(refus);
 
   const id = newId();
-  await db.insert(postes).values({
-    id,
-    organizationId,
-    libelle,
-    ordre: sql`(select coalesce(max(${postes.ordre}), 0) + 1 from ${postes} where ${postes.organizationId} = ${organizationId})`,
+  await db.transaction(async (tx) => {
+    await tx.insert(postes).values({
+      id,
+      organizationId,
+      libelle,
+      ordre: sql`(select coalesce(max(${postes.ordre}), 0) + 1 from ${postes} where ${postes.organizationId} = ${organizationId})`,
+    });
+    await poserRolesDesPostes(tx, organizationId);
   });
   await tracerPour(organizationId, userId, { action: "poste.cree", entite: "poste", entiteId: id, apres: { libelle } });
   return libelle;
 }
 
 /**
- * Renomme un poste, et les fiches des collaborateurs qui le portent avec lui, dans
- * la même transaction : un poste renommé à moitié laisserait des collaborateurs sur
- * un intitulé qu'on ne peut plus choisir.
+ * Renomme un poste, les fiches des collaborateurs qui le portent et son rôle
+ * (`renommerRoleDuPosteDans`) avec lui, dans la même transaction : un poste
+ * renommé à moitié laisserait des collaborateurs sur un intitulé qu'on ne
+ * peut plus choisir.
  */
 export async function renommerPostePour(
   organizationId: string,
@@ -241,6 +249,7 @@ export async function renommerPostePour(
       .update(postes)
       .set({ libelle, updatedAt: new Date(), version: sql`${postes.version} + 1` })
       .where(and(eq(postes.organizationId, organizationId), eq(postes.id, posteId)));
+    await renommerRoleDuPosteDans(tx, organizationId, posteId, poste.libelle, libelle);
     const fiches = await tx
       .update(employees)
       .set({ poste: libelle, updatedAt: new Date(), version: sql`${employees.version} + 1` })
@@ -278,6 +287,8 @@ export async function basculerPostePour(organizationId: string, userId: string, 
     .where(and(eq(postes.organizationId, organizationId), eq(postes.id, posteId), isNull(postes.deletedAt)))
     .returning({ libelle: postes.libelle });
   if (!modifie) throw new Error("Poste introuvable.");
+  // Remis dans la liste, il reçoit son rôle s'il n'en a jamais eu.
+  if (actif) await poserRolesDesPostes(db, organizationId);
   await tracerPour(organizationId, userId, {
     action: actif ? "poste.retabli" : "poste.retire",
     entite: "poste",

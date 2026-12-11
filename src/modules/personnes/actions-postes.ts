@@ -28,6 +28,7 @@ export async function ajouterPoste(donnees: FormData): Promise<Resultat & { libe
   try {
     const libelle = await ajouterPostePour(session.organizationId, session.userId, String(donnees.get("libelle") ?? ""));
     revalidatePath("/rh", "layout");
+    revalidatePath("/membres", "layout");
     return { ok: true, message: `« ${libelle} » ajouté à la liste des postes.`, libelle };
   } catch (erreur) {
     return { ok: false, message: lisible(erreur) };
@@ -42,6 +43,7 @@ export async function renommerPoste(posteId: string, libelle: string): Promise<R
   try {
     const { libelle: retenu, fiches } = await renommerPostePour(session.organizationId, session.userId, posteId, libelle);
     revalidatePath("/rh", "layout");
+    revalidatePath("/membres", "layout");
     const suite = fiches === 0 ? "" : fiches === 1 ? " Une fiche collaborateur suit." : ` ${fiches} fiches collaborateur suivent.`;
     return { ok: true, message: `Poste renommé en « ${retenu} ».${suite}` };
   } catch (erreur) {
@@ -57,6 +59,7 @@ export async function basculerPoste(posteId: string, actif: boolean): Promise<Re
   try {
     await basculerPostePour(session.organizationId, session.userId, posteId, actif);
     revalidatePath("/rh", "layout");
+    revalidatePath("/membres", "layout");
     return { ok: true, message: actif ? "Poste remis dans la liste." : "Poste retiré de la liste." };
   } catch (erreur) {
     return { ok: false, message: lisible(erreur) };
@@ -73,6 +76,7 @@ export async function classerPoste(posteId: string, categorie: string | null): P
   try {
     await classerPostePour(session.organizationId, session.userId, posteId, categorie);
     revalidatePath("/rh", "layout");
+    revalidatePath("/membres", "layout");
     return { ok: true, message: categorie ? "Poste classé." : "Poste déclassé." };
   } catch (erreur) {
     return { ok: false, message: lisible(erreur) };

@@ -1,0 +1,121 @@
+import { describe, expect, it } from "vitest";
+
+import { droitConnu, presetRole } from "@/lib/droits/catalogue";
+import { cleRoleDuPoste, droitsDuPoste, FAMILLES_POSTES, familleDuPoste, motsDuLibelle, presetDuPoste, roleDuPoste } from "@/lib/droits/roles-postes";
+import { POSTES_DE_DEPART } from "@/modules/personnes/postes";
+
+describe("rôle d'un poste", () => {
+  it("réduit le libellé à ses mots, sans accent ni marque du féminin", () => {
+    expect(motsDuLibelle("Directeur(trice) général(e)")).toBe("directeur general");
+    expect(motsDuLibelle("Magasinier(ère)")).toBe("magasinier");
+    expect(motsDuLibelle("Homme de main / Protocole")).toBe("homme de main protocole");
+    expect(motsDuLibelle("Agent d'entretien")).toBe("agent d entretien");
+  });
+
+  it("rejoint le rôle fourni qui porte le même métier, sans doublon dans la liste", () => {
+    expect(presetDuPoste("Comptable")?.cle).toBe("comptable");
+    expect(presetDuPoste("Chef de projet")?.cle).toBe("chef_projet");
+    expect(presetDuPoste("Commercial(e)")?.cle).toBe("commercial");
+    expect(presetDuPoste("Gérant(e)")?.cle).toBe("gerant");
+    expect(presetDuPoste("Magasinier(ère)")?.cle).toBe("magasinier");
+    expect(presetDuPoste("Secrétaire")?.cle).toBe("secretaire");
+    expect(presetDuPoste("Responsable des ressources humaines")?.cle).toBe("responsable_rh");
+    expect(presetDuPoste("Architecte")).toBeUndefined();
+  });
+
+  it("ne rejoint jamais le rôle du propriétaire", () => {
+    expect(presetDuPoste("Propriétaire")).toBeUndefined();
+    const role = roleDuPoste("Propriétaire", "0192f0aa-0000-7000-8000-000000000000");
+    expect(role.genre).toBe("compose");
+    expect(role.cle).toBe("poste-proprietaire");
+  });
+
+  it("range chaque poste dans sa famille de métier", () => {
+    const familles = Object.fromEntries(
+      [
+        "PDG",
+        "Directeur(trice) général(e)",
+        "Assistant(e) de direction",
+        "Responsable administratif et financier",
+        "Analyste financier(ère)",
+        "Chargé(e) de recherche de financement",
+        "Caissier(ère)",
+        "Chargé(e) des ressources humaines",
+        "Homme de main / Protocole",
+        "Protocole",
+        "Gardien",
+        "Informaticien",
+        "Chauffeur-livreur",
+        "Technicien(ne) biomédical(e)",
+        "Technicien BTP",
+        "Responsable commercial(e)",
+        "Délégué(e) médical(e)",
+        "Responsable des achats",
+        "Graphiste",
+        "Juriste",
+        "Conducteur(trice) de travaux",
+        "Contrôleur(se) de travaux",
+        "Architecte",
+        "Ménagère",
+        "Agent d'entretien",
+      ].map((p) => [p, familleDuPoste(p).cle]),
+    );
+    expect(familles).toEqual({
+      PDG: "direction",
+      "Directeur(trice) général(e)": "direction",
+      "Assistant(e) de direction": "secretariat",
+      "Responsable administratif et financier": "finance",
+      "Analyste financier(ère)": "analyse",
+      "Chargé(e) de recherche de financement": "financement",
+      "Caissier(ère)": "caisse",
+      "Chargé(e) des ressources humaines": "rh",
+      "Homme de main / Protocole": "protocole",
+      Protocole: "protocole",
+      Gardien: "securite",
+      Informaticien: "informatique",
+      "Chauffeur-livreur": "conduite",
+      "Technicien(ne) biomédical(e)": "maintenance",
+      "Technicien BTP": "etudes",
+      "Responsable commercial(e)": "direction_commerciale",
+      "Délégué(e) médical(e)": "commercial",
+      "Responsable des achats": "achats",
+      Graphiste: "communication",
+      Juriste: "juridique",
+      "Conducteur(trice) de travaux": "chantier",
+      "Contrôleur(se) de travaux": "etudes",
+      Architecte: "etudes",
+      Ménagère: "base",
+      "Agent d'entretien": "base",
+    });
+  });
+
+  it("donne à tout rôle de poste le compte de base, et rien que des droits connus", () => {
+    const base = presetRole("collaborateur")!.droits;
+    for (const famille of FAMILLES_POSTES) for (const d of famille.droits) expect(droitConnu(d), `${famille.cle} : ${d}`).toBe(true);
+    for (const poste of POSTES_DE_DEPART) {
+      const droits = droitsDuPoste(poste);
+      expect(new Set(droits).size).toBe(droits.length);
+      for (const d of base) expect(droits, poste).toContain(d);
+      // Les paramètres de l'entreprise restent au propriétaire.
+      expect(droits, poste).not.toContain("organisation.parametres.gerer");
+    }
+  });
+
+  it("donne à chaque poste de départ une clé propre, qui n'est jamais celle d'un rôle fourni", () => {
+    const composes = POSTES_DE_DEPART.map((p) => roleDuPoste(p, "x")).filter((r) => r.genre === "compose");
+    const cles = composes.map((r) => r.cle);
+    expect(new Set(cles).size).toBe(cles.length);
+    for (const cle of cles) {
+      expect(presetRole(cle)).toBeUndefined();
+      expect(cle.length).toBeLessThanOrEqual(40);
+      expect(cle).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+    }
+    expect(roleDuPoste("Ingénieur(e) génie civil")).toMatchObject({ genre: "compose", cle: "ingenieur-genie-civil", nom: "Ingénieur(e) génie civil" });
+    expect(cleRoleDuPoste("!!", "0192f0aa-1234")).toBe("poste-0192f0aa");
+  });
+
+  it("dit dans sa description ce que le rôle ouvre et où il se modifie", () => {
+    const role = roleDuPoste("Architecte");
+    expect(role.genre === "compose" && role.description).toMatch(/Études et technique.*onglet Rôles/);
+  });
+});

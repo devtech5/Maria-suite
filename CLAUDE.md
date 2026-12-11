@@ -297,6 +297,19 @@ préréglé de métier (champ `modules` de `PRESETS_ROLES`, le magasinier) n'est
 créé que là où l'un de ses modules est ouvert, à l'installation comme au
 démarrage (`synchroniserDroits`).
 
+**Un rôle par poste.** Chaque poste actif du référentiel (`postes`) est
+proposé comme rôle dans « Utilisateurs », groupe « Postes »
+(`OptionsRoles`). Règles pures dans `src/lib/droits/roles-postes.ts` : un
+poste qui EST un rôle fourni sous un autre accord (« Commercial(e) »,
+« Responsable des ressources humaines ») s'y rattache, sans doublon ;
+sinon un rôle COMPOSÉ à son nom reçoit les droits de Collaborateur plus
+ceux de sa famille de métier (`FAMILLES_POSTES`, premier motif qui répond),
+et se recompose dans l'onglet Rôles. Pose en base : `poserRolesDesPostes`
+(`src/db/roles-postes.ts`) au démarrage, à l'ajout d'un poste et à sa
+remise dans la liste ; une seule fois par poste (`postes.role_propose_le`) :
+un rôle supprimé ne revient pas. `postes.role_id` les relie ; renommer le
+poste renomme le rôle composé qui portait encore l'ancien nom.
+
 **Adresses admises — règle stricte.** Seules deux sortes d'adresses ouvrent
 la plateforme : `michael.kadio05@gmail.com`, seule adresse Gmail permise, et
 les adresses du domaine exact `@maria-groupe.com`. Une seule fonction en
