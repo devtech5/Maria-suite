@@ -60,7 +60,84 @@ export const TYPES_ARCHIVABLES: Record<string, Famille> = {
   "audio/wav": "audio",
   "video/mp4": "video",
   "video/quicktime": "video",
+  // Communication : visuels, sources graphiques, vidéos et lots compressés.
+  "image/svg+xml": "autre",
+  "image/vnd.adobe.photoshop": "autre",
+  "application/postscript": "autre",
+  "application/illustrator": "autre",
+  "image/tiff": "autre",
+  "image/bmp": "autre",
+  "application/vnd.oasis.opendocument.presentation": "presentation",
+  "audio/aac": "audio",
+  "audio/x-wav": "audio",
+  "audio/mp3": "audio",
+  "video/webm": "video",
+  "video/x-msvideo": "video",
+  "video/x-matroska": "video",
+  "application/vnd.rar": "compresse",
+  "application/x-rar-compressed": "compresse",
+  "application/x-7z-compressed": "compresse",
 };
+
+/**
+ * Type d'un fichier d'après son extension, pour les formats acceptés.
+ *
+ * Sert seulement quand le navigateur n'annonce rien (`""`) ou un type
+ * générique (`application/octet-stream`) : c'est le cas sous Windows pour un
+ * RAR, un PSD, un AI ou une vidéo MKV. Un type annoncé et précis n'est jamais
+ * remplacé : « facture.pdf » envoyé comme exécutable reste refusé.
+ */
+const TYPE_PAR_EXTENSION: Record<string, string> = {
+  pdf: "application/pdf",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  heic: "image/heic",
+  gif: "image/gif",
+  svg: "image/svg+xml",
+  psd: "image/vnd.adobe.photoshop",
+  ai: "application/postscript",
+  eps: "application/postscript",
+  tif: "image/tiff",
+  tiff: "image/tiff",
+  bmp: "image/bmp",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  doc: "application/msword",
+  odt: "application/vnd.oasis.opendocument.text",
+  txt: "text/plain",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  xls: "application/vnd.ms-excel",
+  ods: "application/vnd.oasis.opendocument.spreadsheet",
+  csv: "text/csv",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  ppt: "application/vnd.ms-powerpoint",
+  odp: "application/vnd.oasis.opendocument.presentation",
+  json: "application/json",
+  xml: "application/xml",
+  zip: "application/zip",
+  rar: "application/vnd.rar",
+  "7z": "application/x-7z-compressed",
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
+  aac: "audio/aac",
+  ogg: "audio/ogg",
+  wav: "audio/wav",
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+  webm: "video/webm",
+  avi: "video/x-msvideo",
+  mkv: "video/x-matroska",
+};
+
+/** Le type à retenir pour un fichier reçu : l'annoncé, ou celui de l'extension s'il est muet. */
+export function typeEffectif(nomFichier: string, typeAnnonce: string): string {
+  const annonce = typeAnnonce.split(";")[0].trim().toLowerCase();
+  if (annonce && annonce !== "application/octet-stream") return annonce;
+  const point = nomFichier.lastIndexOf(".");
+  const extension = point > 0 ? nomFichier.slice(point + 1).toLowerCase() : "";
+  return TYPE_PAR_EXTENSION[extension] ?? (annonce || typeAnnonce);
+}
 
 export type Famille =
   | "pdf"
@@ -81,7 +158,7 @@ export const LIBELLE_FAMILLE: Record<Famille, string> = {
   tableur: "Tableur",
   presentation: "Présentation",
   donnees: "Données",
-  compresse: "Archive ZIP",
+  compresse: "Archive compressée",
   audio: "Audio",
   video: "Vidéo",
   autre: "Fichier",
@@ -117,6 +194,22 @@ const FORMATS: Record<string, string> = {
   "audio/wav": "Audio WAV",
   "video/mp4": "Vidéo MP4",
   "video/quicktime": "Vidéo MOV",
+  "image/svg+xml": "Image SVG",
+  "image/vnd.adobe.photoshop": "Photoshop PSD",
+  "application/postscript": "Illustrator / EPS",
+  "application/illustrator": "Illustrator",
+  "image/tiff": "Image TIFF",
+  "image/bmp": "Image BMP",
+  "application/vnd.oasis.opendocument.presentation": "Présentation OpenDocument",
+  "audio/aac": "Audio AAC",
+  "audio/x-wav": "Audio WAV",
+  "audio/mp3": "Audio MP3",
+  "video/webm": "Vidéo WebM",
+  "video/x-msvideo": "Vidéo AVI",
+  "video/x-matroska": "Vidéo MKV",
+  "application/vnd.rar": "Archive RAR",
+  "application/x-rar-compressed": "Archive RAR",
+  "application/x-7z-compressed": "Archive 7z",
 };
 
 export function libelleFormat(typeMime: string): string {
@@ -136,10 +229,12 @@ export const ACCEPT_ARCHIVES = [
   "image/*",
   ".doc,.docx,.odt,.txt",
   ".xls,.xlsx,.ods,.csv",
-  ".ppt,.pptx",
-  ".json,.xml,.zip",
+  ".ppt,.pptx,.odp",
+  ".svg,.psd,.ai,.eps,.tif,.tiff,.bmp",
+  ".json,.xml,.zip,.rar,.7z",
   "audio/*",
-  ".mp4,.mov",
+  "video/*",
+  ".mp4,.mov,.webm,.avi,.mkv",
 ].join(",");
 
 export function familleDe(typeMime: string): Famille {
@@ -170,7 +265,7 @@ export function heuresAvantScellement(deposeLe: Date, maintenant: Date = new Dat
 export function refusEnvoi(
   fichiers: readonly { nom: string; typeMime: string; taille: number }[],
   dejaUtilise: number,
-  /** 15 Mo par fichier ; 25 Mo pour un dépôt dans un dossier partagé. */
+  /** 15 Mo par fichier ; 50 Mo pour un dépôt dans un dossier partagé. */
   maxFichier: number = TAILLE_MAX_FICHIER,
 ): string | null {
   if (fichiers.length === 0) return "Choisissez au moins un fichier.";

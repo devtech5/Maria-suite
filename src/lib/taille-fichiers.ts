@@ -21,11 +21,12 @@ export const TAILLE_MAX_FICHIER = 15 * MO;
 export const TAILLE_MAX_ENVOI = 100 * MO;
 
 /**
- * Le dépôt dans un dossier partagé des archives (« Dossiers ») : 25 Mo par
- * fichier, à la demande du propriétaire — on y range des plans et des
- * dossiers scannés entiers.
+ * Le dépôt dans un dossier partagé des archives (« Dossiers ») : 50 Mo par
+ * fichier, à la demande du propriétaire — on y range des plans, des dossiers
+ * scannés entiers et les vidéos de la communication. Deux tiennent dans un
+ * envoi (`TAILLE_MAX_ENVOI`).
  */
-export const TAILLE_MAX_FICHIER_DOSSIER = 25 * MO;
+export const TAILLE_MAX_FICHIER_DOSSIER = 50 * MO;
 
 /**
  * Ce qu'accepte l'envoi préalable (`/api/televersements`) : le plus grand des
@@ -40,7 +41,7 @@ export const TAILLE_MAX_TELEVERSEMENT = Math.max(TAILLE_MAX_FICHIER, TAILLE_MAX_
  */
 export const TAILLE_MAX_PIECES_COURRIEL = TAILLE_MAX_FICHIER;
 
-/** « 15 Mo », « 25 Mo » : un plafond entier, pour les libellés. */
+/** « 15 Mo », « 50 Mo » : un plafond entier, pour les libellés. */
 export function libellePlafond(octets: number): string {
   return `${Math.floor(octets / MO)} Mo`;
 }
