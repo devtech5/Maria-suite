@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { LIBELLE_TAILLE_MAX_FICHIER, refusTailleFichier, refusTailleFichiers } from "@/lib/taille-fichiers";
+import { libellePlafond, refusTailleFichier, refusTailleFichiers, TAILLE_MAX_FICHIER } from "@/lib/taille-fichiers";
 import { empreinteFichier } from "@/lib/televersements-commun";
 
 import { useApercu } from "./apercu";
@@ -60,6 +60,7 @@ export function ChoixFichiers({
   camera = false,
   accept = "image/*,application/pdf",
   reduirePhotos = true,
+  tailleMax = TAILLE_MAX_FICHIER,
 }: {
   name?: string;
   libelle: string;
@@ -73,6 +74,8 @@ export function ChoixFichiers({
    * garder l'original, octet pour octet, sinon son empreinte ne prouve rien.
    */
   reduirePhotos?: boolean;
+  /** Plafond par fichier : 15 Mo, sauf là où une règle l'élève (dossiers partagés : 25 Mo). */
+  tailleMax?: number;
 }) {
   const champ = useRef<HTMLInputElement>(null);
   const [choisis, setChoisis] = useState<Choisi[]>([]);
@@ -94,25 +97,25 @@ export function ChoixFichiers({
     setPreparation(true);
     const reduits = reduirePhotos ? await Promise.all(nouveaux.map(reduire)) : nouveaux;
     // Le plafond se juge après réduction : une photo de 18 Mo réduite passe.
-    const retenus = reduits.filter((f) => !refusTailleFichier(f.name, f.size));
-    const ecartes = reduits.filter((f) => refusTailleFichier(f.name, f.size));
+    const retenus = reduits.filter((f) => !refusTailleFichier(f.name, f.size, tailleMax));
+    const ecartes = reduits.filter((f) => refusTailleFichier(f.name, f.size, tailleMax));
     // On AJOUTE aux fichiers déjà choisis : prendre trois photos d'un reçu se
     // fait en trois gestes, pas en une sélection multiple.
     const deja = choisis.map((c) => c.fichier);
-    const refusEnvoi = refusTailleFichiers([...deja, ...retenus]);
+    const refusEnvoi = refusTailleFichiers([...deja, ...retenus], tailleMax);
     const tous = refusEnvoi ? deja : [...deja, ...retenus];
     setRefus(
       refusEnvoi ??
         (ecartes.length === 1
-          ? refusTailleFichier(ecartes[0].name, ecartes[0].size)
+          ? refusTailleFichier(ecartes[0].name, ecartes[0].size, tailleMax)
           : ecartes.length > 1
-            ? `${ecartes.length} fichiers écartés : ${LIBELLE_TAILLE_MAX_FICHIER} au plus par fichier.`
+            ? `${ecartes.length} fichiers écartés : ${libellePlafond(tailleMax)} au plus par fichier.`
             : null),
     );
     synchroniser(tous);
     setChoisis(tous.map((f) => ({ fichier: f, apercu: f.type.startsWith("image/") ? URL.createObjectURL(f) : null })));
     setPreparation(false);
-    if (!refusEnvoi) for (const f of retenus) void televerser(f);
+    if (!refusEnvoi) for (const f of retenus) void televerser(f, tailleMax);
   }
 
   function retirer(index: number) {
@@ -124,7 +127,8 @@ export function ChoixFichiers({
 
   const poids = choisis.reduce((s, c) => s + c.fichier.size, 0);
   const etats = choisis.map((c) => envois.find((e) => e.cle === empreinteFichier(c.fichier)));
-  const enRoute = etats.filter((e) => e?.etat === "envoi");
+  // Les fichiers en attente comptent : le pourcentage porte sur tout ce qui reste à envoyer.
+  const enRoute = etats.filter((e) => e?.etat === "envoi" || e?.etat === "attente");
   const progression = enRoute.length
     ? Math.floor((enRoute.reduce((s, e) => s + e!.envoye, 0) * 100) / Math.max(1, enRoute.reduce((s, e) => s + e!.taille, 0)))
     : null;
@@ -194,8 +198,8 @@ export function ChoixFichiers({
           : progression !== null
             ? `Envoi en cours : ${progression} % — le formulaire partira une fois les fichiers envoyés.`
             : choisis.length > 0
-            ? `${choisis.length} fichier${choisis.length > 1 ? "s" : ""} · ${(poids / 1024 / 1024).toFixed(1).replace(".", ",")} Mo · ${LIBELLE_TAILLE_MAX_FICHIER} au plus par fichier`
-            : `${LIBELLE_TAILLE_MAX_FICHIER} au plus par fichier.`}
+            ? `${choisis.length} fichier${choisis.length > 1 ? "s" : ""} · ${(poids / 1024 / 1024).toFixed(1).replace(".", ",")} Mo · ${libellePlafond(tailleMax)} au plus par fichier`
+            : `${libellePlafond(tailleMax)} au plus par fichier.`}
       </p>
       {refus && (
         <p role="alert" className="mt-1 text-[11px] font-semibold text-danger-600">

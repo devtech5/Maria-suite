@@ -466,7 +466,7 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         ancre: "dossiers",
         titre: "Dossiers partagés",
         chemin: "/archives/dossiers",
-        texte: ["Un dossier partagé rassemble les archives d'un sujet commun à plusieurs personnes. Chaque ouverture est inscrite au journal des accès."],
+        texte: ["Un dossier partagé rassemble les archives d'un sujet commun à plusieurs personnes. Chaque ouverture est inscrite au journal des accès. On y dépose jusqu'à 25 Mo par fichier, contre 15 Mo dans Mes archives."],
       },
     ],
     quiz: [

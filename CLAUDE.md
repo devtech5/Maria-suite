@@ -233,7 +233,9 @@ Sans `STOCKAGE_LOCAL`, le module reste utilisable : les fiches se créent, les
 échéances se suivent, et seul l'ajout de pièce refuse en disant pourquoi.
 
 **15 Mo par fichier soumis**, partout (`src/lib/taille-fichiers.ts` :
-`refusTailleFichier`, `refusTailleFichiers`) ; plusieurs fichiers partent
+`refusTailleFichier`, `refusTailleFichiers`), sauf le dépôt dans un dossier
+partagé des archives : 25 Mo (`TAILLE_MAX_FICHIER_DOSSIER`, `tailleMax` de
+`ChoixFichiers`) ; plusieurs fichiers partent
 ensemble jusqu'à 100 Mo, et `ChoixFichiers` écarte un fichier trop lourd dès
 le choix. Les plafonds des requêtes suivent : `serverActions.bodySizeLimit`
 ET `proxyClientMaxBodySize` dans `next.config.ts` — sans ce dernier, le
@@ -253,8 +255,13 @@ le `File` d'origine. Côté écran : `ChoixFichiers` le fait de lui-même ; un
 `<input type="file">` simple porte `data-televersement` ; un `FormData` bâti
 à la main passe chaque fichier par `versJeton`. `PanneauTeleversements`
 (layout racine) affiche les barres et retient l'envoi du formulaire tant
-qu'un fichier part. Un envoi préalable qui échoue n'empêche rien : le
-fichier part alors avec le formulaire, comme avant. Toute NOUVELLE action
+qu'un fichier part. Les fichiers partent UN PAR UN, et aucune veille ne
+coupe un envoi qui ne signale pas sa progression : sur iPad, WebKit la
+signale mal et suspend la page, et la veille de 60 s coupait des envois qui
+avançaient. Seul plafond : 15 minutes par fichier. L'envoi préalable accepte
+le plus grand des plafonds (`TAILLE_MAX_TELEVERSEMENT`) ; chaque action
+applique le sien après `resoudreTeleversements`. Un envoi préalable qui
+échoue n'empêche rien : le fichier part alors avec le formulaire, comme avant. Toute NOUVELLE action
 qui reçoit un fichier commence par `resoudreTeleversements`. Les envois
 jamais repris sont purgés après un jour (`purgerTeleversements`).
 

@@ -21,14 +21,31 @@ export const TAILLE_MAX_FICHIER = 15 * MO;
 export const TAILLE_MAX_ENVOI = 100 * MO;
 
 /**
+ * Le dépôt dans un dossier partagé des archives (« Dossiers ») : 25 Mo par
+ * fichier, à la demande du propriétaire — on y range des plans et des
+ * dossiers scannés entiers.
+ */
+export const TAILLE_MAX_FICHIER_DOSSIER = 25 * MO;
+
+/**
+ * Ce qu'accepte l'envoi préalable (`/api/televersements`) : le plus grand des
+ * plafonds. L'action qui reprend le fichier applique ensuite le sien.
+ */
+export const TAILLE_MAX_TELEVERSEMENT = Math.max(TAILLE_MAX_FICHIER, TAILLE_MAX_FICHIER_DOSSIER);
+
+/**
  * Un e-mail envoyé depuis la boîte connectée : 15 Mo EN TOUT, pièces
  * comprises. Encodées en base64, elles grossissent d'un tiers, et la plupart
  * des serveurs de messagerie refusent un message de plus de 25 Mo.
  */
 export const TAILLE_MAX_PIECES_COURRIEL = TAILLE_MAX_FICHIER;
 
-/** « 15 Mo », pour les libellés. */
-export const LIBELLE_TAILLE_MAX_FICHIER = `${TAILLE_MAX_FICHIER / MO} Mo`;
+/** « 15 Mo », « 25 Mo » : un plafond entier, pour les libellés. */
+export function libellePlafond(octets: number): string {
+  return `${Math.floor(octets / MO)} Mo`;
+}
+
+export const LIBELLE_TAILLE_MAX_FICHIER = libellePlafond(TAILLE_MAX_FICHIER);
 export const LIBELLE_TAILLE_MAX_ENVOI = `${TAILLE_MAX_ENVOI / MO} Mo`;
 
 /** « 16,2 Mo » : une décimale, arrondie au-dessus pour ne jamais afficher 15 Mo d'un fichier refusé. */
@@ -38,18 +55,18 @@ export function enMo(octets: number): string {
 }
 
 /** Motif du refus d'un fichier trop lourd, ou `null` s'il passe. */
-export function refusTailleFichier(nom: string, taille: number): string | null {
-  if (taille <= TAILLE_MAX_FICHIER) return null;
-  return `« ${nom} » pèse ${enMo(taille)} : ${LIBELLE_TAILLE_MAX_FICHIER} au plus par fichier.`;
+export function refusTailleFichier(nom: string, taille: number, max: number = TAILLE_MAX_FICHIER): string | null {
+  if (taille <= max) return null;
+  return `« ${nom} » pèse ${enMo(taille)} : ${libellePlafond(max)} au plus par fichier.`;
 }
 
 /**
  * Contrôle d'un envoi de plusieurs fichiers : chacun sous le plafond du
  * fichier, l'ensemble sous celui de l'envoi. Rend le premier motif de refus.
  */
-export function refusTailleEnvoi(fichiers: readonly { nom: string; taille: number }[]): string | null {
+export function refusTailleEnvoi(fichiers: readonly { nom: string; taille: number }[], max: number = TAILLE_MAX_FICHIER): string | null {
   for (const f of fichiers) {
-    const refus = refusTailleFichier(f.nom, f.taille);
+    const refus = refusTailleFichier(f.nom, f.taille, max);
     if (refus) return refus;
   }
   const total = fichiers.reduce((s, f) => s + f.taille, 0);
@@ -60,6 +77,9 @@ export function refusTailleEnvoi(fichiers: readonly { nom: string; taille: numbe
 }
 
 /** Même contrôle, sur les `File` d'un formulaire. */
-export function refusTailleFichiers(fichiers: readonly { name: string; size: number }[]): string | null {
-  return refusTailleEnvoi(fichiers.map((f) => ({ nom: f.name, taille: f.size })));
+export function refusTailleFichiers(fichiers: readonly { name: string; size: number }[], max: number = TAILLE_MAX_FICHIER): string | null {
+  return refusTailleEnvoi(
+    fichiers.map((f) => ({ nom: f.name, taille: f.size })),
+    max,
+  );
 }

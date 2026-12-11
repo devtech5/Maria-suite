@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { presetRole, resoudreDroits } from "@/lib/droits/catalogue";
-import { TAILLE_MAX_ENVOI, TAILLE_MAX_FICHIER } from "@/lib/taille-fichiers";
+import { TAILLE_MAX_ENVOI, TAILLE_MAX_FICHIER, TAILLE_MAX_FICHIER_DOSSIER } from "@/lib/taille-fichiers";
 import {
   depotDossierPermis,
   dossierVisible,
@@ -69,6 +69,9 @@ describe("contrôle d'un envoi", () => {
 
   it("juge chaque fichier, pas la somme : six fichiers de 8 Mo passent", () => {
     expect(refusEnvoi([pdf(TAILLE_MAX_FICHIER)], 0)).toBeNull();
+    // Dans un dossier partagé : 25 Mo par fichier.
+    expect(refusEnvoi([pdf(20 * 1024 * 1024)], 0, TAILLE_MAX_FICHIER_DOSSIER)).toBeNull();
+    expect(refusEnvoi([pdf(TAILLE_MAX_FICHIER_DOSSIER + 1, "plan.pdf")], 0, TAILLE_MAX_FICHIER_DOSSIER)).toMatch(/25 Mo au plus par fichier/);
     expect(refusEnvoi(Array.from({ length: 6 }, () => pdf(8 * 1024 * 1024)), 0)).toBeNull();
     expect(TAILLE_MAX_ENVOI).toBeGreaterThanOrEqual(6 * TAILLE_MAX_FICHIER);
   });

@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
-import { enMo, refusTailleFichier } from "@/lib/taille-fichiers";
+import { enMo, refusTailleFichier, TAILLE_MAX_FICHIER } from "@/lib/taille-fichiers";
 import { EN_TETE_NOM, empreinteFichier, PREFIXE_JETON, ROUTE_TELEVERSEMENTS, substituerJetons } from "@/lib/televersements-commun";
 
 /**
@@ -26,7 +26,8 @@ export type EtatEnvoi = {
   nom: string;
   taille: number;
   envoye: number;
-  etat: "envoi" | "fini" | "echec";
+  /** « attente » : derrière un autre fichier, les envois partent un par un. */
+  etat: "attente" | "envoi" | "fini" | "echec";
   message?: string;
 };
 
@@ -69,55 +70,61 @@ function lireMessage(xhr: XMLHttpRequest): string | null {
   }
 }
 
-/** Sans progression pendant ce délai, l'envoi est abandonné. */
-const ENVOI_IMMOBILE_MS = 60_000;
+/**
+ * Plafond d'un envoi. Aucun délai « sans progression » : sur iPad, WebKit
+ * signale mal la progression et suspend la page quand on change
+ * d'application ; une telle veille coupait des envois qui avançaient, et le
+ * fichier repartait en entier avec le formulaire.
+ */
+const DUREE_MAX_ENVOI_MS = 15 * 60_000;
+
+/**
+ * Les fichiers partent un par un, dans l'ordre du choix : sur une connexion
+ * lente, cinq envois simultanés avancent chacun au cinquième de la vitesse,
+ * et le premier fichier n'est prêt qu'avec le dernier.
+ */
+let file: Promise<unknown> = Promise.resolve();
 
 /**
  * Envoie le fichier et rend son jeton, ou `null` si l'envoi a échoué (le
  * fichier partira alors avec son formulaire). Un même fichier ne part qu'une fois.
  */
-export function televerser(fichier: File): Promise<string | null> {
+export function televerser(fichier: File, max: number = TAILLE_MAX_FICHIER): Promise<string | null> {
   const cle = empreinteFichier(fichier);
   const deja = promesses.get(cle);
   if (deja) return deja;
 
-  const tropLourd = refusTailleFichier(fichier.name, fichier.size);
+  const tropLourd = refusTailleFichier(fichier.name, fichier.size, max);
   if (tropLourd) {
     // Le serveur le refuserait : inutile de l'envoyer, l'action dira pourquoi.
     signalerRefus(fichier, tropLourd);
     return Promise.resolve(null);
   }
 
-  envois.set(cle, { cle, nom: fichier.name, taille: fichier.size, envoye: 0, etat: "envoi" });
+  envois.set(cle, { cle, nom: fichier.name, taille: fichier.size, envoye: 0, etat: "attente" });
   publier();
 
-  const promesse = new Promise<string | null>((resoudre) => {
-    const xhr = new XMLHttpRequest();
-    // Un envoi qui ne progresse plus (réseau perdu sans erreur franche) ne
-    // retient pas le formulaire indéfiniment : il est abandonné, et le
-    // fichier part avec le formulaire.
-    let veille = 0;
-    const relancerVeille = () => {
-      window.clearTimeout(veille);
-      veille = window.setTimeout(() => xhr.abort(), ENVOI_IMMOBILE_MS);
-    };
+  const promesse = file.then(() => envoyer(fichier, cle));
+  file = promesse;
+  promesses.set(cle, promesse);
+  return promesse;
+}
+
+function envoyer(fichier: File, cle: string): Promise<string | null> {
+  return new Promise<string | null>((resoudre) => {
     const echec = (message: string) => {
-      window.clearTimeout(veille);
       promesses.delete(cle);
       mettreAJour(cle, { etat: "echec", message });
       resoudre(null);
     };
+    mettreAJour(cle, { etat: "envoi" });
+    const xhr = new XMLHttpRequest();
     xhr.open("POST", ROUTE_TELEVERSEMENTS);
+    xhr.timeout = DUREE_MAX_ENVOI_MS;
     xhr.setRequestHeader(EN_TETE_NOM, encodeURIComponent(fichier.name));
     xhr.setRequestHeader("Content-Type", fichier.type || "application/octet-stream");
-    xhr.upload.onprogress = (e) => {
-      relancerVeille();
-      mettreAJour(cle, { envoye: e.loaded });
-    };
-    xhr.upload.onload = relancerVeille;
-    xhr.onabort = () => echec("Envoi interrompu : le fichier partira avec le formulaire.");
+    xhr.upload.onprogress = (e) => mettreAJour(cle, { envoye: e.loaded });
     xhr.onload = () => {
-      window.clearTimeout(veille);
       let jeton: string | null = null;
       if (xhr.status === 200) {
         try {
@@ -134,11 +141,10 @@ export function televerser(fichier: File): Promise<string | null> {
       resoudre(jeton);
     };
     xhr.onerror = () => echec("Connexion interrompue : le fichier partira avec le formulaire.");
-    relancerVeille();
+    xhr.onabort = () => echec("Envoi interrompu : le fichier partira avec le formulaire.");
+    xhr.ontimeout = () => echec("Envoi trop long : le fichier partira avec le formulaire.");
     xhr.send(fichier);
   });
-  promesses.set(cle, promesse);
-  return promesse;
 }
 
 /**
@@ -248,7 +254,7 @@ export function PanneauTeleversements() {
       className="fixed bottom-4 right-4 z-[150] w-[min(22rem,calc(100vw-2rem))] space-y-2 rounded-2xl border border-[var(--filet)] bg-[var(--surface)] p-3 shadow-xl print:hidden"
     >
       <p className="text-xs font-semibold text-[var(--encre-douce)]">
-        {liste.some((e) => e.etat === "envoi") ? "Envoi des fichiers…" : "Envoi des fichiers"}
+        {liste.some((e) => e.etat === "envoi" || e.etat === "attente") ? "Envoi des fichiers…" : "Envoi des fichiers"}
       </p>
       <ul className="space-y-2">
         {liste.map((e) => (
@@ -272,7 +278,9 @@ function LigneEnvoi({ envoi }: { envoi: EtatEnvoi }) {
             Fermer
           </button>
         ) : (
-          <span className="chiffres shrink-0 text-[var(--encre-faible)]">{envoi.etat === "fini" ? "Envoyé" : `${pc} %`}</span>
+          <span className="chiffres shrink-0 text-[var(--encre-faible)]">
+            {envoi.etat === "fini" ? "Envoyé" : envoi.etat === "attente" ? "En attente" : `${pc} %`}
+          </span>
         )}
       </div>
       {envoi.etat === "echec" ? (

@@ -11,7 +11,7 @@
  *     ligne au journal, consultable par l'administrateur légal.
  */
 
-import { refusTailleEnvoi } from "@/lib/taille-fichiers";
+import { refusTailleEnvoi, TAILLE_MAX_FICHIER } from "@/lib/taille-fichiers";
 
 /**
  * Délai pendant lequel l'auteur peut retirer une archive de son espace.
@@ -170,12 +170,14 @@ export function heuresAvantScellement(deposeLe: Date, maintenant: Date = new Dat
 export function refusEnvoi(
   fichiers: readonly { nom: string; typeMime: string; taille: number }[],
   dejaUtilise: number,
+  /** 15 Mo par fichier ; 25 Mo pour un dépôt dans un dossier partagé. */
+  maxFichier: number = TAILLE_MAX_FICHIER,
 ): string | null {
   if (fichiers.length === 0) return "Choisissez au moins un fichier.";
   if (fichiers.length > FICHIERS_MAX_PAR_ENVOI) return `${FICHIERS_MAX_PAR_ENVOI} fichiers au plus par envoi.`;
 
-  // 15 Mo par fichier, et l'envoi sous le plafond des requêtes (`src/lib/taille-fichiers.ts`).
-  const tropLourd = refusTailleEnvoi(fichiers);
+  // Plafond par fichier, et l'envoi sous le plafond des requêtes (`src/lib/taille-fichiers.ts`).
+  const tropLourd = refusTailleEnvoi(fichiers, maxFichier);
   if (tropLourd) return tropLourd;
   const total = fichiers.reduce((s, f) => s + f.taille, 0);
   if (dejaUtilise + total > QUOTA_OCTETS) {

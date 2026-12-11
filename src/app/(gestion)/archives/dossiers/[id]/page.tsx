@@ -9,6 +9,7 @@ import { CLASSE_CHAMP, EnTetePage, EtatVide, Pastille } from "@/components/ui/pr
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { stockageConfigure } from "@/lib/stockage";
+import { TAILLE_MAX_FICHIER_DOSSIER } from "@/lib/taille-fichiers";
 import { archiver, modifierDossier } from "@/modules/archives/actions";
 import { ACCEPT_ARCHIVES, depotDossierPermis, resumeDepot, resumeVisibilite } from "@/modules/archives/calcul";
 import { archivesDuDossier, dossiersVisibles, membresEntreprise } from "@/modules/archives/requetes";
@@ -59,7 +60,7 @@ export default async function PageDossier({ params }: PageProps<"/archives/dossi
               <FormulaireRepliable libelle="Déposer ici" titre={`Déposer dans « ${dossier.nom} »`} action={archiver}>
                 <input type="hidden" name="dossierId" value={dossier.id} />
                 <div className="space-y-3">
-                  <ChoixFichiers libelle="Fichiers" accept={ACCEPT_ARCHIVES} reduirePhotos={false} requis />
+                  <ChoixFichiers libelle="Fichiers" accept={ACCEPT_ARCHIVES} reduirePhotos={false} tailleMax={TAILLE_MAX_FICHIER_DOSSIER} requis />
                   <label className="block">
                     <span className="mb-1 block text-xs font-semibold text-[var(--encre-faible)]">Titre (fichier seul)</span>
                     <input name="titre" maxLength={160} placeholder="Sinon, le nom du fichier" className={CLASSE_CHAMP} />

@@ -1,7 +1,7 @@
 import { session } from "@/lib/auth/dal";
 import { newId } from "@/lib/ids";
 import { cheminTeleversement, deposer, stockageConfigure } from "@/lib/stockage";
-import { refusTailleFichier, TAILLE_MAX_FICHIER } from "@/lib/taille-fichiers";
+import { refusTailleFichier, TAILLE_MAX_TELEVERSEMENT } from "@/lib/taille-fichiers";
 import { purgerTeleversementsApresReponse, signerTeleversement } from "@/lib/televersements";
 import { EN_TETE_NOM } from "@/lib/televersements-commun";
 
@@ -37,10 +37,11 @@ export async function POST(requete: Request) {
 
   // Refusé avant de lire le corps : rien de trop lourd ne part en mémoire.
   const annonce = Number(requete.headers.get("content-length"));
-  if (Number.isFinite(annonce) && annonce > TAILLE_MAX_FICHIER) return refus(413, refusTailleFichier(nom, annonce)!);
+  if (Number.isFinite(annonce) && annonce > TAILLE_MAX_TELEVERSEMENT) return refus(413, refusTailleFichier(nom, annonce, TAILLE_MAX_TELEVERSEMENT)!);
 
   const contenu = await requete.arrayBuffer();
-  const tropLourd = refusTailleFichier(nom, contenu.byteLength);
+  // Le plus grand des plafonds : l'action qui reprend le fichier applique le sien.
+  const tropLourd = refusTailleFichier(nom, contenu.byteLength, TAILLE_MAX_TELEVERSEMENT);
   if (tropLourd) return refus(413, tropLourd);
   if (contenu.byteLength === 0) return refus(400, `« ${nom} » est vide.`);
 
