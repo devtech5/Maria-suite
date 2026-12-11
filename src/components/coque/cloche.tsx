@@ -4,10 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { ListeNotifications } from "@/components/communication/liste-notifications";
+import { ToastsNotifications } from "@/components/communication/toasts-notifications";
 import { etatCloche, marquerNotificationsLues, type NotificationVue } from "@/modules/communication/actions";
+import { nouvellesAnnoncees } from "@/modules/communication/presentation-notifications";
 
-/** Toutes les 45 secondes onglet visible ; rien quand il est caché ou l'écran verrouillé. */
-const PAS_MS = 45_000;
+/** Toutes les 30 secondes onglet visible ; rien quand il est caché ou l'écran verrouillé. */
+const PAS_MS = 30_000;
 
 function ecranVerrouille(): boolean {
   try {
@@ -17,17 +20,29 @@ function ecranVerrouille(): boolean {
   }
 }
 
-const HEURE = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+/** Au plus trois toasts à la fois ; au-delà, un seul les résume. */
+const TOASTS_MAX = 3;
+
+type Onglet = "non_lues" | "toutes";
 
 /**
  * Cloche des notifications : ce qui attend la personne connectée — une tâche
  * attribuée, une dépense à approuver, un bon de caisse.
+ *
+ * Le panneau range par jour et empile par module ; une notification arrivée
+ * pendant que l'onglet est ouvert s'annonce aussi par un toast.
  */
 export function Cloche() {
   const [nonLues, setNonLues] = useState(0);
   const [dernieres, setDernieres] = useState<NotificationVue[]>([]);
   const [messages, setMessages] = useState<number | null>(null);
+  const [fuseau, setFuseau] = useState("Africa/Abidjan");
+  const [maintenant, setMaintenant] = useState(() => new Date().toISOString());
   const [ouvert, setOuvert] = useState(false);
+  const [onglet, setOnglet] = useState<Onglet>("non_lues");
+  const [toasts, setToasts] = useState<NotificationVue[]>([]);
+  /** Les notifications déjà vues par cet onglet ; nul avant le premier relevé. */
+  const connues = useRef<Set<string> | null>(null);
   const panneau = useRef<HTMLDivElement>(null);
   const routeur = useRouter();
 
@@ -35,9 +50,14 @@ export function Cloche() {
     if (document.visibilityState !== "visible" || ecranVerrouille()) return;
     try {
       const etat = await etatCloche();
+      const nouvelles = nouvellesAnnoncees(etat.dernieres, connues.current);
+      connues.current = new Set([...(connues.current ?? []), ...etat.dernieres.map((n) => n.id)]);
       setNonLues(etat.nonLues);
       setDernieres(etat.dernieres);
       setMessages(etat.messages);
+      setFuseau(etat.fuseau);
+      setMaintenant(new Date().toISOString());
+      if (nouvelles.length > 0) setToasts((t) => [...nouvelles, ...t].slice(0, 20));
     } catch {
       // Réseau coupé : la cloche garde son dernier état, elle réessaiera.
     }
@@ -70,21 +90,34 @@ export function Cloche() {
     };
   }, [ouvert]);
 
-  async function ouvrir(n: NotificationVue) {
+  /** Marque lue côté écran tout de suite, en base sans attendre. */
+  function marquerLue(n: NotificationVue) {
+    setToasts((t) => t.filter((x) => x.id !== n.id));
+    if (n.lue) return;
+    setNonLues((v) => Math.max(0, v - 1));
+    setDernieres((l) => l.map((x) => (x.id === n.id ? { ...x, lue: true } : x)));
+    void marquerNotificationsLues([n.id]);
+  }
+
+  function ouvrir(n: NotificationVue) {
     setOuvert(false);
-    if (!n.lue) {
-      setNonLues((v) => Math.max(0, v - 1));
-      setDernieres((l) => l.map((x) => (x.id === n.id ? { ...x, lue: true } : x)));
-      void marquerNotificationsLues([n.id]);
-    }
+    marquerLue(n);
+  }
+
+  function ouvrirToast(n: NotificationVue) {
+    marquerLue(n);
     if (n.lien) routeur.push(n.lien);
   }
 
   async function toutLire() {
     setNonLues(0);
+    setToasts([]);
     setDernieres((l) => l.map((x) => ({ ...x, lue: true })));
     await marquerNotificationsLues();
   }
+
+  const visibles = onglet === "non_lues" ? dernieres.filter((n) => !n.lue) : dernieres;
+  const toastsAffiches = toasts.length > TOASTS_MAX ? [] : toasts;
 
   return (
     <div ref={panneau} className="relative flex items-center gap-1">
@@ -107,7 +140,8 @@ export function Cloche() {
       <button
         type="button"
         onClick={() => {
-          setOuvert((o) => !o);
+          if (!ouvert) setOnglet(nonLues > 0 ? "non_lues" : "toutes");
+          setOuvert(!ouvert);
           void rafraichir();
         }}
         aria-label={nonLues > 0 ? `${nonLues} notification${nonLues > 1 ? "s" : ""} non lue${nonLues > 1 ? "s" : ""}` : "Notifications"}
@@ -126,44 +160,84 @@ export function Cloche() {
       </button>
 
       {ouvert && (
-        <div className="absolute right-0 top-11 z-50 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-[var(--filet)] bg-[var(--surface)] shadow-lg">
-          <div className="flex items-center justify-between border-b border-[var(--filet)] px-3 py-2">
-            <span className="text-sm font-semibold">Notifications</span>
+        <div
+          role="dialog"
+          aria-label="Notifications"
+          className="absolute right-0 top-11 z-50 flex max-h-[min(40rem,calc(100dvh-5rem))] w-[min(25rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-[var(--filet)] bg-[var(--surface)] shadow-xl"
+        >
+          <div className="flex items-center justify-between px-4 pb-2 pt-4">
+            <span className="text-lg font-semibold">Notifications</span>
+            <button
+              type="button"
+              onClick={() => setOuvert(false)}
+              aria-label="Fermer"
+              className="flex size-8 items-center justify-center rounded-full border border-[var(--filet)] text-[var(--encre-douce)] hover:bg-[var(--surface-creuse)] hover:text-[var(--encre)]"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className="size-3.5" aria-hidden>
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <div className="flex items-center gap-1.5 px-4 pb-3">
+            {(
+              [
+                ["non_lues", nonLues > 0 ? `Non lues · ${nonLues > 99 ? "99+" : nonLues}` : "Non lues"],
+                ["toutes", "Toutes"],
+              ] as const
+            ).map(([cle, libelle]) => (
+              <button
+                key={cle}
+                type="button"
+                onClick={() => setOnglet(cle)}
+                aria-pressed={onglet === cle}
+                className={`chiffres rounded-full border px-3 py-1 text-xs font-medium ${
+                  onglet === cle
+                    ? "border-marque-600 bg-marque-600 text-white"
+                    : "border-[var(--filet)] text-[var(--encre-douce)] hover:bg-[var(--surface-creuse)]"
+                }`}
+              >
+                {libelle}
+              </button>
+            ))}
             {nonLues > 0 && (
-              <button type="button" onClick={() => void toutLire()} className="text-xs text-marque-600 hover:underline">
+              <button type="button" onClick={() => void toutLire()} className="ml-auto text-xs font-medium text-marque-600 hover:underline">
                 Tout marquer comme lu
               </button>
             )}
           </div>
-          {dernieres.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-[var(--encre-faible)]">Rien de nouveau.</p>
-          ) : (
-            <ul className="max-h-96 divide-y divide-[var(--filet)] overflow-y-auto">
-              {dernieres.map((n) => (
-                <li key={n.id}>
-                  <button
-                    type="button"
-                    onClick={() => void ouvrir(n)}
-                    className={`block w-full px-3 py-2.5 text-left hover:bg-[var(--surface-creuse)] ${n.lue ? "" : "bg-marque-50/60"}`}
-                  >
-                    <span className="flex items-start gap-2">
-                      {!n.lue && <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full bg-marque-500" />}
-                      <span className="min-w-0">
-                        <span className="block text-sm font-medium">{n.titre}</span>
-                        {n.corps && <span className="block truncate text-xs text-[var(--encre-douce)]">{n.corps}</span>}
-                        <span className="chiffres block text-[11px] text-[var(--encre-faible)]">{HEURE.format(new Date(n.le))}</span>
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Link href="/notifications" onClick={() => setOuvert(false)} className="block border-t border-[var(--filet)] px-3 py-2 text-center text-xs text-[var(--encre-douce)] hover:bg-[var(--surface-creuse)]">
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+            {visibles.length === 0 ? (
+              <p className="px-3 py-8 text-center text-sm text-[var(--encre-faible)]">
+                {onglet === "non_lues" && dernieres.length > 0 ? "Tout est lu." : "Rien de nouveau."}
+              </p>
+            ) : (
+              <ListeNotifications notifications={visibles} fuseau={fuseau} maintenant={maintenant} onOuvrir={ouvrir} compact />
+            )}
+          </div>
+          <Link
+            href="/notifications"
+            onClick={() => setOuvert(false)}
+            className="block border-t border-[var(--filet)] px-3 py-2.5 text-center text-xs font-medium text-[var(--encre-douce)] hover:bg-[var(--surface-creuse)]"
+          >
             Toutes les notifications
           </Link>
         </div>
       )}
+
+      <ToastsNotifications
+        toasts={toastsAffiches}
+        resume={toasts.length > TOASTS_MAX ? toasts.length : 0}
+        fuseau={fuseau}
+        maintenant={maintenant}
+        onOuvrir={ouvrirToast}
+        onFermer={(id) => setToasts((t) => t.filter((x) => x.id !== id))}
+        onOuvrirResume={() => {
+          setToasts([]);
+          setOnglet("non_lues");
+          setOuvert(true);
+        }}
+        onFermerResume={() => setToasts([])}
+      />
     </div>
   );
 }

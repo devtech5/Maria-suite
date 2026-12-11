@@ -42,7 +42,7 @@ export const CHAPITRES_TOUS: Chapitre[] = [
         ancre: "cloche",
         titre: "La cloche et la recherche",
         texte: [
-          "La cloche, en haut à droite, rassemble ce qui vous concerne : une tâche attribuée, un bon à approuver, une réunion, un anniversaire, une nouvelle version du règlement. Un clic sur une notification ouvre l'écran concerné.",
+          "La cloche, en haut à droite, rassemble ce qui vous concerne : une tâche attribuée, un bon à approuver, une réunion, un anniversaire, une nouvelle version du règlement. Un clic sur une notification ouvre l'écran concerné. Elles sont rangées par jour, et celles d'un même module s'empilent : un clic sous la pile la déplie. Une notification qui arrive pendant que vous travaillez s'annonce aussi en haut à droite, quelques secondes.",
           "La barre de recherche (Ctrl K) trouve un client, une facture, un collaborateur ou un module sans passer par le menu.",
         ],
       },

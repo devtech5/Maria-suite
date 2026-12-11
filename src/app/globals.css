@@ -498,3 +498,23 @@
   opacity: 0.6;
   transform: scale(0.6);
 }
+
+/* Notifications : le toast glisse depuis la droite, sa barre se vide en six secondes. */
+@keyframes notification-entree {
+  from { opacity: 0; transform: translateX(1.5rem); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.notification-entree {
+  animation: notification-entree 0.25s ease-out;
+}
+@keyframes notification-delai {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+.notification-delai {
+  transform-origin: left;
+  animation: notification-delai var(--delai, 6s) linear forwards;
+}
+.notification-delai-pause {
+  animation-play-state: paused;
+}
