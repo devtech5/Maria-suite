@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { Avatar } from "@/components/ui/courrier";
+import { Portrait } from "@/components/personnes/photo";
 import { dateLisible, quandAnniversaire } from "@/modules/personnes/anniversaires";
 
 export interface AnniversaireAffiche {
@@ -12,6 +12,8 @@ export interface AnniversaireAffiche {
   dans: number;
   /** Nul pour qui n'est pas de la direction : l'équipe ne voit pas l'âge. */
   age: number | null;
+  /** La photo du dossier (data URL) ; les initiales à défaut. */
+  photo?: string | null;
 }
 
 /**
@@ -54,48 +56,42 @@ export function BandeauAnniversaires({ prochains, lien }: { prochains: Anniversa
   );
 }
 
-const MOIS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
-/** Abréviations usuelles : « nov. », pas « nove. ». */
-const MOIS_COURTS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+/** « Aujourd'hui », « Demain », « Dans 4 jours ». */
+function echeance(dans: number): string {
+  return dans === 0 ? "Aujourd'hui" : dans === 1 ? "Demain" : `Dans ${dans} jours`;
+}
 
-/** Les anniversaires de l'année à venir, rangés par mois. */
+/**
+ * Les anniversaires de l'année à venir, du plus proche au plus lointain : une
+ * grille continue de cartes blanches, la photo du dossier à gauche (les
+ * initiales à défaut), le collaborateur et la date à droite. Pas de titre par
+ * mois : la date est sur chaque carte, et des mois d'une ou deux personnes
+ * laisseraient la grille à moitié vide.
+ */
 export function ListeAnniversaires({ prochains }: { prochains: AnniversaireAffiche[] }) {
-  const parMois = new Map<string, AnniversaireAffiche[]>();
-  for (const a of prochains) {
-    const cle = a.jour.slice(0, 7);
-    parMois.set(cle, [...(parMois.get(cle) ?? []), a]);
-  }
   return (
-    <div className="space-y-6">
-      {[...parMois.entries()].map(([cle, liste]) => (
-        <section key={cle}>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-[var(--encre-douce)]">
-            {MOIS[Number(cle.slice(5, 7)) - 1]} {cle.slice(0, 4)}
-          </h2>
-          <ul className="divide-y divide-[var(--filet)] overflow-hidden rounded-xl border border-[var(--filet)] bg-[var(--surface)]">
-            {liste.map((a) => (
-              <li key={a.id} className={`flex items-center gap-3 px-4 py-3 ${a.dans === 0 ? "bg-marque-50" : ""}`}>
-                <span className="flex w-12 shrink-0 flex-col items-center rounded-lg border border-[var(--filet)] py-1 text-center leading-tight">
-                  <span className="chiffres text-lg font-bold">{Number(a.jour.slice(8, 10))}</span>
-                  <span className="text-[10px] uppercase text-[var(--encre-faible)]">{MOIS_COURTS[Number(a.jour.slice(5, 7)) - 1]}</span>
-                </span>
-                <Avatar nom={a.nom} className="size-9 text-xs" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">
-                    {a.dans === 0 && "🎂 "}
-                    {a.nom}
-                  </span>
-                  <span className="block truncate text-xs text-[var(--encre-faible)]">{[a.poste, a.service].filter(Boolean).join(" · ")}</span>
-                </span>
-                <span className="shrink-0 text-right text-xs">
-                  <span className={`block font-medium ${a.dans <= 7 ? "text-marque-600" : ""}`}>{a.dans === 0 ? "Aujourd'hui" : a.dans === 1 ? "Demain" : a.dans <= 7 ? `Dans ${a.dans} jours` : dateLisible(a.jour)}</span>
-                  {a.age !== null && <span className="block text-[var(--encre-faible)]">{a.age} ans</span>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+      {prochains.map((a) => (
+        <li
+          key={a.id}
+          className={`flex items-center gap-4 rounded-xl border bg-[var(--surface)] p-3 shadow-sm ${a.dans === 0 ? "border-marque-600" : "border-[var(--filet)]"}`}
+        >
+          <Portrait photo={a.photo ?? null} nom={a.nom} forme="portrait" taille="moyenne" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold" title={a.nom}>
+              {a.dans === 0 && "🎂 "}
+              {a.nom}
+            </p>
+            {a.poste && <p className="truncate text-xs text-[var(--encre-douce)]">{a.poste}</p>}
+            {a.service && <p className="truncate text-xs text-[var(--encre-faible)]">{a.service}</p>}
+            <p className="mt-2 text-xs">
+              <span className="font-medium">{dateLisible(a.jour)}</span>
+              {a.age !== null && <span className="text-[var(--encre-faible)]"> · {a.age} ans</span>}
+            </p>
+            <p className={`text-xs ${a.dans <= 7 ? "font-semibold text-marque-600" : "text-[var(--encre-faible)]"}`}>{echeance(a.dans)}</p>
+          </div>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

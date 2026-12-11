@@ -24,7 +24,7 @@ export default async function PageAnniversaires() {
   if (!(await peut("planning.utiliser"))) return <AccesRefuse droit="planning.utiliser" />;
   const session = await exigerEntreprise();
   const direction = await peut("personnes.salarie.gerer");
-  const { prochains } = await anniversairesPour(session.organizationId, { direction, horizon: 366 });
+  const { prochains } = await anniversairesPour(session.organizationId, { direction, horizon: 366, avecPhoto: true });
   const semaine = prochains.filter((a) => a.dans <= 7).length;
 
   return (

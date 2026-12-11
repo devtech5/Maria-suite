@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { after } from "next/server";
 
 import { db } from "@/db";
@@ -41,6 +41,8 @@ export interface PersonneAnniversaire {
   userId: string | null;
   /** L'équipe en est prévenue. */
   annonce: boolean;
+  /** La photo du dossier (data URL), seulement si on l'a demandée : `avecPhoto`. */
+  photo: string | null;
 }
 
 async function fuseauDe(organizationId: string): Promise<string> {
@@ -52,7 +54,7 @@ async function fuseauDe(organizationId: string): Promise<string> {
  * Les collaborateurs en poste dont on connaît la date de naissance. `direction` :
  * tous ; sinon seulement ceux qui ont choisi d'annoncer leur anniversaire.
  */
-export async function personnesAnniversaire(organizationId: string, options: { direction: boolean }): Promise<PersonneAnniversaire[]> {
+export async function personnesAnniversaire(organizationId: string, options: { direction: boolean; avecPhoto?: boolean }): Promise<PersonneAnniversaire[]> {
   const lignes = await db
     .select({
       id: employees.id,
@@ -62,6 +64,8 @@ export async function personnesAnniversaire(organizationId: string, options: { d
       service: employees.service,
       userId: employees.userId,
       annonce: employees.anniversaireAnnonce,
+      // Une photo pèse jusqu'à 128 Ko : on ne la lit que pour l'écran qui l'affiche.
+      photo: options.avecPhoto ? employees.photo : sql<string | null>`null`,
     })
     .from(employees)
     .where(and(eq(employees.organizationId, organizationId), eq(employees.actif, true), isNull(employees.deletedAt), isNotNull(employees.dateNaissance)));
@@ -198,10 +202,10 @@ export function annoncerApresReponse(organizationId: string | null): void {
  */
 export async function anniversairesPour(
   organizationId: string,
-  options: { direction: boolean; horizon?: number },
+  options: { direction: boolean; horizon?: number; avecPhoto?: boolean },
   maintenant = new Date(),
 ): Promise<{ aujourdhui: string; prochains: (PersonneAnniversaire & { jour: string; dans: number; age: number | null })[] }> {
-  const [aujourdhui, personnes] = await Promise.all([aujourdhuiPour(organizationId, maintenant), personnesAnniversaire(organizationId, { direction: options.direction })]);
+  const [aujourdhui, personnes] = await Promise.all([aujourdhuiPour(organizationId, maintenant), personnesAnniversaire(organizationId, { direction: options.direction, avecPhoto: options.avecPhoto })]);
   const prochains = anniversairesAVenir(personnes, aujourdhui, options.horizon).map((a) => ({ ...a, age: options.direction ? a.age : null }));
   return { aujourdhui, prochains };
 }
