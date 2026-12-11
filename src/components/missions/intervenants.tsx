@@ -133,7 +133,7 @@ export function PayerIntervenant({ id, nom, montant, aujourdhui }: { id: string;
             <div className="rounded-xl border border-dashed border-[var(--filet)] bg-[var(--surface-creuse)] p-3">
               <p className="text-sm font-medium">Ou joindre un fichier</p>
               <p className="text-xs text-[var(--encre-faible)]">PDF ou photo, 15 Mo au plus.</p>
-              <input name="decharge" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="mt-2 block w-full text-sm" />
+              <input name="decharge" type="file" data-televersement accept="application/pdf,image/jpeg,image/png,image/webp" className="mt-2 block w-full text-sm" />
             </div>
           </div>
         </fieldset>

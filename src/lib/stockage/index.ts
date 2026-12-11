@@ -2,7 +2,7 @@ import "server-only";
 
 import { env } from "@/env";
 
-import { deposerLocal, lireLocal, supprimerLocal, urlSigneeLocale } from "./local";
+import { deposerLocal, DOSSIER_TELEVERSEMENTS, lireLocal, purgerTeleversementsLocal, supprimerLocal, urlSigneeLocale } from "./local";
 
 /**
  * Dépôt de fichiers — une interface, un adaptateur derrière.
@@ -66,6 +66,17 @@ export function cheminDe(
  * dossier vit sur un volume persistant que la sauvegarde emporte. Jamais sur
  * un hébergeur à disque éphémère : le redéploiement l'effacerait.
  */
+/** Clé d'un fichier envoyé avant son formulaire, en attente d'être repris. */
+export function cheminTeleversement(organizationId: string, id: string): string {
+  return `${organizationId}/${DOSSIER_TELEVERSEMENTS}/${id}`;
+}
+
+/** Efface les envois jamais repris plus vieux que `avant`. Rend leur nombre. */
+export async function purgerTeleversements(avant: Date): Promise<number> {
+  if (!stockageConfigure()) return 0;
+  return purgerTeleversementsLocal(avant);
+}
+
 export function stockageConfigure(): boolean {
   return Boolean(env.STOCKAGE_LOCAL);
 }

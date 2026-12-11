@@ -6,6 +6,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { stockageConfigure, urlSignee } from "@/lib/stockage";
 import { refusTailleFichiers } from "@/lib/taille-fichiers";
+import { resoudreTeleversements } from "@/lib/televersements";
 
 import {
   changerRoleMembrePour,
@@ -109,6 +110,8 @@ const TYPES_IMAGE = new Set(["image/jpeg", "image/png", "image/webp", "image/hei
  * (image d'écran). Tout est contrôlé avant le premier dépôt.
  */
 async function lirePreuves(d: FormData): Promise<FichierPreuve[] | string> {
+  const perdu = await resoudreTeleversements(d);
+  if (perdu) return perdu;
   const lues: { nature: NaturePreuve; fichier: File }[] = [];
   for (const nature of NATURES_PREUVE) {
     for (const v of d.getAll(nature)) if (v instanceof File && v.size > 0) lues.push({ nature, fichier: v });

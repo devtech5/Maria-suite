@@ -7,6 +7,7 @@ import { BoutonApercu } from "@/components/ui/apercu";
 import { confirmer, saisir } from "@/components/ui/dialogues";
 import type { Resultat } from "@/components/ui/operations";
 import { CLASSE_CHAMP } from "@/components/ui/primitives";
+import { versJeton } from "@/components/ui/televersements";
 import { ajouterPieceDossier, cocherPiece, inviter, joindrePiece, ouvrirFichier, retirerPieceDossier } from "@/modules/marches/actions";
 
 function useAction() {
@@ -131,8 +132,11 @@ export function PieceDossier({
                 e.target.value = "";
                 if (!f) return;
                 const d = new FormData();
-                d.set("fichier", f);
-                a.lancer(() => joindrePiece(id, d));
+                // Envoyé d'abord, avec sa progression ; l'action ne reçoit que le jeton.
+                a.lancer(async () => {
+                  d.set("fichier", await versJeton(f));
+                  return joindrePiece(id, d);
+                });
               }}
             />
           </label>

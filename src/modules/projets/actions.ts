@@ -24,6 +24,7 @@ import {
 } from "./creation";
 import { annulerDepensePayeeDans, modifierDepenseDans, supprimerDepenseDans, type ActeurDepense } from "./correction-depenses";
 import { depenses, piecesProjet } from "./schema";
+import { resoudreTeleversements } from "@/lib/televersements";
 import { notifierDetenteurs } from "@/modules/communication/notifications";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -81,6 +82,9 @@ const NOMBRE_MAX = 10;
  * explication.
  */
 async function lireFichiers(donnees: FormData): Promise<FichierJoint[] | string> {
+  // Fichiers déjà envoyés (barre de progression) : repris par leur jeton.
+  const perdu = await resoudreTeleversements(donnees);
+  if (perdu) return perdu;
   const bruts = donnees.getAll("fichier").filter((v): v is File => v instanceof File && v.size > 0);
   if (bruts.length === 0) return [];
   if (!stockageConfigure()) return "Le dépôt de fichiers n'est pas configuré : la pièce ne peut pas être enregistrée.";

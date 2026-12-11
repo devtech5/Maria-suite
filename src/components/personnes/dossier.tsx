@@ -264,6 +264,7 @@ export function FormulairePiece({
               <input
                 name="fichier"
                 type="file"
+                data-televersement
                 disabled={!depotActif}
                 required={def.fichierRequis && depotActif}
                 accept="application/pdf,image/jpeg,image/png,image/webp,.doc,.docx"

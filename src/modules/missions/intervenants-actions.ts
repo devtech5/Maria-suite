@@ -7,6 +7,7 @@ import type { Droit } from "@/lib/droits/catalogue";
 import { refusDroit } from "@/lib/droits/garde";
 import { stockageConfigure, urlSignee } from "@/lib/stockage";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
+import { resoudreTeleversements } from "@/lib/televersements";
 
 import { annulerIntervenantPour, cheminDecharge, confierIntervenantPour, fixerBudgetPour, payerIntervenantPour, type Decharge } from "./intervenants";
 
@@ -79,6 +80,8 @@ export async function confierIntervenant(missionId: string, d: FormData): Promis
 
 /** La décharge : photo prise à la caméra, ou fichier. Contrôlée avant tout dépôt. */
 async function lireDecharge(d: FormData): Promise<Decharge | null | string> {
+  const perdu = await resoudreTeleversements(d);
+  if (perdu) return perdu;
   for (const champ of ["decharge_photo", "decharge"]) {
     const f = d.get(champ);
     if (!(f instanceof File) || f.size === 0) continue;

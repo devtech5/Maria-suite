@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { saisir } from "@/components/ui/dialogues";
 import { Retour, type Resultat } from "@/components/ui/operations";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
+import { versJeton } from "@/components/ui/televersements";
 import { joindreFichierTache, publierMessage } from "@/modules/taches/actions";
 import { MESSAGE_MAX, TYPES_FICHIER } from "@/modules/taches/suivi-regles";
 
@@ -140,9 +141,10 @@ export function Editeur({ t, relire }: { t: TacheAffichee; relire: () => void })
     if (tropLourd) return setResultat({ ok: false, message: tropLourd });
     const donnees = new FormData();
     donnees.set("tacheId", t.id);
-    donnees.set("fichier", f);
     setResultat(null);
     demarrer(async () => {
+      // Envoyé d'abord, avec sa progression ; l'action ne reçoit que le jeton.
+      donnees.set("fichier", await versJeton(f));
       const r = await joindreFichierTache(donnees);
       setResultat(r.ok ? null : r);
       // Le fichier rejoint l'onglet Fichiers ; la mise à jour le cite.

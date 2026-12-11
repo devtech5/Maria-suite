@@ -6,6 +6,7 @@ import { z } from "zod";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut, refusDroit } from "@/lib/droits/garde";
 import { stockageConfigure, urlSignee } from "@/lib/stockage";
+import { resoudreTeleversements } from "@/lib/televersements";
 
 import {
   archiverPour,
@@ -60,6 +61,9 @@ export async function archiver(donnees: FormData): Promise<Resultat> {
   });
   if (!analyse.success) return { ok: false, message: "Titre, dossier ou description trop long." };
 
+  // Fichiers déjà envoyés (barre de progression) : repris par leur jeton.
+  const perdu = await resoudreTeleversements(donnees);
+  if (perdu) return { ok: false, message: perdu };
   const bruts = donnees.getAll("fichier").filter((v): v is File => v instanceof File && v.size > 0);
   const dossierId = texte(donnees, "dossierId");
   if (dossierId && !UUID.test(dossierId)) return { ok: false, message: "Dossier inconnu." };

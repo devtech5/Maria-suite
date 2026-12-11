@@ -18,7 +18,7 @@ function Preuve({ libelle }: { libelle: string }) {
       <PrisePhoto nom="preuve_photo" libelle={libelle} />
       <div className="rounded-xl border border-dashed border-[var(--filet)] bg-[var(--surface-creuse)] p-3">
         <p className="text-sm font-medium">Ou joindre un fichier</p>
-        <input name="preuve" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="mt-2 block w-full text-sm" />
+        <input name="preuve" type="file" data-televersement accept="application/pdf,image/jpeg,image/png,image/webp" className="mt-2 block w-full text-sm" />
       </div>
     </div>
   );

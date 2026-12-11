@@ -229,7 +229,7 @@ function ChampsConge({ salaries, valeurs, aujourdhui, pourMoi }: { salaries?: Op
           <input name="motif" maxLength={300} defaultValue={valeurs?.motif ?? undefined} className={CLASSE_CHAMP} />
         </Champ>
         <Champ libelle={valeurs?.aJustificatif ? "Remplacer le justificatif (facultatif)" : "Justificatif (facultatif)"}>
-          <input name="justificatif" type="file" accept="image/*,application/pdf" className={`${CLASSE_CHAMP} py-1.5`} />
+          <input name="justificatif" type="file" data-televersement accept="image/*,application/pdf" className={`${CLASSE_CHAMP} py-1.5`} />
         </Champ>
       </div>
     </>

@@ -30,6 +30,7 @@ import {
   urlFichierTache,
   type SuiviTache,
 } from "./suivi";
+import { resoudreTeleversements } from "@/lib/televersements";
 import { notifier } from "@/modules/communication/notifications";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -401,6 +402,8 @@ export async function cocherDansMessage(messageId: string, rang: number): Promis
 }
 
 export async function joindreFichierTache(donnees: FormData): Promise<Resultat> {
+  const perdu = await resoudreTeleversements(donnees);
+  if (perdu) return { ok: false, message: perdu };
   const tacheId = donnees.get("tacheId");
   const brut = donnees.get("fichier");
   if (typeof tacheId !== "string" || !UUID.test(tacheId) || !(brut instanceof File) || brut.size === 0) return { ok: false, message: "Choisissez un fichier." };

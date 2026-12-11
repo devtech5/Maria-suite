@@ -11,6 +11,7 @@ import { peut, refusDroit } from "@/lib/droits/garde";
 import { utilisateursAyantDroit } from "@/lib/droits/destinataires";
 import { stockageConfigure } from "@/lib/stockage";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
+import { resoudreTeleversements } from "@/lib/televersements";
 import { notifier } from "@/modules/communication/notifications";
 
 import {
@@ -287,6 +288,8 @@ export async function creerTacheAction(actionId: string): Promise<Resultat> {
 // ------------------------------------------------------------ pièces jointes
 
 export async function joindrePiece(donnees: FormData): Promise<Resultat> {
+  const perdu = await resoudreTeleversements(donnees);
+  if (perdu) return { ok: false, message: perdu };
   const pvId = donnees.get("pvId");
   const brut = donnees.get("fichier");
   if (typeof pvId !== "string" || !UUID.test(pvId) || !(brut instanceof File) || brut.size === 0) return { ok: false, message: "Choisissez un fichier." };

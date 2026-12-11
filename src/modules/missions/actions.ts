@@ -23,6 +23,7 @@ import { GABARITS, cleDeChamp } from "./suivi";
 import { estDoublon } from "@/lib/erreurs-pg";
 import { tracer } from "@/lib/audit";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
+import { resoudreTeleversements } from "@/lib/televersements";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const entierSigne = z.number().int();
@@ -294,6 +295,8 @@ export async function joindrePhoto(
 
   const missionId = String(donnees.get("missionId") ?? "");
   const etapeId = String(donnees.get("etapeId") ?? "");
+  const perdu = await resoudreTeleversements(donnees);
+  if (perdu) return { ok: false, message: perdu };
   const fichier = donnees.get("photo");
 
   if (!UUID.test(missionId) || !UUID.test(etapeId)) {

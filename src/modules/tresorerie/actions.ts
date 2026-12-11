@@ -40,6 +40,7 @@ import { annulerAvanceDans, modifierAvanceDans, supprimerAvanceDans } from "./co
 import { annulerDecaissementDans, modifierBonDans, supprimerBonDans } from "./correction-bons";
 import { bonsCaisse, comptesTresorerie } from "./schema";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
+import { resoudreTeleversements } from "@/lib/televersements";
 import { notifierDetenteurs } from "@/modules/communication/notifications";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -272,6 +273,8 @@ const TYPES_JUSTIFICATIF = new Set(["image/jpeg", "image/png", "image/webp", "im
 export async function decaisserBon(id: string, donnees: FormData): Promise<Resultat> {
   return operer("tresorerie.caisse.tenir", async ({ organizationId, userId }) => {
     if (!UUID.test(id)) return { ok: false, message: "Bon introuvable." };
+    const perdu = await resoudreTeleversements(donnees);
+    if (perdu) return { ok: false, message: perdu };
     const brut = donnees.getAll("fichier").find((v): v is File => v instanceof File && v.size > 0);
     let justificatif = null;
     if (brut) {

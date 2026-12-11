@@ -106,7 +106,7 @@ export function Remettre({ id }: { id: string }) {
         <PrisePhoto nom="decharge_photo" libelle="Photographier la décharge signée" />
         <div className="rounded-xl border border-dashed border-[var(--filet)] bg-[var(--surface-creuse)] p-3">
           <p className="text-sm font-medium">Ou joindre un fichier</p>
-          <input name="decharge" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="mt-2 block w-full text-sm" />
+          <input name="decharge" type="file" data-televersement accept="application/pdf,image/jpeg,image/png,image/webp" className="mt-2 block w-full text-sm" />
         </div>
       </div>
       <div className="flex items-center justify-end gap-3">
@@ -152,7 +152,7 @@ export function Piece({ id, piece, presente, joindre }: { id: string; piece: "sc
           className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
         >
           <PrisePhoto nom={`${piece}_photo`} libelle="Par la caméra" />
-          <input name={piece} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="block w-full text-sm" />
+          <input name={piece} type="file" data-televersement accept="application/pdf,image/jpeg,image/png,image/webp" className="block w-full text-sm" />
           <button type="submit" disabled={op.enCours} className={BOUTON}>
             Joindre
           </button>

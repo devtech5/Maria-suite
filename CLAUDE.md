@@ -243,6 +243,28 @@ leur plafond : un e-mail (15 Mo en tout, base64 compris il reste sous les
 25 Mo des serveurs), les imports de texte (CSV, règlement) et les photos de
 visiteurs, réduites dans le navigateur.
 
+**Barre de progression : le fichier part avant le formulaire.** Un fichier
+choisi part aussitôt, par XHR (seul moyen de suivre l'envoi), vers
+`/api/televersements` : dépôt temporaire `<org>/televersements/<uuid>`,
+jeton signé en retour (compte, entreprise, nom, type, taille, 24 h). Le
+formulaire envoie ensuite le jeton, pas le fichier ; l'action serveur
+appelle `resoudreTeleversements(donnees)` EN PREMIER, qui remet à sa place
+le `File` d'origine. Côté écran : `ChoixFichiers` le fait de lui-même ; un
+`<input type="file">` simple porte `data-televersement` ; un `FormData` bâti
+à la main passe chaque fichier par `versJeton`. `PanneauTeleversements`
+(layout racine) affiche les barres et retient l'envoi du formulaire tant
+qu'un fichier part. Un envoi préalable qui échoue n'empêche rien : le
+fichier part alors avec le formulaire, comme avant. Toute NOUVELLE action
+qui reçoit un fichier commence par `resoudreTeleversements`. Les envois
+jamais repris sont purgés après un jour (`purgerTeleversements`).
+
+**Retour au clic et chargement.** `IndicateurActivite` (layout racine) :
+onde sous le doigt à chaque appui, barre fine en haut de l'écran pendant
+une navigation ou une action serveur (`src/lib/activite.ts`). Chaque module
+porte un `loading.tsx` (squelette `SqueletteEcran`) : la page répond dès le
+clic au lieu d'attendre le rendu serveur. Un nouveau module de premier
+niveau en reçoit un.
+
 ## Base locale sans serveur : PGlite
 
 `pnpm dev:local` démarre l'application sur PGlite, un vrai PostgreSQL compilé

@@ -97,7 +97,7 @@ export default async function PageConvention({ params }: { params: Promise<{ id:
                   <input name="nouveauMontant" inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
                 </Champ>
                 <Champ libelle="Document signé">
-                  <input name="fichier" type="file" accept="application/pdf,image/*,.doc,.docx" className="block w-full text-sm" />
+                  <input name="fichier" type="file" data-televersement accept="application/pdf,image/*,.doc,.docx" className="block w-full text-sm" />
                 </Champ>
               </div>
             </FormulaireRepliable>
@@ -127,7 +127,7 @@ export default async function PageConvention({ params }: { params: Promise<{ id:
       {gerer && (
         <section>
           <FormulaireRepliable libelle={c.nomFichier ? "Remplacer le document" : "Joindre le document signé"} titre="Document de la convention" action={joindreConvention.bind(null, c.id)}>
-            <input name="fichier" type="file" required accept="application/pdf,image/*,.doc,.docx" className="block w-full text-sm" />
+            <input name="fichier" type="file" data-televersement required accept="application/pdf,image/*,.doc,.docx" className="block w-full text-sm" />
           </FormulaireRepliable>
         </section>
       )}

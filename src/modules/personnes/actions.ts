@@ -12,6 +12,7 @@ import { exigerDroit, peut, refusDroit } from "@/lib/droits/garde";
 import { violeContrainte } from "@/lib/erreurs-pg";
 import { newId } from "@/lib/ids";
 import { versQuantite } from "@/lib/quantite";
+import { resoudreTeleversements } from "@/lib/televersements";
 
 import {
   creerIntervenantDans,
@@ -224,6 +225,8 @@ async function joindreAEmbauche(
   donnees: FormData,
   contratSigne: { contrat: "cdi" | "cdd" | "stage" | "essai"; fin: string | null },
 ): Promise<string | undefined> {
+  const perdu = await resoudreTeleversements(donnees);
+  if (perdu) return `Collaborateur embauché, mais les pièces jointes n'ont pas été gardées : ${perdu}`;
   const photo = texte(donnees, "photo");
   const cv = await fichierDe(donnees, "cv");
   const lettre = await fichierDe(donnees, "lettre");
