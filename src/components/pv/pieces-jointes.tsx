@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 
 import { confirmer } from "@/components/ui/dialogues";
 import { Retour, type Resultat } from "@/components/ui/operations";
+import { refusTailleFichier } from "@/lib/taille-fichiers";
 import { joindrePiece, ouvrirPiece, retirerPiece } from "@/modules/pv/actions";
 import { PIECES_MAX } from "@/modules/pv/regles";
-import { FICHIER_MAX_OCTETS, tailleLisible, TYPES_FICHIER } from "@/modules/taches/suivi-regles";
+import { tailleLisible, TYPES_FICHIER } from "@/modules/taches/suivi-regles";
 
 export interface PieceAffichee {
   id: string;
@@ -46,8 +47,9 @@ export function PiecesJointesPv({ pvId, pieces, modifiables }: { pvId: string; p
     setResultat(null);
     demarrer(async () => {
       for (const f of liste) {
-        if (f.size > FICHIER_MAX_OCTETS) {
-          setResultat({ ok: false, message: `« ${f.name} » : trop lourd, 10 Mo au plus.` });
+        const tropLourd = refusTailleFichier(f.name, f.size);
+        if (tropLourd) {
+          setResultat({ ok: false, message: tropLourd });
           continue;
         }
         const donnees = new FormData();
@@ -81,7 +83,7 @@ export function PiecesJointesPv({ pvId, pieces, modifiables }: { pvId: string; p
             {enCours ? "Envoi…" : "Joindre des pièces"}
           </button>
           <p className="text-xs text-[var(--encre-faible)]">
-            PDF, image, Word, Excel, PowerPoint, texte — 10 Mo par fichier, {PIECES_MAX} pièces au plus.
+            PDF, image, Word, Excel, PowerPoint, texte — 15 Mo par fichier, {PIECES_MAX} pièces au plus.
           </p>
           <input
             ref={choix}

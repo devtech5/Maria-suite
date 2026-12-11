@@ -259,7 +259,7 @@ export function FormulairePiece({
             )}
             <Champ
               libelle={def.fichierRequis ? "Document" : "Scan ou photo (facultatif)"}
-              precision={depotActif ? "PDF, photo ou Word, 10 Mo au plus." : "Dépôt de fichiers inactif : la pièce s'enregistre sans fichier."}
+              precision={depotActif ? "PDF, photo ou Word, 15 Mo au plus." : "Dépôt de fichiers inactif : la pièce s'enregistre sans fichier."}
             >
               <input
                 name="fichier"

@@ -132,7 +132,7 @@ export function PayerIntervenant({ id, nom, montant, aujourdhui }: { id: string;
             <PrisePhoto nom="decharge_photo" libelle="Photographier la décharge" />
             <div className="rounded-xl border border-dashed border-[var(--filet)] bg-[var(--surface-creuse)] p-3">
               <p className="text-sm font-medium">Ou joindre un fichier</p>
-              <p className="text-xs text-[var(--encre-faible)]">PDF ou photo, 10 Mo au plus.</p>
+              <p className="text-xs text-[var(--encre-faible)]">PDF ou photo, 15 Mo au plus.</p>
               <input name="decharge" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="mt-2 block w-full text-sm" />
             </div>
           </div>

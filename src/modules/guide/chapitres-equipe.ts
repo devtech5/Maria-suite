@@ -47,7 +47,7 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         titre: "Ouvrir une tâche : mises à jour, sous-tâches, fichiers",
         texte: [
           "Le titre d'une tâche ouvre son panneau, à droite du tableau qui reste visible. « Mises à jour » est le fil de l'équipe : la barre d'outils met en gras, en italique, souligne, barre, fait des listes, une check-list dont chacun coche les cases, un lien ou un filet ; @ mentionne un collaborateur, qui est prévenu, et le trombone joint un fichier. Le responsable, les intervenants et le créateur sont prévenus de chaque mise à jour.",
-          "« Sous-tâches » découpe la tâche en étapes précises : chacune se coche, reçoit son responsable et son échéance. La flèche devant le titre, dans le tableur, les déplie sous la tâche, et l'avancement s'affiche à côté. « Fichiers » garde les pièces jointes (10 Mo au plus), « Activités » tout ce qui s'est passé, et « Détails » la fiche complète.",
+          "« Sous-tâches » découpe la tâche en étapes précises : chacune se coche, reçoit son responsable et son échéance. La flèche devant le titre, dans le tableur, les déplie sous la tâche, et l'avancement s'affiche à côté. « Fichiers » garde les pièces jointes (15 Mo au plus par fichier), « Activités » tout ce qui s'est passé, et « Détails » la fiche complète.",
         ],
         etapes: ["Cliquez le titre de la tâche.", "Écrivez une mise à jour, ou ajoutez des sous-tâches.", "Cochez chaque étape quand elle est faite."],
       },
@@ -117,7 +117,7 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         texte: [
           "« Nouveau procès-verbal » ouvre un brouillon : PV de réunion, compte rendu ou rapport. Tiré d'une réunion Meeting (ou du lien « Rédiger le procès-verbal » sur la réunion), il en reprend l'objet, les présents et les absents, et le compte rendu déjà écrit.",
           "Le brouillon se remplit par parties : participants (présents, excusés, absents, personnes extérieures), points traités avec leurs décisions, actions à mener (qui, quoi, pour quand), conclusion, et diffusion. « Voir la feuille » montre le PV tel qu'il s'imprimera, sur le papier à en-tête.",
-          "« Pièces jointes » reçoit plans, photos, feuille de présence signée ou annexes (glissez-les, 10 Mo par fichier) : elles partent avec le PV, s'ouvrent pour chaque destinataire et se listent en annexe de la feuille imprimée. À la publication, elles se figent avec le texte.",
+          "« Pièces jointes » reçoit plans, photos, feuille de présence signée ou annexes (glissez-les, 15 Mo par fichier) : elles partent avec le PV, s'ouvrent pour chaque destinataire et se listent en annexe de la feuille imprimée. À la publication, elles se figent avec le texte.",
         ],
         etapes: ["Ouvrez un brouillon.", "Rédigez les points, les décisions et les actions.", "Choisissez à qui le diffuser.", "Soumettez-le à la direction."],
       },
@@ -458,7 +458,7 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         titre: "Archiver un fichier",
         chemin: "/archives",
         texte: [
-          "Déposez vos fichiers dans Mes archives (10 Mo par envoi). Chaque fichier reçoit une empreinte au dépôt : on peut prouver plus tard qu'il n'a pas changé.",
+          "Déposez vos fichiers dans Mes archives (15 Mo au plus par fichier). Chaque fichier reçoit une empreinte au dépôt : on peut prouver plus tard qu'il n'a pas changé.",
           "Retirer une archive la masque pendant 24 heures — le temps de revenir sur une erreur — puis la scelle : elle reste conservée, et l'administrateur légal peut toujours la consulter.",
         ],
       },

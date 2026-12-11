@@ -7,6 +7,7 @@ import { BoutonApercu } from "@/components/ui/apercu";
 import { Avatar } from "@/components/ui/courrier";
 import { BlocContact, BlocEvenement, BlocSondage, FenetreContact, FenetreEvenement, FenetreSondage, MenuJoindre, type GenreAJoindre } from "./joindre";
 import { confirmer } from "@/components/ui/dialogues";
+import { LIBELLE_TAILLE_MAX_FICHIER, refusTailleFichier } from "@/lib/taille-fichiers";
 import {
   actualiser,
   ajouterAuGroupe,
@@ -23,8 +24,6 @@ import type { DetailConversation, MembreEchangeable, MessageAffiche, ResumeConve
 /** Conversation ouverte : toutes les 3 secondes ; sinon la liste toutes les 15. */
 const PAS_OUVERTE_MS = 3_000;
 const PAS_LISTE_MS = 15_000;
-/** Même plafond que le serveur : refuser tôt évite d'envoyer 30 Mo pour rien. */
-const TAILLE_MAX = 10 * 1024 * 1024;
 const TYPES_DOCUMENTS = "application/pdf,.doc,.docx,.xls,.xlsx";
 const TYPES_MEDIAS = "image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime";
 
@@ -659,7 +658,9 @@ function Fil({
   function choisirFichier(f: File | null | undefined) {
     setErreur(null);
     if (!f) return;
-    if (f.size > TAILLE_MAX) return setErreur(`« ${f.name} » pèse ${taille(f.size)} : 10 Mo au plus.`);
+    // Même plafond que le serveur : refuser tôt évite d'envoyer 30 Mo pour rien.
+    const tropLourd = refusTailleFichier(f.name, f.size);
+    if (tropLourd) return setErreur(tropLourd);
     poserFichier(f);
     champ.current?.focus();
   }
@@ -843,7 +844,7 @@ function Fil({
           <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[var(--surface)]/85 backdrop-blur-sm">
             <p className="rounded-2xl border-2 border-dashed border-[var(--discussion-accent)] px-8 py-6 text-center text-sm font-medium text-[var(--discussion-accent)]">
               Déposez le fichier pour l&apos;envoyer
-              <span className="mt-1 block text-xs font-normal text-[var(--encre-faible)]">Image, PDF, Word ou Excel · 10 Mo au plus</span>
+              <span className="mt-1 block text-xs font-normal text-[var(--encre-faible)]">Image, PDF, Word ou Excel · {LIBELLE_TAILLE_MAX_FICHIER} au plus</span>
             </p>
           </div>
         )}

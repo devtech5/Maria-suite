@@ -29,11 +29,17 @@ const nextConfig: NextConfig = {
     ];
   },
   experimental: {
+    // 15 Mo par fichier et 100 Mo par envoi de plusieurs fichiers
+    // (`src/lib/taille-fichiers.ts`) ; le mégaoctet de plus couvre
+    // l'enveloppe multipart. `tests/taille-fichiers.test.ts` vérifie que ces
+    // plafonds suivent.
     serverActions: {
-      // Une pièce jointe va jusqu'à 10 Mo (photo de chantier, reçu scanné) ;
-      // le reste couvre l'enveloppe multipart.
-      bodySizeLimit: "11mb",
+      bodySizeLimit: "101mb",
     },
+    // Le proxy (`src/proxy.ts`) voit passer les actions serveur et met leur
+    // corps en mémoire ; au-delà de ce plafond (10 Mo par défaut), il le
+    // TRONQUE sans erreur, et l'action reçoit un formulaire illisible.
+    proxyClientMaxBodySize: "101mb",
   },
 };
 

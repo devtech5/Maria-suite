@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { presetRole, resoudreDroits } from "@/lib/droits/catalogue";
+import { TAILLE_MAX_ENVOI, TAILLE_MAX_FICHIER } from "@/lib/taille-fichiers";
 import {
   depotDossierPermis,
   dossierVisible,
-  ENVOI_MAX_OCTETS,
   extensionDe,
   familleDe,
   libelleFormat,
@@ -62,7 +62,15 @@ describe("contrôle d'un envoi", () => {
   it("refuse un envoi vide, trop nombreux ou trop lourd", () => {
     expect(refusEnvoi([], 0)).toMatch(/au moins un fichier/);
     expect(refusEnvoi(Array.from({ length: 11 }, () => pdf(10)), 0)).toMatch(/10 fichiers au plus/);
-    expect(refusEnvoi([pdf(ENVOI_MAX_OCTETS), pdf(1)], 0)).toMatch(/trop lourd/);
+    expect(refusEnvoi([pdf(TAILLE_MAX_FICHIER + 1, "plan.pdf")], 0)).toMatch(/« plan\.pdf » pèse 15,1 Mo : 15 Mo au plus par fichier/);
+    const septFichiersDe15Mo = Array.from({ length: 7 }, () => pdf(TAILLE_MAX_FICHIER));
+    expect(refusEnvoi(septFichiersDe15Mo, 0)).toMatch(/Envoi trop lourd : 105 Mo pour 100 Mo au plus/);
+  });
+
+  it("juge chaque fichier, pas la somme : six fichiers de 8 Mo passent", () => {
+    expect(refusEnvoi([pdf(TAILLE_MAX_FICHIER)], 0)).toBeNull();
+    expect(refusEnvoi(Array.from({ length: 6 }, () => pdf(8 * 1024 * 1024)), 0)).toBeNull();
+    expect(TAILLE_MAX_ENVOI).toBeGreaterThanOrEqual(6 * TAILLE_MAX_FICHIER);
   });
 
   it("refuse un format hors liste, même renommé", () => {

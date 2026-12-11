@@ -9,6 +9,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import type { Droit } from "@/lib/droits/catalogue";
 import { peut, refusDroit } from "@/lib/droits/garde";
 import { stockageConfigure, urlSignee } from "@/lib/stockage";
+import { refusTailleFichiers } from "@/lib/taille-fichiers";
 
 import {
   approuverDepenseDans,
@@ -69,8 +70,6 @@ const id = (donnees: FormData, champ: string) => {
   return v && UUID.test(v) ? v : null;
 };
 
-/** Plafond d'une pièce jointe : une photo de téléphone, un reçu scanné. */
-const TAILLE_MAX = 10 * 1024 * 1024;
 const TYPES_ACCEPTES = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf"]);
 
 /** Au plus dix pièces par envoi : le recto, le verso, les captures d'un transfert en plusieurs fois. */
@@ -86,9 +85,9 @@ async function lireFichiers(donnees: FormData): Promise<FichierJoint[] | string>
   if (bruts.length === 0) return [];
   if (!stockageConfigure()) return "Le dépôt de fichiers n'est pas configuré : la pièce ne peut pas être enregistrée.";
   if (bruts.length > NOMBRE_MAX) return `${NOMBRE_MAX} fichiers au plus par envoi.`;
-  const total = bruts.reduce((s, f) => s + f.size, 0);
-  // Une action serveur accepte 11 Mo en tout : au-delà, la requête n'arrive pas.
-  if (total > TAILLE_MAX) return `Envoi trop lourd : ${Math.ceil(total / 1024 / 1024)} Mo pour 10 Mo au plus. Envoyez en plusieurs fois.`;
+  // 15 Mo par fichier, l'envoi sous le plafond des requêtes.
+  const tropLourd = refusTailleFichiers(bruts);
+  if (tropLourd) return tropLourd;
   for (const brut of bruts) {
     if (!TYPES_ACCEPTES.has(brut.type)) return `« ${brut.name} » : format non accepté (${brut.type || "inconnu"}), photo ou PDF.`;
   }

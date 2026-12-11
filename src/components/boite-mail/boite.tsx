@@ -19,6 +19,7 @@ import {
 import { useApercu } from "@/components/ui/apercu";
 import { confirmer } from "@/components/ui/dialogues";
 import { CLASSE_CHAMP_COMPACT } from "@/components/ui/primitives";
+import { enMo, TAILLE_MAX_PIECES_COURRIEL } from "@/lib/taille-fichiers";
 import {
   archiverMessage,
   deconnecterBoite,
@@ -633,7 +634,7 @@ function Lecture({
   );
 }
 
-const PLAFOND_PIECES = 10 * 1024 * 1024;
+const PLAFOND_PIECES = TAILLE_MAX_PIECES_COURRIEL;
 
 function Redaction({ initial, fermer, envoye }: { initial: Brouillon; fermer: () => void; envoye: (texte: string) => void }) {
   const [erreur, setErreur] = useState<string | null>(null);
@@ -667,7 +668,7 @@ function Redaction({ initial, fermer, envoye }: { initial: Brouillon; fermer: ()
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (tropLourd) return setErreur(`Pièces jointes trop lourdes : ${taille(poids)} pour 10 Mo au plus.`);
+        if (tropLourd) return setErreur(`Pièces jointes trop lourdes : ${taille(poids)} pour ${enMo(PLAFOND_PIECES)} au plus.`);
         const d = new FormData(e.currentTarget);
         d.delete("pieces");
         for (const f of pieces) d.append("pieces", f);
@@ -746,7 +747,7 @@ function Redaction({ initial, fermer, envoye }: { initial: Brouillon; fermer: ()
             ))}
           </ul>
           <p className={`mt-1 text-[11px] ${tropLourd ? "font-semibold text-danger-600" : "text-[var(--encre-faible)]"}`}>
-            {pieces.length} pièce{pieces.length > 1 ? "s" : ""} · {taille(poids)} sur 10 Mo
+            {pieces.length} pièce{pieces.length > 1 ? "s" : ""} · {taille(poids)} sur {enMo(PLAFOND_PIECES)}
           </p>
         </div>
       )}
@@ -762,7 +763,7 @@ function Redaction({ initial, fermer, envoye }: { initial: Brouillon; fermer: ()
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[var(--surface)]/85 backdrop-blur-sm">
           <p className="rounded-2xl border-2 border-dashed border-marque-500 px-8 py-6 text-center text-sm font-medium text-marque-600">
             Déposez les fichiers pour les joindre
-            <span className="mt-1 block text-xs font-normal text-[var(--encre-faible)]">10 Mo au plus, toutes pièces confondues</span>
+            <span className="mt-1 block text-xs font-normal text-[var(--encre-faible)]">{enMo(PLAFOND_PIECES)} au plus, toutes pièces confondues</span>
           </p>
         </div>
       )}

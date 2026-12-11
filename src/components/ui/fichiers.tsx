@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { LIBELLE_TAILLE_MAX_FICHIER, refusTailleFichier, refusTailleFichiers } from "@/lib/taille-fichiers";
+
 import { useApercu } from "./apercu";
 
 /**
@@ -14,6 +16,10 @@ import { useApercu } from "./apercu";
  *
  * Le champ garde son `name` : le formulaire part tel quel, avec les fichiers
  * réduits à la place des originaux.
+ *
+ * Un fichier de plus de 15 Mo (`src/lib/taille-fichiers.ts`) est écarté dès
+ * le choix, en le disant : le serveur le refuserait de toute façon, après un
+ * envoi de plusieurs minutes sur une connexion mobile.
  */
 const COTE_MAX = 1600;
 
@@ -65,6 +71,7 @@ export function ChoixFichiers({
   const champ = useRef<HTMLInputElement>(null);
   const [choisis, setChoisis] = useState<Choisi[]>([]);
   const [preparation, setPreparation] = useState(false);
+  const [refus, setRefus] = useState<string | null>(null);
 
   // Les aperçus sont des URL d'objet : à libérer, sinon la mémoire du téléphone y passe.
   useEffect(() => () => choisis.forEach((c) => c.apercu && URL.revokeObjectURL(c.apercu)), [choisis]);
@@ -79,15 +86,29 @@ export function ChoixFichiers({
     if (nouveaux.length === 0) return;
     setPreparation(true);
     const reduits = reduirePhotos ? await Promise.all(nouveaux.map(reduire)) : nouveaux;
+    // Le plafond se juge après réduction : une photo de 18 Mo réduite passe.
+    const retenus = reduits.filter((f) => !refusTailleFichier(f.name, f.size));
+    const ecartes = reduits.filter((f) => refusTailleFichier(f.name, f.size));
     // On AJOUTE aux fichiers déjà choisis : prendre trois photos d'un reçu se
     // fait en trois gestes, pas en une sélection multiple.
-    const tous = [...choisis.map((c) => c.fichier), ...reduits];
+    const deja = choisis.map((c) => c.fichier);
+    const refusEnvoi = refusTailleFichiers([...deja, ...retenus]);
+    const tous = refusEnvoi ? deja : [...deja, ...retenus];
+    setRefus(
+      refusEnvoi ??
+        (ecartes.length === 1
+          ? refusTailleFichier(ecartes[0].name, ecartes[0].size)
+          : ecartes.length > 1
+            ? `${ecartes.length} fichiers écartés : ${LIBELLE_TAILLE_MAX_FICHIER} au plus par fichier.`
+            : null),
+    );
     synchroniser(tous);
     setChoisis(tous.map((f) => ({ fichier: f, apercu: f.type.startsWith("image/") ? URL.createObjectURL(f) : null })));
     setPreparation(false);
   }
 
   function retirer(index: number) {
+    setRefus(null);
     const restants = choisis.filter((_, i) => i !== index).map((c) => c.fichier);
     synchroniser(restants);
     setChoisis(restants.map((f) => ({ fichier: f, apercu: f.type.startsWith("image/") ? URL.createObjectURL(f) : null })));
@@ -148,11 +169,16 @@ export function ChoixFichiers({
           <span className="text-[10px]">{choisis.length ? "Ajouter" : "Choisir"}</span>
         </button>
       </div>
-      {(choisis.length > 0 || preparation) && (
-        <p className="mt-1 text-[11px] text-[var(--encre-faible)]">
-          {preparation
-            ? "Préparation des photos…"
-            : `${choisis.length} fichier${choisis.length > 1 ? "s" : ""} · ${(poids / 1024 / 1024).toFixed(1).replace(".", ",")} Mo`}
+      <p className="mt-1 text-[11px] text-[var(--encre-faible)]">
+        {preparation
+          ? "Préparation des photos…"
+          : choisis.length > 0
+            ? `${choisis.length} fichier${choisis.length > 1 ? "s" : ""} · ${(poids / 1024 / 1024).toFixed(1).replace(".", ",")} Mo · ${LIBELLE_TAILLE_MAX_FICHIER} au plus par fichier`
+            : `${LIBELLE_TAILLE_MAX_FICHIER} au plus par fichier.`}
+      </p>
+      {refus && (
+        <p role="alert" className="mt-1 text-[11px] font-semibold text-danger-600">
+          {refus}
         </p>
       )}
     </div>

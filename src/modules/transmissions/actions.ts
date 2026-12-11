@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { stockageConfigure } from "@/lib/stockage";
+import { refusTailleFichier } from "@/lib/taille-fichiers";
 
 import { accesTransmissions } from "./acces";
 import type { Sens } from "./regles";
@@ -45,7 +46,8 @@ function preuveDe(d: FormData): File | string | null {
     const f = d.get(champ);
     if (!(f instanceof File) || f.size === 0) continue;
     if (!TYPES.has(f.type)) return `« ${f.name} » : format non accepté, PDF ou photo.`;
-    if (f.size > 10 * 1024 * 1024) return `« ${f.name} » : 10 Mo au plus.`;
+    const tropLourd = refusTailleFichier(f.name, f.size);
+    if (tropLourd) return tropLourd;
     if (!stockageConfigure()) return "Le dépôt de fichiers n'est pas configuré : la preuve ne peut pas être enregistrée.";
     return f;
   }

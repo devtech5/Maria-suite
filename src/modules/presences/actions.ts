@@ -9,6 +9,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut, refusDroit } from "@/lib/droits/garde";
 import { newId } from "@/lib/ids";
 import { cheminDe, deposer, supprimer as supprimerFichier, urlSignee } from "@/lib/stockage";
+import { refusTailleFichier } from "@/lib/taille-fichiers";
 import { notifier, notifierDetenteurs } from "@/modules/communication/notifications";
 
 import { NATURES_CONGE, formatJours, heureValide, jourLocal, type NatureConge } from "./calcul";
@@ -44,7 +45,6 @@ export type Resultat = { ok: true; message: string } | { ok: false; message: str
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
-const TAILLE_MAX_JUSTIFICATIF = 5 * 1024 * 1024;
 
 function texte(d: FormData, champ: string): string | null {
   const v = d.get(champ);
@@ -257,7 +257,8 @@ export async function demanderConge(d: FormData): Promise<Resultat> {
   let justificatif: string | null = null;
   const fichier = d.get("justificatif");
   if (fichier instanceof File && fichier.size > 0) {
-    if (fichier.size > TAILLE_MAX_JUSTIFICATIF) return { ok: false, message: "Justificatif trop lourd : 5 Mo au plus." };
+    const tropLourd = refusTailleFichier(fichier.name, fichier.size);
+    if (tropLourd) return { ok: false, message: tropLourd };
     const extension = fichier.name.split(".").pop() ?? "";
     const depot = await deposer({ chemin: cheminDe(s.organizationId, newId(), extension), contenu: await fichier.arrayBuffer(), typeMime: fichier.type || "application/octet-stream" });
     if (!depot.ok) return { ok: false, message: depot.raison };
@@ -441,7 +442,8 @@ export async function ajusterSolde(d: FormData): Promise<Resultat> {
 async function deposerJustificatif(organizationId: string, d: FormData): Promise<{ ok: true; chemin: string | null } | { ok: false; message: string }> {
   const fichier = d.get("justificatif");
   if (!(fichier instanceof File) || fichier.size === 0) return { ok: true, chemin: null };
-  if (fichier.size > TAILLE_MAX_JUSTIFICATIF) return { ok: false, message: "Justificatif trop lourd : 5 Mo au plus." };
+  const tropLourd = refusTailleFichier(fichier.name, fichier.size);
+  if (tropLourd) return { ok: false, message: tropLourd };
   const extension = fichier.name.split(".").pop() ?? "";
   const depot = await deposer({ chemin: cheminDe(organizationId, newId(), extension), contenu: await fichier.arrayBuffer(), typeMime: fichier.type || "application/octet-stream" });
   return depot.ok ? { ok: true, chemin: depot.chemin } : { ok: false, message: depot.raison };

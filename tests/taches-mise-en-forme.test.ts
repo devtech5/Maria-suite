@@ -66,10 +66,14 @@ describe("suivi d'une tâche", () => {
     expect(normaliserMessage("a\n\n\n\n\n\nb")).toEqual({ ok: true, valeur: "a\n\n\nb" });
   });
 
-  it("n'admet que les formats prévus, 10 Mo au plus", () => {
+  it("n'admet que les formats prévus, 15 Mo au plus", () => {
     expect(verifierFichier({ taille: 1000, typeMime: "application/pdf" })).toEqual({ ok: true, valeur: "pdf" });
     expect(verifierFichier({ taille: 1000, typeMime: "application/x-msdownload" }).ok).toBe(false);
-    expect(verifierFichier({ taille: 11 * 1024 * 1024, typeMime: "image/png" }).ok).toBe(false);
+    expect(verifierFichier({ taille: 15 * 1024 * 1024, typeMime: "image/png" }).ok).toBe(true);
+    expect(verifierFichier({ nom: "plan.png", taille: 15 * 1024 * 1024 + 1, typeMime: "image/png" })).toEqual({
+      ok: false,
+      message: "« plan.png » pèse 15,1 Mo : 15 Mo au plus par fichier.",
+    });
     expect(tailleLisible(2_516_582)).toBe("2,4 Mo");
   });
 

@@ -22,6 +22,7 @@ import { preuvesMission } from "./schema";
 import { GABARITS, cleDeChamp } from "./suivi";
 import { estDoublon } from "@/lib/erreurs-pg";
 import { tracer } from "@/lib/audit";
+import { refusTailleFichier } from "@/lib/taille-fichiers";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const entierSigne = z.number().int();
@@ -270,7 +271,6 @@ export async function rapporterTerrain(
   }
 }
 
-const TAILLE_PHOTO_MAX = 8 * 1024 * 1024;
 const TYPES_PHOTO: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -304,9 +304,8 @@ export async function joindrePhoto(
   }
   const extension = TYPES_PHOTO[fichier.type];
   if (!extension) return { ok: false, message: "Format de photo non pris en charge." };
-  if (fichier.size > TAILLE_PHOTO_MAX) {
-    return { ok: false, message: "Photo trop lourde (8 Mo maximum)." };
-  }
+  const tropLourd = refusTailleFichier(fichier.name, fichier.size);
+  if (tropLourd) return { ok: false, message: tropLourd };
 
   const id = newId();
   const chemin = cheminDe(session.organizationId, id, extension);

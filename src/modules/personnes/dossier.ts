@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { tracerPour } from "@/lib/audit";
 import { newId } from "@/lib/ids";
 import { cheminDe, deposer, supprimer } from "@/lib/stockage";
+import { refusTailleFichier } from "@/lib/taille-fichiers";
 
 import {
   DOCUMENTS_ADMINISTRATIFS,
@@ -104,7 +105,7 @@ export function refusFichier(fichier: FichierRecu): string | null {
   if (!(fichier.typeMime in TYPES_PIECE)) {
     return `« ${fichier.nom} » : format non accepté. PDF, photo (JPEG, PNG, WebP) ou document Word.`;
   }
-  if (fichier.contenu.byteLength > TAILLE_MAX_PIECE) return `« ${fichier.nom} » dépasse 10 Mo.`;
+  if (fichier.contenu.byteLength > TAILLE_MAX_PIECE) return refusTailleFichier(fichier.nom, fichier.contenu.byteLength);
   if (fichier.contenu.byteLength === 0) return `« ${fichier.nom} » est vide.`;
   return null;
 }

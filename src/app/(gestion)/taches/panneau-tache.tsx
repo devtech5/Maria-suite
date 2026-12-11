@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { avertir, confirmer } from "@/components/ui/dialogues";
 import { Retour, type Resultat } from "@/components/ui/operations";
+import { LIBELLE_TAILLE_MAX_FICHIER, refusTailleFichier } from "@/lib/taille-fichiers";
 import {
   chargerSuivi,
   cocherDansMessage,
@@ -15,7 +16,7 @@ import {
   retirerMessage,
 } from "@/modules/taches/actions";
 import type { SuiviTache } from "@/modules/taches/suivi";
-import { avancement, FICHIER_MAX_OCTETS, tailleLisible, TYPES_FICHIER } from "@/modules/taches/suivi-regles";
+import { avancement, tailleLisible, TYPES_FICHIER } from "@/modules/taches/suivi-regles";
 
 import { useTaches } from "./contexte";
 import { CorpsMessage } from "@/components/ui/texte-mis-en-forme";
@@ -262,7 +263,8 @@ function Fichiers({ t, suivi, relire }: { t: TacheAffichee; suivi: SuiviTache | 
   const choix = useRef<HTMLInputElement>(null);
 
   const deposer = (fichier: File) => {
-    if (fichier.size > FICHIER_MAX_OCTETS) return void avertir("Fichier trop lourd : 10 Mo au plus.");
+    const tropLourd = refusTailleFichier(fichier.name, fichier.size);
+    if (tropLourd) return void avertir(tropLourd);
     const donnees = new FormData();
     donnees.set("tacheId", t.id);
     donnees.set("fichier", fichier);
@@ -290,7 +292,7 @@ function Fichiers({ t, suivi, relire }: { t: TacheAffichee; suivi: SuiviTache | 
           >
             {enCours ? "Envoi…" : "Joindre un fichier"}
           </button>
-          <p className="text-xs text-[var(--encre-faible)]">PDF, image, Word, Excel, PowerPoint, texte — 10 Mo au plus.</p>
+          <p className="text-xs text-[var(--encre-faible)]">PDF, image, Word, Excel, PowerPoint, texte — {LIBELLE_TAILLE_MAX_FICHIER} au plus.</p>
           <input
             ref={choix}
             type="file"
