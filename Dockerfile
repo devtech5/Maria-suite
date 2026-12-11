@@ -4,10 +4,13 @@
 # variante musl est la moins éprouvée. Construire DANS l'image garantit que le
 # binaire embarqué est celui de la plateforme qui l'exécute.
 
-FROM node:22-bookworm-slim AS base
-ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH NEXT_TELEMETRY_DISABLED=1
-RUN corepack enable
+FROM node:26-bookworm-slim AS base
+ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
+# Node 26 ne livre plus corepack : pnpm s'installe par npm, à la version
+# fixée par `packageManager` dans package.json.
+COPY package.json ./
+RUN npm install -g "$(node -p "require('./package.json').packageManager")"
 
 FROM base AS dependances
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -21,7 +24,7 @@ COPY . .
 ARG DEPLOYMENT_VERSION
 RUN export DEPLOYMENT_VERSION="${DEPLOYMENT_VERSION:-$(date -u +%Y%m%d%H%M%S)}" && pnpm build && pnpm build:scripts
 
-FROM node:22-bookworm-slim AS execution
+FROM node:26-bookworm-slim AS execution
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 
