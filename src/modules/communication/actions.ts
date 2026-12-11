@@ -14,44 +14,44 @@ import { signerLien, urlAbsolue, verifierLien } from "@/lib/liens-publics";
 import { resteDu } from "@/modules/facturation/calcul";
 import { listerPieces } from "@/modules/facturation/requetes";
 import { totalNonLus } from "@/modules/messagerie/conversations";
+import { fuseauEntreprise } from "@/modules/planning/requetes";
 import { contactsTiers, tiers } from "@/modules/tiers/schema";
 
 import { normaliserDestinataire } from "./calcul";
 import { apercu, creerCampagnePour, destinataires, envoyerCampagnePour, supprimerBrouillonPour } from "./campagnes";
 import { desinscrire, envoyerMessage } from "./envoi";
 import { marquerLues, nombreNonLues, notificationsDe } from "./notifications";
+import type { NotificationAffichee } from "./presentation-notifications";
 
 export type Resultat = { ok: true; message: string } | { ok: false; message: string };
+
+/** Fuseau rendu à une session verrouillée, qui ne reçoit d'ailleurs rien. */
+const FUSEAU_PAR_DEFAUT = "Africa/Abidjan";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // ------------------------------------------------------------ notifications
 
-export interface NotificationVue {
-  id: string;
-  categorie: string;
-  titre: string;
-  corps: string | null;
-  lien: string | null;
-  lue: boolean;
-  le: string;
-}
+export type NotificationVue = NotificationAffichee;
 
 /** La cloche : non lues et dernières notifications de la personne connectée. */
-export async function etatCloche(): Promise<{ nonLues: number; dernieres: NotificationVue[]; messages: number | null }> {
+export async function etatCloche(): Promise<{ nonLues: number; dernieres: NotificationVue[]; messages: number | null; fuseau: string }> {
   // Interrogée en tâche de fond : une session verrouillée ne redirige pas — la
   // page conservée sous le voile serait perdue — et ne livre rien non plus.
   const session = await lireSessionCourante();
-  if (!session?.organizationId || session.verrouillee) return { nonLues: 0, dernieres: [], messages: null };
+  if (!session?.organizationId || session.verrouillee) return { nonLues: 0, dernieres: [], messages: null, fuseau: FUSEAU_PAR_DEFAUT };
   const messagerie = moduleOuvert("messagerie") && (await peut("messagerie.utiliser"));
-  const [nonLues, dernieres, messages] = await Promise.all([
+  const [nonLues, dernieres, messages, fuseau] = await Promise.all([
     nombreNonLues(session.organizationId, session.userId),
-    notificationsDe(session.organizationId, session.userId, 15),
+    // Assez pour remplir le panneau une fois les notifications empilées par module.
+    notificationsDe(session.organizationId, session.userId, 40),
     messagerie ? totalNonLus(session.organizationId, session.userId) : Promise.resolve(null),
+    fuseauEntreprise(session.organizationId),
   ]);
   return {
     nonLues,
     messages,
+    fuseau,
     dernieres: dernieres.map((n) => ({
       id: n.id,
       categorie: n.categorie,
