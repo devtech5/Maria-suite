@@ -61,8 +61,8 @@ export const RAPPORTS_PAIE: DefinitionRapport[] = [
     periode: "intervalle",
     async executer(organizationId, { du, au }) {
       const lignes = await db.execute<{ matricule: string; nom: string; poste: string; mois: string; brut: string; cnps: string; impot: string; net: string; patronal: string }>(sql`
-        select b.matricule, b.nom, min(b.poste) as poste, count(*) as mois, sum(b.brut) as brut, sum(b.cnps_salarie) as cnps, sum(b.impot) as impot, sum(b.net) as net,
-               sum(b.cnps_patronal + b.prestations_familiales + b.accident_travail) as patronal
+        select b.matricule, b.nom, min(b.poste) as poste, count(*) as mois, sum(b.brut) as brut, sum(b.cnps_salarie + b.cmu_salarie) as cnps, sum(b.impot) as impot, sum(b.net) as net,
+               sum(b.cnps_patronal + b.prestations_familiales + b.accident_travail + b.cmu_patronal + b.contribution_employeur + b.taxe_apprentissage + b.formation_continue) as patronal
         from bulletins_paie b join periodes_paie p on p.id = b.periode_id
         where p.organization_id = ${organizationId} and p.statut = 'validee'
           and b.deleted_at is null and b.annule_le is null and p.deleted_at is null

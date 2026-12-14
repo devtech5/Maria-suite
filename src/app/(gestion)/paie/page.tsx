@@ -7,7 +7,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt, fmtEntier } from "@/lib/format";
 import { correspond, lireFiltresListe } from "@/lib/recherche";
-import { echeanceDeclarations, libelleMois, moisCourant, moisValide } from "@/modules/paie/calcul";
+import { chargesPatronalesDe, echeanceDeclarations, libelleMois, moisCourant, moisValide, taxesEmployeurDe } from "@/modules/paie/calcul";
 import { baremeDe } from "@/modules/paie/creation";
 import { listerPeriodes, periodeDetail } from "@/modules/paie/requetes";
 import { listerComptes } from "@/modules/tresorerie/requetes";
@@ -121,19 +121,19 @@ export default async function PagePaie({ searchParams }: PageProps<"/paie">) {
             <CarteIndicateur libelle="Net à payer" valeur={fmt(somme((b) => b.net))} unite="FCFA" ton="valide" precision={validee ? `${fmt(nonPayes.reduce((s, b) => s + b.net, 0))} F restent à verser` : "Après validation"} />
             <CarteIndicateur
               libelle="CNPS"
-              valeur={fmt(somme((b) => b.cnpsSalarie + b.cnpsPatronal + b.prestationsFamiliales + b.accidentTravail))}
+              valeur={fmt(somme((b) => b.cnpsSalarie + b.cmuSalarie + chargesPatronalesDe(b)))}
               unite="FCFA"
               ton={validee && !detail.periode.cnpsVerseeLe ? "alerte" : "neutre"}
               precision={detail.periode.cnpsVerseeLe ? `Versée le ${date(detail.periode.cnpsVerseeLe)}` : `Parts salariale et patronale — avant le ${date(echeanceDeclarations(mois))}`}
             />
             <CarteIndicateur
               libelle="Impôt sur salaires"
-              valeur={fmt(somme((b) => b.impot))}
+              valeur={fmt(somme((b) => b.impot + taxesEmployeurDe(b)))}
               unite="FCFA"
               ton={validee && !detail.periode.impotVerseLe ? "alerte" : "neutre"}
-              precision={detail.periode.impotVerseLe ? `Versé le ${date(detail.periode.impotVerseLe)}` : `Retenu à la source — avant le ${date(echeanceDeclarations(mois))}`}
+              precision={detail.periode.impotVerseLe ? `Versé le ${date(detail.periode.impotVerseLe)}` : `ITS et taxes de l'employeur — avant le ${date(echeanceDeclarations(mois))}`}
             />
-            <CarteIndicateur libelle="Coût employeur" valeur={fmt(somme((b) => b.coutTotal))} unite="FCFA" precision="Brut, indemnités et charges patronales" />
+            <CarteIndicateur libelle="Coût employeur" valeur={fmt(somme((b) => b.coutTotal))} unite="FCFA" precision="Brut, indemnités, charges et taxes patronales" />
           </section>
 
           <ActionsPeriode
@@ -183,9 +183,10 @@ export default async function PagePaie({ searchParams }: PageProps<"/paie">) {
                 retenuesDiverses: b.retenuesDiverses,
                 brut: b.brut,
                 cnpsSalarie: b.cnpsSalarie,
+                cmuSalarie: b.cmuSalarie,
                 impot: b.impot,
                 net: b.net,
-                chargesPatronales: b.cnpsPatronal + b.prestationsFamiliales + b.accidentTravail,
+                chargesPatronales: chargesPatronalesDe(b) + taxesEmployeurDe(b),
                 coutTotal: b.coutTotal,
                 payeLe: b.payeLe ? String(b.payeLe).slice(0, 10) : null,
                 annule: Boolean(b.annuleLe),

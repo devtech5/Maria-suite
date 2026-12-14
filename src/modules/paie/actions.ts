@@ -64,6 +64,14 @@ const schemaBareme = z.object({
   prestationsFamilialesBp: z.number().int(),
   accidentTravailBp: z.number().int(),
   tranchesImpot: z.array(z.object({ seuil: z.number().int(), tauxBp: z.number().int() })).max(12),
+  plafondPrestationsMensuel: z.number().int().optional(),
+  cmuSalarie: z.number().int().optional(),
+  cmuPatronal: z.number().int().optional(),
+  impotSurBrut: z.boolean().optional(),
+  reductionParDemiPart: z.number().int().optional(),
+  contributionEmployeurBp: z.number().int().optional(),
+  taxeApprentissageBp: z.number().int().optional(),
+  formationContinueBp: z.number().int().optional(),
 });
 
 export async function enregistrerBareme(bareme: z.input<typeof schemaBareme>, atteste: boolean): Promise<Resultat> {

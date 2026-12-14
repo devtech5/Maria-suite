@@ -32,27 +32,73 @@ export interface BaremePaie {
   accidentTravailBp: number;
   /** Barème progressif de l'impôt sur salaire, par tranches marginales. */
   tranchesImpot: TrancheImpot[];
+
+  // Les champs suivants sont venus avec le bulletin ivoirien de référence
+  // (MARIA GROUP, novembre 2026). Absents d'un barème enregistré avant eux,
+  // ils gardent l'ancien calcul : pas de plafond, pas de CMU, pas de taxe.
+
+  /** Plafond mensuel de l'assiette des prestations familiales et de l'accident du travail (75 000 F). */
+  plafondPrestationsMensuel?: number;
+  /** Couverture maladie universelle : forfait mensuel retenu au salarié, et part de l'employeur. */
+  cmuSalarie?: number;
+  cmuPatronal?: number;
+  /**
+   * ITS (réforme 2024) : le barème frappe le brut imposable, sans déduire la
+   * retraite. Faux ou absent : ancien calcul, sur le brut moins la retraite.
+   */
+  impotSurBrut?: boolean;
+  /** RICF : réduction d'impôt par demi-part au-delà de la première part (5 500 F), 5 parts au plus. */
+  reductionParDemiPart?: number;
+  /** Taxes de l'employeur sur le brut imposable, versées à la DGI avec l'ITS. */
+  contributionEmployeurBp?: number;
+  taxeApprentissageBp?: number;
+  formationContinueBp?: number;
 }
 
-/** Barème de départ : celui de la démonstration, à vérifier avant tout usage réel. */
-export const BAREME_PAR_DEFAUT: BaremePaie = {
+/**
+ * Barème ivoirien, tel que l'applique le bulletin réel de MARIA GROUP de
+ * novembre 2026 (contrôlé au franc près, voir les tests) : ITS de la réforme
+ * 2024 sur le brut imposable, RICF, CMU au forfait, prestations familiales et
+ * accident du travail plafonnés à 75 000 F, taxes de l'employeur. Reste à
+ * attester par un responsable avant le premier bulletin.
+ */
+export const BAREME_ITS_2024: BaremePaie = {
   cnpsRetraiteSalarieBp: BAREME_CI.cnpsRetraiteSalarieBp,
   cnpsRetraitePatronalBp: BAREME_CI.cnpsRetraitePatronalBp,
   cnpsPlafondMensuel: BAREME_CI.cnpsPlafondMensuel,
   prestationsFamilialesBp: BAREME_CI.prestationsFamilialesBp,
   accidentTravailBp: BAREME_CI.accidentTravailBp,
   tranchesImpot: [
-    { seuil: 75_000, tauxBp: 150 },
-    { seuil: 240_000, tauxBp: 500 },
-    { seuil: 800_000, tauxBp: 1_000 },
+    { seuil: 75_000, tauxBp: 1_600 },
+    { seuil: 240_000, tauxBp: 2_100 },
+    { seuil: 800_000, tauxBp: 2_400 },
+    { seuil: 2_400_000, tauxBp: 2_800 },
+    { seuil: 8_000_000, tauxBp: 3_200 },
   ],
+  plafondPrestationsMensuel: 75_000,
+  cmuSalarie: 500,
+  cmuPatronal: 500,
+  impotSurBrut: true,
+  reductionParDemiPart: 5_500,
+  contributionEmployeurBp: 120,
+  taxeApprentissageBp: 40,
+  formationContinueBp: 120,
 };
+
+/** Barème de départ d'une entreprise qui n'en a pas encore enregistré. */
+export const BAREME_PAR_DEFAUT: BaremePaie = BAREME_ITS_2024;
 
 /** Contrôle d'un barème saisi : rend le motif du refus, ou `null`. */
 export function refusBareme(b: BaremePaie): string | null {
   const taux = [b.cnpsRetraiteSalarieBp, b.cnpsRetraitePatronalBp, b.prestationsFamilialesBp, b.accidentTravailBp];
-  if (taux.some((t) => !Number.isInteger(t) || t < 0 || t > 5_000)) return "Un taux de cotisation doit être compris entre 0 et 50 %.";
+  const taxes = [b.contributionEmployeurBp, b.taxeApprentissageBp, b.formationContinueBp].filter((t) => t !== undefined);
+  if ([...taux, ...taxes].some((t) => !Number.isInteger(t) || t < 0 || t > 5_000)) return "Un taux de cotisation doit être compris entre 0 et 50 %.";
   if (!Number.isInteger(b.cnpsPlafondMensuel) || b.cnpsPlafondMensuel <= 0) return "Le plafond CNPS doit être un montant positif.";
+  if (b.plafondPrestationsMensuel !== undefined && (!Number.isInteger(b.plafondPrestationsMensuel) || b.plafondPrestationsMensuel <= 0)) {
+    return "Le plafond des prestations familiales doit être un montant positif.";
+  }
+  const forfaits = [b.cmuSalarie, b.cmuPatronal, b.reductionParDemiPart].filter((t) => t !== undefined);
+  if (forfaits.some((f) => !Number.isInteger(f) || f < 0)) return "La CMU et la réduction d'impôt sont des montants entiers positifs.";
   if (b.tranchesImpot.some((t) => !Number.isInteger(t.seuil) || t.seuil < 0 || !Number.isInteger(t.tauxBp) || t.tauxBp < 0 || t.tauxBp > 6_000)) {
     return "Chaque tranche d'impôt porte un seuil positif et un taux entre 0 et 60 %.";
   }
@@ -94,6 +140,8 @@ export interface ElementsVariables {
    * trop-perçu. Cotisé et imposé avec le brut du mois où il est versé.
    */
   rappel?: number;
+  /** Parts du quotient familial, en dixièmes : 10 = 1 part, 15 = 1,5. Absent : 1 part. */
+  partsFiscales?: number;
 }
 
 export interface CalculBulletin {
@@ -101,19 +149,61 @@ export interface CalculBulletin {
   assietteCnps: number;
   cnpsSalarie: number;
   baseImposable: number;
+  /** Impôt du barème, avant la réduction pour charges de famille. */
+  impotBrut: number;
+  /** Réduction d'impôt pour charges de famille (RICF). */
+  ricf: number;
+  /** Impôt retenu : impôt brut moins RICF. */
   impot: number;
+  cmuSalarie: number;
   net: number;
   cnpsPatronal: number;
+  /** Assiette plafonnée des prestations familiales et de l'accident du travail. */
+  assiettePrestations: number;
   prestationsFamiliales: number;
   accidentTravail: number;
+  cmuPatronal: number;
+  /** Cotisations sociales de l'employeur : retraite, prestations, accident, CMU. */
   chargesPatronales: number;
-  /** Ce que l'employeur débourse : brut, indemnités et charges patronales. */
+  contributionEmployeur: number;
+  taxeApprentissage: number;
+  formationContinue: number;
+  /** Taxes de l'employeur versées à la DGI : contribution, apprentissage, formation continue. */
+  taxesEmployeur: number;
+  /** Ce que l'employeur débourse : brut, indemnités, charges et taxes patronales. */
   coutTotal: number;
 }
 
+/** Réduction pour charges de famille : par demi-part au-delà de la première, 5 parts au plus. */
+export function reductionChargesFamille(partsFiscales: number, parDemiPart: number): number {
+  const parts = Math.min(Math.max(partsFiscales, 10), 50);
+  return Math.floor((parts - 10) / 5) * parDemiPart;
+}
+
 /**
- * Bulletin d'un collaborateur. L'assiette retraite est plafonnée ; celles des
- * prestations familiales et de l'accident du travail ne le sont pas.
+ * Parts du quotient familial (en dixièmes) d'après le dossier : 1 part seul,
+ * 2 parts marié, une demi-part par enfant à charge, une demi-part de plus au
+ * parent seul qui élève un enfant ; 5 parts au plus. Règle usuelle de la DGI,
+ * à contrôler pour un cas particulier (veuvage, enfant majeur étudiant…).
+ */
+export function partsFiscalesDe(situationFamiliale: string | null, enfantsACharge: number | null): number {
+  const enfants = Math.max(0, enfantsACharge ?? 0);
+  const marie = situationFamiliale === "marie";
+  let parts = marie ? 20 : 10;
+  if (enfants > 0) parts += (marie ? 0 : 5) + 5 * enfants;
+  return Math.min(parts, 50);
+}
+
+/** « 1 part », « 2,5 parts ». */
+export function libelleParts(partsFiscales: number): string {
+  const n = partsFiscales / 10;
+  return `${String(n).replace(".", ",")} part${n > 1 ? "s" : ""}`;
+}
+
+/**
+ * Bulletin d'un collaborateur. L'assiette retraite est plafonnée, comme celle
+ * des prestations familiales et de l'accident du travail quand le barème porte
+ * leur plafond.
  */
 export function calculerBulletinPaie(e: ElementsVariables, b: BaremePaie): CalculBulletin {
   const retenueAbsence = e.retenueAbsence ?? 0;
@@ -125,28 +215,49 @@ export function calculerBulletinPaie(e: ElementsVariables, b: BaremePaie): Calcu
   if (!Number.isInteger(rappel)) throw new Error("Le rappel est un montant entier.");
   const brut = e.salaireBase - retenueAbsence + e.primesImposables + rappel;
   if (brut < 0) throw new Error("Le trop-perçu à reprendre dépasse le salaire du mois : étalez-le sur plusieurs paies.");
+  const partsFiscales = e.partsFiscales ?? 10;
+  if (!Number.isInteger(partsFiscales) || partsFiscales < 10 || partsFiscales % 5 !== 0) throw new Error("Les parts fiscales vont de demi-part en demi-part, à partir d'une part.");
   const assietteCnps = Math.min(brut, b.cnpsPlafondMensuel);
   const cnpsSalarie = rateOf(assietteCnps, b.cnpsRetraiteSalarieBp);
-  const baseImposable = brut - cnpsSalarie;
-  const impot = impotProgressif(baseImposable, b.tranchesImpot);
-  const net = brut - cnpsSalarie - impot + e.indemnitesNonImposables - e.retenuesDiverses;
+  const baseImposable = b.impotSurBrut ? brut : brut - cnpsSalarie;
+  const impotBrut = impotProgressif(baseImposable, b.tranchesImpot);
+  const ricf = Math.min(impotBrut, reductionChargesFamille(partsFiscales, b.reductionParDemiPart ?? 0));
+  const impot = impotBrut - ricf;
+  // La CMU est due pour un mois travaillé ; un bulletin à zéro n'en porte pas.
+  const cmuSalarie = brut > 0 ? (b.cmuSalarie ?? 0) : 0;
+  const cmuPatronal = brut > 0 ? (b.cmuPatronal ?? 0) : 0;
+  const net = brut - cnpsSalarie - cmuSalarie - impot + e.indemnitesNonImposables - e.retenuesDiverses;
   if (net < 0) throw new Error("Les retenues dépassent ce qui revient au collaborateur : le net serait négatif.");
   const cnpsPatronal = rateOf(assietteCnps, b.cnpsRetraitePatronalBp);
-  const prestationsFamiliales = rateOf(brut, b.prestationsFamilialesBp);
-  const accidentTravail = rateOf(brut, b.accidentTravailBp);
-  const chargesPatronales = cnpsPatronal + prestationsFamiliales + accidentTravail;
+  const assiettePrestations = b.plafondPrestationsMensuel !== undefined ? Math.min(brut, b.plafondPrestationsMensuel) : brut;
+  const prestationsFamiliales = rateOf(assiettePrestations, b.prestationsFamilialesBp);
+  const accidentTravail = rateOf(assiettePrestations, b.accidentTravailBp);
+  const chargesPatronales = cnpsPatronal + prestationsFamiliales + accidentTravail + cmuPatronal;
+  const contributionEmployeur = rateOf(brut, b.contributionEmployeurBp ?? 0);
+  const taxeApprentissage = rateOf(brut, b.taxeApprentissageBp ?? 0);
+  const formationContinue = rateOf(brut, b.formationContinueBp ?? 0);
+  const taxesEmployeur = contributionEmployeur + taxeApprentissage + formationContinue;
   return {
     brut,
     assietteCnps,
     cnpsSalarie,
     baseImposable,
+    impotBrut,
+    ricf,
     impot,
+    cmuSalarie,
     net,
     cnpsPatronal,
+    assiettePrestations,
     prestationsFamiliales,
     accidentTravail,
+    cmuPatronal,
     chargesPatronales,
-    coutTotal: brut + e.indemnitesNonImposables + chargesPatronales,
+    contributionEmployeur,
+    taxeApprentissage,
+    formationContinue,
+    taxesEmployeur,
+    coutTotal: brut + e.indemnitesNonImposables + chargesPatronales + taxesEmployeur,
   };
 }
 
@@ -155,24 +266,31 @@ export interface TotauxPaie {
   indemnites: number;
   retenues: number;
   cnpsSalarie: number;
+  cmuSalarie: number;
   impot: number;
   net: number;
   chargesPatronales: number;
-  /** Tout ce qui part à la CNPS : parts salariale et patronale, prestations, accident. */
+  /** Contribution employeur, taxe d'apprentissage, formation continue : à la DGI avec l'impôt. */
+  taxesEmployeur: number;
+  /** Tout ce qui part à la CNPS : parts salariale et patronale, prestations, accident, CMU. */
   totalCnps: number;
 }
 
-export function totaliser(bulletins: readonly (CalculBulletin & { indemnitesNonImposables: number; retenuesDiverses: number })[]): TotauxPaie {
+type CalculTotalisable = Pick<CalculBulletin, "brut" | "cnpsSalarie" | "cmuSalarie" | "impot" | "net" | "chargesPatronales" | "taxesEmployeur">;
+
+export function totaliser(bulletins: readonly (CalculTotalisable & { indemnitesNonImposables: number; retenuesDiverses: number })[]): TotauxPaie {
   const s = (f: (b: (typeof bulletins)[number]) => number) => bulletins.reduce((t, b) => t + f(b), 0);
   return {
     brut: s((b) => b.brut),
     indemnites: s((b) => b.indemnitesNonImposables),
     retenues: s((b) => b.retenuesDiverses),
     cnpsSalarie: s((b) => b.cnpsSalarie),
+    cmuSalarie: s((b) => b.cmuSalarie),
     impot: s((b) => b.impot),
     net: s((b) => b.net),
     chargesPatronales: s((b) => b.chargesPatronales),
-    totalCnps: s((b) => b.cnpsSalarie + b.chargesPatronales),
+    taxesEmployeur: s((b) => b.taxesEmployeur),
+    totalCnps: s((b) => b.cnpsSalarie + b.cmuSalarie + b.chargesPatronales),
   };
 }
 
@@ -180,6 +298,7 @@ const C = {
   salaires: { numero: "661", libelle: "Rémunérations directes versées au personnel" },
   indemnites: { numero: "663", libelle: "Indemnités forfaitaires versées au personnel" },
   chargesSociales: { numero: "664", libelle: "Charges sociales" },
+  taxesSalaires: { numero: "6413", libelle: "Taxes sur appointements et salaires" },
   remunerationsDues: { numero: "422", libelle: "Personnel, rémunérations dues" },
   avances: { numero: "4251", libelle: "Personnel, avances" },
   cnps: { numero: "431", libelle: "Sécurité sociale (CNPS)" },
@@ -192,9 +311,10 @@ const ligne = (c: { numero: string; libelle: string }, debit: number, credit: nu
  *
  *   661 Salaires bruts            débit   brut
  *   663 Indemnités                débit   indemnités non imposables
- *   664 Charges sociales          débit   part patronale
- *   431 CNPS                      crédit  parts salariale et patronale
- *   447 Impôt retenu              crédit  impôt sur salaire
+ *   664 Charges sociales          débit   part patronale (CNPS, CMU)
+ *   6413 Taxes sur salaires       débit   contribution employeur, apprentissage, FPC
+ *   431 CNPS                      crédit  parts salariale et patronale, CMU
+ *   447 Impôt retenu              crédit  ITS et taxes de l'employeur
  *   4251 Avances                  crédit  retenues diverses
  *   422 Rémunérations dues        crédit  net à payer
  */
@@ -204,8 +324,9 @@ export function ecriturePaie(p: { mois: string; date: string; totaux: TotauxPaie
     ligne(C.salaires, t.brut, 0),
     ...(t.indemnites ? [ligne(C.indemnites, t.indemnites, 0)] : []),
     ...(t.chargesPatronales ? [ligne(C.chargesSociales, t.chargesPatronales, 0)] : []),
+    ...(t.taxesEmployeur ? [ligne(C.taxesSalaires, t.taxesEmployeur, 0)] : []),
     ...(t.totalCnps ? [ligne(C.cnps, 0, t.totalCnps)] : []),
-    ...(t.impot ? [ligne(C.impot, 0, t.impot)] : []),
+    ...(t.impot + t.taxesEmployeur ? [ligne(C.impot, 0, t.impot + t.taxesEmployeur)] : []),
     ...(t.retenues ? [ligne(C.avances, 0, t.retenues)] : []),
     ligne(C.remunerationsDues, 0, t.net),
   ];
@@ -425,25 +546,64 @@ export interface MontantsBulletin {
   indemnitesNonImposables: number;
   retenuesDiverses: number;
   cnpsSalarie: number;
+  cmuSalarie: number;
   impot: number;
   net: number;
   cnpsPatronal: number;
   prestationsFamiliales: number;
   accidentTravail: number;
+  cmuPatronal: number;
+  contributionEmployeur: number;
+  taxeApprentissage: number;
+  formationContinue: number;
+}
+
+/** Cotisations sociales de l'employeur portées par un bulletin. */
+export function chargesPatronalesDe(b: Pick<MontantsBulletin, "cnpsPatronal" | "prestationsFamiliales" | "accidentTravail" | "cmuPatronal">): number {
+  return b.cnpsPatronal + b.prestationsFamiliales + b.accidentTravail + b.cmuPatronal;
+}
+
+/** Taxes de l'employeur portées par un bulletin. */
+export function taxesEmployeurDe(b: Pick<MontantsBulletin, "contributionEmployeur" | "taxeApprentissage" | "formationContinue">): number {
+  return b.contributionEmployeur + b.taxeApprentissage + b.formationContinue;
 }
 
 /** La part d'un bulletin dans l'écriture et les totaux de la paie du mois. */
 export function totauxDuBulletin(b: MontantsBulletin): TotauxPaie {
-  const chargesPatronales = b.cnpsPatronal + b.prestationsFamiliales + b.accidentTravail;
+  const chargesPatronales = chargesPatronalesDe(b);
   return {
     brut: b.brut,
     indemnites: b.indemnitesNonImposables,
     retenues: b.retenuesDiverses,
     cnpsSalarie: b.cnpsSalarie,
+    cmuSalarie: b.cmuSalarie,
     impot: b.impot,
     net: b.net,
     chargesPatronales,
-    totalCnps: b.cnpsSalarie + chargesPatronales,
+    taxesEmployeur: taxesEmployeurDe(b),
+    totalCnps: b.cnpsSalarie + b.cmuSalarie + chargesPatronales,
+  };
+}
+
+/** Montants calculés, tels qu'ils s'enregistrent sur le bulletin. */
+export function colonnesCalculees(c: CalculBulletin) {
+  return {
+    brut: c.brut,
+    cnpsSalarie: c.cnpsSalarie,
+    baseImposable: c.baseImposable,
+    impotBrut: c.impotBrut,
+    ricf: c.ricf,
+    impot: c.impot,
+    cmuSalarie: c.cmuSalarie,
+    net: c.net,
+    cnpsPatronal: c.cnpsPatronal,
+    prestationsFamiliales: c.prestationsFamiliales,
+    accidentTravail: c.accidentTravail,
+    cmuPatronal: c.cmuPatronal,
+    contributionEmployeur: c.contributionEmployeur,
+    taxeApprentissage: c.taxeApprentissage,
+    formationContinue: c.formationContinue,
+    coutTotal: c.coutTotal,
   };
 }
 

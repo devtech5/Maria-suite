@@ -71,6 +71,8 @@ export const organizations = pgTable(
     logo: text("logo"),
     /** Registre du commerce (RCCM en zone OHADA). */
     rccm: text("rccm"),
+    /** Numéro d'employeur à la caisse de sécurité sociale (CNPS) : imprimé sur les bulletins de paie. */
+    numeroEmployeurSocial: text("numero_employeur_social"),
     /** Couleur primaire de l'entreprise, #RRGGBB : en-tête et titre des documents. */
     couleurDocuments: text("couleur_documents"),
     /** Couleur secondaire, #RRGGBB : filets d'accent des documents. */

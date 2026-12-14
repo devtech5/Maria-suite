@@ -4,6 +4,10 @@ import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 
+import { affectationsPostes, employees, piecesEmploye, postes } from "@/modules/personnes/schema";
+import { reglagesDe } from "@/modules/presences/creation";
+import { soldesConges } from "@/modules/presences/requetes";
+
 import { echeanceDeclarations } from "./calcul";
 import { bulletinsPaie, periodesPaie } from "./schema";
 
@@ -122,4 +126,82 @@ export async function registreBulletins(organizationId: string) {
     .where(and(eq(bulletinsPaie.organizationId, organizationId), isNotNull(bulletinsPaie.numero), isNull(bulletinsPaie.deletedAt), isNull(periodesPaie.deletedAt)))
     .orderBy(desc(periodesPaie.mois), asc(bulletinsPaie.numero))
     .limit(2000);
+}
+
+/**
+ * Ce que le bulletin imprimé lit hors de ses montants figés : état civil et
+ * contrat du collaborateur (dossier du jour), cumuls de l'année et congés.
+ */
+export async function complementsBulletin(
+  organizationId: string,
+  b: { employeId: string; joursMois: number; joursHorsContrat: number; congesPris: number; soldeConges: number | null },
+  mois: string,
+) {
+  const annee = mois.slice(0, 4);
+  const [[e], [poste], [cni], [cumuls], reglages] = await Promise.all([
+    db
+      .select({
+        civilite: employees.civilite,
+        dateNaissance: employees.dateNaissance,
+        adresse: employees.adresse,
+        contrat: employees.contrat,
+        debut: employees.debut,
+        fin: employees.fin,
+        paiementSalaire: employees.paiementSalaire,
+      })
+      .from(employees)
+      .where(and(eq(employees.id, b.employeId), eq(employees.organizationId, organizationId))),
+    db
+      .select({ categorie: postes.categorie })
+      .from(affectationsPostes)
+      .innerJoin(postes, eq(postes.id, affectationsPostes.posteId))
+      .where(and(eq(affectationsPostes.organizationId, organizationId), eq(affectationsPostes.employeeId, b.employeId), eq(affectationsPostes.principal, true), isNull(affectationsPostes.deletedAt))),
+    db
+      .select({ numero: piecesEmploye.numero })
+      .from(piecesEmploye)
+      .where(and(eq(piecesEmploye.organizationId, organizationId), eq(piecesEmploye.employeeId, b.employeId), eq(piecesEmploye.nature, "cni"), isNull(piecesEmploye.deletedAt)))
+      .orderBy(desc(piecesEmploye.createdAt))
+      .limit(1),
+    // Cumuls de l'année jusqu'à ce mois inclus : bulletins validés et en vigueur.
+    db
+      .select({
+        brut: sql<string>`coalesce(sum(${bulletinsPaie.brut}), 0)`,
+        impot: sql<string>`coalesce(sum(${bulletinsPaie.impot}), 0)`,
+        cnps: sql<string>`coalesce(sum(${bulletinsPaie.cnpsSalarie}), 0)`,
+      })
+      .from(bulletinsPaie)
+      .innerJoin(periodesPaie, eq(periodesPaie.id, bulletinsPaie.periodeId))
+      .where(
+        and(
+          eq(bulletinsPaie.organizationId, organizationId),
+          eq(bulletinsPaie.employeId, b.employeId),
+          isNotNull(bulletinsPaie.numero),
+          isNull(bulletinsPaie.annuleLe),
+          isNull(bulletinsPaie.deletedAt),
+          isNull(periodesPaie.deletedAt),
+          sql`${periodesPaie.mois} between ${`${annee}-01`} and ${mois}`,
+        ),
+      ),
+    reglagesDe(organizationId),
+  ]);
+
+  // Congés acquis sur le mois : le droit mensuel, au prorata des jours sous contrat.
+  const parMois = reglages.congesCentiemesParMois;
+  const acquisPeriode = b.joursMois > 0 ? Math.floor((parMois * (b.joursMois - b.joursHorsContrat)) / b.joursMois) : parMois;
+  // Le solde de Présences ne compte un mois qu'une fois révolu : le lendemain de la fin du mois.
+  const lendemain = new Date(Date.UTC(Number(annee), Number(mois.slice(5, 7)), 1)).toISOString().slice(0, 10);
+  const [solde] = await soldesConges(organizationId, reglages, lendemain, [b.employeId]).catch(() => []);
+
+  return {
+    salarie: e ?? null,
+    categorie: poste?.categorie ?? null,
+    cni: cni?.numero ?? null,
+    cumuls: { brut: Number(cumuls?.brut ?? 0), impot: Number(cumuls?.impot ?? 0), cnps: Number(cumuls?.cnps ?? 0) },
+    conges: {
+      acquisPeriode,
+      acquisCumul: solde ? solde.acquis : null,
+      pris: b.congesPris,
+      solde: solde ? solde.solde : b.soldeConges,
+    },
+  };
 }

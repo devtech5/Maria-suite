@@ -21,6 +21,8 @@ import {
   absencesDuMois,
   bornesMois,
   calculerBulletinPaie,
+  colonnesCalculees,
+  partsFiscalesDe,
   dateCorrectionPaie,
   ecriturePaie,
   ecriturePaiementSalaire,
@@ -170,6 +172,7 @@ export async function preparerPeriodeDans(
       indemnitesNonImposables: deja?.indemnitesNonImposables ?? 0,
       retenuesDiverses: deja?.retenuesDiverses ?? 0,
       rappel: deja?.rappel ?? 0,
+      partsFiscales: partsFiscalesDe(s.situationFamiliale, s.enfantsACharge),
     };
     const c = calculerBulletinPaie(elements, bareme);
     const valeurs = {
@@ -185,15 +188,7 @@ export async function preparerPeriodeDans(
       joursAbsenceSaisis,
       congesPris: a.congesPris,
       soldeConges: a.soldeConges,
-      brut: c.brut,
-      cnpsSalarie: c.cnpsSalarie,
-      baseImposable: c.baseImposable,
-      impot: c.impot,
-      net: c.net,
-      cnpsPatronal: c.cnpsPatronal,
-      prestationsFamiliales: c.prestationsFamiliales,
-      accidentTravail: c.accidentTravail,
-      coutTotal: c.coutTotal,
+      ...colonnesCalculees(c),
     };
     if (deja) {
       await tx.update(bulletinsPaie).set({ ...valeurs, updatedAt: new Date(), version: sql`${bulletinsPaie.version} + 1` }).where(eq(bulletinsPaie.id, deja.id));
@@ -238,22 +233,14 @@ export async function modifierElementsDans(
   const nonPayes = b.joursHorsContrat + b.joursSansSolde + joursAbsenceSaisis;
   if (nonPayes > b.joursMois) throw new Error("Plus de jours d'absence que de jours dans le mois.");
   const elements = { ...montants, retenueAbsence: retenueAbsence(b.salaireBase, nonPayes, b.joursMois) };
-  const c = calculerBulletinPaie({ salaireBase: b.salaireBase, ...elements }, bareme);
+  const c = calculerBulletinPaie({ salaireBase: b.salaireBase, partsFiscales: b.partsFiscales, ...elements }, bareme);
   await tx
     .update(bulletinsPaie)
     .set({
       ...elements,
       joursAbsenceSaisis,
       rappelLibelle,
-      brut: c.brut,
-      cnpsSalarie: c.cnpsSalarie,
-      baseImposable: c.baseImposable,
-      impot: c.impot,
-      net: c.net,
-      cnpsPatronal: c.cnpsPatronal,
-      prestationsFamiliales: c.prestationsFamiliales,
-      accidentTravail: c.accidentTravail,
-      coutTotal: c.coutTotal,
+      ...colonnesCalculees(c),
       updatedAt: new Date(),
       version: sql`${bulletinsPaie.version} + 1`,
     })
@@ -350,15 +337,7 @@ export async function validerPeriodeDans(tx: Transaction, organizationId: string
       .update(bulletinsPaie)
       .set({
         numero,
-        brut: c.brut,
-        cnpsSalarie: c.cnpsSalarie,
-        baseImposable: c.baseImposable,
-        impot: c.impot,
-        net: c.net,
-        cnpsPatronal: c.cnpsPatronal,
-        prestationsFamiliales: c.prestationsFamiliales,
-        accidentTravail: c.accidentTravail,
-        coutTotal: c.coutTotal,
+        ...colonnesCalculees(c),
         updatedAt: new Date(),
         version: sql`${bulletinsPaie.version} + 1`,
       })
@@ -372,8 +351,8 @@ export async function validerPeriodeDans(tx: Transaction, organizationId: string
       totalBrut: totaux.brut,
       totalNet: totaux.net,
       totalCnps: totaux.totalCnps,
-      totalImpot: totaux.impot,
-      totalPatronal: totaux.chargesPatronales,
+      totalImpot: totaux.impot + totaux.taxesEmployeur,
+      totalPatronal: totaux.chargesPatronales + totaux.taxesEmployeur,
       ecriture,
       valideeLe: new Date(),
       valideeParUserId: userId,
@@ -500,8 +479,8 @@ async function ajusterTotauxPeriode(tx: Transaction, periodeId: string, b: Param
       totalBrut: sql`${periodesPaie.totalBrut} + ${signe * t.brut}`,
       totalNet: sql`${periodesPaie.totalNet} + ${signe * t.net}`,
       totalCnps: sql`${periodesPaie.totalCnps} + ${signe * t.totalCnps}`,
-      totalImpot: sql`${periodesPaie.totalImpot} + ${signe * t.impot}`,
-      totalPatronal: sql`${periodesPaie.totalPatronal} + ${signe * t.chargesPatronales}`,
+      totalImpot: sql`${periodesPaie.totalImpot} + ${signe * (t.impot + t.taxesEmployeur)}`,
+      totalPatronal: sql`${periodesPaie.totalPatronal} + ${signe * (t.chargesPatronales + t.taxesEmployeur)}`,
       updatedAt: new Date(),
       version: sql`${periodesPaie.version} + 1`,
     })
@@ -623,7 +602,7 @@ export async function reediterBulletinDans(
   if (!Number.isInteger(joursAbsenceSaisis) || joursAbsenceSaisis < 0 || joursAbsenceSaisis % 50 !== 0) throw new Error("Les absences se comptent en jours ou demi-journées.");
   const nonPayes = a.joursHorsContrat + a.joursSansSolde + joursAbsenceSaisis;
   if (nonPayes > a.joursMois) throw new Error("Plus de jours d'absence que de jours dans le mois.");
-  const elements = { ...montants, salaireBase, retenueAbsence: retenueAbsence(salaireBase, nonPayes, a.joursMois) };
+  const elements = { ...montants, salaireBase, partsFiscales: a.partsFiscales, retenueAbsence: retenueAbsence(salaireBase, nonPayes, a.joursMois) };
   const c = calculerBulletinPaie(elements, periode.baremeApplique);
 
   const [annee, m] = periode.mois.split("-");
@@ -655,15 +634,7 @@ export async function reediterBulletinDans(
     congesPris: a.congesPris,
     soldeConges: a.soldeConges,
     rappelLibelle,
-    brut: c.brut,
-    cnpsSalarie: c.cnpsSalarie,
-    baseImposable: c.baseImposable,
-    impot: c.impot,
-    net: c.net,
-    cnpsPatronal: c.cnpsPatronal,
-    prestationsFamiliales: c.prestationsFamiliales,
-    accidentTravail: c.accidentTravail,
-    coutTotal: c.coutTotal,
+    ...colonnesCalculees(c),
     remplaceId: a.id,
     ecriture,
   };

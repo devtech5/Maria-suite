@@ -22,8 +22,8 @@ describe("bulletins : annulation et gestes", () => {
   });
 
   it("isole la part d'un bulletin dans les totaux du mois, en entiers", () => {
-    const t = totauxDuBulletin({ brut: 320_000, indemnitesNonImposables: 10_000, retenuesDiverses: 5_000, cnpsSalarie: 20_160, impot: 18_000, net: 286_840, cnpsPatronal: 24_640, prestationsFamiliales: 18_000, accidentTravail: 6_400 });
-    expect(t).toEqual({ brut: 320_000, indemnites: 10_000, retenues: 5_000, cnpsSalarie: 20_160, impot: 18_000, net: 286_840, chargesPatronales: 49_040, totalCnps: 69_200 });
+    const t = totauxDuBulletin({ brut: 320_000, indemnitesNonImposables: 10_000, retenuesDiverses: 5_000, cnpsSalarie: 20_160, impot: 18_000, net: 286_840, cnpsPatronal: 24_640, prestationsFamiliales: 18_000, accidentTravail: 6_400, cmuSalarie: 0, cmuPatronal: 0, contributionEmployeur: 0, taxeApprentissage: 0, formationContinue: 0 });
+    expect(t).toEqual({ brut: 320_000, indemnites: 10_000, retenues: 5_000, cnpsSalarie: 20_160, cmuSalarie: 0, impot: 18_000, net: 286_840, chargesPatronales: 49_040, taxesEmployeur: 0, totalCnps: 69_200 });
   });
 
   it("en préparation : modifier et supprimer ; validé : modifier et annuler pour qui administre, avant versement ; jamais supprimer", () => {

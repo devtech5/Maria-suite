@@ -8,7 +8,7 @@ import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { identiteEntreprise } from "@/lib/identite";
 import { libelleMois } from "@/modules/paie/calcul";
-import { bulletinDetail, bulletinsNumerotes } from "@/modules/paie/requetes";
+import { bulletinDetail, bulletinsNumerotes, complementsBulletin } from "@/modules/paie/requetes";
 
 export const metadata: Metadata = { title: "Bulletin de paie" };
 
@@ -30,7 +30,11 @@ export default async function PageBulletin({ params }: { params: Promise<{ id: s
   const detail = await bulletinDetail(session.organizationId, id);
   if (!detail?.bulletin.numero || !detail.periode?.baremeApplique) notFound();
 
-  const [identite, mois] = await Promise.all([identiteEntreprise(session.organizationId), bulletinsNumerotes(session.organizationId, detail.periode.id)]);
+  const [identite, mois, complements] = await Promise.all([
+    identiteEntreprise(session.organizationId),
+    bulletinsNumerotes(session.organizationId, detail.periode.id),
+    complementsBulletin(session.organizationId, detail.bulletin, detail.periode.mois),
+  ]);
   const rang = mois.findIndex((b) => b.id === id);
   const precedent = rang > 0 ? mois[rang - 1] : null;
   const suivant = rang >= 0 && rang < mois.length - 1 ? mois[rang + 1] : null;
@@ -73,7 +77,7 @@ export default async function PageBulletin({ params }: { params: Promise<{ id: s
         </p>
       )}
       <ApercuA4>
-        <BulletinDocument detail={detail} identite={identite} />
+        <BulletinDocument detail={detail} identite={identite} complements={complements} />
       </ApercuA4>
     </>
   );

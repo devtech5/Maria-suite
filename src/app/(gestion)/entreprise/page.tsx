@@ -31,6 +31,7 @@ export default async function PageEntreprise() {
           formeJuridique: i.formeJuridique ?? "",
           identifiantFiscal: i.identifiantFiscal ?? "",
           rccm: i.rccm ?? "",
+          numeroEmployeurSocial: i.numeroEmployeurSocial ?? "",
           regimeFiscal: i.regimeFiscal ?? "",
           adresse: i.adresse ?? "",
           ville: i.ville ?? "",

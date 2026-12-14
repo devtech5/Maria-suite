@@ -10,7 +10,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { identiteEntreprise } from "@/lib/identite";
 import { peut } from "@/lib/droits/garde";
 import { fmt } from "@/lib/format";
-import { echeanceDeclarations, libelleMois } from "@/modules/paie/calcul";
+import { chargesPatronalesDe, echeanceDeclarations, libelleMois, taxesEmployeurDe } from "@/modules/paie/calcul";
 import { bulletinsPaie, periodesPaie } from "@/modules/paie/schema";
 
 export const metadata: Metadata = { title: "État des cotisations" };
@@ -51,8 +51,10 @@ export default async function ImpressionDeclarations({ params }: { params: Promi
               <th className="py-1 text-right">Retraite pat.</th>
               <th className="py-1 text-right">Prest. fam.</th>
               <th className="py-1 text-right">Acc. travail</th>
+              <th className="py-1 text-right">CMU</th>
               <th className="py-1 text-right">Total CNPS</th>
               <th className="py-1 text-right">Impôt retenu</th>
+              <th className="py-1 text-right">Taxes empl.</th>
             </tr>
           </thead>
           <tbody>
@@ -66,8 +68,10 @@ export default async function ImpressionDeclarations({ params }: { params: Promi
                 <td className="py-1 text-right">{fmt(b.cnpsPatronal)}</td>
                 <td className="py-1 text-right">{fmt(b.prestationsFamiliales)}</td>
                 <td className="py-1 text-right">{fmt(b.accidentTravail)}</td>
-                <td className="py-1 text-right font-semibold">{fmt(b.cnpsSalarie + b.cnpsPatronal + b.prestationsFamiliales + b.accidentTravail)}</td>
+                <td className="py-1 text-right">{fmt(b.cmuSalarie + b.cmuPatronal)}</td>
+                <td className="py-1 text-right font-semibold">{fmt(b.cnpsSalarie + b.cmuSalarie + chargesPatronalesDe(b))}</td>
                 <td className="py-1 text-right">{fmt(b.impot)}</td>
+                <td className="py-1 text-right">{fmt(taxesEmployeurDe(b))}</td>
               </tr>
             ))}
             <tr className="border-t-2 border-black font-bold">
@@ -77,8 +81,10 @@ export default async function ImpressionDeclarations({ params }: { params: Promi
               <td className="py-1.5 text-right">{fmt(s((b) => b.cnpsPatronal))}</td>
               <td className="py-1.5 text-right">{fmt(s((b) => b.prestationsFamiliales))}</td>
               <td className="py-1.5 text-right">{fmt(s((b) => b.accidentTravail))}</td>
+              <td className="py-1.5 text-right">{fmt(s((b) => b.cmuSalarie + b.cmuPatronal))}</td>
               <td className="py-1.5 text-right">{fmt(periode.totalCnps)}</td>
-              <td className="py-1.5 text-right">{fmt(periode.totalImpot)}</td>
+              <td className="py-1.5 text-right">{fmt(s((b) => b.impot))}</td>
+              <td className="py-1.5 text-right">{fmt(s(taxesEmployeurDe))}</td>
             </tr>
           </tbody>
         </table>

@@ -13,6 +13,7 @@ export interface IdentiteEntreprise {
   formeJuridique: string | null;
   identifiantFiscal: string | null;
   rccm: string | null;
+  numeroEmployeurSocial: string | null;
   regimeFiscal: string | null;
   adresse: string | null;
   ville: string | null;
@@ -48,6 +49,7 @@ export async function identiteEntreprise(organizationId: string): Promise<Identi
     formeJuridique: o.legalForm,
     identifiantFiscal: o.taxId,
     rccm: o.rccm,
+    numeroEmployeurSocial: o.numeroEmployeurSocial,
     regimeFiscal: o.taxRegime,
     adresse: o.address,
     ville: o.city,
