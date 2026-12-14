@@ -7,6 +7,9 @@ import { ActionsFiche } from "@/components/ui/actions-fiche";
 import { Pastille } from "@/components/ui/primitives";
 import { fmt, fmtDateIso } from "@/lib/format";
 import { ContactsTiers } from "@/components/tiers/contacts";
+import { EtiquettesFiche, SUIVI_VIDE, SuiviFiche, type ContexteCrm } from "@/components/crm/suivi-fiche";
+import { SANS_CONTACT_JOURS, cleEtiquette, joursDepuis, sansContact } from "@/modules/crm/regles";
+import type { SuiviClient } from "@/modules/crm/requetes";
 import { correspond } from "@/lib/recherche";
 import { changerNatureTiers } from "@/modules/tiers/actions";
 import { LIBELLE_NATURE_TIERS, NATURES_TIERS, estNatureTiers, estPersonneMorale, type NatureTiers } from "@/modules/tiers/natures";
@@ -30,8 +33,13 @@ export function ListeClients({
   modifiable = false,
   supprimable = false,
   rechercheInitiale = "",
+  suivi = {},
+  crm,
 }: {
   clients: FicheTiers[];
+  /** Relation client par fiche : étiquettes, dernier contact, échanges, affaires. */
+  suivi?: Record<string, SuiviClient>;
+  crm: ContexteCrm;
   modifiable?: boolean;
   supprimable?: boolean;
   /** `?q=` de l'adresse : la recherche globale renvoie ici avec le nom cherché. */
@@ -40,6 +48,9 @@ export function ListeClients({
   const [recherche, setRecherche] = useState(rechercheInitiale);
   // Filtre par type : savoir d'un coup d'œil à qui l'on a affaire.
   const [type, setType] = useState<NatureTiers | null>(null);
+  const [etiquette, setEtiquette] = useState<string | null>(null);
+  const [aReprendre, setAReprendre] = useState(false);
+  const suiviDe = (id: string): SuiviClient => suivi[id] ?? SUIVI_VIDE;
   // Arrivé par lien sur un client précis, c'est sa fiche qui s'ouvre, pas celle du premier du fichier.
   const [selectionId, setSelectionId] = useState<string | null>(
     () => (clients.find((client) => correspond(rechercheInitiale, champs(client))) ?? clients[0])?.id ?? null,
@@ -47,8 +58,17 @@ export function ListeClients({
 
   // Même normalisation que la recherche globale : sans accents, tous les mots requis.
   const resultats = useMemo(
-    () => clients.filter((client) => (type === null || client.nature === type) && correspond(recherche, champs(client))),
-    [recherche, clients, type],
+    () =>
+      clients.filter((client) => {
+        const s = suivi[client.id] ?? SUIVI_VIDE;
+        return (
+          (type === null || client.nature === type) &&
+          (etiquette === null || s.etiquettes.some((e) => cleEtiquette(e) === etiquette)) &&
+          (!aReprendre || (client.actif && sansContact(s.dernierContact, crm.aujourdhui))) &&
+          correspond(recherche, [...champs(client), ...s.etiquettes])
+        );
+      }),
+    [recherche, clients, type, etiquette, aReprendre, suivi, crm.aujourdhui],
   );
 
   const selection =
@@ -59,6 +79,23 @@ export function ListeClients({
     for (const client of clients) comptes.set(client.nature, (comptes.get(client.nature) ?? 0) + 1);
     return comptes;
   }, [clients]);
+
+  // Étiquettes du fichier, chacune avec son nombre de clients.
+  const parEtiquette = useMemo(() => {
+    const comptes = new Map<string, { libelle: string; nombre: number }>();
+    for (const client of clients)
+      for (const e of suivi[client.id]?.etiquettes ?? []) {
+        const cle = cleEtiquette(e);
+        const c = comptes.get(cle) ?? { libelle: e, nombre: 0 };
+        c.nombre += 1;
+        comptes.set(cle, c);
+      }
+    return [...comptes.entries()].sort((a, b) => a[1].libelle.localeCompare(b[1].libelle, "fr"));
+  }, [clients, suivi]);
+  const nombreAReprendre = useMemo(
+    () => clients.filter((c) => c.actif && sansContact((suivi[c.id] ?? SUIVI_VIDE).dernierContact, crm.aujourdhui)).length,
+    [clients, suivi, crm.aujourdhui],
+  );
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_minmax(320px,380px)]">
@@ -78,7 +115,21 @@ export function ListeClients({
           {NATURES_TIERS.filter((n) => parType.has(n)).map((n) => (
             <BoutonType key={n} actif={type === n} onClick={() => setType(n)} libelle={LIBELLE_NATURE_TIERS[n]} nombre={parType.get(n) ?? 0} />
           ))}
+          <BoutonType
+            actif={aReprendre}
+            onClick={() => setAReprendre(!aReprendre)}
+            libelle={`Sans contact depuis ${SANS_CONTACT_JOURS} j`}
+            nombre={nombreAReprendre}
+          />
         </div>
+
+        {parEtiquette.length > 0 && (
+          <div role="group" aria-label="Filtrer par étiquette" className="mb-3 flex flex-wrap gap-1.5">
+            {parEtiquette.map(([cle, e]) => (
+              <BoutonType key={cle} actif={etiquette === cle} onClick={() => setEtiquette(etiquette === cle ? null : cle)} libelle={`# ${e.libelle}`} nombre={e.nombre} />
+            ))}
+          </div>
+        )}
 
         <ul className="divide-y divide-[var(--filet)] overflow-hidden rounded-xl border border-[var(--filet)] bg-[var(--surface)]">
           {resultats.map((client) => {
@@ -103,6 +154,7 @@ export function ListeClients({
                     </span>
                     <span className="chiffres block truncate text-xs text-[var(--encre-faible)]">
                       {LIBELLE_NATURE_TIERS[client.nature]} · {client.telephone ?? client.code}
+                      {dernierContact(suiviDe(client.id), crm.aujourdhui)}
                     </span>
                   </span>
 
@@ -156,6 +208,8 @@ export function ListeClients({
                 peutSupprimer={supprimable}
               />
             </div>
+
+            <EtiquettesFiche tiersId={selection.id} suivi={suiviDe(selection.id)} crm={crm} />
 
             {modifiable && <ChoixType key={`${selection.id}-${selection.nature}`} id={selection.id} nature={selection.nature} />}
 
@@ -218,6 +272,8 @@ export function ListeClients({
               <ContactsTiers key={selection.id} tiersId={selection.id} contacts={selection.contacts} modifiable={modifiable} />
             </div>
           )}
+
+          <SuiviFiche tiersId={selection.id} nom={selection.nom} suivi={suiviDe(selection.id)} crm={crm} />
 
           <div className="p-4">
             <h3 className="mb-2 text-xs font-semibold text-[var(--encre-faible)]">
@@ -294,6 +350,13 @@ function champs(client: FicheTiers): (string | null)[] {
     LIBELLE_NATURE_TIERS[client.nature],
     ...client.contacts.map((contact) => contact.nom),
   ];
+}
+
+/** « · contact il y a 12 j » sous le nom ; rien si jamais contacté. */
+function dernierContact(s: SuiviClient, aujourdhui: string): string {
+  if (!s.dernierContact) return "";
+  const j = joursDepuis(s.dernierContact, aujourdhui);
+  return j === 0 ? " · contact aujourd'hui" : ` · contact il y a ${j} j`;
 }
 
 /** L'encours dépasse-t-il le crédit accordé ? Sans plafond, rien à dépasser. */

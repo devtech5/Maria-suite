@@ -101,6 +101,7 @@ export const GROUPES_MODULES: GroupeModules[] = [
     modules: [
       { href: "/commercial", racine: "/commercial", icone: "commercial", libelle: "Clients", description: "Clients, devis, factures et encaissements.", droit: "tiers.fiche.consulter" },
       { href: "/commercial/prospection", racine: "/commercial/prospection", icone: "commercial", libelle: "Prospection", description: "Plans de prospection : zone, objectifs, prospects par type, visites et appels jusqu'au client.", droit: "commercial.prospection.planifier" },
+      { href: "/commercial/affaires", racine: "/commercial/affaires", icone: "commercial", libelle: "Affaires", description: "Pipeline des ventes en colonnes, prévisions, entonnoir de conversion, devis et suivis à relancer.", droit: "commercial.prospection.planifier" },
       { href: "/commercial/commerciaux", racine: "/commercial/commerciaux", icone: "commercial", libelle: "Commercial", description: "L'équipe commerciale : objectifs et commissions.", droit: "commercial.commission.gerer" },
       { href: "/commercial/fournisseurs", racine: "/commercial/fournisseurs", icone: "achats", libelle: "Fournisseurs", description: "Fiches fournisseurs, leurs factures et ce qui leur est dû.", droit: "tiers.fiche.consulter" },
       { href: "/commercial/factures", racine: "/commercial/factures", icone: "commercial", libelle: "Devis et factures", description: "Devis, factures et avoirs clients.", droit: "tiers.fiche.consulter" },

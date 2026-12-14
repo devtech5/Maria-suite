@@ -43,6 +43,7 @@ import * as projets from "@/modules/projets/schema";
 import * as projetsSituations from "@/modules/projets/situations-schema";
 import * as projetsTerrain from "@/modules/projets/terrain-schema";
 import * as prospection from "@/modules/prospection/schema";
+import * as crm from "@/modules/crm/schema";
 import * as pv from "@/modules/pv/schema";
 import * as reglement from "@/modules/reglement/schema";
 import * as securite from "@/modules/securite/schema";
@@ -76,6 +77,7 @@ const GROUPES: { libelle: string; schemas: Record<string, unknown>[] }[] = [
   { libelle: "Devis et factures", schemas: [facturation] },
   { libelle: "Commerciaux", schemas: [commerciaux] },
   { libelle: "Prospection", schemas: [prospection] },
+  { libelle: "Affaires et échanges clients", schemas: [crm] },
   { libelle: "Achats", schemas: [achats] },
   { libelle: "Prestataires", schemas: [prestataires] },
   { libelle: "Marchés et conventions", schemas: [marches] },

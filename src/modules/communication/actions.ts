@@ -13,6 +13,7 @@ import { identiteEntreprise } from "@/lib/identite";
 import { signerLien, urlAbsolue, verifierLien } from "@/lib/liens-publics";
 import { resteDu } from "@/modules/facturation/calcul";
 import { listerPieces } from "@/modules/facturation/requetes";
+import { piecesCommerciales } from "@/modules/facturation/schema";
 import { totalNonLus } from "@/modules/messagerie/conversations";
 import { fuseauEntreprise } from "@/modules/planning/requetes";
 import { contactsTiers, tiers } from "@/modules/tiers/schema";
@@ -89,7 +90,9 @@ export async function envoyerPiece(pieceId: string, canal: "email" | "whatsapp",
 
   const piece = (await listerPieces(session.organizationId)).find((p) => p.id === pieceId);
   if (!piece || !piece.numero) return { ok: false, message: "Seule une pièce émise s'envoie." };
-  if (mode === "relance" && !piece.enRetard) return { ok: false, message: "Cette facture n'est pas en retard." };
+  const relanceDevis = mode === "relance" && piece.nature === "devis";
+  if (relanceDevis && piece.statut !== "emise") return { ok: false, message: "Seul un devis envoyé, ni accepté ni refusé, se relance." };
+  if (mode === "relance" && !relanceDevis && !piece.enRetard) return { ok: false, message: "Cette facture n'est pas en retard." };
 
   const [client] = await db
     .select({ nom: tiers.nom, email: tiers.email, telephone: tiers.telephone })
@@ -121,7 +124,14 @@ export async function envoyerPiece(pieceId: string, canal: "email" | "whatsapp",
   const titre = TITRE[piece.nature];
 
   const corps =
-    mode === "relance"
+    relanceDevis
+      ? [
+          `Bonjour ${nom},`,
+          `Nous revenons vers vous au sujet de notre devis ${piece.numero} du ${fmtDateIso(piece.datePiece)}, d'un montant de ${fmt(piece.totalTtc)} FCFA TTC${piece.echeance ? `, valable jusqu'au ${fmtDateIso(piece.echeance)}` : ""}.`,
+          `Avez-vous pu l'étudier ? Nous restons à votre disposition pour toute question ou pour l'ajuster à votre besoin.`,
+          `Consulter le devis : ${lien}`,
+        ].join("\n\n")
+      : mode === "relance"
       ? [
           `Bonjour ${nom},`,
           `Sauf erreur de notre part, la facture ${piece.numero} du ${fmtDateIso(piece.datePiece)}${piece.echeance ? `, échue le ${fmtDateIso(piece.echeance)},` : ""} reste à régler : ${fmt(reste)} FCFA sur ${fmt(piece.totalTtc)} FCFA.`,
@@ -139,12 +149,20 @@ export async function envoyerPiece(pieceId: string, canal: "email" | "whatsapp",
     destinataire,
     nom,
     tiersId: piece.clientId,
-    objet: mode === "relance" ? `Relance — facture ${piece.numero}` : `${titre[0].toUpperCase()}${titre.slice(1)} ${piece.numero}`,
+    objet: mode === "relance" ? `Relance — ${titre} ${piece.numero}` : `${titre[0].toUpperCase()}${titre.slice(1)} ${piece.numero}`,
     corps,
     origine: mode === "relance" ? "relance" : piece.nature,
     entreprise: identite.nom,
   });
   revalidatePath("/communication", "layout");
+  if (r.statut === "envoye" && relanceDevis) {
+    // Relancé : le devis sort de « à relancer » pour un nouveau délai.
+    await db
+      .update(piecesCommerciales)
+      .set({ derniereRelanceLe: new Date() })
+      .where(and(eq(piecesCommerciales.id, piece.id), eq(piecesCommerciales.organizationId, session.organizationId)));
+    revalidatePath("/commercial", "layout");
+  }
   if (r.statut === "envoye") return { ok: true, message: `${mode === "relance" ? "Relance envoyée" : "Envoyé"} à ${destinataire}.` };
   return { ok: false, message: r.raison ?? "Envoi impossible." };
 }

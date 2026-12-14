@@ -100,6 +100,13 @@ export const tiers = pgTable(
     notes: text("notes"),
 
     /**
+     * Étiquettes libres du client (« VIP », « Mutuelle santé », « Plateau ») :
+     * pour filtrer le fichier et cibler une campagne. Normalisées par
+     * `normaliserEtiquettes` (`src/modules/crm/regles.ts`).
+     */
+    etiquettes: text("etiquettes").array().notNull().default(sql`'{}'::text[]`),
+
+    /**
      * Un tiers ne se supprime pas tant qu'il porte des pièces : il se
      * désactive. Il disparaît des listes de saisie, ses factures restent.
      */

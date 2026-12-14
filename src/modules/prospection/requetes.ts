@@ -8,6 +8,7 @@ import { tracerPour } from "@/lib/audit";
 import { newId } from "@/lib/ids";
 import { prochainNumero, type Transaction } from "@/lib/sequences";
 import { commerciaux } from "@/modules/commerciaux/schema";
+import { affaires } from "@/modules/crm/schema";
 import { employees } from "@/modules/personnes/schema";
 import { enregistrerContactDans } from "@/modules/tiers/contacts";
 import { creerTiersDans } from "@/modules/tiers/creation";
@@ -453,6 +454,11 @@ export async function convertirProspectPour(organizationId: string, userId: stri
       .update(prospects)
       .set({ statut: "converti", tiersId: client.id, convertiLe: new Date(), motifPerte: null, updatedAt: new Date(), version: sql`${prospects.version} + 1` })
       .where(eq(prospects.id, p.id));
+    // Ses affaires ouvertes avant la conversion passent sur la fiche client.
+    await tx
+      .update(affaires)
+      .set({ tiersId: client.id, updatedAt: new Date(), version: sql`${affaires.version} + 1` })
+      .where(and(eq(affaires.organizationId, organizationId), eq(affaires.prospectId, p.id), isNull(affaires.tiersId)));
     // Une piste convertie n'a plus d'actions en attente : la suite se fait côté client.
     await tx
       .update(actionsProspection)

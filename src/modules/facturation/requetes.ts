@@ -3,6 +3,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
+import { DELAI_RELANCE_DEVIS_JOURS } from "@/modules/crm/regles";
 
 import type { MoyenReglementPiece, NaturePiece, StatutPiece } from "./schema";
 
@@ -29,6 +30,10 @@ export interface PieceListee {
   regle: number;
   /** Facture émise, échéance passée, reste à payer : à relancer. */
   enRetard: boolean;
+  /** Devis envoyé, resté sans réponse depuis `DELAI_RELANCE_DEVIS_JOURS` jours et pas relancé depuis : à relancer. */
+  aRelancer: boolean;
+  /** Devis : jour de la dernière relance envoyée, `AAAA-MM-JJ`. */
+  derniereRelance: string | null;
   ecritureNumero: string | null;
   origineNumero: string | null;
   depotId: string | null;
@@ -62,6 +67,8 @@ export async function listerPieces(organizationId: string): Promise<PieceListee[
     total_ttc: string;
     regle: string;
     en_retard: boolean;
+    a_relancer: boolean;
+    derniere_relance: string | Date | null;
     ecriture_numero: string | null;
     origine_numero: string | null;
     depot_id: string | null;
@@ -76,6 +83,10 @@ export async function listerPieces(organizationId: string): Promise<PieceListee[
       coalesce(r.total, 0) as regle,
       (p.nature = 'facture' and p.statut = 'emise' and p.echeance < current_date
         and coalesce(r.total, 0) < p.total_ttc) as en_retard,
+      (p.nature = 'devis' and p.statut = 'emise'
+        and p.date_piece <= current_date - ${DELAI_RELANCE_DEVIS_JOURS}::int
+        and (p.derniere_relance_le is null or p.derniere_relance_le < now() - make_interval(days => ${DELAI_RELANCE_DEVIS_JOURS}))) as a_relancer,
+      p.derniere_relance_le::date as derniere_relance,
       p.ecriture_numero,
       o.numero as origine_numero,
       p.depot_id, p.notes, p.commercial_id, p.contact_id, p.contact_nom
@@ -106,6 +117,8 @@ export async function listerPieces(organizationId: string): Promise<PieceListee[
     totalTtc: Number(l.total_ttc),
     regle: Number(l.regle),
     enRetard: l.en_retard === true,
+    aRelancer: l.a_relancer === true,
+    derniereRelance: enDateIso(l.derniere_relance),
     ecritureNumero: l.ecriture_numero,
     origineNumero: l.origine_numero,
     depotId: l.depot_id,

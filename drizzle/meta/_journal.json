@@ -911,6 +911,13 @@
       "when": 1797254000000,
       "tag": "0129_service_informatique_communication",
       "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1797255635018,
+      "tag": "0130_crm_affaires_echanges",
+      "breakpoints": true
     }
   ]
 }
