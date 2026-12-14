@@ -51,6 +51,7 @@ function etat(piece: PieceListee): { libelle: string; ton: TonPastille } {
   if (piece.statut === "brouillon") return { libelle: "Brouillon", ton: "neutre" };
   if (piece.statut === "annulee") return { libelle: "Annulée", ton: "neutre" };
   if (piece.nature === "devis") {
+    if (piece.aRelancer) return { libelle: "À relancer", ton: "alerte" };
     return {
       emise: { libelle: "Envoyé", ton: "marque" as TonPastille },
       acceptee: { libelle: "Accepté", ton: "valide" as TonPastille },
@@ -633,7 +634,7 @@ function DetailPiece({
 
         {piece.numero && piece.statut !== "annulee" && droits.envoyer && (
           <BoutonAction disabled={enCours} onClick={() => setPanneau("envoyer")}>
-            {piece.enRetard ? "Relancer le client" : "Envoyer au client"}
+            {piece.enRetard || piece.aRelancer ? "Relancer le client" : "Envoyer au client"}
           </BoutonAction>
         )}
 
@@ -663,7 +664,7 @@ function DetailPiece({
       {panneau === "envoyer" && (
         <FormulaireEnvoiClient
           pieceId={piece.id}
-          relance={piece.enRetard}
+          relance={piece.enRetard || piece.aRelancer}
           enCours={enCours}
           onFermer={() => setPanneau(null)}
           agir={agir}

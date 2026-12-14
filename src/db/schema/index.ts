@@ -39,6 +39,7 @@ export * from "@/modules/visiteurs/schema";
 export * from "@/modules/courrier/schema";
 export * from "@/modules/transmissions/schema";
 export * from "@/modules/prospection/schema";
+export * from "@/modules/crm/schema";
 export * from "@/modules/projets/terrain-schema";
 export * from "@/modules/perdiem/schema";
 export * from "@/modules/tresorerie/schema";

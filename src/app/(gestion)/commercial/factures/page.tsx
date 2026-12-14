@@ -95,7 +95,12 @@ export default async function PageFactures({ searchParams }: PageProps<"/commerc
         <CarteIndicateur
           libelle="Devis en cours"
           valeur={fmtEntier(devisOuverts.length)}
-          precision="Envoyés ou acceptés, pas encore facturés"
+          ton={devisOuverts.some((d) => d.aRelancer) ? "alerte" : "neutre"}
+          precision={
+            devisOuverts.some((d) => d.aRelancer)
+              ? `${devisOuverts.filter((d) => d.aRelancer).length} sans réponse, à relancer`
+              : "Envoyés ou acceptés, pas encore facturés"
+          }
         />
         <CarteIndicateur
           libelle="Brouillons"

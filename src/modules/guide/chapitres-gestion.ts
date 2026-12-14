@@ -17,6 +17,16 @@ export const CHAPITRES_GESTION: Chapitre[] = [
           "Une fiche saisie par erreur et jamais utilisée peut se supprimer ; une fiche qui a servi se met en off et garde son historique.",
         ],
       },
+      {
+        ancre: "relation",
+        titre: "La relation client",
+        texte: [
+          "Sous le nom du client, ses étiquettes (« VIP », « Mutuelle santé », « Plateau »…) : « Ajouter des étiquettes » les pose, séparées par des virgules. Les puces « # » au-dessus de la liste filtrent par étiquette.",
+          "« Relation client » sur la fiche : le dernier contact (échange noté, devis ou facture envoyés, relance, action de prospection) et le prochain suivi. « Noter un échange » garde la trace d'une visite ou d'un appel avec son compte rendu ; « Planifier un suivi » fixe un rappel à une date, pour vous ou un collègue : le jour venu, il arrive dans la cloche. Un suivi fait se marque « Fait » avec son compte rendu.",
+          "La puce « Sans contact depuis 60 j » liste les clients à reprendre. Les affaires en cours du client et les derniers messages envoyés s'affichent aussi sur sa fiche.",
+        ],
+        etapes: ["Ouvrir la fiche du client.", "Noter l'échange ou planifier le suivi.", "Le jour venu : rappel dans la cloche, puis « Fait » avec le compte rendu."],
+      },
     ],
     quiz: [
       {
@@ -78,6 +88,48 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         choix: ["Je supprime le prospect", "Je le passe « perdu » en notant le motif", "Je ne touche à rien"],
         bonne: 1,
         explication: "Le motif de perte sert au plan suivant ; une piste perdue peut d'ailleurs se rouvrir.",
+      },
+    ],
+  },
+  {
+    cle: "affaires",
+    titre: "Affaires",
+    entree: "/commercial/affaires",
+    resume: "Suivre chaque vente espérée de la découverte à la signature, prévoir les ventes et ne laisser aucun devis sans relance.",
+    sections: [
+      {
+        ancre: "pipeline",
+        titre: "Le pipeline",
+        chemin: "/commercial/affaires",
+        texte: [
+          "« Nouvelle affaire » : un titre, le client — ou un prospect pas encore client —, le montant espéré, l'étape, la probabilité de signer et la date de signature prévue ; on peut y rattacher le devis remis. Elle reçoit son numéro AFF-AAAA-NNNNN.",
+          "Le tableau a une colonne par étape : découverte, proposition, négociation, gagnée, perdue. On glisse une carte d'une colonne à l'autre (sur téléphone, la liste « Étape » de la carte). Une affaire perdue demande son motif ; une affaire gagnée est close, la suite se fait dans les factures. Un prospect devenu client emporte ses affaires sur sa fiche client.",
+          "Un commercial voit ses affaires ; la direction voit celles de tous et peut filtrer par commercial.",
+        ],
+        etapes: ["Nouvelle affaire : client, montant, date prévue.", "La faire avancer de colonne en colonne.", "Gagnée : facturer ; perdue : noter le motif."],
+      },
+      {
+        ancre: "previsions",
+        titre: "Prévisions et conversion",
+        texte: [
+          "La prévision pondérée additionne, pour chaque affaire en cours, son montant multiplié par sa probabilité. « Prévisions et conversion » la range par mois de signature, montre l'entonnoir de la prospection (prospects, contactés, intéressés, devenus clients) et celui des affaires, avec le taux de passage d'une étape à l'autre, et un tableau par commercial.",
+        ],
+      },
+      {
+        ancre: "relances",
+        titre: "À relancer",
+        texte: [
+          "Un devis envoyé, ni accepté ni refusé au bout de 7 jours, passe « À relancer » : son auteur en reçoit le rappel dans la cloche, et « Relancer le client » (Devis et factures) envoie un message de relance par e-mail ou WhatsApp. L'onglet « À relancer » liste ces devis, les suivis clients du jour ou en retard, et les affaires dont la date de signature est passée.",
+        ],
+      },
+    ],
+    quiz: [
+      {
+        cle: "affaires-ponderee",
+        question: "Une affaire de 2 000 000 F est en négociation à 75 %. Combien compte-t-elle dans la prévision pondérée ?",
+        choix: ["2 000 000 F", "1 500 000 F", "Rien tant qu'elle n'est pas gagnée"],
+        bonne: 1,
+        explication: "La prévision pondérée retient le montant multiplié par la probabilité : 2 000 000 × 75 % = 1 500 000 F.",
       },
     ],
   },

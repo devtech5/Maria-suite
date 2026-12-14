@@ -118,6 +118,10 @@ export const piecesCommerciales = pgTable(
      */
     remplaceId: uuid("remplace_id"),
     emiseLe: timestamp("emise_le", { withTimezone: true }),
+    /** Devis : dernière relance envoyée au client (e-mail ou WhatsApp). */
+    derniereRelanceLe: timestamp("derniere_relance_le", { withTimezone: true }),
+    /** Devis à relancer : dernier rappel posé dans la cloche de son auteur. */
+    relanceRappeleeLe: timestamp("relance_rappelee_le", { withTimezone: true }),
     userId: uuid("user_id"),
 
     ...timestamps,

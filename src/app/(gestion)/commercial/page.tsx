@@ -5,6 +5,8 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt } from "@/lib/format";
 import { lireFiltresListe } from "@/lib/recherche";
+import { accesCrm } from "@/modules/crm/acces";
+import { aujourdhuiPour, etiquettesUtilisees, membresActifs, suiviClients } from "@/modules/crm/requetes";
 import { fichesTiers, paysEntreprise } from "@/modules/tiers/requetes";
 import { FormulaireTiers } from "./formulaire-tiers";
 import { ListeClients } from "./liste-clients";
@@ -17,7 +19,17 @@ export default async function PageClients({ searchParams }: PageProps<"/commerci
   const filtres = lireFiltresListe(await searchParams);
   const [gerer, supprimer] = await Promise.all([peut("tiers.fiche.gerer"), peut("tiers.fiche.supprimer")]);
   // Qui peut réactiver voit aussi les fiches en off.
-  const [clients, pays] = await Promise.all([fichesTiers(session.organizationId, "client", gerer), paysEntreprise(session.organizationId)]);
+  const org = session.organizationId;
+  const [clients, pays, suivi, aujourdhui, etiquettesConnues, acces] = await Promise.all([
+    fichesTiers(org, "client", gerer),
+    paysEntreprise(org),
+    suiviClients(org),
+    aujourdhuiPour(org),
+    etiquettesUtilisees(org),
+    accesCrm(),
+  ]);
+  const membres = acces.noterEchanges ? await membresActifs(org) : [];
+  const crm = { aujourdhui, noter: acces.noterEchanges, etiqueter: acces.gererClients, membres, etiquettesConnues };
 
   const encoursTotal = clients.reduce(
     (somme, client) => somme + client.encoursClient,
@@ -42,7 +54,15 @@ export default async function PageClients({ searchParams }: PageProps<"/commerci
           message="Chaque client reçoit sa référence et son compte auxiliaire 411 à la création : c'est ce qui permet de lui rattacher une facture, puis de lettrer son règlement."
         />
       ) : (
-        <ListeClients key={filtres.q} clients={clients} modifiable={gerer} supprimable={supprimer} rechercheInitiale={filtres.q} />
+        <ListeClients
+          key={filtres.q}
+          clients={clients}
+          modifiable={gerer}
+          supprimable={supprimer}
+          rechercheInitiale={filtres.q}
+          suivi={Object.fromEntries(suivi)}
+          crm={crm}
+        />
       )}
     </>
   );

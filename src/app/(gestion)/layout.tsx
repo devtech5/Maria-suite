@@ -18,6 +18,7 @@ import { pointerApresReponse } from "@/modules/presences/pointage";
 import { purgerApresReponse } from "@/modules/visiteurs/requetes";
 import { relancerApresReponse } from "@/modules/courrier/requetes";
 import { relancerApresReponse as relancerTransmissions } from "@/modules/transmissions/requetes";
+import { rappelerApresReponse as rappelerSuivisClients } from "@/modules/crm/rappels";
 
 /**
  * Coque des écrans de gestion.
@@ -48,6 +49,8 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
   relancerApresReponse(session.organizationId);
   // Transmissions attendues ou dues, date limite passée : le responsable est relancé.
   relancerTransmissions(session.organizationId);
+  // Suivis clients du jour et devis restés sans réponse : rappelés dans la cloche.
+  rappelerSuivisClients(session.organizationId);
   const droits = [...(await droitsActifs())];
   const ouverts = modulesOuverts();
   // Le « ? » de chaque écran : les sections du guide que cette session peut lire.
