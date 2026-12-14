@@ -186,3 +186,39 @@ export function releveAvecSolde(ouverture: number, lignes: readonly LigneReleveI
     return { ...l, solde };
   });
 }
+
+// ------------------------------------------------------- tableau de caisse
+
+export interface JourTableauCaisse<L extends LigneReleveInterne & { solde: number }> {
+  date: string;
+  /** Solde de la caisse au matin, avant la première opération du jour. */
+  soldeVeille: number;
+  lignes: L[];
+  entrees: number;
+  sorties: number;
+  /** Solde au soir : celui de la veille, plus les entrées, moins les sorties. */
+  solde: number;
+}
+
+/**
+ * Tableau de caisse : les opérations d'un relevé (déjà triées et soldées par
+ * `releveAvecSolde`) regroupées par jour, avec le report de la veille, les
+ * totaux du jour et le solde du soir. Un jour sans opération n'a pas de ligne.
+ */
+export function tableauDeCaisse<L extends LigneReleveInterne & { solde: number }>(ouverture: number, lignes: readonly L[]): JourTableauCaisse<L>[] {
+  const jours: JourTableauCaisse<L>[] = [];
+  let solde = ouverture;
+  for (const l of lignes) {
+    let jour = jours.at(-1);
+    if (!jour || jour.date !== l.date) {
+      jour = { date: l.date, soldeVeille: solde, lignes: [], entrees: 0, sorties: 0, solde };
+      jours.push(jour);
+    }
+    jour.lignes.push(l);
+    jour.entrees += l.entree;
+    jour.sorties += l.sortie;
+    solde += l.entree - l.sortie;
+    jour.solde = solde;
+  }
+  return jours;
+}

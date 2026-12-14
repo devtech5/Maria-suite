@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { confirmer, saisir } from "@/components/ui/dialogues";
-import { Fenetre } from "@/components/ui/fenetre";
 import { FormulaireRepliable, Retour, type Resultat } from "@/components/ui/operations";
 import { Champ, CLASSE_CHAMP, Pastille } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
@@ -188,39 +188,6 @@ export function ListeAvances({
   );
 }
 
-const MOMENT = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
-
-/** Le détail d'une avance, ouvert par « Afficher ». */
-function FicheAvance({ a }: { a: AvanceAffichee }) {
-  const lignes: [string, string][] = [
-    ["Bénéficiaire", a.beneficiaireQualite ? `${a.beneficiaire} — ${a.beneficiaireQualite}` : a.beneficiaire],
-    ["Caisse", a.caisse],
-    ["Montant remis", `${fmt(a.montant)} F`],
-    ["Reste à régulariser", `${fmt(a.reste)} F`],
-    ["Motif", a.motif],
-    ["Échéance", a.echeance ? JOUR.format(new Date(`${a.echeance}T00:00:00Z`)) : "Aucune"],
-    ["Remise", `${MOMENT.format(new Date(a.remiseLeIso))}${a.remisePar ? `, par ${a.remisePar}` : ""}`],
-    ["Écriture de remise", a.ecriture],
-  ];
-  for (const r of a.regularisations) {
-    lignes.push([
-      r.type === "justification" ? "Justifié" : "Remboursé",
-      `${fmt(r.montant)} F${r.type === "justification" && r.nature ? ` — ${NATURES_BON[r.nature].libelle}` : ""}${r.libelle ? ` (${r.libelle})` : ""} · ${r.ecriture}`,
-    ]);
-  }
-  if (a.annuleLeIso) lignes.push(["Annulée", `${MOMENT.format(new Date(a.annuleLeIso))} — ${a.motifAnnulation ?? ""}${a.annulationEcriture ? ` (écriture ${a.annulationEcriture})` : ""}`]);
-  return (
-    <dl className="grid gap-x-6 gap-y-2.5 sm:grid-cols-[11rem_1fr]">
-      {lignes.map(([terme, valeur], i) => (
-        <div key={`${terme}-${i}`} className="contents">
-          <dt className="text-[var(--encre-faible)]">{terme}</dt>
-          <dd className="chiffres font-medium">{valeur}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 /**
  * Gestes sur une avance : afficher ; pour qui administre les avances,
  * modifier, annuler (motif) ou supprimer. `gestesAvance` décide, chaque
@@ -239,14 +206,13 @@ function GestesAvance({
   lancer: (action: () => Promise<Resultat>) => void;
   enCours: boolean;
 }) {
-  const [fiche, setFiche] = useState(false);
   const bouton = "rounded-lg px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50";
   const regularise = a.montant - a.reste;
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-      <button type="button" onClick={() => setFiche(true)} className={`${bouton} border border-[var(--filet)] hover:bg-[var(--surface-creuse)]`}>
+      <Link href={`/tresorerie/caisse/avances/${a.id}`} className={`${bouton} border border-[var(--filet)] hover:bg-[var(--surface-creuse)]`}>
         Afficher
-      </button>
+      </Link>
       {gestes.modifier && (
         <FormulaireRepliable libelle="Modifier" titre={`Modifier l'avance ${a.numero}`} action={modifierAvance} variante="discret">
           <input type="hidden" name="id" value={a.id} />
@@ -312,16 +278,6 @@ function GestesAvance({
           Supprimer
         </button>
       )}
-      <Fenetre ouverte={fiche} titre={`Avance ${a.numero}`} onFermer={() => setFiche(false)}>
-        <div className="px-5 py-4 text-sm">
-          <FicheAvance a={a} />
-        </div>
-        <div className="sticky bottom-0 flex justify-end gap-2 border-t border-[var(--filet)] bg-[var(--surface)] px-5 py-3">
-          <button type="button" onClick={() => setFiche(false)} className="h-cible rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white hover:bg-marque-700">
-            Fermer
-          </button>
-        </div>
-      </Fenetre>
     </div>
   );
 }
