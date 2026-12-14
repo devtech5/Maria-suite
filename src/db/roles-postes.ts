@@ -52,7 +52,7 @@ export async function poserRolesDesPostes(base: Base, organizationId?: string): 
       const [existant] = await tx
         .select({ id: roles.id })
         .from(roles)
-        .where(and(eq(roles.organizationId, poste.organizationId), eq(roles.key, voulu.cle)));
+        .where(and(eq(roles.organizationId, poste.organizationId), eq(roles.key, voulu.cle), isNull(roles.deletedAt)));
       let roleId = existant?.id;
 
       if (!roleId) {

@@ -1,14 +1,14 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, count, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { auditLogs, rolePermissions, roles } from "@/db/schema";
+import { auditLogs, memberships, postes, rolePermissions, roles } from "@/db/schema";
 import { slug } from "@/lib/slug";
-import { droitsAccordables, presetRole, type Droit } from "@/lib/droits/catalogue";
-import { droitsActifs, exigerDroit } from "@/lib/droits/garde";
+import { administreRolesFournis, cleDuRoleDetache, droitsAccordables, presetRole, type Droit } from "@/lib/droits/catalogue";
+import { droitsActifs, droitsDuRoleCourant, exigerDroit } from "@/lib/droits/garde";
 import { newId } from "@/lib/ids";
 import { estDoublon, estReferencee } from "@/lib/erreurs-pg";
 
@@ -128,25 +128,28 @@ export async function modifierDroitsRole(
   const roleId = String(donnees.get("roleId") ?? "");
 
   const [role] = await db
-    .select({ id: roles.id, nom: roles.name, systeme: roles.isSystem })
+    .select({ id: roles.id, cle: roles.key, nom: roles.name, description: roles.description, systeme: roles.isSystem })
     .from(roles)
-    .where(and(eq(roles.id, roleId), eq(roles.organizationId, session.organizationId)));
+    .where(and(eq(roles.id, roleId), eq(roles.organizationId, session.organizationId), isNull(roles.deletedAt)));
 
   if (!role) return { erreur: "Ce rôle n'existe pas dans cette entreprise." };
 
-  if (role.systeme) {
-    return {
-      erreur:
-        "Les droits d'un rôle fourni par Maria Suite ne se modifient pas. Composez le vôtre.",
-    };
+  const fourni = role.systeme || presetRole(role.cle) !== undefined;
+  if (fourni) {
+    const refus = await refusRoleFourni(role.cle);
+    if (refus) return { erreur: refus };
   }
 
   const detenus = await droitsActifs();
 
-  const existants = await db
-    .select({ cle: rolePermissions.permissionKey })
-    .from(rolePermissions)
-    .where(eq(rolePermissions.roleId, role.id));
+  // Un rôle fourni tient ses droits du code : ceux d'un module coupé, que le
+  // formulaire ne montre pas, le suivent dans `role_permissions`.
+  const existants = fourni
+    ? (presetRole(role.cle)?.droits ?? []).map((cle) => ({ cle }))
+    : await db
+        .select({ cle: rolePermissions.permissionKey })
+        .from(rolePermissions)
+        .where(eq(rolePermissions.roleId, role.id));
 
   const horsPortee = existants
     .map((accord) => accord.cle as Droit)
@@ -160,6 +163,7 @@ export async function modifierDroitsRole(
   }
 
   await db.transaction(async (tx) => {
+    if (fourni) await detacherRoleFourni(tx, session.organizationId, role);
     await tx.delete(rolePermissions).where(eq(rolePermissions.roleId, role.id));
     await tx
       .insert(rolePermissions)
@@ -169,9 +173,10 @@ export async function modifierDroitsRole(
       id: newId(),
       organizationId: session.organizationId,
       userId: session.userId,
-      action: "role.droits",
+      action: fourni ? "role.fourni.modifier" : "role.droits",
       entityType: "role",
       entityId: role.id,
+      before: fourni ? { cle: role.cle, droits: [...(presetRole(role.cle)?.droits ?? [])] } : undefined,
       after: { nom: role.nom, droits: final },
     });
   });
@@ -193,14 +198,19 @@ export async function supprimerRole(donnees: FormData): Promise<void> {
   const roleId = String(donnees.get("roleId") ?? "");
 
   const [role] = await db
-    .select({ id: roles.id, nom: roles.name, systeme: roles.isSystem })
+    .select({ id: roles.id, cle: roles.key, nom: roles.name, systeme: roles.isSystem })
     .from(roles)
-    .where(and(eq(roles.id, roleId), eq(roles.organizationId, session.organizationId)));
+    .where(and(eq(roles.id, roleId), eq(roles.organizationId, session.organizationId), isNull(roles.deletedAt)));
 
   if (!role) return;
 
-  if (role.systeme) {
-    throw new Error("Un rôle fourni par Maria Suite ne se supprime pas.");
+  if (role.systeme || presetRole(role.cle)) {
+    const refus = await refusRoleFourni(role.cle);
+    if (refus) throw new Error(refus);
+    await retirerRoleFourni(session.organizationId, session.userId, role);
+    revalidatePath("/membres/roles");
+    revalidatePath("/membres");
+    return;
   }
 
   try {
@@ -230,4 +240,73 @@ export async function supprimerRole(donnees: FormData): Promise<void> {
 
   revalidatePath("/membres/roles");
   revalidatePath("/membres");
+}
+
+/** Refus lisible de toucher à un rôle fourni, ou null. */
+async function refusRoleFourni(cle: string): Promise<string | null> {
+  if (cle === "proprietaire") return "Le rôle de propriétaire ne se modifie ni ne se supprime.";
+  if (!administreRolesFournis(await droitsDuRoleCourant())) {
+    return "Seul qui détient tous les droits (propriétaire, responsable informatique) modifie ou supprime un rôle fourni.";
+  }
+  return null;
+}
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Un rôle fourni modifié devient composé : il garde son identifiant (ses
+ * porteurs et les postes qui le désignent le suivent), prend une clé qui
+ * n'est celle d'aucun préréglage, et tire désormais ses droits de
+ * `role_permissions`. Une ligne témoin, à la corbeille, garde la clé
+ * d'origine : la synchronisation des droits au démarrage ne recrée pas le
+ * rôle fourni à côté.
+ */
+async function detacherRoleFourni(tx: Tx, organizationId: string, role: { id: string; cle: string; nom: string; description: string | null }) {
+  const prises = new Set(
+    (await tx.select({ cle: roles.key }).from(roles).where(eq(roles.organizationId, organizationId))).map((r) => r.cle),
+  );
+  const cle = cleDuRoleDetache(role.cle, prises);
+  await tx.update(roles).set({ key: cle, isSystem: false, updatedAt: new Date() }).where(eq(roles.id, role.id));
+  await tx.insert(roles).values({
+    id: newId(),
+    organizationId,
+    key: role.cle,
+    name: role.nom,
+    description: role.description,
+    isSystem: true,
+    deletedAt: new Date(),
+  });
+}
+
+/**
+ * Retire un rôle fourni : à la corbeille, jamais effacé, pour que la
+ * synchronisation au démarrage ne le recrée pas. Refusé tant qu'une
+ * personne le porte ou qu'un poste le désigne.
+ */
+async function retirerRoleFourni(organizationId: string, userId: string, role: { id: string; cle: string; nom: string }) {
+  await db.transaction(async (tx) => {
+    const [{ n }] = await tx
+      .select({ n: count() })
+      .from(memberships)
+      .where(and(eq(memberships.roleId, role.id), isNull(memberships.deletedAt)));
+    if (Number(n) > 0) throw new Error("Ce rôle est encore attribué. Donnez un autre rôle à ces personnes avant de le supprimer.");
+    const [{ p }] = await tx
+      .select({ p: count() })
+      .from(postes)
+      .where(and(eq(postes.roleId, role.id), isNull(postes.deletedAt)));
+    if (Number(p) > 0) throw new Error("Ce rôle est celui d'un poste du référentiel. Changez d'abord le rôle du poste.");
+    await tx
+      .update(roles)
+      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .where(and(eq(roles.id, role.id), eq(roles.organizationId, organizationId)));
+    await tx.insert(auditLogs).values({
+      id: newId(),
+      organizationId,
+      userId,
+      action: "role.fourni.supprimer",
+      entityType: "role",
+      entityId: role.id,
+      before: { cle: role.cle, nom: role.nom },
+    });
+  });
 }

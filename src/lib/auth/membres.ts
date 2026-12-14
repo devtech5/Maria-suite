@@ -109,7 +109,7 @@ export async function rolesAttribuables(
     })
     .from(roles)
     .where(
-      and(eq(roles.organizationId, organizationId), ne(roles.key, "proprietaire")),
+      and(eq(roles.organizationId, organizationId), ne(roles.key, "proprietaire"), isNull(roles.deletedAt)),
     )
     .orderBy(desc(roles.isSystem), asc(roles.name));
 }

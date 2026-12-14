@@ -47,7 +47,7 @@ export async function rolesDeLEntreprise(
     })
     .from(roles)
     .leftJoin(memberships, and(eq(memberships.roleId, roles.id), isNull(memberships.deletedAt)))
-    .where(eq(roles.organizationId, organizationId))
+    .where(and(eq(roles.organizationId, organizationId), isNull(roles.deletedAt)))
     .groupBy(roles.id)
     .orderBy(desc(roles.isSystem), asc(roles.name));
 
@@ -99,7 +99,7 @@ export async function droitsDuRoleId(organizationId: string, roleId: string): Pr
   const [role] = await db
     .select({ cle: roles.key })
     .from(roles)
-    .where(and(eq(roles.id, roleId), eq(roles.organizationId, organizationId)));
+    .where(and(eq(roles.id, roleId), eq(roles.organizationId, organizationId), isNull(roles.deletedAt)));
   if (!role) return [];
   const preset = presetRole(role.cle);
   if (preset) return [...preset.droits];
