@@ -131,8 +131,7 @@ export function ListeBons({
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                   <Link
-                    href={`/imprimer/bon-caisse/${b.id}`}
-                    target="_blank"
+                    href={`/tresorerie/caisse/bons/${b.id}`}
                     className="rounded-lg border border-[var(--filet)] px-2.5 py-1.5 text-xs font-semibold hover:bg-[var(--surface-creuse)]"
                   >
                     Afficher

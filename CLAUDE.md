@@ -550,6 +550,11 @@ approuvé qu'il modifie repasse à l'approbation (`peutApprouver` ne lit que
 `approuve`). Passé en `administre` dans l'acteur (`exigerDroitSur`,
 `annulerBonDans`). Voit tous les bons, entre en Trésorerie par la caisse.
 
+Aperçu du bon DANS la coque de gestion (`/tresorerie/caisse/bons/[id]`, qui
+s'efface à l'impression ; `/imprimer/bon-caisse/[id]` y redirige), visas
+nommés comme pour le bon de commande interne et datés : le décaissement pour
+le bénéficiaire, l'approbation pour la comptable et la PDG.
+
 ## Bons de commande internes : administrer
 
 Droit `tresorerie.commande.administrer`, même logique que
