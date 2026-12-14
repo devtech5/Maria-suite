@@ -159,11 +159,17 @@ export function Cloche() {
         )}
       </button>
 
+      {/*
+        Sur téléphone, le panneau est fixé à la fenêtre, d'un bord à l'autre
+        sous la barre : accroché à la cloche, qui n'est pas au bord droit
+        (l'avatar la suit), il débordait de l'écran par la gauche.
+        À partir de `sm`, il redevient un menu déroulant sous la cloche.
+      */}
       {ouvert && (
         <div
           role="dialog"
           aria-label="Notifications"
-          className="absolute right-0 top-11 z-50 flex max-h-[min(40rem,calc(100dvh-5rem))] w-[min(25rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-[var(--filet)] bg-[var(--surface)] shadow-xl"
+          className="fixed inset-x-2 top-16 z-50 flex max-h-[calc(100dvh-5rem)] flex-col sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:max-h-[min(40rem,calc(100dvh-5rem))] sm:w-[25rem] overflow-hidden rounded-2xl border border-[var(--filet)] bg-[var(--surface)] shadow-xl"
         >
           <div className="flex items-center justify-between px-4 pb-2 pt-4">
             <span className="text-lg font-semibold">Notifications</span>
@@ -178,7 +184,7 @@ export function Cloche() {
               </svg>
             </button>
           </div>
-          <div className="flex items-center gap-1.5 px-4 pb-3">
+          <div className="flex flex-wrap items-center gap-1.5 px-4 pb-3">
             {(
               [
                 ["non_lues", nonLues > 0 ? `Non lues · ${nonLues > 99 ? "99+" : nonLues}` : "Non lues"],
@@ -190,7 +196,7 @@ export function Cloche() {
                 type="button"
                 onClick={() => setOnglet(cle)}
                 aria-pressed={onglet === cle}
-                className={`chiffres rounded-full border px-3 py-1 text-xs font-medium ${
+                className={`chiffres whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium ${
                   onglet === cle
                     ? "border-marque-600 bg-marque-600 text-white"
                     : "border-[var(--filet)] text-[var(--encre-douce)] hover:bg-[var(--surface-creuse)]"
@@ -200,7 +206,7 @@ export function Cloche() {
               </button>
             ))}
             {nonLues > 0 && (
-              <button type="button" onClick={() => void toutLire()} className="ml-auto text-xs font-medium text-marque-600 hover:underline">
+              <button type="button" onClick={() => void toutLire()} className="ml-auto whitespace-nowrap text-xs font-medium text-marque-600 hover:underline">
                 Tout marquer comme lu
               </button>
             )}
