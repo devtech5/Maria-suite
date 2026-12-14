@@ -74,7 +74,12 @@ describe("absences et congés dans la paie", () => {
     await db.transaction((tx) => validerPeriodeDans(tx, org, periode, BAREME_PAR_DEFAUT, user));
     const [p] = await db.select().from(periodesPaie).where(eq(periodesPaie.id, periode));
     expect(p.totalBrut).toBe(240_000 + 150_000);
-    expect((await bulletinDe(periode, ancien.id)).numero).toMatch(/^BUL-2026-10-/);
+    const valide = await bulletinDe(periode, ancien.id);
+    expect(valide.numero).toMatch(/^BUL-2026-10-/);
+    // Barème ivoirien 2024 : CMU au forfait, prestations plafonnées, taxes de l'employeur, ITS sur le brut.
+    expect(valide).toMatchObject({ partsFiscales: 10, cmuSalarie: 500, cmuPatronal: 500, prestationsFamiliales: 4_313, contributionEmployeur: 2_880, taxeApprentissage: 960, formationContinue: 2_880 });
+    expect(valide.impot).toBe(valide.impotBrut - valide.ricf);
+    expect(valide.net).toBe(valide.brut - valide.cnpsSalarie - valide.cmuSalarie - valide.impot);
   });
 
   it("rattrape une augmentation rétroactive au mois suivant", async () => {

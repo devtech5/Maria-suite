@@ -897,6 +897,13 @@
       "when": 1797241568587,
       "tag": "0127_commande_interne_remise_logo",
       "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "7",
+      "when": 1797244325480,
+      "tag": "0128_bulletin_paie_ivoirien",
+      "breakpoints": true
     }
   ]
 }

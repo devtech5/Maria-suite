@@ -113,15 +113,26 @@ export const bulletinsPaie = pgTable(
     /** Rappel de salaire, signé : négatif, il reprend un trop-perçu. */
     rappel: money("rappel").notNull().default(0),
     rappelLibelle: text("rappel_libelle"),
+    /** Parts du quotient familial, en dixièmes (10 = 1 part), lues du dossier à la préparation. */
+    partsFiscales: integer("parts_fiscales").notNull().default(10),
 
     brut: money("brut").notNull(),
     cnpsSalarie: money("cnps_salarie").notNull(),
     baseImposable: money("base_imposable").notNull(),
+    /** Impôt du barème avant la réduction pour charges de famille (RICF). */
+    impotBrut: money("impot_brut").notNull().default(0),
+    ricf: money("ricf").notNull().default(0),
     impot: money("impot").notNull(),
+    cmuSalarie: money("cmu_salarie").notNull().default(0),
     net: money("net").notNull(),
     cnpsPatronal: money("cnps_patronal").notNull(),
     prestationsFamiliales: money("prestations_familiales").notNull(),
     accidentTravail: money("accident_travail").notNull(),
+    cmuPatronal: money("cmu_patronal").notNull().default(0),
+    // Taxes de l'employeur sur le brut, versées à la DGI avec l'impôt.
+    contributionEmployeur: money("contribution_employeur").notNull().default(0),
+    taxeApprentissage: money("taxe_apprentissage").notNull().default(0),
+    formationContinue: money("formation_continue").notNull().default(0),
     coutTotal: money("cout_total").notNull(),
 
     payeLe: date("paye_le"),

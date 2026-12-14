@@ -15,6 +15,7 @@ interface Identite {
   formeJuridique: string;
   identifiantFiscal: string;
   rccm: string;
+  numeroEmployeurSocial: string;
   regimeFiscal: string;
   adresse: string;
   ville: string;
@@ -126,6 +127,9 @@ export function FormulaireIdentite({ initial, libelles }: { initial: Identite; l
           </Champ>
           <Champ libelle={`Registre du commerce (${libelles.registre})`}>
             <input {...champ("rccm")} placeholder="CI-ABJ-2024-B-12345" />
+          </Champ>
+          <Champ libelle="N° employeur CNPS" aide="Imprimé sur les bulletins de paie.">
+            <input {...champ("numeroEmployeurSocial")} />
           </Champ>
           <Champ libelle="Régime d'imposition" aide="Réel normal, réel simplifié, TSU…">
             <input {...champ("regimeFiscal")} />

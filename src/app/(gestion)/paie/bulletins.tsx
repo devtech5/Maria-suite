@@ -35,9 +35,10 @@ export interface BulletinAffiche {
   retenuesDiverses: number;
   brut: number;
   cnpsSalarie: number;
+  cmuSalarie: number;
   impot: number;
   net: number;
-  /** Parts patronales : retraite, prestations familiales, accident du travail. */
+  /** Parts et taxes patronales : retraite, prestations familiales, accident du travail, CMU, taxes sur salaires. */
   chargesPatronales: number;
   coutTotal: number;
   payeLe: string | null;
@@ -305,7 +306,7 @@ export function TableBulletins({
                   )}
                 </Td>
                 <Td aligne="droite" chiffres>{fmt(b.brut)}</Td>
-                <Td aligne="droite" chiffres>− {fmt(b.cnpsSalarie)}</Td>
+                <Td aligne="droite" chiffres>− {fmt(b.cnpsSalarie + b.cmuSalarie)}</Td>
                 <Td aligne="droite" chiffres>− {fmt(b.impot)}</Td>
                 <Td aligne="droite" chiffres>{b.indemnitesNonImposables ? `+ ${fmt(b.indemnitesNonImposables)}` : "—"}</Td>
                 <Td aligne="droite" chiffres>{b.retenuesDiverses ? `− ${fmt(b.retenuesDiverses)}` : "—"}</Td>
@@ -361,6 +362,7 @@ function FicheBulletin({ b }: { b: BulletinAffiche }) {
   if (b.primesImposables) lignes.push(["Primes imposables", `${fmt(b.primesImposables)} F`]);
   if (b.rappel) lignes.push(["Rappel", `${b.rappel > 0 ? "+" : "−"} ${fmt(Math.abs(b.rappel))} F${b.rappelLibelle ? ` — ${b.rappelLibelle}` : ""}`]);
   lignes.push(["Salaire brut", `${fmt(b.brut)} F`], ["CNPS salarié", `− ${fmt(b.cnpsSalarie)} F`], ["Impôt sur salaire", `− ${fmt(b.impot)} F`]);
+  if (b.cmuSalarie) lignes.push(["CMU", `− ${fmt(b.cmuSalarie)} F`]);
   if (b.indemnitesNonImposables) lignes.push(["Indemnités non imposables", `+ ${fmt(b.indemnitesNonImposables)} F`]);
   if (b.retenuesDiverses) lignes.push(["Retenues diverses", `− ${fmt(b.retenuesDiverses)} F`]);
   lignes.push(["Net à payer", `${fmt(b.net)} F`], ["Charges patronales", `${fmt(b.chargesPatronales)} F`], ["Coût employeur", `${fmt(b.coutTotal)} F`]);
