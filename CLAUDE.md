@@ -555,6 +555,14 @@ s'efface à l'impression ; `/imprimer/bon-caisse/[id]` y redirige), visas
 nommés comme pour le bon de commande interne et datés : le décaissement pour
 le bénéficiaire, l'approbation pour la comptable et la PDG.
 
+Même aperçu pour l'avance au personnel (`/tresorerie/caisse/avances/[id]`,
+`avanceTresorerie`), visas datés de la remise. Onglet « Tableau de caisse »
+(`/tresorerie/caisse/tableau`, `tresorerie.consulter` ou
+`tresorerie.caisse.tenir`) : relevé d'une caisse sur une période
+(`releveCompte`), regroupé par jour (`tableauDeCaisse` : report, totaux du
+jour, solde du soir), solde final en lettres, visas du caissier (responsable
+du compte), de la comptable et de la PDG.
+
 ## Bons de commande internes : administrer
 
 Droit `tresorerie.commande.administrer`, même logique que

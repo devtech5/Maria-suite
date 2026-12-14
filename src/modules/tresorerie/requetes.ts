@@ -331,7 +331,17 @@ export interface AvanceVue {
   annulationEcriture: string | null;
 }
 
-export async function listerAvances(organizationId: string): Promise<AvanceVue[]> {
+export function listerAvances(organizationId: string): Promise<AvanceVue[]> {
+  return lireAvances(organizationId, null);
+}
+
+/** Une avance, même soldée depuis longtemps ou annulée ; `null` si elle n'existe pas ou est à la corbeille. */
+export async function avanceTresorerie(organizationId: string, id: string): Promise<AvanceVue | null> {
+  const [a] = await lireAvances(organizationId, id);
+  return a ?? null;
+}
+
+async function lireAvances(organizationId: string, id: string | null): Promise<AvanceVue[]> {
   const lignes = await db.execute<{
     id: string;
     numero: string;
@@ -360,7 +370,7 @@ export async function listerAvances(organizationId: string): Promise<AvanceVue[]
       left join employees e on e.id = a.beneficiaire_employe_id
       left join users u on u.id = a.remise_par_user_id
     where a.organization_id = ${organizationId} and a.deleted_at is null
-      and ((a.statut = 'ouverte' and a.annule_le is null) or a.updated_at > now() - interval '60 days')
+      and ${id === null ? sql`((a.statut = 'ouverte' and a.annule_le is null) or a.updated_at > now() - interval '60 days')` : sql`a.id = ${id}`}
     order by case when a.annule_le is not null then 2 when a.statut = 'ouverte' then 0 else 1 end, a.echeance nulls last, a.created_at desc
     limit 300
   `);

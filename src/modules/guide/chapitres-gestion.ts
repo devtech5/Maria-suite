@@ -663,7 +663,7 @@ export const CHAPITRES_GESTION: Chapitre[] = [
           "Un bon se demande avec son motif et son montant. Il s'approuve par une autre personne, puis se décaisse de la caisse choisie. Une avance au personnel se justifie ensuite, ou se rembourse.",
           "Chaque étape prévient la suivante dans la cloche : qui doit approuver, qui doit payer.",
           "« Afficher » ouvre la pièce dans l'application, prête à imprimer : montant en chiffres et en lettres, circuit du bon, et cases de signature du bénéficiaire, de la comptable et de la PDG, déjà nommées et datées d'après le Personnel.",
-          "Les avances au personnel ont les mêmes gestes : « Afficher » ouvre leur détail (remise, justifications, remboursements, écritures). Qui détient le droit « Administrer les avances au personnel » les modifie (caisse, montant, motif, échéance), les annule ou les supprime : la remise et ses régularisations sont contrepassées, datées du jour, et le montant ne descend jamais sous ce qui est déjà justifié ou rendu.",
+          "Les avances au personnel ont les mêmes gestes : « Afficher » ouvre la pièce de l'avance dans l'application, prête à imprimer et à faire signer (montant en lettres, objet, échéance, justifications et remboursements, reste à régulariser, visas nommés et datés). Qui détient le droit « Administrer les avances au personnel » les modifie (caisse, montant, motif, échéance), les annule ou les supprime : la remise et ses régularisations sont contrepassées, datées du jour, et le montant ne descend jamais sous ce qui est déjà justifié ou rendu.",
           "Le demandeur corrige, annule ou supprime son bon tant qu'il n'est pas décaissé ; qui approuve, ou qui détient le droit « Administrer les bons de caisse », touche à tous les bons, même décaissés : l'écriture est alors contrepassée, datée du jour, et l'argent revient en caisse. Administrer n'est pas approuver : un bon approuvé qu'il modifie repasse à l'approbation.",
         ],
         etapes: ["Demander un bon : motif, montant.", "Approbation par un responsable.", "Décaissement, puis justificatif."],
@@ -680,6 +680,18 @@ export const CHAPITRES_GESTION: Chapitre[] = [
           "Le demandeur le modifie, l'annule ou le supprime ; qui approuve, ou qui détient le droit « Administrer les bons de commande internes », le fait pour tous les bons. Administrer n'est pas approuver : un bon approuvé qu'il modifie repasse à l'approbation.",
         ],
         etapes: ["Onglet « Bons de commande internes », puis « Nouveau bon de commande ».", "Saisir l'objet et les lignes, regroupées par rubrique, et la remise s'il y en a une.", "Approbation, puis « Afficher » et impression pour les visas."],
+      },
+      {
+        ancre: "tableau-caisse",
+        titre: "Le tableau de caisse",
+        chemin: "/tresorerie/caisse/tableau",
+        texte: [
+          "L'onglet « Tableau de caisse » retrace tout ce qui est entré et sorti d'une caisse sur une période : bons décaissés, avances, justifications et remboursements, mouvements, virements, arrêtés. Rien ne s'y saisit : il se lit dans la comptabilité.",
+          "Les opérations sont regroupées par jour : solde d'ouverture, chaque opération avec sa pièce, le total du jour et le solde du soir. En bas, les totaux des entrées et des sorties et le solde final, en chiffres et en lettres.",
+          "La feuille s'imprime telle quelle, avec les cases de visa du caissier (le responsable de la caisse), de la comptable et de la PDG.",
+          "Il s'ouvre à qui consulte la trésorerie ou tient une caisse.",
+        ],
+        etapes: ["Onglet « Tableau de caisse ».", "Choisir la caisse et la période, puis « Afficher ».", "« Imprimer » pour les visas."],
       },
     ],
     quiz: [
