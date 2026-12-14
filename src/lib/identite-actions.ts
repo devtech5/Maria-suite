@@ -49,7 +49,7 @@ const schema = z.object({
   /** Absent : inchangé ; nul : retiré ; chaîne : nouveau logo. */
   logo: z
     .string()
-    .max(131_072, "Logo trop lourd, même réduit : choisissez une image plus simple.")
+    .max(524_288, "Logo trop lourd, même réduit : choisissez une image plus simple.")
     .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, "Logo illisible.")
     .nullable()
     .optional(),

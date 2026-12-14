@@ -312,3 +312,35 @@ export async function classerPostePour(
   if (!modifie) throw new Error("Poste introuvable.");
   await tracerPour(organizationId, userId, { action: "poste.classe", entite: "poste", entiteId: posteId, apres: { libelle: modifie.libelle, categorie } });
 }
+
+/**
+ * Qui tient aujourd'hui chacun de ces postes : le nom d'un collaborateur en
+ * poste, ou rien si personne ne l'occupe. Le poste se lit dans les
+ * affectations comme sur la fiche (`employees.poste`, le poste principal).
+ * Plusieurs titulaires : celui dont c'est le poste principal, puis le plus
+ * ancien. Sert aux visas imprimés : « La Comptable », « La PDG ».
+ *
+ * La clé du résultat est `clePoste` du libellé demandé.
+ */
+export async function titulairesDesPostes(organizationId: string, libelles: readonly string[]): Promise<Map<string, string>> {
+  const cles = new Set(libelles.map(clePoste));
+  const enPoste = and(eq(employees.organizationId, organizationId), eq(employees.actif, true), isNull(employees.deletedAt));
+  const [affectes, fiches] = await Promise.all([
+    db
+      .select({ libelle: postes.libelle, nom: employees.nom, principal: affectationsPostes.principal, debut: employees.debut })
+      .from(affectationsPostes)
+      .innerJoin(postes, eq(postes.id, affectationsPostes.posteId))
+      .innerJoin(employees, eq(employees.id, affectationsPostes.employeeId))
+      .where(and(eq(affectationsPostes.organizationId, organizationId), isNull(affectationsPostes.deletedAt), enPoste)),
+    db.select({ libelle: employees.poste, nom: employees.nom, debut: employees.debut }).from(employees).where(enPoste),
+  ]);
+  const candidats = [...affectes, ...fiches.map((f) => ({ ...f, principal: true }))]
+    .filter((c) => cles.has(clePoste(c.libelle)))
+    .sort((a, b) => Number(b.principal) - Number(a.principal) || a.debut.localeCompare(b.debut) || a.nom.localeCompare(b.nom, "fr"));
+  const titulaires = new Map<string, string>();
+  for (const c of candidats) {
+    const cle = clePoste(c.libelle);
+    if (!titulaires.has(cle)) titulaires.set(cle, c.nom);
+  }
+  return titulaires;
+}

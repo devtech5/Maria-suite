@@ -8,7 +8,7 @@ import { prochainNumero, type Transaction } from "@/lib/sequences";
 
 import { estNomComplet, MESSAGE_NOM_COMPLET } from "./beneficiaire";
 import { resoudreBeneficiaire, type FicheBeneficiaire } from "./creation";
-import { lireLignes, totalCommande, type LigneCommandeInterne } from "./commandes-internes";
+import { lireLignes, lireRemiseCommande, totalCommande, type LigneCommandeInterne, type RemiseCommande } from "./commandes-internes";
 import { bonsCommandeInterne } from "./schema";
 
 /**
@@ -27,6 +27,17 @@ export interface NouvelleCommandeInterne {
   beneficiaire?: string | null;
   notes?: string | null;
   lignes: LigneCommandeInterne[];
+  /** Remise sur l'ensemble du bon, après celles des lignes. Absente : aucune. */
+  remise?: RemiseCommande | null;
+}
+
+/** Lignes et remise relues : une ligne ou une remise qui n'aurait pas été relue ne doit pas fausser le total. */
+function chiffrer(c: NouvelleCommandeInterne): { lignes: LigneCommandeInterne[]; remise: RemiseCommande | null; total: number } {
+  const lignes = lireLignes(c.lignes);
+  if (typeof lignes === "string") throw new Error(lignes);
+  const remise = lireRemiseCommande(c.remise ?? null, lignes);
+  if (typeof remise === "string") throw new Error(remise);
+  return { lignes, remise, total: totalCommande(lignes, remise) };
 }
 
 async function journaliser(tx: Transaction, organizationId: string, userId: string, action: string, entiteId: string, apres: Record<string, unknown>) {
@@ -42,10 +53,7 @@ export async function demanderCommandeInterneDans(
   c: NouvelleCommandeInterne,
   userId: string,
 ): Promise<{ id: string; numero: string; total: number; beneficiaire: string }> {
-  // Revérifiées ici : une ligne qui n'aurait pas été relue ne doit pas fausser le total.
-  const lignes = lireLignes(c.lignes);
-  if (typeof lignes === "string") throw new Error(lignes);
-  const total = totalCommande(lignes);
+  const { lignes, remise, total } = chiffrer(c);
   if (!c.fiche && !estNomComplet(c.beneficiaire)) throw new Error(MESSAGE_NOM_COMPLET);
   const qui = await resoudreBeneficiaire(tx, organizationId, c.fiche, c.beneficiaire);
   const a = annee();
@@ -62,10 +70,12 @@ export async function demanderCommandeInterneDans(
     beneficiaireUserId: qui.userId,
     notes: c.notes?.trim() || null,
     lignes,
+    remiseMode: remise?.mode ?? null,
+    remiseValeur: remise?.valeur ?? null,
     total,
     demandeParUserId: userId,
   });
-  await journaliser(tx, organizationId, userId, "commande_interne.demander", id, { numero, total, lignes: lignes.length, beneficiaire: qui.nom });
+  await journaliser(tx, organizationId, userId, "commande_interne.demander", id, { numero, total, lignes: lignes.length, remise, beneficiaire: qui.nom });
   return { id, numero, total, beneficiaire: qui.nom };
 }
 
@@ -89,9 +99,7 @@ export async function modifierCommandeInterneDans(
   c: NouvelleCommandeInterne,
   acteur: { userId: string; approuve: boolean; administre?: boolean },
 ): Promise<CommandeModifiee> {
-  const lignes = lireLignes(c.lignes);
-  if (typeof lignes === "string") throw new Error(lignes);
-  const total = totalCommande(lignes);
+  const { lignes, remise, total } = chiffrer(c);
   if (!c.fiche && !estNomComplet(c.beneficiaire)) throw new Error(MESSAGE_NOM_COMPLET);
   const b = await commandeVerrouillee(tx, organizationId, id);
   if (b.statut !== "demande" && b.statut !== "approuve") throw new Error(`${b.numero} ne se modifie plus.`);
@@ -106,6 +114,8 @@ export async function modifierCommandeInterneDans(
     beneficiaireUserId: qui.userId,
     notes: c.notes?.trim() || null,
     lignes,
+    remiseMode: remise?.mode ?? null,
+    remiseValeur: remise?.valeur ?? null,
     total,
   };
   await tx
@@ -121,7 +131,17 @@ export async function modifierCommandeInterneDans(
     .where(eq(bonsCommandeInterne.id, b.id));
   await journaliser(tx, organizationId, acteur.userId, "commande_interne.modifier", b.id, {
     numero: b.numero,
-    avant: { objet: b.objet, service: b.service, beneficiaire: b.beneficiaire, notes: b.notes, lignes: b.lignes, total: b.total, statut: b.statut },
+    avant: {
+      objet: b.objet,
+      service: b.service,
+      beneficiaire: b.beneficiaire,
+      notes: b.notes,
+      lignes: b.lignes,
+      remiseMode: b.remiseMode,
+      remiseValeur: b.remiseValeur,
+      total: b.total,
+      statut: b.statut,
+    },
     apres: { ...apres, statut: "demande" },
   });
   return { numero: b.numero, total, beneficiaire: qui.nom, approbationRetiree };

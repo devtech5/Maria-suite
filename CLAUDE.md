@@ -557,6 +557,14 @@ Droit `tresorerie.commande.administrer`, même logique que
 commande interne quel que soit le demandeur (`administre` dans l'acteur de
 `creation-commandes-internes.ts`), sans approuver ; voit tous les bons.
 
+Remise en % (points de base) ou en francs, sur une ligne
+(`lignes[].remise`, JSON) ou sur le bon (`remise_mode`, `remise_valeur`) ;
+`total` est le NET, jamais nul (`lireRemiseCommande`). Aperçu DANS la coque
+de gestion (`/tresorerie/caisse/commandes/[id]`, qui s'efface à
+l'impression ; `/imprimer/commande-interne/[id]` y redirige). Visas nommés
+d'après le Personnel (`titulairesDesPostes` : postes Comptable et PDG) et
+datés : le bon pour le bénéficiaire, l'approbation pour les visas.
+
 ## Dépenses de projet : administrer
 
 `src/modules/projets/correction-depenses.ts`. Le demandeur modifie ou

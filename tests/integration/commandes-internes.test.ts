@@ -1,9 +1,11 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { db as Db } from "@/db";
-import { users } from "@/db/schema";
+import { employees, users } from "@/db/schema";
 import { newId } from "@/lib/ids";
 import { creerSalariePour } from "@/modules/personnes/creation";
+import { titulairesDesPostes } from "@/modules/personnes/referentiel-postes";
 import {
   annulerCommandeInterneDans,
   deciderCommandeInterneDans,
@@ -173,5 +175,53 @@ describe("qui administre les bons de commande internes", () => {
     await db.transaction((tx) => annulerCommandeInterneDans(tx, org, id, administrateur));
     await db.transaction((tx) => supprimerCommandeInterneDans(tx, org, id, administrateur));
     await expect(db.transaction((tx) => demanderCommandeInterneDans(tx, org, EQUIPEMENT, demandeur)).then(({ id: autre }) => db.transaction((tx) => annulerCommandeInterneDans(tx, org, autre, { userId: newId(), approuve: false })))).rejects.toThrow(/Seul le demandeur/);
+  });
+});
+
+describe("remise sur un bon de commande interne", () => {
+  const IMPRESSION = {
+    objet: "Impression chemise à rabat et brochure",
+    beneficiaire: "Kadio Pierre Michael",
+    lignes: [
+      { rubrique: "", designation: "Chemise à rabat A4 couleur", quantite: 20, prixUnitaire: 2_500 },
+      { rubrique: "", designation: "Brochure A4 couleur", quantite: 20, prixUnitaire: 1_000 },
+      { rubrique: "", designation: "Carte de visite", quantite: 1, prixUnitaire: 15_000, remise: { mode: "pourcentage" as const, valeur: 10_000 } },
+    ],
+  };
+
+  it("fige le total net, garde la remise de ligne et celle du bon", async () => {
+    const { id, total } = await db.transaction((tx) => demanderCommandeInterneDans(tx, org, { ...IMPRESSION, remise: { mode: "montant", valeur: 5_000 } }, demandeur));
+    expect(total).toBe(65_000);
+    const lu = await commandeInterne(org, pdg, true, id);
+    expect(lu).toMatchObject({ total: 65_000, remise: { mode: "montant", valeur: 5_000 } });
+    expect(lu?.lignes[2].remise).toEqual({ mode: "pourcentage", valeur: 10_000 });
+  });
+
+  it("se modifie en changeant de remise, ou en la retirant", async () => {
+    const { id } = await db.transaction((tx) => demanderCommandeInterneDans(tx, org, IMPRESSION, demandeur));
+    expect((await commandeInterne(org, pdg, true, id))?.remise).toBeNull();
+    const r = await db.transaction((tx) => modifierCommandeInterneDans(tx, org, id, { ...IMPRESSION, remise: { mode: "pourcentage", valeur: 1_000 } }, { userId: demandeur, approuve: false }));
+    expect(r.total).toBe(63_000);
+    await db.transaction((tx) => modifierCommandeInterneDans(tx, org, id, IMPRESSION, { userId: demandeur, approuve: false }));
+    expect(await commandeInterne(org, pdg, true, id)).toMatchObject({ total: 70_000, remise: null });
+  });
+
+  it("refuse une remise qui n'a pas été relue ou qui annule le bon", async () => {
+    await expect(db.transaction((tx) => demanderCommandeInterneDans(tx, org, { ...IMPRESSION, remise: { mode: "pourcentage", valeur: 10_000 } }, demandeur))).rejects.toThrow(/zéro franc/);
+    await expect(db.transaction((tx) => demanderCommandeInterneDans(tx, org, { ...IMPRESSION, remise: { mode: "pourcentage", valeur: 20_000 } }, demandeur))).rejects.toThrow(/100 %/);
+  });
+});
+
+describe("visas du bon : titulaires des postes", () => {
+  it("nomme la comptable et la PDG en poste, rien pour un poste vacant ou un départ", async () => {
+    const { organizationId: autre, userId: proprietaire } = await semerEntreprise(db);
+    const { id: partie } = await creerSalariePour(autre, { nom: "Bamba Mariam", poste: "Comptable", debut: "2019-06-01", salaireBase: 300_000 }, proprietaire);
+    await db.update(employees).set({ actif: false }).where(eq(employees.id, partie));
+    await creerSalariePour(autre, { nom: "Koné Awa", poste: "Comptable", debut: "2025-03-01", salaireBase: 300_000 }, proprietaire);
+    await creerSalariePour(autre, { nom: "Yao Adjoua", poste: "PDG", debut: "2020-01-01", salaireBase: 900_000 }, proprietaire);
+    const titulaires = await titulairesDesPostes(autre, ["Comptable", "PDG", "Juriste"]);
+    expect(titulaires.get("comptable")).toBe("Koné Awa");
+    expect(titulaires.get("pdg")).toBe("Yao Adjoua");
+    expect(titulaires.has("juriste")).toBe(false);
   });
 });

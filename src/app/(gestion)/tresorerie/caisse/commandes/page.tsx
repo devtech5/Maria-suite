@@ -83,6 +83,7 @@ export default async function PageCommandesInternes() {
           beneficiaireRef: c.beneficiaireRef,
           notes: c.notes,
           lignes: c.lignes,
+          remise: c.remise,
           nombreLignes: c.lignes.length,
           total: c.total,
           statut: c.statut,

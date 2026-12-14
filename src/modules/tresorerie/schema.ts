@@ -7,7 +7,7 @@ import { employees, workers } from "@/modules/personnes/schema";
 import { depenses } from "@/modules/projets/schema";
 import { tiers } from "@/modules/tiers/schema";
 
-import type { LigneCommandeInterne } from "./commandes-internes";
+import type { LigneCommandeInterne, ModeRemise } from "./commandes-internes";
 
 /**
  * Trésorerie interne.
@@ -206,6 +206,14 @@ export const bonsCommandeInterne = pgTable(
     beneficiaireUserId: uuid("beneficiaire_user_id"),
     notes: text("notes"),
     lignes: jsonb("lignes").$type<LigneCommandeInterne[]>().notNull(),
+    /**
+     * Remise sur l'ensemble du bon, après celles des lignes : `pourcentage`
+     * (valeur en points de base, 1 000 = 10 %) ou `montant` (en francs).
+     * Nulles toutes deux : pas de remise.
+     */
+    remiseMode: text("remise_mode").$type<ModeRemise>(),
+    remiseValeur: bigint("remise_valeur", { mode: "number" }),
+    /** Net à payer : lignes nettes, moins la remise du bon. */
     total: money("total").notNull(),
     statut: statutCommandeInterne("statut").notNull().default("demande"),
     demandeParUserId: uuid("demande_par_user_id").notNull(),
@@ -219,6 +227,10 @@ export const bonsCommandeInterne = pgTable(
     unique("bons_commande_interne_numero_unique").on(t.organizationId, t.numero),
     check("bons_commande_interne_total", sql`${t.total} > 0`),
     check("bons_commande_interne_rejet_motive", sql`${t.statut} <> 'rejete' OR ${t.motifRejet} IS NOT NULL`),
+    check(
+      "bons_commande_interne_remise",
+      sql`(${t.remiseMode} IS NULL AND ${t.remiseValeur} IS NULL) OR (${t.remiseMode} = 'montant' AND ${t.remiseValeur} > 0) OR (${t.remiseMode} = 'pourcentage' AND ${t.remiseValeur} > 0 AND ${t.remiseValeur} <= 10000)`,
+    ),
     index("bons_commande_interne_statut_idx").on(t.organizationId, t.statut),
   ],
 );

@@ -54,7 +54,7 @@ export function PapierEnTete({ identite }: { identite: IdentiteEntreprise }) {
   return (
     <header style={{ color: i.couleur }}>
       <div className="relative flex items-center justify-between gap-8">
-        <LogoEntete src={i.logo ?? LOGO_MARQUE} alt={i.nom} className="max-h-[38mm] max-w-[80mm] shrink-0 object-contain" />
+        <LogoEntete src={i.logo ?? LOGO_MARQUE} alt={i.nom} className="max-h-[32mm] max-w-[68mm] shrink-0 object-contain" />
         <div className="flex flex-col items-end gap-[0.6mm] text-right text-[8pt] font-medium leading-[11.5pt]">
           <p className="mb-[1mm] text-[10pt] font-bold uppercase tracking-[0.12em]">{i.nom}</p>
           {coordonnees.map((ligne) => (

@@ -10,7 +10,7 @@ import { peut, refusDroit } from "@/lib/droits/garde";
 import { notifier, notifierDetenteurs } from "@/modules/communication/notifications";
 import { servicesActifs } from "@/modules/personnes/referentiel-services";
 
-import { lireLignes } from "./commandes-internes";
+import { lireLignes, lireRemiseCommande } from "./commandes-internes";
 import {
   annulerCommandeInterneDans,
   deciderCommandeInterneDans,
@@ -88,9 +88,12 @@ async function lireSaisie(donnees: FormData, organizationId: string): Promise<No
   }
   const lignes = lireLignes(brut);
   if (typeof lignes === "string") return lignes;
+  // Remise du bon : `remiseMode` (pourcentage ou montant) et le texte saisi dans `remise`.
+  const remise = lireRemiseCommande({ mode: texte(donnees, "remiseMode") ?? "pourcentage", saisie: texte(donnees, "remise") ?? "" }, lignes);
+  if (typeof remise === "string") return `Remise du bon : ${remise.charAt(0).toLocaleLowerCase("fr-FR")}${remise.slice(1)}`;
   const fiche = lireFiche(texte(donnees, "beneficiaireRef"));
   if (fiche === null) return "Bénéficiaire inconnu.";
-  return { ...entete.data, lignes, fiche, beneficiaire: texte(donnees, "beneficiaire") };
+  return { ...entete.data, lignes, remise, fiche, beneficiaire: texte(donnees, "beneficiaire") };
 }
 
 export async function demanderCommandeInterne(donnees: FormData): Promise<Resultat> {

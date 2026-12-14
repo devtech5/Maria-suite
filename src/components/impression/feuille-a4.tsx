@@ -51,7 +51,7 @@ export const montserrat = localFont({
  */
 export function FeuilleA4({ children, entete, pied, paysage = false }: { children: ReactNode; entete?: ReactNode; pied?: ReactNode; paysage?: boolean }) {
   const format = paysage
-    ? "min-h-[210mm] w-[297mm] print:min-h-[209mm] [&>table>thead_img]:max-h-[28mm]"
+    ? "min-h-[210mm] w-[297mm] print:min-h-[209mm] [&>table>thead_img]:max-h-[24mm]"
     : "min-h-[297mm] w-[210mm] print:min-h-[296mm]";
   return (
     <article

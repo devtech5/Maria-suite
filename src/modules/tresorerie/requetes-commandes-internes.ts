@@ -4,7 +4,7 @@ import { sql, type SQL } from "drizzle-orm";
 
 import { db } from "@/db";
 
-import type { LigneCommandeInterne, StatutCommandeInterne } from "./commandes-internes";
+import type { LigneCommandeInterne, ModeRemise, RemiseCommande, StatutCommandeInterne } from "./commandes-internes";
 
 export interface CommandeInterneVue {
   id: string;
@@ -17,6 +17,9 @@ export interface CommandeInterneVue {
   beneficiaireRef: string | null;
   notes: string | null;
   lignes: LigneCommandeInterne[];
+  /** Remise sur l'ensemble du bon ; nulle s'il n'en porte pas. */
+  remise: RemiseCommande | null;
+  /** Net à payer, remises déduites. */
   total: number;
   statut: StatutCommandeInterne;
   demandeParUserId: string;
@@ -37,6 +40,8 @@ type Ligne = {
   beneficiaire_user_id: string | null;
   notes: string | null;
   lignes: LigneCommandeInterne[] | string;
+  remise_mode: ModeRemise | null;
+  remise_valeur: string | number | null;
   total: string | number;
   statut: StatutCommandeInterne;
   demande_par_user_id: string;
@@ -51,7 +56,7 @@ const enDate = (v: string | Date) => (v instanceof Date ? v : new Date(v));
 
 function selection(organizationId: string, condition: SQL, suite: SQL = sql``): SQL {
   return sql`
-    select b.id, b.numero, b.objet, b.service, coalesce(be.nom, b.beneficiaire) as beneficiaire, b.beneficiaire_employe_id, b.beneficiaire_user_id, b.notes, b.lignes, b.total, b.statut,
+    select b.id, b.numero, b.objet, b.service, coalesce(be.nom, b.beneficiaire) as beneficiaire, b.beneficiaire_employe_id, b.beneficiaire_user_id, b.notes, b.lignes, b.remise_mode, b.remise_valeur, b.total, b.statut,
            b.demande_par_user_id, d.full_name as demandeur, b.created_at as cree_le,
            a.full_name as approbateur, b.approuve_le, b.motif_rejet
     from bons_commande_interne b
@@ -73,6 +78,7 @@ function versVue(l: Ligne): CommandeInterneVue {
     beneficiaireRef: l.beneficiaire_employe_id ? `e:${l.beneficiaire_employe_id}` : l.beneficiaire_user_id ? `u:${l.beneficiaire_user_id}` : null,
     notes: l.notes,
     lignes: typeof l.lignes === "string" ? (JSON.parse(l.lignes) as LigneCommandeInterne[]) : l.lignes,
+    remise: l.remise_mode && l.remise_valeur !== null ? { mode: l.remise_mode, valeur: Number(l.remise_valeur) } : null,
     total: Number(l.total),
     statut: l.statut,
     demandeParUserId: l.demande_par_user_id,

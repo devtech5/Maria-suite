@@ -32,12 +32,16 @@ interface Identite {
   logo: string | null;
 }
 
-const POIDS_MAX = 96 * 1024;
+const POIDS_MAX = 384 * 1024;
 
 /**
- * Réduit le logo dans le navigateur : 480 × 240 au plus, PNG s'il reste
+ * Réduit le logo dans le navigateur : 1 200 × 600 au plus, PNG s'il reste
  * léger (la transparence est gardée), sinon JPEG sur fond blanc. Le serveur
  * ne reçoit jamais la photo de 4 Mo prise au téléphone.
+ *
+ * 600 pixels de haut pour un logo imprimé sur 30 mm : environ 500 points par
+ * pouce, net sur papier comme sur un écran haute densité. L'ancienne limite
+ * (240 pixels) le rendait flou.
  */
 async function reduireLogo(fichier: File): Promise<string> {
   const url = URL.createObjectURL(fichier);
@@ -48,7 +52,7 @@ async function reduireLogo(fichier: File): Promise<string> {
       img.onerror = () => ko(new Error("Image illisible."));
       img.src = url;
     });
-    const echelle = Math.min(1, 480 / image.width, 240 / image.height);
+    const echelle = Math.min(1, 1200 / image.width, 600 / image.height);
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(image.width * echelle));
     canvas.height = Math.max(1, Math.round(image.height * echelle));
@@ -203,7 +207,9 @@ export function FormulaireIdentite({ initial, libelles }: { initial: Identite; l
                 Retirer
               </button>
             )}
-            <span className="text-xs text-[var(--encre-faible)]">PNG à fond transparent de préférence. Réduit automatiquement.</span>
+            <span className="text-xs text-[var(--encre-faible)]">
+              PNG à fond transparent, 600 pixels de haut au moins pour rester net. Sans image déposée, les documents portent le logo vectoriel de la marque, net à toute taille.
+            </span>
           </div>
           {erreurLogo && <p className="mt-1 text-xs text-danger-600">{erreurLogo}</p>}
         </div>

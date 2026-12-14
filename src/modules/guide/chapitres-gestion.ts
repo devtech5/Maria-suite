@@ -674,11 +674,12 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         chemin: "/tresorerie/caisse/commandes",
         texte: [
           "Le bon de commande interne chiffre un besoin du personnel : ordinateurs par poste, téléphones, abonnements, fournitures. Chaque ligne porte sa rubrique, sa désignation, sa quantité et son prix unitaire ; le total se calcule seul.",
+          "Une remise se saisit sur une ligne (une carte de visite offerte : 100 %) ou sur l'ensemble du bon, en pourcentage ou en francs : choisir « % » ou « F » à côté du champ. Le bon garde toujours un montant à payer.",
           "Il ne s'adresse à aucun fournisseur : c'est le bon de commande standard, dans Achats, qui part chez le fournisseur et se suit jusqu'à la réception.",
-          "Comme un bon de caisse, il s'approuve par une autre personne. « Afficher » ouvre la pièce imprimable : lignes par rubrique, sous-totaux, total en lettres, et cases de signature du bénéficiaire, de la comptable et de la PDG.",
+          "Comme un bon de caisse, il s'approuve par une autre personne. « Afficher » ouvre la pièce dans l'application, prête à imprimer : lignes par rubrique, sous-totaux, remises, total en lettres, et cases de signature du bénéficiaire, de la comptable et de la PDG, déjà nommées et datées. Les noms viennent du Personnel : le collaborateur en poste de Comptable, celui de PDG.",
           "Le demandeur le modifie, l'annule ou le supprime ; qui approuve, ou qui détient le droit « Administrer les bons de commande internes », le fait pour tous les bons. Administrer n'est pas approuver : un bon approuvé qu'il modifie repasse à l'approbation.",
         ],
-        etapes: ["Onglet « Bons de commande internes », puis « Nouveau bon de commande ».", "Saisir l'objet et les lignes, regroupées par rubrique.", "Approbation, puis impression pour les visas."],
+        etapes: ["Onglet « Bons de commande internes », puis « Nouveau bon de commande ».", "Saisir l'objet et les lignes, regroupées par rubrique, et la remise s'il y en a une.", "Approbation, puis « Afficher » et impression pour les visas."],
       },
     ],
     quiz: [

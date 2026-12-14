@@ -13,17 +13,24 @@ import { useEffect, useState } from "react";
  *
  * Tant que le recadrage n'a pas eu lieu (rendu serveur, image distante
  * illisible), l'image s'affiche telle quelle : rien ne casse.
+ *
+ * Un SVG n'est jamais recadré : le passer par un canevas le figerait en
+ * pixels, et il perdrait à l'impression la netteté qui fait son intérêt.
+ * Son cadre (`viewBox`) est réglé serré une fois pour toutes.
  */
 export function LogoEntete({ src, alt, className }: { src: string; alt: string; className?: string }) {
-  const [recadre, setRecadre] = useState<string | null>(null);
+  // Le recadrage garde la source dont il vient : une autre image (logo
+  // remplacé, retiré) ne montre jamais l'ancien.
+  const [recadre, setRecadre] = useState<{ source: string; url: string } | null>(null);
 
   useEffect(() => {
+    if (estVectoriel(src)) return;
     let annule = false;
     const img = new Image();
     img.onload = () => {
       if (annule) return;
       const url = recadrer(img);
-      if (url && !annule) setRecadre(url);
+      if (url && !annule) setRecadre({ source: src, url });
     };
     img.src = src;
     return () => {
@@ -32,7 +39,12 @@ export function LogoEntete({ src, alt, className }: { src: string; alt: string; 
   }, [src]);
 
   // eslint-disable-next-line @next/next/no-img-element -- data URL ou SVG statique, rien à optimiser
-  return <img src={recadre ?? src} alt={alt} className={className} />;
+  return <img src={recadre?.source === src ? recadre.url : src} alt={alt} className={className} />;
+}
+
+/** Un SVG, servi par fichier ou en data URL : il reste vectoriel. */
+function estVectoriel(src: string): boolean {
+  return /^data:image\/svg\+xml[;,]/i.test(src) || /\.svg(?:[?#]|$)/i.test(src);
 }
 
 /** Seuil au-dessus duquel un pixel compte comme fond blanc. */
