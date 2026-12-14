@@ -5,7 +5,7 @@ import { FeuilleA4 } from "@/components/impression/feuille-a4";
 import { fmt, fmtTauxBp } from "@/lib/format";
 import type { IdentiteEntreprise } from "@/lib/identite";
 import { nombreEnLettres } from "@/lib/lettres";
-import { chargesPatronalesDe, finDeMois, libelleMois, libelleParts, taxesEmployeurDe } from "@/modules/paie/calcul";
+import { chargesPatronalesDe, finDeMois, libelleMois, libelleParts, lignesDuBulletin, taxesEmployeurDe } from "@/modules/paie/calcul";
 import type { bulletinDetail, complementsBulletin } from "@/modules/paie/requetes";
 import { CIVILITES, PAIEMENTS_SALAIRE } from "@/modules/personnes/calcul";
 
@@ -84,13 +84,14 @@ export function BulletinDocument({ detail, identite, complements }: { detail: De
   const assiettePrestations = bareme.plafondPrestationsMensuel !== undefined ? Math.min(b.brut, bareme.plafondPrestationsMensuel) : b.brut;
   const taxe = (bp: number | undefined) => (bp ? fmtTauxBp(bp) : null);
 
+  const libres = lignesDuBulletin(b);
   const lignes: Ligne[] = [
     { rubrique: `Salaire de base (${nombreFr(HEURES_MOIS)} h)`, gain: b.salaireBase },
     ...(b.retenueAbsence ? [{ rubrique: `Absences et jours non payés (${nombreFr(nonPayes / 100)} j)`, retenue: b.retenueAbsence }] : []),
-    ...(b.primesImposables ? [{ rubrique: "Primes et heures supplémentaires", gain: b.primesImposables }] : []),
+    ...libres.filter((l) => l.nature === "imposable").map((l) => ({ rubrique: l.libelle, gain: l.montant })),
     ...(b.rappel ? [{ rubrique: b.rappelLibelle ?? "Rappel de salaire", gain: b.rappel > 0 ? b.rappel : null, retenue: b.rappel < 0 ? -b.rappel : null }] : []),
     { rubrique: "Total brut imposable", gain: b.brut, sousTotal: true },
-    ...(b.indemnitesNonImposables ? [{ rubrique: "Indemnités non imposables (transport…)", gain: b.indemnitesNonImposables }] : []),
+    ...libres.filter((l) => l.nature === "non_imposable").map((l) => ({ rubrique: `${l.libelle} (non imposable)`, gain: l.montant })),
     { rubrique: "TOTAL BRUT", gain: b.brut + b.indemnitesNonImposables, sousTotal: true },
     {
       rubrique: "CNPS - Retraite",
@@ -114,7 +115,7 @@ export function BulletinDocument({ detail, identite, complements }: { detail: De
     ...(b.contributionEmployeur ? [{ rubrique: "Contribution employeur (personnel local)", base: b.brut, tauxPat: taxe(bareme.contributionEmployeurBp), patronal: b.contributionEmployeur }] : []),
     ...(b.taxeApprentissage ? [{ rubrique: "Taxe d'apprentissage", base: b.brut, tauxPat: taxe(bareme.taxeApprentissageBp), patronal: b.taxeApprentissage }] : []),
     ...(b.formationContinue ? [{ rubrique: "Taxe formation prof. continue (FPC)", base: b.brut, tauxPat: taxe(bareme.formationContinueBp), patronal: b.formationContinue }] : []),
-    ...(b.retenuesDiverses ? [{ rubrique: "Retenues diverses (avances, prêts…)", retenue: b.retenuesDiverses }] : []),
+    ...libres.filter((l) => l.nature === "retenue").map((l) => ({ rubrique: l.libelle, retenue: l.montant })),
   ];
   const somme = (f: (l: Ligne) => number | null | undefined) => lignes.filter((l) => !l.sousTotal).reduce((t, l) => t + (f(l) ?? 0), 0);
   const totalGains = somme((l) => l.gain);
@@ -164,7 +165,8 @@ export function BulletinDocument({ detail, identite, complements }: { detail: De
   ];
 
   const th = "px-[1.5mm] py-[0.9mm] text-left font-semibold";
-  const td = "border border-black/25 px-[1.5mm] py-[0.45mm]";
+  // Beaucoup de lignes libres : les rangées se resserrent pour tenir sur une page.
+  const td = `border border-black/25 px-[1.5mm] ${libres.length > 3 ? "py-[0.2mm]" : "py-[0.45mm]"}`;
   const nombre = (n: number | null | undefined) => (n === null || n === undefined ? "" : fmt(n));
 
   return (
@@ -281,12 +283,12 @@ export function BulletinDocument({ detail, identite, complements }: { detail: De
         <div>
           <p className="font-bold underline">L&apos;Employeur</p>
           <p>{identite.nom}</p>
-          <div className="mx-auto mt-[2mm] h-[16mm] w-[70mm]" aria-label="Signature et cachet de l'employeur" />
+          <div className="mx-auto mt-[2mm] h-[13mm] w-[70mm]" aria-label="Signature et cachet de l'employeur" />
         </div>
         <div>
           <p className="font-bold underline">Le Salarié</p>
           <p>Pour acquit</p>
-          <div className="mx-auto mt-[2mm] h-[16mm] w-[70mm]" aria-label="Signature du salarié" />
+          <div className="mx-auto mt-[2mm] h-[13mm] w-[70mm]" aria-label="Signature du salarié" />
           <p className="font-semibold">
             {civilite}
             {b.nom}

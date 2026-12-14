@@ -23,6 +23,9 @@ import {
   calculerBulletinPaie,
   colonnesCalculees,
   partsFiscalesDe,
+  refusLignes,
+  sommesLignes,
+  type LigneVariable,
   dateCorrectionPaie,
   ecriturePaie,
   ecriturePaiementSalaire,
@@ -172,7 +175,7 @@ export async function preparerPeriodeDans(
       indemnitesNonImposables: deja?.indemnitesNonImposables ?? 0,
       retenuesDiverses: deja?.retenuesDiverses ?? 0,
       rappel: deja?.rappel ?? 0,
-      partsFiscales: partsFiscalesDe(s.situationFamiliale, s.enfantsACharge),
+      partsFiscales: deja?.partsFiscalesSaisies ? deja.partsFiscales : partsFiscalesDe(s.situationFamiliale, s.enfantsACharge),
     };
     const c = calculerBulletinPaie(elements, bareme);
     const valeurs = {
@@ -210,6 +213,23 @@ export interface SaisieElements {
   /** Rappel de salaire, signé, et ce qu'il rattrape. */
   rappel: number;
   rappelLibelle: string | null;
+  /** Lignes libres : quand elles sont données, les trois sommes en sont tirées. */
+  lignes?: LigneVariable[];
+  /** Parts fiscales saisies, en dixièmes ; absentes, elles ne changent pas. */
+  partsFiscales?: number;
+}
+
+/** Lignes et parts d'une saisie, contrôlées, et les sommes qu'en lit le calcul. */
+function lireSaisieLignes(saisie: SaisieElements) {
+  const { lignes, partsFiscales, ...reste } = saisie;
+  if (partsFiscales !== undefined && (!Number.isInteger(partsFiscales) || partsFiscales < 10 || partsFiscales > 50 || partsFiscales % 5 !== 0)) {
+    throw new Error("Les parts fiscales vont de 1 à 5, par demi-part.");
+  }
+  if (!lignes) return { reste, lignes: undefined, partsFiscales };
+  const refus = refusLignes(lignes);
+  if (refus) throw new Error(refus);
+  const propres = lignes.map((l) => ({ libelle: l.libelle.trim(), montant: l.montant, nature: l.nature }));
+  return { reste: { ...reste, ...sommesLignes(propres) }, lignes: propres, partsFiscales };
 }
 
 /** Éléments variables d'un bulletin en préparation : primes, indemnités, retenues, absences. */
@@ -225,19 +245,23 @@ export async function modifierElementsDans(
   if (!b) throw new Error("Bulletin introuvable.");
   const periode = await periodeVerrouillee(tx, organizationId, b.periodeId);
   if (periode.statut === "validee") throw new Error("La paie de ce mois est validée : ses bulletins ne se modifient plus.");
-  const { joursAbsenceSaisis, rappelLibelle: libelle, ...montants } = saisie;
+  const lu = lireSaisieLignes(saisie);
+  const { joursAbsenceSaisis, rappelLibelle: libelle, ...montants } = lu.reste;
   const rappelLibelle = montants.rappel ? libelle?.trim() || null : null;
   if (montants.rappel && !rappelLibelle) throw new Error("Dites ce que le rappel rattrape : « Rappel de salaire de mars 2026 ».");
   if (!Number.isInteger(joursAbsenceSaisis) || joursAbsenceSaisis < 0 || joursAbsenceSaisis % 50 !== 0) throw new Error("Les absences se comptent en jours ou demi-journées.");
+  const parts = lu.partsFiscales !== undefined ? { partsFiscales: lu.partsFiscales, partsFiscalesSaisies: true } : {};
   if (joursAbsenceSaisis > 0 && b.joursMois === 0) throw new Error("Recalculez d'abord la paie du mois : ce bulletin ne connaît pas encore ses jours.");
   const nonPayes = b.joursHorsContrat + b.joursSansSolde + joursAbsenceSaisis;
   if (nonPayes > b.joursMois) throw new Error("Plus de jours d'absence que de jours dans le mois.");
   const elements = { ...montants, retenueAbsence: retenueAbsence(b.salaireBase, nonPayes, b.joursMois) };
-  const c = calculerBulletinPaie({ salaireBase: b.salaireBase, partsFiscales: b.partsFiscales, ...elements }, bareme);
+  const c = calculerBulletinPaie({ salaireBase: b.salaireBase, partsFiscales: lu.partsFiscales ?? b.partsFiscales, ...elements }, bareme);
   await tx
     .update(bulletinsPaie)
     .set({
       ...elements,
+      ...parts,
+      ...(lu.lignes ? { lignes: lu.lignes } : {}),
       joursAbsenceSaisis,
       rappelLibelle,
       ...colonnesCalculees(c),
@@ -596,13 +620,15 @@ export async function reediterBulletinDans(
   if (enVigueur) throw new Error(`${a.nom} a déjà un bulletin en vigueur ce mois-ci : ${enVigueur.numero}.`);
 
   if (!Number.isInteger(saisie.salaireBase) || saisie.salaireBase < 0) throw new Error("Salaire de base en francs entiers.");
-  const { joursAbsenceSaisis, rappelLibelle: libelle, salaireBase, ...montants } = saisie;
+  const { salaireBase, ...saisieElements } = saisie;
+  const lu = lireSaisieLignes(saisieElements);
+  const { joursAbsenceSaisis, rappelLibelle: libelle, ...montants } = lu.reste;
   const rappelLibelle = montants.rappel ? libelle?.trim() || null : null;
   if (montants.rappel && !rappelLibelle) throw new Error("Dites ce que le rappel rattrape : « Rappel de salaire de mars 2026 ».");
   if (!Number.isInteger(joursAbsenceSaisis) || joursAbsenceSaisis < 0 || joursAbsenceSaisis % 50 !== 0) throw new Error("Les absences se comptent en jours ou demi-journées.");
   const nonPayes = a.joursHorsContrat + a.joursSansSolde + joursAbsenceSaisis;
   if (nonPayes > a.joursMois) throw new Error("Plus de jours d'absence que de jours dans le mois.");
-  const elements = { ...montants, salaireBase, partsFiscales: a.partsFiscales, retenueAbsence: retenueAbsence(salaireBase, nonPayes, a.joursMois) };
+  const elements = { ...montants, salaireBase, partsFiscales: lu.partsFiscales ?? a.partsFiscales, retenueAbsence: retenueAbsence(salaireBase, nonPayes, a.joursMois) };
   const c = calculerBulletinPaie(elements, periode.baremeApplique);
 
   const [annee, m] = periode.mois.split("-");
@@ -634,6 +660,8 @@ export async function reediterBulletinDans(
     congesPris: a.congesPris,
     soldeConges: a.soldeConges,
     rappelLibelle,
+    partsFiscalesSaisies: lu.partsFiscales !== undefined || a.partsFiscalesSaisies,
+    lignes: lu.lignes ?? a.lignes,
     ...colonnesCalculees(c),
     remplaceId: a.id,
     ecriture,

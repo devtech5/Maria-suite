@@ -659,3 +659,72 @@ export function gestesBulletin(
     annuler: corrigeable,
   };
 }
+
+// ------------------------------------------------------ lignes du bulletin
+
+/**
+ * Ligne libre d'un bulletin : une prime, une indemnité ou une retenue
+ * nommée (« Prime de rendement », « Indemnité de logement », « Avance sur
+ * salaire »). Sa nature dit comment elle se traite :
+ *
+ *   · imposable      gain soumis aux cotisations et à l'ITS ;
+ *   · non_imposable  gain hors cotisations et hors impôt (transport, panier) ;
+ *   · retenue        retenue sur le net (avance, prêt, cantine).
+ *
+ * Les colonnes `primes_imposables`, `indemnites_non_imposables` et
+ * `retenues_diverses` restent la somme de leurs lignes : le calcul, la
+ * comptabilité et les déclarations ne lisent qu'elles.
+ */
+export interface LigneVariable {
+  libelle: string;
+  montant: number;
+  nature: NatureLigne;
+}
+
+export const NATURES_LIGNE = {
+  imposable: "Gain imposable",
+  non_imposable: "Gain non imposable",
+  retenue: "Retenue",
+} as const;
+export type NatureLigne = keyof typeof NATURES_LIGNE;
+
+export const LIGNES_MAX = 20;
+
+/** Contrôle des lignes saisies : rend le motif du refus, ou `null`. */
+export function refusLignes(lignes: readonly LigneVariable[]): string | null {
+  if (lignes.length > LIGNES_MAX) return `${LIGNES_MAX} lignes au plus sur un bulletin.`;
+  for (const l of lignes) {
+    if (!(l.nature in NATURES_LIGNE)) return "Nature de ligne inconnue.";
+    const libelle = l.libelle.trim();
+    if (libelle.length < 2 || libelle.length > 80) return "Chaque ligne porte un libellé de 2 à 80 caractères.";
+    if (!Number.isInteger(l.montant) || l.montant <= 0) return `« ${libelle} » : montant en francs entiers, positif.`;
+  }
+  return null;
+}
+
+/** Les trois sommes que le calcul lit, d'après les lignes. */
+export function sommesLignes(lignes: readonly LigneVariable[]): { primesImposables: number; indemnitesNonImposables: number; retenuesDiverses: number } {
+  const somme = (n: NatureLigne) => lignes.filter((l) => l.nature === n).reduce((t, l) => t + l.montant, 0);
+  return { primesImposables: somme("imposable"), indemnitesNonImposables: somme("non_imposable"), retenuesDiverses: somme("retenue") };
+}
+
+/**
+ * Lignes d'un bulletin pour l'affichage et la saisie : celles enregistrées,
+ * ou, pour un bulletin d'avant les lignes libres, une ligne par somme.
+ */
+export function lignesDuBulletin(b: { lignes: LigneVariable[] | null; primesImposables: number; indemnitesNonImposables: number; retenuesDiverses: number }): LigneVariable[] {
+  if (b.lignes) return b.lignes;
+  return [
+    ...(b.primesImposables ? [{ libelle: "Primes et heures supplémentaires", montant: b.primesImposables, nature: "imposable" as const }] : []),
+    ...(b.indemnitesNonImposables ? [{ libelle: "Prime de transport", montant: b.indemnitesNonImposables, nature: "non_imposable" as const }] : []),
+    ...(b.retenuesDiverses ? [{ libelle: "Retenues diverses", montant: b.retenuesDiverses, nature: "retenue" as const }] : []),
+  ];
+}
+
+/** Parts fiscales saisies (« 2,5 ») en dixièmes ; NaN hors des demi-parts de 1 à 5. */
+export function lireParts(saisie: string): number {
+  const v = saisie.trim().replace(",", ".");
+  if (!/^\d(\.[05])?$/.test(v)) return Number.NaN;
+  const dixiemes = Math.round(Number(v) * 10);
+  return dixiemes >= 10 && dixiemes <= 50 ? dixiemes : Number.NaN;
+}

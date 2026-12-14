@@ -10,7 +10,8 @@ import { Retour, type Resultat } from "@/components/ui/operations";
 import { CLASSE_CHAMP, CLASSE_CHAMP_COMPACT, Champ, Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
 import { annulerBulletin, calculerRappel, corrigerBulletin, modifierElements, retirerBulletin } from "@/modules/paie/actions";
-import { gestesBulletin } from "@/modules/paie/calcul";
+import { EditeurLignes, lireSaisie, partsEnTexte, versSaisie, type LigneSaisie } from "@/components/paie/editeur-lignes";
+import { gestesBulletin, libelleParts, lignesDuBulletin, NATURES_LIGNE, type LigneVariable } from "@/modules/paie/calcul";
 import { formatJours } from "@/modules/presences/calcul";
 
 export interface BulletinAffiche {
@@ -33,6 +34,10 @@ export interface BulletinAffiche {
   rappelLibelle: string | null;
   indemnitesNonImposables: number;
   retenuesDiverses: number;
+  /** Lignes libres ; nul pour un bulletin d'avant elles. */
+  lignes: LigneVariable[] | null;
+  /** Parts fiscales, en dixièmes. */
+  partsFiscales: number;
   brut: number;
   cnpsSalarie: number;
   cmuSalarie: number;
@@ -83,12 +88,24 @@ function detailAbsences(b: BulletinAffiche): string {
 interface Edition {
   id: string;
   absences: string;
-  primes: string;
-  indemnites: string;
-  retenues: string;
+  lignes: LigneSaisie[];
+  parts: string;
   rappel: string;
   rappelLibelle: string;
 }
+
+const editionDe = (b: BulletinAffiche): Edition => ({
+  id: b.id,
+  absences: saisieJours(b.joursAbsenceSaisis),
+  lignes: versSaisie(lignesDuBulletin(b)),
+  parts: partsEnTexte(b.partsFiscales),
+  rappel: b.rappel ? String(b.rappel) : "",
+  rappelLibelle: b.rappelLibelle ?? "",
+});
+
+/** Somme provisoire d'une nature, pour les colonnes pendant la saisie. */
+const sommeSaisie = (lignes: LigneSaisie[], nature: LigneVariable["nature"]) =>
+  lignes.filter((l) => l.nature === nature).reduce((t, l) => t + (Number(l.montant.replace(/\s/g, "")) || 0), 0);
 
 /**
  * Rappel de salaire du bulletin en cours d'édition : saisi à la main, ou
@@ -228,18 +245,12 @@ export function TableBulletins({
                     className={`${CLASSE_CHAMP_COMPACT} chiffres h-8 w-16 text-right`}
                   />
                 </Td>
-                <Td aligne="droite">
-                  <input aria-label="Primes imposables" inputMode="numeric" value={edition.primes} onChange={(e) => setEdition({ ...edition, primes: e.target.value })} className={`${CLASSE_CHAMP_COMPACT} chiffres h-8 w-24 text-right`} />
-                </Td>
+                <Td aligne="droite" chiffres>{fmt(sommeSaisie(edition.lignes, "imposable"))}</Td>
                 <Td aligne="droite" chiffres>—</Td>
                 <Td aligne="droite" chiffres>—</Td>
                 <Td aligne="droite" chiffres>—</Td>
-                <Td aligne="droite">
-                  <input aria-label="Indemnités non imposables" inputMode="numeric" value={edition.indemnites} onChange={(e) => setEdition({ ...edition, indemnites: e.target.value })} className={`${CLASSE_CHAMP_COMPACT} chiffres h-8 w-24 text-right`} />
-                </Td>
-                <Td aligne="droite">
-                  <input aria-label="Retenues diverses" inputMode="numeric" value={edition.retenues} onChange={(e) => setEdition({ ...edition, retenues: e.target.value })} className={`${CLASSE_CHAMP_COMPACT} chiffres h-8 w-24 text-right`} />
-                </Td>
+                <Td aligne="droite" chiffres>{fmt(sommeSaisie(edition.lignes, "non_imposable"))}</Td>
+                <Td aligne="droite" chiffres>{fmt(sommeSaisie(edition.lignes, "retenue"))}</Td>
                 <Td aligne="droite" chiffres>—</Td>
                 <Td>
                   <span className="flex gap-1.5">
@@ -247,18 +258,19 @@ export function TableBulletins({
                       type="button"
                       disabled={enCours}
                       onClick={() => {
-                        const primes = entier(edition.primes);
-                        const indemnites = entier(edition.indemnites);
-                        const retenues = entier(edition.retenues);
+                        const lu = lireSaisie(edition.lignes, edition.parts);
                         const absences = centiemes(edition.absences);
                         const rappel = signe(edition.rappel);
-                        if ([primes, indemnites, retenues, rappel].some(Number.isNaN)) return setResultat({ ok: false, message: "Montants en francs entiers." });
+                        if ("erreur" in lu) return setResultat({ ok: false, message: lu.erreur });
+                        if (Number.isNaN(rappel)) return setResultat({ ok: false, message: "Rappel en francs entiers." });
                         if (Number.isNaN(absences)) return setResultat({ ok: false, message: "Absences en jours ou demi-journées : 1, 1,5, 2…" });
                         lancer(() =>
                           modifierElements(b.id, {
-                            primesImposables: primes,
-                            indemnitesNonImposables: indemnites,
-                            retenuesDiverses: retenues,
+                            primesImposables: 0,
+                            indemnitesNonImposables: 0,
+                            retenuesDiverses: 0,
+                            lignes: lu.lignes,
+                            partsFiscales: lu.partsFiscales,
                             joursAbsenceSaisis: absences,
                             rappel,
                             rappelLibelle: rappel ? edition.rappelLibelle : null,
@@ -274,6 +286,16 @@ export function TableBulletins({
                     </button>
                   </span>
                 </Td>
+              </tr>
+              <tr className="bg-[var(--surface-creuse)]">
+                <td colSpan={11} className="px-3 pb-3">
+                  <EditeurLignes
+                    lignes={edition.lignes}
+                    changer={(lignes) => setEdition({ ...edition, lignes })}
+                    parts={edition.parts}
+                    changerParts={(parts) => setEdition({ ...edition, parts })}
+                  />
+                </td>
               </tr>
               <LigneRappel b={b} edition={edition} changer={setEdition} colonnes={11} />
               </Fragment>
@@ -336,9 +358,7 @@ export function TableBulletins({
                     gestes={gestesBulletin({ valide: validee, annule: b.annule }, { versee }, droits)}
                     enCours={enCours}
                     lancer={lancer}
-                    editer={() =>
-                      setEdition({ id: b.id, absences: saisieJours(b.joursAbsenceSaisis), rappel: b.rappel ? String(b.rappel) : "", rappelLibelle: b.rappelLibelle ?? "", primes: String(b.primesImposables), indemnites: String(b.indemnitesNonImposables), retenues: String(b.retenuesDiverses) })
-                    }
+                    editer={() => setEdition(editionDe(b))}
                   />
                 </Td>
               </tr>
@@ -359,12 +379,14 @@ function FicheBulletin({ b }: { b: BulletinAffiche }) {
     ["Salaire de base", `${fmt(b.salaireBase)} F`],
   ];
   if (b.retenueAbsence) lignes.push(["Absences non payées", `− ${fmt(b.retenueAbsence)} F (${detailAbsences(b)})`]);
-  if (b.primesImposables) lignes.push(["Primes imposables", `${fmt(b.primesImposables)} F`]);
+  for (const l of lignesDuBulletin(b).filter((x) => x.nature === "imposable")) lignes.push([l.libelle, `${fmt(l.montant)} F`]);
   if (b.rappel) lignes.push(["Rappel", `${b.rappel > 0 ? "+" : "−"} ${fmt(Math.abs(b.rappel))} F${b.rappelLibelle ? ` — ${b.rappelLibelle}` : ""}`]);
   lignes.push(["Salaire brut", `${fmt(b.brut)} F`], ["CNPS salarié", `− ${fmt(b.cnpsSalarie)} F`], ["Impôt sur salaire", `− ${fmt(b.impot)} F`]);
   if (b.cmuSalarie) lignes.push(["CMU", `− ${fmt(b.cmuSalarie)} F`]);
-  if (b.indemnitesNonImposables) lignes.push(["Indemnités non imposables", `+ ${fmt(b.indemnitesNonImposables)} F`]);
-  if (b.retenuesDiverses) lignes.push(["Retenues diverses", `− ${fmt(b.retenuesDiverses)} F`]);
+  for (const l of lignesDuBulletin(b).filter((x) => x.nature !== "imposable")) {
+    lignes.push([`${l.libelle} (${NATURES_LIGNE[l.nature].toLowerCase()})`, `${l.nature === "retenue" ? "−" : "+"} ${fmt(l.montant)} F`]);
+  }
+  lignes.push(["Parts fiscales", libelleParts(b.partsFiscales)]);
   lignes.push(["Net à payer", `${fmt(b.net)} F`], ["Charges patronales", `${fmt(b.chargesPatronales)} F`], ["Coût employeur", `${fmt(b.coutTotal)} F`]);
   if (b.numero) lignes.push(["Numéro", b.numero]);
   if (b.remplace) lignes.push(["Remplace", b.remplace]);
@@ -482,13 +504,12 @@ function CorrectionBulletin({ b, fermer, lancer, enCours }: { b: BulletinAffiche
   const [v, setV] = useState({
     salaireBase: String(b.salaireBase),
     absences: saisieJours(b.joursAbsenceSaisis),
-    primes: String(b.primesImposables),
-    indemnites: String(b.indemnitesNonImposables),
-    retenues: String(b.retenuesDiverses),
     rappel: b.rappel ? String(b.rappel) : "",
     rappelLibelle: b.rappelLibelle ?? "",
     motif: "",
   });
+  const [lignesSaisies, setLignesSaisies] = useState<LigneSaisie[]>(versSaisie(lignesDuBulletin(b)));
+  const [parts, setParts] = useState(partsEnTexte(b.partsFiscales));
   const [erreur, setErreur] = useState<string | null>(null);
   const champ = (cle: keyof typeof v, libelle: string, precision?: string) => (
     <Champ libelle={libelle} precision={precision}>
@@ -500,19 +521,23 @@ function CorrectionBulletin({ b, fermer, lancer, enCours }: { b: BulletinAffiche
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        const montants = [entier(v.salaireBase), entier(v.primes), entier(v.indemnites), entier(v.retenues), signe(v.rappel)];
+        const montants = [entier(v.salaireBase), signe(v.rappel)];
         const absences = centiemes(v.absences);
+        const lu = lireSaisie(lignesSaisies, parts);
+        if ("erreur" in lu) return setErreur(lu.erreur);
         if (montants.some(Number.isNaN)) return setErreur("Montants en francs entiers.");
         if (Number.isNaN(absences)) return setErreur("Absences en jours ou demi-journées : 1, 1,5, 2…");
         if (v.motif.trim().length < 3) return setErreur("Indiquez le motif de la correction.");
         setErreur(null);
-        const [salaireBase, primes, indemnites, retenues, rappel] = montants;
+        const [salaireBase, rappel] = montants;
         lancer(() =>
           corrigerBulletin(b.id, {
             salaireBase,
-            primesImposables: primes,
-            indemnitesNonImposables: indemnites,
-            retenuesDiverses: retenues,
+            primesImposables: 0,
+            indemnitesNonImposables: 0,
+            retenuesDiverses: 0,
+            lignes: lu.lignes,
+            partsFiscales: lu.partsFiscales,
             joursAbsenceSaisis: absences,
             rappel,
             rappelLibelle: rappel ? v.rappelLibelle : null,
@@ -530,10 +555,10 @@ function CorrectionBulletin({ b, fermer, lancer, enCours }: { b: BulletinAffiche
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {champ("salaireBase", "Salaire de base")}
           {champ("absences", "Absences non payées (jours)", "1,5 pour un jour et demi")}
-          {champ("primes", "Primes imposables")}
-          {champ("indemnites", "Indemnités non imposables")}
-          {champ("retenues", "Retenues diverses")}
           {champ("rappel", "Rappel (négatif : trop-perçu)")}
+        </div>
+        <div className="mt-4 rounded-lg border border-[var(--filet)] p-3">
+          <EditeurLignes lignes={lignesSaisies} changer={setLignesSaisies} parts={parts} changerParts={setParts} />
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {champ("rappelLibelle", "Ce que le rappel rattrape")}

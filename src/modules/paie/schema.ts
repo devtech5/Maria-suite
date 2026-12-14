@@ -1,12 +1,12 @@
 import { sql } from "drizzle-orm";
-import { check, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { money, primaryId, rowVersion, timestamps } from "@/db/schema/_shared";
 import { organizations } from "@/db/schema/tenancy";
 import { employees } from "@/modules/personnes/schema";
 import { comptesTresorerie } from "@/modules/tresorerie/schema";
 
-import type { BaremePaie } from "./calcul";
+import type { BaremePaie, LigneVariable } from "./calcul";
 
 /**
  * Paie émise.
@@ -115,6 +115,13 @@ export const bulletinsPaie = pgTable(
     rappelLibelle: text("rappel_libelle"),
     /** Parts du quotient familial, en dixièmes (10 = 1 part), lues du dossier à la préparation. */
     partsFiscales: integer("parts_fiscales").notNull().default(10),
+    /** Parts saisies sur le bulletin : la préparation ne les reprend plus du dossier. */
+    partsFiscalesSaisies: boolean("parts_fiscales_saisies").notNull().default(false),
+    /**
+     * Lignes libres (primes, indemnités, retenues nommées). Les trois sommes
+     * ci-dessus en sont le total ; nul pour un bulletin d'avant les lignes.
+     */
+    lignes: jsonb("lignes").$type<LigneVariable[]>(),
 
     brut: money("brut").notNull(),
     cnpsSalarie: money("cnps_salarie").notNull(),
