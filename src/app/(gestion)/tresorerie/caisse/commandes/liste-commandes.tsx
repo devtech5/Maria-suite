@@ -9,7 +9,7 @@ import { FormulaireRepliable, Retour, type Resultat } from "@/components/ui/oper
 import { CLASSE_CHAMP, Pastille, type TonPastille } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
 import { annulerCommandeInterne, deciderCommandeInterne, modifierCommandeInterne, supprimerCommandeInterne } from "@/modules/tresorerie/actions-commandes-internes";
-import type { LigneCommandeInterne, StatutCommandeInterne } from "@/modules/tresorerie/commandes-internes";
+import type { LigneCommandeInterne, RemiseCommande, StatutCommandeInterne } from "@/modules/tresorerie/commandes-internes";
 
 import { ChampsCommande, type ChoixCommande } from "./champs-commande";
 
@@ -22,6 +22,7 @@ export interface CommandeAffichee {
   beneficiaireRef: string | null;
   notes: string | null;
   lignes: LigneCommandeInterne[];
+  remise: RemiseCommande | null;
   nombreLignes: number;
   total: number;
   statut: StatutCommandeInterne;
@@ -109,8 +110,7 @@ export function ListeCommandes({
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                   <Link
-                    href={`/imprimer/commande-interne/${c.id}`}
-                    target="_blank"
+                    href={`/tresorerie/caisse/commandes/${c.id}`}
                     className="rounded-lg border border-[var(--filet)] px-2.5 py-1.5 text-xs font-semibold hover:bg-[var(--surface-creuse)]"
                   >
                     Afficher
@@ -125,7 +125,7 @@ export function ListeCommandes({
                       )}
                       <ChampsCommande
                         choix={edition}
-                        valeurs={{ objet: c.objet, service: c.service, beneficiaireRef: c.beneficiaireRef, beneficiaire: c.beneficiaire, notes: c.notes, lignes: c.lignes }}
+                        valeurs={{ objet: c.objet, service: c.service, beneficiaireRef: c.beneficiaireRef, beneficiaire: c.beneficiaire, notes: c.notes, lignes: c.lignes, remise: c.remise }}
                       />
                     </FormulaireRepliable>
                   )}

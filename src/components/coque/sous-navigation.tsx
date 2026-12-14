@@ -30,7 +30,7 @@ export function SousNavigation({ entrees, rapports }: { entrees: EntreeNav[]; ra
   return (
     <nav
       aria-label="Sections du module"
-      className="mb-5 flex items-center gap-2 overflow-x-auto pb-1"
+      className="mb-5 flex items-center gap-2 overflow-x-auto pb-1 print:hidden"
     >
       {entrees.map((entree) => {
         const actif = chemin === entree.href;

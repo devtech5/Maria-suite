@@ -1,6 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { lireLignes, montantLigne, regrouperParRubrique, rubriqueEnPhrase, totalCommande, type LigneCommandeInterne } from "@/modules/tresorerie/commandes-internes";
+import {
+  decompteCommande,
+  libelleRemise,
+  lireLigne,
+  lireLignes,
+  lireRemise,
+  lireRemiseCommande,
+  montantLigne,
+  montantRemise,
+  pourcentEnSaisie,
+  regrouperParRubrique,
+  remiseEnSaisie,
+  rubriqueEnPhrase,
+  totalCommande,
+  type LigneCommandeInterne,
+} from "@/modules/tresorerie/commandes-internes";
 
 /** Le budget d'équipement de novembre 2026 : 1 410 000 F. */
 const BUDGET: LigneCommandeInterne[] = [
@@ -73,5 +88,111 @@ describe("bon de commande interne : lecture de la saisie", () => {
     expect(rubriqueEnPhrase("Achat d'ordinateurs")).toBe("achat d'ordinateurs");
     expect(rubriqueEnPhrase("TVA collectée")).toBe("TVA collectée");
     expect(rubriqueEnPhrase("É")).toBe("é");
+  });
+});
+
+/** Le bon BCI-2026-00002 : la carte de visite offerte, remise à 100 % sur sa ligne. */
+const IMPRESSION: LigneCommandeInterne[] = [
+  { rubrique: "", designation: "Chemise à rabat recto verso format A4 couleur", quantite: 20, prixUnitaire: 2_500 },
+  { rubrique: "", designation: "Brochure recto verso format A4 couleur", quantite: 20, prixUnitaire: 1_000 },
+  { rubrique: "", designation: "Carte de visite Responsable Projet", quantite: 1, prixUnitaire: 15_000, remise: { mode: "pourcentage", valeur: 10_000 } },
+];
+
+describe("bon de commande interne : remise", () => {
+  it("retire un pourcentage arrondi au franc le plus proche, jamais plus que la base", () => {
+    expect(montantRemise(85_000, { mode: "pourcentage", valeur: 1_000 })).toBe(8_500);
+    expect(montantRemise(333, { mode: "pourcentage", valeur: 1_250 })).toBe(42); // 41,625
+    expect(montantRemise(5, { mode: "pourcentage", valeur: 1_000 })).toBe(1); // 0,5 : la moitié au-dessus
+    expect(montantRemise(1_000, { mode: "montant", valeur: 5_000 })).toBe(1_000);
+    expect(montantRemise(1_000, null)).toBe(0);
+  });
+
+  it("reste exacte sur un très grand montant, sans flottant", () => {
+    expect(montantRemise(999_999_999_999, { mode: "pourcentage", valeur: 3_333 })).toBe(333_300_000_000); // 333 299 999 999,67
+  });
+
+  it("porte le montant net sur la ligne", () => {
+    expect(montantLigne(IMPRESSION[2])).toBe(0);
+    expect(montantLigne({ quantite: 4, prixUnitaire: 10_000, remise: { mode: "montant", valeur: 5_000 } })).toBe(35_000);
+  });
+
+  it("totalise la carte offerte à 70 000 F", () => {
+    expect(totalCommande(IMPRESSION)).toBe(70_000);
+    expect(decompteCommande(IMPRESSION)).toEqual({ brut: 85_000, remisesLignes: 15_000, sousTotal: 70_000, remise: 0, total: 70_000 });
+  });
+
+  it("déduit la remise du bon du sous-total, et les remises retombent sur l'écart", () => {
+    const d = decompteCommande(IMPRESSION, { mode: "pourcentage", valeur: 1_000 });
+    expect(d).toEqual({ brut: 85_000, remisesLignes: 15_000, sousTotal: 70_000, remise: 7_000, total: 63_000 });
+    expect(d.brut - d.remisesLignes - d.remise).toBe(d.total);
+    expect(totalCommande(IMPRESSION, { mode: "montant", valeur: 10_000 })).toBe(60_000);
+  });
+
+  it("garde des sous-totaux de rubrique nets", () => {
+    const [g] = regrouperParRubrique(IMPRESSION);
+    expect(g.sousTotal).toBe(70_000);
+    expect(g.lignes[2]).toMatchObject({ montant: 0, montantRemise: 15_000 });
+  });
+
+  it("lit une remise saisie en pour cent ou en francs", () => {
+    expect(lireRemise({ mode: "pourcentage", saisie: "10,5" }, 1_000)).toEqual({ mode: "pourcentage", valeur: 1_050 });
+    expect(lireRemise({ mode: "pourcentage", saisie: "12.5 %" }, 1_000)).toEqual({ mode: "pourcentage", valeur: 1_250 });
+    expect(lireRemise({ mode: "montant", saisie: "15 000" }, 20_000)).toEqual({ mode: "montant", valeur: 15_000 });
+    expect(lireRemise({ mode: "pourcentage", saisie: "" }, 1_000)).toBeNull();
+    expect(lireRemise({ mode: "n'importe", saisie: " " }, 1_000)).toBeNull();
+    expect(lireRemise({ mode: "montant", saisie: "0" }, 1_000)).toBeNull();
+    expect(lireRemise(undefined, 1_000)).toBeNull();
+  });
+
+  it("relit une remise déjà propre, telle que la base la garde", () => {
+    expect(lireRemise({ mode: "pourcentage", valeur: 1_050 }, 1_000)).toEqual({ mode: "pourcentage", valeur: 1_050 });
+    expect(lireRemise({ mode: "montant", valeur: 1.5 }, 1_000)).toMatch(/francs entiers/);
+  });
+
+  it("refuse plus de 100 %, plus que le montant, une décimale de franc, trois décimales de pour cent", () => {
+    expect(lireRemise({ mode: "pourcentage", saisie: "101" }, 1_000)).toMatch(/100 %/);
+    expect(lireRemise({ mode: "montant", saisie: "1 001" }, 1_000)).toMatch(/dépasse/);
+    expect(lireRemise({ mode: "montant", saisie: "10,5" }, 1_000)).toMatch(/francs entiers/);
+    expect(lireRemise({ mode: "pourcentage", saisie: "10,555" }, 1_000)).toMatch(/deux décimales/);
+    expect(lireRemise({ mode: "remise", valeur: 10 }, 1_000)).toMatch(/illisible/);
+  });
+
+  it("lit la remise d'une ligne saisie et la nomme dans l'erreur", () => {
+    const r = lireLignes([
+      { rubrique: "", designation: "Carte de visite", quantite: "1", prixUnitaire: "15 000", remise: { mode: "pourcentage", saisie: "100" } },
+      { rubrique: "", designation: "Chemise", quantite: "20", prixUnitaire: "2 500", remise: { mode: "montant", saisie: "" } },
+    ]);
+    expect(r).toEqual([
+      { rubrique: "", designation: "Carte de visite", quantite: 1, prixUnitaire: 15_000, remise: { mode: "pourcentage", valeur: 10_000 } },
+      { rubrique: "", designation: "Chemise", quantite: 20, prixUnitaire: 2_500 },
+    ]);
+    expect(lireLignes([{ designation: "Stylo", quantite: "2", prixUnitaire: "500", remise: { mode: "montant", saisie: "1 500" } }])).toMatch(/^Ligne 1 : la remise dépasse/);
+  });
+
+  it("lit seule une ligne offerte, à zéro franc, que l'écran affiche", () => {
+    const l = lireLigne({ designation: "Carte de visite", quantite: "1", prixUnitaire: "15000", remise: { mode: "pourcentage", saisie: "100" } }, 3);
+    expect(typeof l === "object" && l !== null && montantLigne(l)).toBe(0);
+    expect(lireLigne({ designation: "", quantite: "", prixUnitaire: "" }, 1)).toBeNull();
+    expect(lireLigne({ designation: "X", quantite: "1", prixUnitaire: "10", remise: { mode: "montant", saisie: "11" } }, 2)).toMatch(/^Ligne 2 : la remise dépasse/);
+  });
+
+  it("refuse un bon que les remises de lignes ramènent à zéro", () => {
+    expect(lireLignes([{ designation: "Offert", quantite: "1", prixUnitaire: "5000", remise: { mode: "pourcentage", saisie: "100" } }])).toMatch(/zéro franc/);
+  });
+
+  it("refuse une remise du bon qui l'annule entièrement", () => {
+    expect(lireRemiseCommande({ mode: "pourcentage", saisie: "100" }, IMPRESSION)).toMatch(/zéro franc/);
+    expect(lireRemiseCommande({ mode: "montant", saisie: "70 000" }, IMPRESSION)).toMatch(/zéro franc/);
+    expect(lireRemiseCommande({ mode: "montant", saisie: "69 999" }, IMPRESSION)).toEqual({ mode: "montant", valeur: 69_999 });
+  });
+
+  it("se remontre au formulaire et s'imprime en écriture française", () => {
+    expect(pourcentEnSaisie(1_050)).toBe("10,5");
+    expect(pourcentEnSaisie(1_000)).toBe("10");
+    expect(pourcentEnSaisie(1_205)).toBe("12,05");
+    expect(remiseEnSaisie({ mode: "montant", valeur: 15_000 })).toEqual({ mode: "montant", saisie: "15000" });
+    expect(remiseEnSaisie(null)).toEqual({ mode: "pourcentage", saisie: "" });
+    expect(libelleRemise({ mode: "pourcentage", valeur: 1_250 })).toBe("12,5 %");
+    expect(libelleRemise({ mode: "montant", valeur: 15_000 }).replace(/\s/g, " ")).toBe("15 000 F");
   });
 });

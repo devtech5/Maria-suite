@@ -1,7 +1,7 @@
 "use client";
 
 import { CLASSE_CHAMP } from "@/components/ui/primitives";
-import type { LigneCommandeInterne } from "@/modules/tresorerie/commandes-internes";
+import type { LigneCommandeInterne, RemiseCommande } from "@/modules/tresorerie/commandes-internes";
 import type { FicheProposee } from "@/modules/tresorerie/requetes";
 
 import { libelleChamp } from "../../champs";
@@ -16,6 +16,7 @@ export interface ValeursCommande {
   beneficiaire: string | null;
   notes: string | null;
   lignes: LigneCommandeInterne[];
+  remise: RemiseCommande | null;
 }
 
 export interface ChoixCommande {
@@ -69,7 +70,7 @@ export function ChampsCommande({ choix, valeurs }: { choix: ChoixCommande; valeu
         </label>
       </div>
       <div className="mt-4">
-        <LignesCommande initiales={valeurs?.lignes} />
+        <LignesCommande initiales={valeurs?.lignes} remiseInitiale={valeurs?.remise} />
       </div>
       <label className="mt-3 block">
         <span className={libelleChamp}>Observations (facultatif)</span>

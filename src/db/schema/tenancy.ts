@@ -61,10 +61,12 @@ export const organizations = pgTable(
     city: text("city"),
     logoUrl: text("logo_url"),
     /**
-     * Logo, en image réduite (data URL, 96 Ko au plus), réduit dans le
-     * navigateur avant l'envoi. Exception assumée à la règle « les fichiers
-     * vont au dépôt » : le ticket de caisse l'imprime HORS CONNEXION, et une
-     * URL signée de cinq minutes n'y survivrait pas.
+     * Logo, en image réduite (data URL, 384 Ko au plus, 1 200 × 600 pixels),
+     * réduit dans le navigateur avant l'envoi : assez fin pour rester net à
+     * l'impression. Exception assumée à la règle « les fichiers vont au
+     * dépôt » : le ticket de caisse l'imprime HORS CONNEXION, et une URL
+     * signée de cinq minutes n'y survivrait pas. Nul : le logo vectoriel de
+     * la marque (`public/marque/logo-maria-group.svg`).
      */
     logo: text("logo"),
     /** Registre du commerce (RCCM en zone OHADA). */
@@ -112,7 +114,7 @@ export const organizations = pgTable(
   },
   (t) => [
     unique("organizations_slug_unique").on(t.slug),
-    check("organizations_logo_taille", sql`${t.logo} IS NULL OR (length(${t.logo}) <= 131072 AND ${t.logo} LIKE 'data:image/%')`),
+    check("organizations_logo_taille", sql`${t.logo} IS NULL OR (length(${t.logo}) <= 524288 AND ${t.logo} LIKE 'data:image/%')`),
     check("organizations_delai_verrouillage", sql`${t.delaiVerrouillageMinutes} BETWEEN 1 AND 240`),
     check("organizations_couleur", sql`${t.couleurDocuments} IS NULL OR ${t.couleurDocuments} ~ '^#[0-9a-fA-F]{6}$'`),
     check("organizations_couleur_secondaire", sql`${t.couleurSecondaire} IS NULL OR ${t.couleurSecondaire} ~ '^#[0-9a-fA-F]{6}$'`),
