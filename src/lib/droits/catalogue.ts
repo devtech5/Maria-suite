@@ -1724,3 +1724,25 @@ export function resoudreDroits(contexte: ContexteDroits): Set<Droit> {
   }
   return effectifs;
 }
+
+/**
+ * Les rôles FOURNIS se modifient et se suppriment seulement par qui détient
+ * TOUS les droits : le propriétaire, le responsable informatique. Un rôle
+ * fourni peut ouvrir n'importe quel droit, et l'on ne dispose que de ce que
+ * l'on détient. Le rôle de propriétaire, lui, ne se touche jamais.
+ */
+export function administreRolesFournis(detenus: ReadonlySet<Droit>): boolean {
+  return TOUS_LES_DROITS.every((droit) => detenus.has(droit));
+}
+
+/**
+ * Clé d'un rôle fourni que l'entreprise a modifié : il devient un rôle
+ * composé, détaché du code, sous une clé qui n'est celle d'aucun préréglage
+ * ni d'aucun rôle existant.
+ */
+export function cleDuRoleDetache(cle: string, prises: ReadonlySet<string>): string {
+  const base = `${cle}-modifie`.slice(0, 60);
+  let candidate = base;
+  for (let n = 2; prises.has(candidate) || presetRole(candidate); n += 1) candidate = `${base}-${n}`;
+  return candidate;
+}

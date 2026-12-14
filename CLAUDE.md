@@ -510,6 +510,20 @@ de plafond de solde), annuler, mettre à la corbeille. Règle :
 il a figé les congés du mois ; seules les paies suivantes voient le
 changement.
 
+## Rôles fournis : modifier, supprimer
+
+Qui détient TOUS les droits (`administreRolesFournis` sur
+`droitsDuRoleCourant` : le propriétaire, le responsable informatique)
+modifie et supprime aussi les rôles fournis, jamais celui de propriétaire
+(`src/app/(gestion)/membres/roles/actions.ts`). Modifier un rôle fourni le
+DÉTACHE : même identifiant (porteurs et postes le suivent), clé
+`<cle>-modifie` (`cleDuRoleDetache`), `is_system` faux, droits dans
+`role_permissions` ; une ligne témoin à la corbeille garde la clé
+d'origine pour que `synchroniserDroits` ne recrée pas le préréglage.
+Supprimer un rôle fourni le met à la corbeille (`roles.deleted_at`), refusé
+s'il est porté ou désigné par un poste. Toute lecture de `roles` qui liste
+ou attribue filtre `deleted_at is null`.
+
 ## Bulletins de paie : corriger après validation
 
 Une paie validée a numéroté ses bulletins (`BUL-AAAA-MM-NNNN`) et passé

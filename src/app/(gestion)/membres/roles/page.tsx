@@ -5,10 +5,10 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { rolesDeLEntreprise } from "@/lib/auth/roles";
 import { modulesCoupes, modulesDesactivesParRole } from "@/lib/auth/acces";
 import { modulesDuRole } from "@/lib/droits/acces";
-import { DROITS_DE_TOUS, droitsParModule } from "@/lib/droits/catalogue";
+import { DROITS_DE_TOUS, administreRolesFournis, droitsParModule } from "@/lib/droits/catalogue";
 import { iconeDuModule, modulesParGroupe } from "@/lib/modules/icones";
 import { modulesOuverts } from "@/lib/modules/garde";
-import { droitsActifs } from "@/lib/droits/garde";
+import { droitsActifs, droitsDuRoleCourant } from "@/lib/droits/garde";
 import { getModule } from "@/modules/registry";
 import { GrilleModulesRoles } from "./grille-modules-roles";
 import { ListeRoles } from "./liste-roles";
@@ -26,9 +26,10 @@ const LIBELLE_TRANSVERSE = "Entreprise";
 export default async function PageRoles() {
   const session = await exigerEntreprise();
 
-  const [roles, detenus, desactives, coupes] = await Promise.all([
+  const [roles, detenus, duRole, desactives, coupes] = await Promise.all([
     rolesDeLEntreprise(session.organizationId),
     droitsActifs(),
+    droitsDuRoleCourant(),
     modulesDesactivesParRole(session.organizationId),
     modulesCoupes(session.organizationId),
   ]);
@@ -81,6 +82,7 @@ export default async function PageRoles() {
         groupes={groupes}
         detenus={[...detenus]}
         totalDroits={visibles.size}
+        administreFournis={administreRolesFournis(duRole)}
       />
 
       {session.estProprietaire && (

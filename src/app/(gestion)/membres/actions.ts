@@ -113,7 +113,7 @@ export async function ajouterMembre(
     .select({ id: roles.id, cle: roles.key, nom: roles.name })
     .from(roles)
     .where(
-      and(eq(roles.id, analyse.data.roleId), eq(roles.organizationId, session.organizationId)),
+      and(eq(roles.id, analyse.data.roleId), eq(roles.organizationId, session.organizationId), isNull(roles.deletedAt)),
     );
 
   if (!role) return { erreur: "Ce rôle n'existe pas dans cette entreprise." };
@@ -355,7 +355,7 @@ export async function changerRoleMembre(donnees: FormData): Promise<void> {
   const [role] = await db
     .select({ id: roles.id, cle: roles.key, nom: roles.name })
     .from(roles)
-    .where(and(eq(roles.id, roleId), eq(roles.organizationId, session.organizationId)));
+    .where(and(eq(roles.id, roleId), eq(roles.organizationId, session.organizationId), isNull(roles.deletedAt)));
 
   if (!role) return;
 
@@ -746,7 +746,7 @@ export async function enregistrerModulesRoles(desactives: { roleId: string; modu
   const lesRoles = await db
     .select({ id: roles.id, cle: roles.key })
     .from(roles)
-    .where(eq(roles.organizationId, session.organizationId));
+    .where(and(eq(roles.organizationId, session.organizationId), isNull(roles.deletedAt)));
   const connus = new Map(lesRoles.map((r) => [r.id, r.cle]));
   if (desactives.some((d) => !connus.has(d.roleId))) return { ok: false, message: "Rôle inconnu." };
   if (desactives.some((d) => connus.get(d.roleId) === "proprietaire")) {
