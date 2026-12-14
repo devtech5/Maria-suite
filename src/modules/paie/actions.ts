@@ -106,6 +106,11 @@ const schemaElements = z.object({
   joursAbsenceSaisis: z.number().int().min(0).max(3_100).multipleOf(50),
   rappel: z.number().int().min(-100_000_000).max(100_000_000),
   rappelLibelle: z.string().trim().max(160).nullable(),
+  lignes: z
+    .array(z.object({ libelle: z.string().max(80), montant: z.number().int().positive(), nature: z.enum(["imposable", "non_imposable", "retenue"]) }))
+    .max(20)
+    .optional(),
+  partsFiscales: z.number().int().min(10).max(50).multipleOf(5).optional(),
 });
 
 /** En préparation : qui prépare la paie, ou qui administre les bulletins. */

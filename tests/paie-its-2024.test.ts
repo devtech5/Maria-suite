@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BAREME_ITS_2024, calculerBulletinPaie, ecriturePaie, partsFiscalesDe, reductionChargesFamille, refusBareme, totaliser } from "@/modules/paie/calcul";
+import { BAREME_ITS_2024, calculerBulletinPaie, ecriturePaie, lignesDuBulletin, lireParts, partsFiscalesDe, reductionChargesFamille, refusBareme, refusLignes, sommesLignes, totaliser } from "@/modules/paie/calcul";
 
 /**
  * Barème ivoirien 2024, sur un salaire fictif : 300 000 F de base, 25 000 F
@@ -78,5 +78,45 @@ describe("barème ivoirien 2024", () => {
     expect(a.prestationsFamiliales).toBe(17_250);
     expect(a.cmuSalarie + a.taxesEmployeur).toBe(0);
     expect(refusBareme(BAREME_ITS_2024)).toBeNull();
+  });
+});
+
+describe("lignes libres du bulletin", () => {
+  const lignes = [
+    { libelle: "Prime de rendement", montant: 40_000, nature: "imposable" as const },
+    { libelle: "Heures supplémentaires", montant: 10_000, nature: "imposable" as const },
+    { libelle: "Prime de transport", montant: 30_000, nature: "non_imposable" as const },
+    { libelle: "Avance sur salaire", montant: 20_000, nature: "retenue" as const },
+  ];
+
+  it("ramène les lignes aux trois sommes que lit le calcul", () => {
+    expect(sommesLignes(lignes)).toEqual({ primesImposables: 50_000, indemnitesNonImposables: 30_000, retenuesDiverses: 20_000 });
+    expect(sommesLignes([])).toEqual({ primesImposables: 0, indemnitesNonImposables: 0, retenuesDiverses: 0 });
+  });
+
+  it("refuse une ligne sans libellé, à montant nul ou décimal, ou une nature inconnue", () => {
+    expect(refusLignes(lignes)).toBeNull();
+    expect(refusLignes([{ libelle: " ", montant: 1_000, nature: "imposable" }])).toMatch(/libellé/);
+    expect(refusLignes([{ libelle: "Prime", montant: 0, nature: "imposable" }])).toMatch(/montant/);
+    expect(refusLignes([{ libelle: "Prime", montant: 10.5, nature: "imposable" }])).toMatch(/montant/);
+    expect(refusLignes([{ libelle: "Prime", montant: 10, nature: "autre" as never }])).toMatch(/Nature/);
+    expect(refusLignes(Array.from({ length: 21 }, () => lignes[0]))).toMatch(/20 lignes/);
+  });
+
+  it("reprend un bulletin d'avant les lignes, une ligne par somme", () => {
+    expect(lignesDuBulletin({ lignes: null, primesImposables: 5_000, indemnitesNonImposables: 25_000, retenuesDiverses: 0 })).toEqual([
+      { libelle: "Primes et heures supplémentaires", montant: 5_000, nature: "imposable" },
+      { libelle: "Prime de transport", montant: 25_000, nature: "non_imposable" },
+    ]);
+    expect(lignesDuBulletin({ lignes, primesImposables: 0, indemnitesNonImposables: 0, retenuesDiverses: 0 })).toBe(lignes);
+  });
+
+  it("lit les parts saisies par demi-part, de 1 à 5", () => {
+    expect(lireParts("1")).toBe(10);
+    expect(lireParts("2,5")).toBe(25);
+    expect(lireParts("5")).toBe(50);
+    expect(lireParts("0,5")).toBeNaN();
+    expect(lireParts("1,3")).toBeNaN();
+    expect(lireParts("5,5")).toBeNaN();
   });
 });

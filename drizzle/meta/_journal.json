@@ -918,6 +918,13 @@
       "when": 1797255635018,
       "tag": "0130_crm_affaires_echanges",
       "breakpoints": true
+    },
+    {
+      "idx": 131,
+      "version": "7",
+      "when": 1797262778136,
+      "tag": "0131_bulletin_lignes_libres",
+      "breakpoints": true
     }
   ]
 }

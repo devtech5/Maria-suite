@@ -181,6 +181,8 @@ export default async function PagePaie({ searchParams }: PageProps<"/paie">) {
                 rappelLibelle: b.rappelLibelle,
                 indemnitesNonImposables: b.indemnitesNonImposables,
                 retenuesDiverses: b.retenuesDiverses,
+                lignes: b.lignes,
+                partsFiscales: b.partsFiscales,
                 brut: b.brut,
                 cnpsSalarie: b.cnpsSalarie,
                 cmuSalarie: b.cmuSalarie,

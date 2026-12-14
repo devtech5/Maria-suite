@@ -122,3 +122,33 @@ describe("absences et congés dans la paie", () => {
     expect((await disa.executer(org, { du: "2025-01-01", au: "2025-12-31" })).lignes).toEqual([]);
   });
 });
+
+describe("bulletin modifiable : lignes libres et parts fiscales", () => {
+  it("enregistre les lignes, en tire les sommes, et garde les parts saisies à la préparation suivante", async () => {
+    const e = await creerSalariePour(org, { nom: "Adjoua Lignes", poste: "Assistante", debut: "2025-01-06", salaireBase: 300_000 }, user);
+    const { id: periode } = await preparer("2027-01");
+    const b = await bulletinDe(periode, e.id);
+    expect(b.partsFiscales).toBe(10);
+    const lignes = [
+      { libelle: "Prime de rendement", montant: 40_000, nature: "imposable" as const },
+      { libelle: "Prime de transport", montant: 30_000, nature: "non_imposable" as const },
+      { libelle: "Avance sur salaire", montant: 20_000, nature: "retenue" as const },
+    ];
+    await db.transaction((tx) =>
+      modifierElementsDans(tx, org, b.id, { primesImposables: 0, indemnitesNonImposables: 0, retenuesDiverses: 0, joursAbsenceSaisis: 0, rappel: 0, rappelLibelle: null, lignes, partsFiscales: 20 }, BAREME_PAR_DEFAUT, user),
+    );
+    const apres = await bulletinDe(periode, e.id);
+    expect(apres).toMatchObject({ primesImposables: 40_000, indemnitesNonImposables: 30_000, retenuesDiverses: 20_000, partsFiscales: 20, partsFiscalesSaisies: true, lignes, brut: 340_000 });
+    expect(apres.ricf).toBe(11_000);
+
+    // La préparation suivante recalcule sans reprendre les parts du dossier ni perdre les lignes.
+    await preparer("2027-01");
+    expect(await bulletinDe(periode, e.id)).toMatchObject({ partsFiscales: 20, lignes, primesImposables: 40_000 });
+
+    await expect(
+      db.transaction((tx) =>
+        modifierElementsDans(tx, org, b.id, { primesImposables: 0, indemnitesNonImposables: 0, retenuesDiverses: 0, joursAbsenceSaisis: 0, rappel: 0, rappelLibelle: null, lignes: [{ libelle: "", montant: 5, nature: "imposable" }] }, BAREME_PAR_DEFAUT, user),
+      ),
+    ).rejects.toThrow(/libellé/);
+  });
+});
