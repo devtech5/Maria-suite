@@ -189,6 +189,17 @@ export const SERVICES_DE_DEPART: readonly ServiceDeDepart[] = [
     mission: "Montage des projets, recherche de partenaires financiers, bailleurs et investisseurs.",
     postes: [],
   },
+
+  // Demandé par la direction (migration 0129) : service commun qui réunit
+  // l'informatique et la communication, sans retirer les deux services
+  // séparés déjà en place.
+  {
+    code: "DSIC",
+    libelle: "Informatique et communication",
+    pole: "support",
+    mission: "Systèmes d'information, parc informatique et réseau, outils numériques, communication interne et externe.",
+    postes: [],
+  },
 ];
 
 export const LONGUEUR_MAX_SERVICE = 80;
