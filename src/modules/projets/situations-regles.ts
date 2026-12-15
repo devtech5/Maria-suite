@@ -170,3 +170,41 @@ export function lirePourcentBp(saisie: string): number | null {
   if (!m) return null;
   return Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
 }
+
+/** Ce que la facture d'une situation reprend de son décompte. */
+export interface FactureSituation {
+  designation: string;
+  /** Travaux HT de la période : la seule ligne de la facture. */
+  montantHt: number;
+  tauxTvaBp: number;
+  /** Retenue de garantie de la période, déduite du TTC. */
+  retenue: number;
+  /** Remboursement de l'avance sur la période, déduit du TTC. */
+  avance: number;
+}
+
+/**
+ * La facture d'une situation : une ligne au HT de la période, au taux du
+ * marché, et les deux déductions de la période. La TVA est celle de la
+ * facture (taux × HT de la période), calculée comme toute facture : elle
+ * peut s'écarter d'un franc de la différence des cumuls du décompte, qui
+ * reste le document de suivi du marché.
+ */
+export function factureDeSituation(s: {
+  numero: string;
+  rang: number;
+  arreteeAu: string;
+  decompte: Decompte;
+  conditions: ConditionsSituation;
+}): FactureSituation {
+  const p = s.decompte.periode;
+  if (!Number.isSafeInteger(p.travauxHt) || p.travauxHt <= 0) throw new Error("Cette situation ne porte aucun travaux à facturer.");
+  const [a, m, j] = s.arreteeAu.split("-");
+  return {
+    designation: `Travaux exécutés — situation n° ${s.rang} (${s.numero}) arrêtée au ${j}/${m}/${a}`,
+    montantHt: p.travauxHt,
+    tauxTvaBp: s.conditions.tauxTvaBp,
+    retenue: Math.max(0, p.retenue),
+    avance: Math.max(0, p.remboursementAvance),
+  };
+}

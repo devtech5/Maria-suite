@@ -40,6 +40,7 @@ export interface TotauxPiece {
 
 const LIBELLE_COMPTE: Record<string, string> = {
   "701": "Ventes de marchandises",
+  "705": "Travaux facturés",
   "706": "Services vendus",
   "707": "Ventes de produits accessoires",
 };

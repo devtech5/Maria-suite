@@ -141,7 +141,7 @@ export interface EcheanceClient {
 export async function echeancesClients(organizationId: string, limite = 4): Promise<EcheanceClient[]> {
   const lignes = await db.execute<{ id: string; client: string | null; numero: string; echeance: string | Date; reste: string }>(sql`
     select p.id, p.client_nom as client, p.numero, p.echeance,
-      p.total_ttc - coalesce((
+      p.net_a_payer - coalesce((
         select sum(r.montant) from reglements_piece r
         where r.piece_id = p.id and r.deleted_at is null and r.annule_le is null
       ), 0) as reste

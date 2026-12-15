@@ -31,6 +31,7 @@ import {
   totaliserPiece,
   type LigneSaisie,
 } from "./calcul";
+import { contrepasserDeductionsDans } from "./deductions";
 import {
   lignesPiece,
   piecesCommerciales,
@@ -556,6 +557,30 @@ export async function convertirDevisDans(
 }
 
 /**
+ * L'avoir reprend le compte et le taux EXACTS des lignes de la facture.
+ * Une ligne libre recevrait sinon le 706 à 18 % : une facture de situation
+ * (705, taux du marché) serait contrepassée sur un autre compte.
+ */
+async function alignerLignesAvoir(tx: Transaction, avoirId: string, origine: { ordre: number; compteVente: string; tauxTva: number }[]) {
+  const copies = await tx.select().from(lignesPiece).where(eq(lignesPiece.pieceId, avoirId)).orderBy(asc(lignesPiece.ordre));
+  let change = false;
+  for (const [i, l] of copies.entries()) {
+    const o = origine[i];
+    if (!o || (o.compteVente === l.compteVente && o.tauxTva === l.tauxTva)) continue;
+    change = true;
+    await tx.update(lignesPiece).set({ compteVente: o.compteVente, tauxTva: o.tauxTva }).where(eq(lignesPiece.id, l.id));
+    l.compteVente = o.compteVente;
+    l.tauxTva = o.tauxTva;
+  }
+  if (!change) return;
+  const totaux = totaliserPiece(copies);
+  await tx
+    .update(piecesCommerciales)
+    .set({ totalHt: totaux.totalHt, totalTva: totaux.totalTva, totalTtc: totaux.totalTtc })
+    .where(eq(piecesCommerciales.id, avoirId));
+}
+
+/**
  * Annule une facture émise par un avoir total, émis aussitôt.
  *
  * La facture ne disparaît pas : elle passe « annulée », avec son motif, et
@@ -606,11 +631,14 @@ export async function annulerFactureDans(
     userId,
   );
   await tx.update(piecesCommerciales).set({ origineId: factureId, contactId: piece.contactId, contactNom: piece.contactNom }).where(eq(piecesCommerciales.id, avoirId));
+  await alignerLignesAvoir(tx, avoirId, lignes);
 
   const { numero } = await emettreDans(tx, organizationId, avoirId, userId);
 
   // La facture et son avoir se compensent au 411 : on les rapproche tout de suite.
   const fiche = await client(tx, organizationId, piece.clientId);
+  // Facture de situation : ses déductions (retenue, avance) sont défaites aussi.
+  if (fiche.compte) await contrepasserDeductionsDans(tx, organizationId, userId, piece, fiche.compte);
   if (fiche.compte) await lettrerPiecesSoldees(tx, organizationId, [factureId, avoirId], fiche.compte);
 
   await tx
@@ -656,7 +684,7 @@ export async function encaisserDans(
     .select({ total: sql<string>`coalesce(sum(${reglementsPiece.montant}), 0)` })
     .from(reglementsPiece)
     .where(and(eq(reglementsPiece.pieceId, piece.id), isNull(reglementsPiece.deletedAt), isNull(reglementsPiece.annuleLe)));
-  const reste = resteDu(piece.totalTtc, Number(deja?.total ?? 0));
+  const reste = resteDu(piece.netAPayer ?? piece.totalTtc, Number(deja?.total ?? 0));
 
   if (reglement.montant <= 0) throw new Error("Le montant doit être positif.");
   if (reglement.montant > reste) {

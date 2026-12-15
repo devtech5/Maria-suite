@@ -146,7 +146,8 @@ function decrireColonne(c: PgColumn, references: Map<string, string>, cles: Read
     obligatoire: c.notNull,
     reference: references.get(c.name) ?? null,
     typeEnum: enumeration?.enum?.enumName ?? null,
-    cle: cles.has(c.name),
+    // Une colonne calculée par la base (GENERATED) se lit, ne se saisit jamais.
+    cle: cles.has(c.name) || c.generated !== undefined,
   };
 }
 

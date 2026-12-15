@@ -90,7 +90,7 @@ export const RAPPORTS_COMMERCIAL: DefinitionRapport[] = [
         from (
           select p.client_nom as tiers,
                  ${au}::date - coalesce(p.echeance, p.date_piece) as retard,
-                 p.total_ttc - coalesce((select sum(r.montant) from reglements_piece r where r.piece_id = p.id and r.deleted_at is null and r.annule_le is null and r.date_reglement <= ${au}::date), 0) as reste
+                 p.net_a_payer - coalesce((select sum(r.montant) from reglements_piece r where r.piece_id = p.id and r.deleted_at is null and r.annule_le is null and r.date_reglement <= ${au}::date), 0) as reste
           from pieces_commerciales p
           where p.organization_id = ${organizationId} and p.nature = 'facture' and p.statut not in ('brouillon', 'annulee')
             and p.date_piece <= ${au}::date

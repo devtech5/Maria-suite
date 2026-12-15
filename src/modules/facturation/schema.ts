@@ -9,6 +9,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -18,6 +19,7 @@ import { articles } from "@/modules/catalogue/schema";
 import { commerciaux } from "@/modules/commerciaux/schema";
 import { depots } from "@/modules/stock/schema";
 import { projets } from "@/modules/projets/schema";
+import { situationsTravaux } from "@/modules/projets/situations-schema";
 import { contactsTiers, tiers } from "@/modules/tiers/schema";
 
 /**
@@ -107,6 +109,22 @@ export const piecesCommerciales = pgTable(
     totalTva: money("total_tva").notNull().default(0),
     totalTtc: money("total_ttc").notNull().default(0),
 
+    /**
+     * Situation de travaux que la facture constate (BTP). Une situation n'a
+     * qu'une facture vivante ; annulée, la facture la libère.
+     */
+    situationId: uuid("situation_id").references(() => situationsTravaux.id, { onDelete: "restrict" }),
+    /**
+     * Déductions d'une facture de situation, reprises du décompte : la
+     * retenue de garantie (créance gardée au 4117 jusqu'à la réception) et le
+     * remboursement de l'avance de démarrage (imputé sur le 4191). Le client
+     * doit le TTC ; il ne VERSE que le net à payer.
+     */
+    retenueGarantie: money("retenue_garantie").notNull().default(0),
+    avanceImputee: money("avance_imputee").notNull().default(0),
+    /** TTC moins les déductions : ce que les règlements doivent atteindre. */
+    netAPayer: money("net_a_payer").generatedAlwaysAs(sql`total_ttc - retenue_garantie - avance_imputee`),
+
     /** Numéro de l'écriture comptable posée à l'émission. */
     ecritureNumero: text("ecriture_numero"),
 
@@ -145,6 +163,14 @@ export const piecesCommerciales = pgTable(
     index("pieces_commerciales_org_idx").on(t.organizationId, t.nature, t.statut),
     index("pieces_commerciales_client_idx").on(t.organizationId, t.clientId),
     index("pieces_commerciales_origine_idx").on(t.origineId),
+    check(
+      "pieces_commerciales_deductions",
+      sql`${t.retenueGarantie} >= 0 AND ${t.avanceImputee} >= 0 AND ${t.retenueGarantie} + ${t.avanceImputee} <= ${t.totalTtc}`,
+    ),
+    /** Une situation, une facture vivante. */
+    uniqueIndex("pieces_commerciales_situation_unique")
+      .on(t.situationId)
+      .where(sql`${t.situationId} IS NOT NULL AND ${t.statut} <> 'annulee' AND ${t.deletedAt} IS NULL`),
   ],
 );
 
