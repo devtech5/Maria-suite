@@ -1,8 +1,9 @@
 import Link from "next/link";
 
-import { AnnulerSituation, ConditionsMarche, NouvelleSituation } from "@/components/projets/situations";
+import { AnnulerSituation, ConditionsMarche, FacturerSituation, NouvelleSituation } from "@/components/projets/situations";
 import { Pastille } from "@/components/ui/primitives";
 import { fmt, fmtDateIso, fmtTauxBp } from "@/lib/format";
+import { facturesDesSituations } from "@/modules/facturation/situations";
 import { conditionsDe, listerSituations, situationDe } from "@/modules/projets/situations";
 import { CUMUL_NUL } from "@/modules/projets/situations-regles";
 
@@ -14,14 +15,22 @@ export async function SectionSituations({
   organizationId,
   projetId,
   gerer,
+  facturer,
   annule,
 }: {
   organizationId: string;
   projetId: string;
   gerer: boolean;
+  /** Droit d'établir les pièces commerciales : facture une situation. */
+  facturer: boolean;
   annule: boolean;
 }) {
-  const [etat, situations] = await Promise.all([conditionsDe(organizationId, projetId), listerSituations(organizationId, projetId)]);
+  const [etat, situations, factures] = await Promise.all([
+    conditionsDe(organizationId, projetId),
+    listerSituations(organizationId, projetId),
+    facturesDesSituations(organizationId, projetId),
+  ]);
+  const aujourdhui = new Date().toISOString().slice(0, 10);
   const actives = situations.filter((s) => !s.annulee);
   const derniere = actives.at(-1) ?? null;
   const precedent = derniere ? ((await situationDe(organizationId, derniere.id))?.decompte.cumul ?? CUMUL_NUL) : CUMUL_NUL;
@@ -43,7 +52,7 @@ export async function SectionSituations({
                 conditions={c}
                 precedent={precedent}
                 rang={(derniere?.rang ?? 0) + 1}
-                aujourdhui={new Date().toISOString().slice(0, 10)}
+                aujourdhui={aujourdhui}
               />
             )}
           </div>
@@ -76,15 +85,42 @@ export async function SectionSituations({
                 cumul {fmt(s.cumulTravauxHt)} F HT · {fmtTauxBp(s.avancementBp)}
               </span>
               <span className="chiffres font-semibold">{fmt(s.netAPayer)} F</span>
+              {!s.annulee && <EtatFacture facture={factures.get(s.id) ?? null} />}
+              {!s.annulee && !factures.has(s.id) && facturer && (
+                <FacturerSituation situationId={s.id} numero={s.numero} netAPayer={s.netAPayer} aujourdhui={aujourdhui} />
+              )}
               {s.annulee ? (
                 <Pastille ton="danger">Annulée</Pastille>
               ) : (
-                gerer && s.id === derniere?.id && <AnnulerSituation projetId={projetId} situationId={s.id} numero={s.numero} />
+                gerer && s.id === derniere?.id && !factures.has(s.id) && <AnnulerSituation projetId={projetId} situationId={s.id} numero={s.numero} />
               )}
             </li>
           ))}
         </ul>
       )}
     </section>
+  );
+}
+
+/** Facture d'une situation et son encaissement : à facturer, à encaisser, en partie réglée, soldée. */
+function EtatFacture({ facture }: { facture: { numero: string | null; netAPayer: number; regle: number } | null }) {
+  if (!facture) return <Pastille ton="alerte">À facturer</Pastille>;
+  const reste = Math.max(0, facture.netAPayer - facture.regle);
+  const lien = (
+    <Link href={`/commercial/factures?q=${encodeURIComponent(facture.numero ?? "")}`} className="chiffres text-xs font-semibold text-marque-600 hover:underline">
+      {facture.numero}
+    </Link>
+  );
+  return (
+    <span className="inline-flex items-center gap-2">
+      {lien}
+      {reste === 0 ? (
+        <Pastille ton="valide">Soldée</Pastille>
+      ) : facture.regle > 0 ? (
+        <Pastille ton="alerte">Reste {fmt(reste)} F</Pastille>
+      ) : (
+        <Pastille ton="marque">À encaisser</Pastille>
+      )}
+    </span>
   );
 }

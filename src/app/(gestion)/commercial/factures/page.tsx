@@ -62,9 +62,9 @@ export default async function PageFactures({ searchParams }: PageProps<"/commerc
     : pieces;
 
   const factures = pieces.filter((p) => p.nature === "facture" && p.statut === "emise");
-  const aEncaisser = factures.reduce((s, f) => s + resteDu(f.totalTtc, f.regle), 0);
+  const aEncaisser = factures.reduce((s, f) => s + resteDu(f.netAPayer, f.regle), 0);
   const enRetard = factures.filter((f) => f.enRetard);
-  const montantRetard = enRetard.reduce((s, f) => s + resteDu(f.totalTtc, f.regle), 0);
+  const montantRetard = enRetard.reduce((s, f) => s + resteDu(f.netAPayer, f.regle), 0);
   const devisOuverts = pieces.filter(
     (p) => p.nature === "devis" && (p.statut === "emise" || p.statut === "acceptee"),
   );

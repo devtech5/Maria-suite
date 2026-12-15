@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ConvertirDevisProjet } from "@/components/projets/factures-projet";
 import { BoutonApercu } from "@/components/ui/apercu";
 import { Visionneuse } from "@/components/ui/fichiers";
 import {
@@ -143,6 +144,7 @@ export default async function PageProjet({
       ? await listerEnquetes(session.organizationId, id)
       : null;
   const gererSituations = await peut("projet.situations.gerer");
+  const facturerPieces = await peut("commercial.piece.gerer");
   const { bilan } = projet;
   const benefice = bilan.resultat >= 0;
   // Sans facture ni prix convenu, le projet ne doit rien rapporter : c'est un coût, pas une perte.
@@ -567,6 +569,7 @@ export default async function PageProjet({
         organizationId={session.organizationId}
         projetId={projet.id}
         gerer={gererSituations}
+        facturer={facturerPieces}
         annule={projet.statut === "annule"}
       />
 
@@ -724,17 +727,28 @@ export default async function PageProjet({
                 <Th>Statut</Th>
                 <Th aligne="droite">HT</Th>
                 <Th aligne="droite">TTC</Th>
+                <Th aligne="droite">Net à payer</Th>
                 <Th aligne="droite">Réglé</Th>
+                <Th aligne="droite">Reste</Th>
               </tr>
             </thead>
             <tbody>
               {factures.map((f) => (
                 <tr key={f.id}>
                   <Td chiffres fort>
-                    {f.numero ?? "Brouillon"}
+                    {f.numero ? (
+                      <Link href={`/commercial/factures?q=${encodeURIComponent(f.numero)}`} className="text-marque-600 hover:underline">
+                        {f.numero}
+                      </Link>
+                    ) : (
+                      "Brouillon"
+                    )}
                     <span className="block text-xs font-normal text-[var(--encre-faible)]">
                       {NATURE_PIECE[f.nature] ?? f.nature}
                     </span>
+                    {facturerPieces && f.nature === "devis" && f.numero && (f.statut === "emise" || f.statut === "acceptee") && (
+                      <ConvertirDevisProjet devisId={f.id} numero={f.numero} />
+                    )}
                   </Td>
                   <Td chiffres>
                     {f.datePiece ? JOUR.format(new Date(f.datePiece)) : "—"}
@@ -747,7 +761,13 @@ export default async function PageProjet({
                     {fmt(f.totalTtc)}
                   </Td>
                   <Td aligne="droite" chiffres>
+                    {f.nature === "facture" ? fmt(f.netAPayer) : "—"}
+                  </Td>
+                  <Td aligne="droite" chiffres>
                     {fmt(f.regle)}
+                  </Td>
+                  <Td aligne="droite" chiffres fort={f.nature === "facture" && f.statut === "emise" && f.netAPayer > f.regle}>
+                    {f.nature === "facture" && f.statut === "emise" ? fmt(Math.max(0, f.netAPayer - f.regle)) : "—"}
                   </Td>
                 </tr>
               ))}

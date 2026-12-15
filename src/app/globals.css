@@ -107,6 +107,11 @@
     --color-marque-500: #5d86b8;
     --color-marque-600: #4a78ad;
     --color-marque-700: #3f6a9c;
+    /* L'or assombri, écrit pour le fond clair, tomberait à 2:1 sur la
+       surface sombre : il reprend l'or clair de la charte. */
+    --color-or-700: #d6bd8c;
+    --color-or-50: #2b2617;
+    color-scheme: dark;
   }
 }
 
@@ -138,6 +143,43 @@
   --color-marque-500: #5d86b8;
   --color-marque-600: #4a78ad;
   --color-marque-700: #3f6a9c;
+  --color-or-700: #d6bd8c;
+  --color-or-50: #2b2617;
+  /* Barres de défilement, champs de date, cases : les contrôles natifs du
+     navigateur passent en sombre eux aussi. */
+  color-scheme: dark;
+}
+
+/**
+ * Bascule de thème (`src/components/coque/theme.ts`) : le nouveau thème
+ * s'ouvre en cercle depuis le bouton pressé. La transition par défaut — un
+ * fondu croisé — est coupée ; l'animation du cercle est posée en script, là
+ * où l'on connaît la position du bouton.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/**
+ * Pastilles des modules (`PastilleModule`, écran d'accueil et tableau de
+ * bord) : un carré pâle de la couleur du module, son icône dans la couleur
+ * franche. En thème sombre, le carré pâle ferait un pavé éblouissant : il
+ * devient un voile de la couleur sur la surface, et le trait s'éclaircit.
+ */
+.pastille-module {
+  background: var(--teinte-fond);
+}
+:root[data-theme="dark"] .pastille-module {
+  background: color-mix(in srgb, var(--teinte-trait) 24%, var(--surface));
+  --teinte-trait-affichee: color-mix(in srgb, var(--teinte-trait) 55%, #ffffff);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] .pastille-module {
+    background: color-mix(in srgb, var(--teinte-trait) 24%, var(--surface));
+    --teinte-trait-affichee: color-mix(in srgb, var(--teinte-trait) 55%, #ffffff);
+  }
 }
 
 /**
