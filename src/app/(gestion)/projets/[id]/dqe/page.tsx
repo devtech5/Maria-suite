@@ -17,6 +17,7 @@ import { dqeDe, listerOuvrages } from "@/modules/projets/dqe";
 import { UNITES, fmtQuantite, tauxMargeBp, type Lot, type Unite } from "@/modules/projets/dqe-regles";
 import { projets } from "@/modules/projets/schema";
 import { tiers } from "@/modules/tiers/schema";
+import { OngletsChantier } from "../onglets";
 
 export const metadata: Metadata = { title: "DQE" };
 
@@ -78,6 +79,7 @@ export default async function PageDqe({ params, searchParams }: PageProps<"/proj
           ← {projet.code} — {projet.nom}
         </Link>
       </p>
+      <OngletsChantier projetId={id} actif="dqe" />
       <EnTetePage
         titre={titre}
         sousTitre={`Projet ${projet.code} — ${projet.nom}${projet.clientNom ? ` · maître d'ouvrage ${projet.clientNom}` : ""}`}

@@ -15,6 +15,7 @@ import { identiteEntreprise } from "@/lib/identite";
 import { budgetChantier } from "@/modules/projets/budget";
 import { LIBELLE_ETAT_POSTE, largeurBarre, montantHt, type EtatPoste } from "@/modules/projets/budget-regles";
 import { projets } from "@/modules/projets/schema";
+import { OngletsChantier } from "../onglets";
 
 export const metadata: Metadata = { title: "Budget par poste" };
 
@@ -51,6 +52,7 @@ export default async function PageBudget({ params }: PageProps<"/projets/[id]/bu
           ← {projet.code} — {projet.nom}
         </Link>
       </p>
+      <OngletsChantier projetId={id} actif="budget" />
       <EnTetePage
         titre="Budget par poste"
         sousTitre={`Projet ${projet.code} — ${projet.nom} · déboursé sec du DQE face aux coûts engagés, hors taxes`}

@@ -8,7 +8,8 @@ import { alertesChantier } from "@/modules/projets/budget-regles";
 /**
  * Tableau de bord du chantier, en tête de la fiche : marché et avancement,
  * trésorerie du chantier (encaissé − payé), budget du DQE consommé, et les
- * alertes qui demandent une décision. Rien ne s'affiche sans DQE ni situation.
+ * alertes qui demandent une décision. Sans DQE ni situation, il dit
+ * comment le remplir.
  */
 export async function SectionTableauChantier({
   organizationId,
@@ -28,7 +29,24 @@ export async function SectionTableauChantier({
   factureHt: number;
 }) {
   const b = await budgetChantier(organizationId, projetId);
-  if (b.dqe.postes.length === 0 && b.situation === null) return null;
+  if (b.dqe.postes.length === 0 && b.situation === null) {
+    return (
+      <section className="mb-6 rounded-xl border border-dashed border-[var(--filet)] p-4">
+        <h2 className="text-sm font-semibold">Tableau de bord du chantier</h2>
+        <p className="mt-1 text-sm text-[var(--encre-douce)]">
+          Il se remplit dès que le chantier a un DQE : budget par poste, reste à dépenser, trésorerie et alertes.
+        </p>
+        <p className="mt-3 flex flex-wrap gap-4 text-sm">
+          <Link href={`/projets/generateur?projet=${projetId}`} className="font-semibold text-marque-600 hover:underline">
+            Générer un DQE de départ →
+          </Link>
+          <Link href={`/projets/${projetId}/dqe`} className="font-semibold text-marque-600 hover:underline">
+            Saisir le DQE →
+          </Link>
+        </p>
+      </section>
+    );
+  }
   const tresorerie = encaisseTtc - payeTtc;
   const alertes = alertesChantier(
     {
