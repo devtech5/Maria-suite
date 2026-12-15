@@ -886,6 +886,24 @@ export const DROITS = [
       "établir chaque situation de travaux numérotée, et annuler la dernière avec un motif.",
   },
 
+  {
+    cle: "projet.dqe.gerer",
+    moduleKey: "projet",
+    libelle: "Établir le DQE d'un chantier",
+    description:
+      "Composer le devis quantitatif et estimatif d'un projet : ajouter des postes depuis la bibliothèque d'ouvrages " +
+      "ou en saisie libre, coller un DQE depuis un tableur, corriger quantités et prix, voir le déboursé sec et la marge. " +
+      "En tirer un devis client demande en plus le droit de faire des devis.",
+  },
+  {
+    cle: "projet.ouvrages.gerer",
+    moduleKey: "projet",
+    libelle: "Tenir la bibliothèque d'ouvrages",
+    description:
+      "Créer, corriger et désactiver les ouvrages réutilisables des DQE : désignation, unité, déboursé sec " +
+      "(matériaux, main-d'œuvre, matériel), coefficient de vente et prix unitaire.",
+  },
+
   // ---------------------------------------------------------------- calculs
   {
     cle: "calculs.utiliser",
@@ -1439,6 +1457,8 @@ export const PRESETS_ROLES = [
       "pv.consulter",
       "projet.consulter",
       "projet.gerer",
+      "projet.dqe.gerer",
+      "projet.ouvrages.gerer",
       "projet.terrain.collecter",
       "calculs.utiliser",
       "securite.consulter",
@@ -1595,6 +1615,8 @@ export const PRESETS_ROLES = [
     droits: [
       "projet.consulter",
       "projet.gerer",
+      "projet.dqe.gerer",
+      "projet.ouvrages.gerer",
       "calculs.utiliser",
       "missions.consulter",
       "missions.mission.gerer",

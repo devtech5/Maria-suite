@@ -43,6 +43,7 @@ import { listerTiers } from "@/modules/tiers/requetes";
 import { FormulaireDepense } from "../formulaire-depense";
 import { AjoutPiece, PilotageProjet, RetraitPiece } from "../outils";
 import { TableauDepenses } from "../tableau-depenses";
+import { SectionDqe } from "./section-dqe";
 import { SectionSituations } from "./situations";
 
 export const metadata: Metadata = { title: "Projet" };
@@ -142,6 +143,7 @@ export default async function PageProjet({
       ? await listerEnquetes(session.organizationId, id)
       : null;
   const gererSituations = await peut("projet.situations.gerer");
+  const gererDqe = await peut("projet.dqe.gerer");
   const { bilan } = projet;
   const benefice = bilan.resultat >= 0;
   // Sans facture ni prix convenu, le projet ne doit rien rapporter : c'est un coût, pas une perte.
@@ -560,6 +562,8 @@ export default async function PageProjet({
           )}
         </section>
       )}
+
+      <SectionDqe organizationId={session.organizationId} projetId={projet.id} gerer={gererDqe} />
 
       <SectionSituations
         organizationId={session.organizationId}
