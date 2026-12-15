@@ -5,6 +5,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -24,6 +25,7 @@ import {
 } from "@/db/schema/_shared";
 import { roles } from "@/db/schema/rbac";
 import { organizations } from "@/db/schema/tenancy";
+import type { Article, DonneesContrat } from "./contrats";
 import { NATURES_PIECE } from "./pieces";
 import { moyenReglement } from "@/modules/ventes/schema";
 
@@ -683,5 +685,50 @@ export const attestationsTravail = pgTable(
     check("attestations_travail_annulation", sql`${t.annuleLe} IS NULL OR ${t.motifAnnulation} IS NOT NULL`),
     check("attestations_travail_civilite", sql`${t.civilite} IS NULL OR ${t.civilite} IN ('M', 'Mme', 'Mlle')`),
     check("attestations_travail_sexe", sql`${t.sexe} IS NULL OR ${t.sexe} IN ('F', 'M')`),
+  ],
+);
+
+/**
+ * Contrat de travail généré depuis le modèle ivoirien (`contrats.ts`).
+ *
+ * Pièce numérotée (`CTR-AAAA-NNNNN`, clé `contrat_travail`), attribuée dans
+ * la transaction qui la crée. Les données ET le texte des articles sont FIGÉS
+ * à la génération : la fiche ou le modèle peuvent changer ensuite, le contrat
+ * remis à la signature ne change pas. Il ne se supprime pas ; il s'annule,
+ * avec un motif. `signe_le` note le jour où les deux parties l'ont signé.
+ */
+export const contratsTravail = pgTable(
+  "contrats_travail",
+  {
+    id: primaryId(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    employeeId: uuid("employee_id")
+      .notNull()
+      .references(() => employees.id, { onDelete: "restrict" }),
+    numero: text("numero").notNull(),
+    /** cdi, cdd ou stage : `MODELES_CONTRAT`. */
+    modele: text("modele").notNull(),
+    nom: text("nom").notNull(),
+    matricule: text("matricule").notNull(),
+    poste: text("poste").notNull(),
+    debut: date("debut").notNull(),
+    fin: date("fin"),
+    donnees: jsonb("donnees").$type<DonneesContrat>().notNull(),
+    articles: jsonb("articles").$type<Article[]>().notNull(),
+    genereLe: date("genere_le").notNull(),
+    genereParUserId: uuid("genere_par_user_id").notNull(),
+    signeLe: date("signe_le"),
+    annuleLe: timestamp("annule_le", { withTimezone: true }),
+    motifAnnulation: text("motif_annulation"),
+    ...timestamps,
+    ...rowVersion,
+  },
+  (t) => [
+    unique("contrats_travail_numero").on(t.organizationId, t.numero),
+    index("contrats_travail_employe_idx").on(t.organizationId, t.employeeId),
+    check("contrats_travail_modele", sql`${t.modele} IN ('cdi', 'cdd', 'stage')`),
+    check("contrats_travail_annulation", sql`${t.annuleLe} IS NULL OR ${t.motifAnnulation} IS NOT NULL`),
   ],
 );

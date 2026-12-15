@@ -15,13 +15,17 @@ import { accesPaie } from "@/modules/paie/acces";
  *
  * La paie elle-même vit dans la Finance (`/paie`) : elle touche à l'argent.
  * Il reste ici le registre des bulletins de salaire, pour qui porte un droit
- * de paie, et les attestations de travail, pour qui voit les dossiers.
+ * de paie, les contrats et attestations de travail, pour qui voit les
+ * dossiers, l'organigramme et le tableau de bord RH.
  */
 const SECTIONS = [
   { href: "/rh", libelle: "Collaborateurs" },
+  { href: "/rh/tableau-de-bord", libelle: "Tableau de bord" },
+  { href: "/rh/organigramme", libelle: "Organigramme" },
   { href: "/rh/documents", libelle: "Documents", dossier: true },
   { href: "/rh/intervenants", libelle: "Intervenants" },
   { href: "/rh/bulletins", libelle: "Bulletins de salaire", paie: true },
+  { href: "/rh/contrats", libelle: "Contrats de travail", dossier: true },
   { href: "/rh/attestations", libelle: "Attestations de travail", dossier: true },
   { href: "/rh/services", libelle: "Services" },
   { href: "/rh/postes", libelle: "Postes" },
