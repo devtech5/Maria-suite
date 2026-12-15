@@ -16,6 +16,7 @@ import {
   supprimerPostePour,
 } from "./dqe";
 import { rattacherDepensePour } from "./budget";
+import { chargerBibliothequeDepartPour, genererDqePour } from "./generateur";
 import { lireCoefficientBp, lireFrancs, lireQuantite } from "./dqe-regles";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -169,5 +170,32 @@ export async function rattacherDepense(depenseId: string, posteId: string): Prom
     if (posteId !== "" && !UUID.test(posteId)) throw new Error("Poste introuvable.");
     const { projetId } = await rattacherDepensePour(organizationId, userId, depenseId, posteId || null);
     return { message: posteId ? "Dépense rattachée au poste." : "Dépense détachée du DQE.", chemin: cheminDqe(projetId) };
+  });
+}
+
+export async function genererDqe(donnees: FormData): Promise<Resultat> {
+  const projetId = texte(donnees, "projetId");
+  return operer(["projet.dqe.gerer"], UUID.test(projetId) ? cheminDqe(projetId) : null, async ({ organizationId, userId }) => {
+    if (!UUID.test(projetId)) throw new Error("Choisissez le projet qui reçoit le DQE.");
+    const { postes, generation } = await genererDqePour(
+      organizationId,
+      userId,
+      projetId,
+      {
+        type: texte(donnees, "type"),
+        finition: texte(donnees, "finition"),
+        emprise: Number(texte(donnees, "emprise").replace(/[\s  ]/g, "")),
+        niveaux: Number(texte(donnees, "niveaux")),
+      },
+      donnees.get("completer") === "on",
+    );
+    return { message: `${postes} postes versés au DQE (${generation.totalHt.toLocaleString("fr-FR")} F HT).`, id: projetId };
+  });
+}
+
+export async function chargerBibliothequeDepart(): Promise<Resultat> {
+  return operer(["projet.ouvrages.gerer"], "/projets", async ({ organizationId, userId }) => {
+    const { ajoutes } = await chargerBibliothequeDepartPour(organizationId, userId);
+    return { message: ajoutes === 0 ? "La bibliothèque a déjà tous les ouvrages de départ." : `${ajoutes} ouvrages de départ ajoutés : vérifiez et ajustez leurs prix.` };
   });
 }

@@ -106,6 +106,9 @@ export default async function PageDqe({ params, searchParams }: PageProps<"/proj
           <AjouterPosteOuvrage projetId={id} ouvrages={ouvragesChoix} />
           <AjouterPosteLibre projetId={id} />
           <CollerDqe projetId={id} />
+          <Link href={`/projets/generateur?projet=${id}`} className="self-center text-sm font-semibold text-marque-600 hover:underline">
+            Générer un DQE de départ →
+          </Link>
           <Link href="/projets/ouvrages" className="self-center text-sm font-semibold text-marque-600 hover:underline">
             Bibliothèque d&apos;ouvrages →
           </Link>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { BasculerOuvrage, FormulaireOuvrage, type OuvrageAffiche } from "@/components/projets/dqe";
+import { BasculerOuvrage, ChargerDepart, FormulaireOuvrage, type OuvrageAffiche } from "@/components/projets/dqe";
 import { EnTetePage, EtatVide, Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
@@ -31,7 +31,14 @@ export default async function PageOuvrages({ searchParams }: PageProps<"/projets
       <EnTetePage
         titre="Bibliothèque d'ouvrages"
         sousTitre="Les prix unitaires de l'entreprise, avec leur déboursé sec : chaque DQE les reprend en un clic."
-        actions={gerer ? <FormulaireOuvrage /> : undefined}
+        actions={
+          gerer ? (
+            <>
+              <ChargerDepart />
+              <FormulaireOuvrage />
+            </>
+          ) : undefined
+        }
       />
       <form className="mb-4 flex flex-wrap items-center gap-3 text-sm">
         <input

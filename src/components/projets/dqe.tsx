@@ -11,6 +11,7 @@ import {
   ajouterPosteLibre,
   ajouterPosteOuvrage,
   basculerOuvrage,
+  chargerBibliothequeDepart,
   collerPostes,
   enregistrerOuvrage,
   modifierPoste,
@@ -437,6 +438,27 @@ export function RattacherDepense({ depenseId, posteId, postes }: { depenseId: st
         ))}
       </select>
       {op.resultat && !op.resultat.ok && <Retour resultat={op.resultat} />}
+    </span>
+  );
+}
+
+/** Charge les ouvrages de départ (prix indicatifs) dans une bibliothèque vide ou incomplète. */
+export function ChargerDepart() {
+  const op = useOperation();
+  return (
+    <span className="inline-flex flex-col items-end">
+      <button
+        type="button"
+        disabled={op.enCours}
+        onClick={async () => {
+          if (await confirmer("Charger les ouvrages de départ ?", { detail: "Une vingtaine d'ouvrages courants (béton armé, agglos, enduits, carrelage…) à prix indicatifs, à ajuster ensuite. Les codes déjà présents ne sont pas touchés.", action: "Charger" }))
+            op.lancer(() => chargerBibliothequeDepart());
+        }}
+        className="h-cible rounded-lg border border-[var(--filet)] px-3.5 text-sm font-semibold hover:bg-[var(--surface-creuse)] disabled:opacity-50"
+      >
+        Charger les ouvrages de départ
+      </button>
+      {op.resultat && <Retour resultat={op.resultat} />}
     </span>
   );
 }
