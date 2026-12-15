@@ -8,6 +8,7 @@ import { moduleOuvert } from "@/lib/modules/garde";
 const SECTIONS = [
   { href: "/projets", libelle: "Projets" },
   { href: "/projets/depenses", libelle: "Dépenses" },
+  { href: "/projets/ouvrages", libelle: "Bibliothèque d'ouvrages" },
 ];
 
 export default async function LayoutProjets({ children }: LayoutProps<"/projets">) {

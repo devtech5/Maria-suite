@@ -362,6 +362,26 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         ],
         etapes: ["Fixer les conditions du marché.", "Établir la situation : cumul HT à date et date d'arrêté.", "Ouvrir son numéro pour lire et imprimer le décompte."],
       },
+      {
+        ancre: "ouvrages",
+        titre: "Bibliothèque d'ouvrages",
+        chemin: "/projets/ouvrages",
+        texte: [
+          "Un ouvrage est un prix unitaire réutilisable : code, lot, désignation, unité, et son déboursé sec par unité (matériaux, main-d'œuvre, matériel). Le coefficient de vente (1,30 par défaut) propose le prix ; on retient ce prix ou un autre.",
+          "Un ouvrage ne se supprime pas : il se désactive et ne se propose plus aux DQE. Les DQE qui l'ont repris gardent leur copie. Droit « Tenir la bibliothèque d'ouvrages ».",
+        ],
+      },
+      {
+        ancre: "dqe",
+        titre: "DQE d'un chantier",
+        chemin: "/projets",
+        texte: [
+          "Sur la fiche d'un chantier, « Établir le DQE » : ajoutez les postes depuis la bibliothèque (désignation, unité, prix et déboursé sont recopiés), en poste libre, ou collez des lignes copiées d'Excel (désignation, unité, quantité, prix unitaire) dans un lot.",
+          "Le DQE se range par lot dans l'ordre du chantier, avec sous-totaux, TVA et total TTC en lettres. Trois lectures s'impriment : le DQE, le bordereau des prix unitaires (prix en chiffres et en lettres) et le déboursé sec avec la marge, document interne.",
+          "« Préparer le devis client » crée un devis brouillon dans la facturation, une ligne par poste, au client du projet. Droit « Établir le DQE d'un chantier ».",
+        ],
+        etapes: ["Remplir la bibliothèque d'ouvrages.", "Ajouter les postes et leurs quantités.", "Imprimer le DQE ou le bordereau, puis préparer le devis."],
+      },
     ],
     quiz: [
       {
