@@ -346,7 +346,9 @@ poste qui EST un rôle fourni sous un autre accord (« Commercial(e) »,
 « Responsable des ressources humaines ») s'y rattache, sans doublon ;
 sinon un rôle COMPOSÉ à son nom reçoit les droits de Collaborateur plus
 ceux de sa famille de métier (`FAMILLES_POSTES`, premier motif qui répond),
-et se recompose dans l'onglet Rôles. Pose en base : `poserRolesDesPostes`
+et se recompose dans l'onglet Rôles. La famille « reception » (Réceptionniste,
+migration 0132) ajoute au secrétariat la main sur présences, congés,
+permissions et planning de l'équipe (`DROITS_RECEPTION`). Pose en base : `poserRolesDesPostes`
 (`src/db/roles-postes.ts`) au démarrage, à l'ajout d'un poste et à sa
 remise dans la liste ; une seule fois par poste (`postes.role_propose_le`) :
 un rôle supprimé ne revient pas. `postes.role_id` les relie ; renommer le

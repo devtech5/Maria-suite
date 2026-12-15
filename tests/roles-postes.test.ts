@@ -62,12 +62,14 @@ describe("rôle d'un poste", () => {
         "Architecte",
         "Ménagère",
         "Agent d'entretien",
+        "Réceptionniste",
       ].map((p) => [p, familleDuPoste(p).cle]),
     );
     expect(familles).toEqual({
       PDG: "direction",
       "Directeur(trice) général(e)": "direction",
       "Assistant(e) de direction": "secretariat",
+      Réceptionniste: "reception",
       "Responsable administratif et financier": "finance",
       "Analyste financier(ère)": "analyse",
       "Chargé(e) de recherche de financement": "financement",

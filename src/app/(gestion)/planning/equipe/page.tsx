@@ -1,3 +1,4 @@
+import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -92,7 +93,7 @@ export default async function PageEquipe({ searchParams }: PageProps<"/planning/
 
   return (
     <>
-      <EnTetePage titre="Planning de l'équipe" sousTitre="Qui est joignable maintenant, et où chacun sera cette semaine." />
+      <EnTetePage titre="Planning de l'équipe" sousTitre="Qui est joignable maintenant, et où chacun sera cette semaine." actions={<span className="print:hidden"><BoutonImprimer /></span>} />
 
       <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <CarteIndicateur libelle="Joignables maintenant" valeur={fmtEntier(joignables)} ton="valide" precision={`Sur ${fmtEntier(lignes.length)} membres`} />

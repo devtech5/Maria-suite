@@ -925,6 +925,13 @@
       "when": 1797262778136,
       "tag": "0131_bulletin_lignes_libres",
       "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "7",
+      "when": 1797327383183,
+      "tag": "0132_role_receptionniste",
+      "breakpoints": true
     }
   ]
 }

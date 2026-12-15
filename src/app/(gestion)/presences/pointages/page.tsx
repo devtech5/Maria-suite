@@ -1,3 +1,4 @@
+import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -43,6 +44,7 @@ export default async function PagePointages({ searchParams }: PageProps<"/presen
       <EnTetePage
         titre="Pointages"
         sousTitre={`${fmtJour(jour)} · ${lignes.length} pointage(s)${administrer ? " · corriger ou supprimer, toujours avec un motif" : ""}`}
+        actions={<span className="print:hidden"><BoutonImprimer /></span>}
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
