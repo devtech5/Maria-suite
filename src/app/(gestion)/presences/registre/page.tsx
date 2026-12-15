@@ -1,3 +1,4 @@
+import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -92,7 +93,8 @@ export default async function PageRegistre({ searchParams }: PageProps<"/presenc
         titre={`Registre — ${libelle}`}
         sousTitre="P présent · R en retard · C congé · F férié · A absent, ni pointé ni en congé"
         actions={
-          <div className="flex gap-1">
+          <div className="flex gap-1 print:hidden">
+            <BoutonImprimer />
             <Link href={`/presences/registre?mois=${decaler(mois, -1)}${filtres.q ? `&q=${encodeURIComponent(filtres.q)}` : ""}`} className="h-cible flex items-center rounded-lg border border-[var(--filet)] px-3 text-sm hover:bg-[var(--surface-creuse)]">
               ← Mois précédent
             </Link>

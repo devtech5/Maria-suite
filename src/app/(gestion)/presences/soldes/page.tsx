@@ -1,3 +1,4 @@
+import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import type { Metadata } from "next";
 
 import { AccesRefuse } from "@/components/coque/acces-refuse";
@@ -30,7 +31,12 @@ export default async function PageSoldes({ searchParams }: PageProps<"/presences
       <EnTetePage
         titre="Soldes de congés"
         sousTitre={`Au ${aujourdhui.split("-").reverse().join("/")} · ${formatJours(r.congesCentiemesParMois)} par mois de service${r.verifie ? "" : " · règle à vérifier dans Réglages"}`}
-        actions={droits.has("conges.valider") && soldes.length > 0 ? <FormulaireAjustement salaries={soldes.map((s) => ({ id: s.salarie.id, nom: s.salarie.nom }))} aujourdhui={aujourdhui} /> : undefined}
+        actions={
+          <div className="flex flex-wrap gap-2 print:hidden">
+            <BoutonImprimer />
+            {droits.has("conges.valider") && soldes.length > 0 && <FormulaireAjustement salaries={soldes.map((s) => ({ id: s.salarie.id, nom: s.salarie.nom }))} aujourdhui={aujourdhui} />}
+          </div>
+        }
       />
       {soldes.length > 0 && (
         <Recherche

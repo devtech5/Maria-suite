@@ -1,3 +1,4 @@
+import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -198,7 +199,8 @@ export default async function PagePermissions({ searchParams }: PageProps<"/pres
         titre="Permissions et absences"
         sousTitre="Sortir quelques heures, ou s'absenter une ou plusieurs journées, avec l'accord de votre responsable"
         actions={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 print:hidden">
+            <BoutonImprimer />
             <Link
               href="/imprimer/demande-permission"
               className="h-cible inline-flex items-center rounded-lg border border-[var(--filet)] bg-[var(--surface)] px-4 text-sm font-semibold hover:bg-[var(--surface-creuse)]"

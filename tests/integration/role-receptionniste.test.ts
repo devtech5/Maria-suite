@@ -10,7 +10,7 @@ import { installerEntreprise, PROPRIETAIRE, type Requete } from "@/db/installati
 import { poserRolesDesPostes } from "@/db/roles-postes";
 import { postes, rolePermissions, roles } from "@/db/schema";
 import { rolesAttribuables } from "@/lib/auth/membres";
-import { droitsDuPoste } from "@/lib/droits/roles-postes";
+import { DROITS_RECEPTION, droitsDuPoste } from "@/lib/droits/roles-postes";
 
 import { ouvrirBaseDeTest } from "./base";
 
@@ -51,6 +51,8 @@ describe("rôle Réceptionniste", () => {
     expect(r).toMatchObject({ cle: "receptionniste", nom: "Réceptionniste", systeme: false });
     const accords = (await db.select({ cle: rolePermissions.permissionKey }).from(rolePermissions).where(eq(rolePermissions.roleId, r.id))).map((a) => a.cle);
     expect(accords.sort()).toEqual([...droitsDuPoste("Réceptionniste")].sort());
+    // La main sur les présences, les congés et le planning de l'équipe.
+    expect(accords).toEqual(expect.arrayContaining([...DROITS_RECEPTION]));
     expect((await rolesAttribuables(org)).some((x) => x.nom === "Réceptionniste")).toBe(true);
   });
 
@@ -72,5 +74,14 @@ describe("rôle Réceptionniste", () => {
     await rejouerMigration();
     await poserRolesDesPostes(db, org);
     expect((await roleReceptionniste())?.id).toBe(revenu.id);
+  });
+
+  it("donne aux rôles Réceptionniste déjà en place les présences, congés et planning", async () => {
+    const r = (await roleReceptionniste())!;
+    await db.delete(rolePermissions).where(eq(rolePermissions.roleId, r.id));
+    await db.insert(rolePermissions).values({ roleId: r.id, permissionKey: "planning.utiliser" });
+    await rejouerMigration();
+    const accords = (await db.select({ cle: rolePermissions.permissionKey }).from(rolePermissions).where(eq(rolePermissions.roleId, r.id))).map((a) => a.cle);
+    expect(accords.sort()).toEqual(["planning.utiliser", ...DROITS_RECEPTION].sort());
   });
 });

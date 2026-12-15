@@ -1,3 +1,4 @@
+import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -173,7 +174,8 @@ export default async function PageConges({ searchParams }: PageProps<"/presences
         titre="Congés"
         sousTitre={`${formatJours(r.congesCentiemesParMois)} acquis par mois de service · décompte en jours ${r.decompte === "ouvrables" ? "ouvrables" : "travaillés"}`}
         actions={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 print:hidden">
+            <BoutonImprimer />
             <Link
               href="/imprimer/demande-conge"
               className="h-cible inline-flex items-center rounded-lg border border-[var(--filet)] bg-[var(--surface)] px-4 text-sm font-semibold hover:bg-[var(--surface-creuse)]"

@@ -53,6 +53,18 @@ function droitsDe(cle: string): readonly Droit[] {
   return preset.droits;
 }
 
+/** Présences, congés et planning de l'équipe : ce que la réception tient en plus du secrétariat. */
+export const DROITS_RECEPTION: readonly Droit[] = [
+  "presences.consulter",
+  "presences.gerer",
+  "presences.pointage.administrer",
+  "conges.valider",
+  "conges.administrer",
+  "conges.permission.administrer",
+  "planning.equipe.consulter",
+  "planning.gerer",
+];
+
 export interface FamillePoste {
   cle: string;
   /** Ce que la famille ouvre, en une phrase : la description du rôle. */
@@ -136,6 +148,16 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
       "boite_mail.utiliser",
       "transmissions.emettre",
     ],
+  },
+  {
+    // Demande du propriétaire, 15 décembre 2026 : la réceptionniste a la
+    // main sur les présences, les congés et le planning de l'équipe.
+    cle: "reception",
+    resume:
+      "Réception : le secrétariat, plus la main sur les présences, les congés, les permissions et le planning de l'équipe " +
+      "(saisir, modifier, afficher, imprimer).",
+    motif: /receptionniste/,
+    droits: [...droitsDe("secretaire"), ...DROITS_RECEPTION],
   },
   {
     cle: "secretariat",
