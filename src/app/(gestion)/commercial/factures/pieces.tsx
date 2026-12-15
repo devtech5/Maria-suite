@@ -60,7 +60,7 @@ function etat(piece: PieceListee): { libelle: string; ton: TonPastille } {
     }[piece.statut as "emise" | "acceptee" | "refusee" | "convertie"];
   }
   if (piece.nature === "avoir") return { libelle: "Émis", ton: "marque" };
-  const reste = resteDu(piece.totalTtc, piece.regle);
+  const reste = resteDu(piece.netAPayer, piece.regle);
   if (reste === 0) return { libelle: "Payée", ton: "valide" };
   if (piece.enRetard) return { libelle: "En retard", ton: "danger" };
   if (piece.regle > 0) return { libelle: "Partiellement payée", ton: "alerte" };
@@ -368,7 +368,7 @@ function DetailPiece({
 }) {
   const [panneau, setPanneau] = useState<"encaisser" | "annuler" | "envoyer" | null>(null);
   const e = etat(piece);
-  const reste = resteDu(piece.totalTtc, piece.regle);
+  const reste = resteDu(piece.netAPayer, piece.regle);
   const parTaux = totaliserPiece(
     lignes.map((l) => ({
       designation: l.designation,
@@ -392,6 +392,7 @@ function DetailPiece({
           <p className="chiffres text-xs text-[var(--encre-faible)]">
             {NATURE[piece.nature]} {piece.numero ?? "— brouillon, sans numéro"}
             {piece.origineNumero && ` · issu de ${piece.origineNumero}`}
+            {piece.situationNumero && ` · situation ${piece.situationNumero}`}
           </p>
           <h2 className="text-base font-semibold">{piece.clientNom}</h2>
           <p className="chiffres mt-0.5 text-xs text-[var(--encre-douce)]">
@@ -455,6 +456,24 @@ function DetailPiece({
           <dt>Total TTC</dt>
           <dd>{fmt(piece.totalTtc)} F</dd>
         </div>
+        {piece.retenueGarantie > 0 && (
+          <div className="flex justify-between text-[var(--encre-douce)]">
+            <dt>Retenue de garantie</dt>
+            <dd>−{fmt(piece.retenueGarantie)}</dd>
+          </div>
+        )}
+        {piece.avanceImputee > 0 && (
+          <div className="flex justify-between text-[var(--encre-douce)]">
+            <dt>Remboursement de l&apos;avance</dt>
+            <dd>−{fmt(piece.avanceImputee)}</dd>
+          </div>
+        )}
+        {piece.netAPayer !== piece.totalTtc && (
+          <div className="flex justify-between font-semibold">
+            <dt>Net à payer</dt>
+            <dd>{fmt(piece.netAPayer)} F</dd>
+          </div>
+        )}
         {piece.nature === "facture" && piece.statut === "emise" && (
           <>
             {reglements.map((r) => (
@@ -527,7 +546,7 @@ function DetailPiece({
           </BoutonAction>
         )}
 
-        {(gestes.modifier || gestesD.modifier) && (
+        {((gestes.modifier && !piece.situationNumero) || gestesD.modifier) && (
           <BoutonAction disabled={enCours} onClick={onRectifier}>
             Modifier
           </BoutonAction>

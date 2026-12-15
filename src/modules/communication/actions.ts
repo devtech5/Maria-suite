@@ -120,7 +120,7 @@ export async function envoyerPiece(pieceId: string, canal: "email" | "whatsapp",
   const identite = await identiteEntreprise(session.organizationId);
   const lien = urlAbsolue(`/consulter/${signerLien(["piece", session.organizationId, piece.id], 60)}`);
   const nom = contact?.nom ?? client?.nom ?? piece.clientNom;
-  const reste = resteDu(piece.totalTtc, piece.regle);
+  const reste = resteDu(piece.netAPayer, piece.regle);
   const titre = TITRE[piece.nature];
 
   const corps =
