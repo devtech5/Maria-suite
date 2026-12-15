@@ -1080,3 +1080,30 @@ l'isolation entre entreprises est assurée par le filtre `organization_id`.
 RLS est la défense en profondeur — si un outil expose un jour le schéma
 `public` (API REST automatique, rôle de lecture), rien n'y fuit.
 `pnpm db:check` le vérifie.
+
+## Journal et pointage de chantier
+
+`src/modules/projets/journal*.ts` (règles pures dans `journal-regles.ts`,
+base dans `journal.ts`, accès dans `journal-acces.ts`). Onglets « Journal »
+et « Pointage » de la fiche projet (`/projets/[id]/journal`,
+`/projets/[id]/pointage`, `?jour=AAAA-MM-JJ`, jour du fuseau de
+l'entreprise, jamais à venir).
+
+Journal : une page par chantier et par jour (`journaux_chantier`, index
+unique partiel) — météo, arrêt pour intempéries, effectifs, travaux,
+avancement en % ENTIER, EPI, matériel livré/consommé en JSON (quantités en
+MILLIÈMES, `lireQuantiteSaisie`), incidents, décisions, photos
+(`photos_journal_chantier`, dépôt `src/lib/stockage`, URL signée). Rédigée
+par l'équipe en poste, le chef de projet ou `projet.gerer` ; soumise, elle
+se valide ou se renvoie avec motif par le conducteur de travaux (le
+superviseur du projet), le chef de projet ou `projet.gerer`
+(`peutExaminer`). Validée, elle ne bouge plus.
+
+Pointage : `presences_chantier` (arrivée, départ, un passage par jour et par
+intervenant). Au départ d'un intervenant payé À LA JOURNÉE, un pointage
+immuable (`pointages`, `projet_id`) est écrit pour la fraction retenue
+(journée, demi-journée) au taux de sa fiche ; annuler la présence écrit le
+pointage inverse. `pointages.projet_id` et `bons_paiement.projet_id` /
+`avance` donnent le bilan du chantier (`bilanChantier`) : dû, versé,
+avances, reste dû (négatif : avance non couverte). Le formulaire de
+pointage du Personnel propose aussi le projet.

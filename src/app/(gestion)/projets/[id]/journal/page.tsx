@@ -1,0 +1,249 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { AjoutPhotosJournal, ChoixJour, DecisionJournal, FormulaireJournal, RetraitPhotoJournal, type ValeursJournal } from "@/components/projets/journal-chantier";
+import { Visionneuse } from "@/components/ui/fichiers";
+import { EnTetePage, Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
+import { accesChantier } from "@/modules/projets/journal-acces";
+import { signerPhotosJournal } from "@/modules/projets/journal-actions";
+import { aujourdhuiLocal, chantierOuvert, effectifPointe, journauxDuProjet, pageDuJour } from "@/modules/projets/journal";
+import { LIBELLE_METEO, LIBELLE_SENS_MATERIEL, LIBELLE_STATUT_JOURNAL, afficherQuantite, estMeteo, journalModifiable, type StatutJournal } from "@/modules/projets/journal-regles";
+import { ajouterJours } from "@/modules/presences/calcul";
+
+import { OngletsChantier } from "../onglets";
+
+export const metadata: Metadata = { title: "Journal de chantier" };
+
+const DATE = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const COURT = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const HORODATE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" });
+
+const TON: Record<StatutJournal, "neutre" | "marque" | "valide" | "alerte"> = { brouillon: "neutre", soumis: "marque", valide: "valide", a_reprendre: "alerte" };
+
+const VIDE: ValeursJournal = {
+  meteo: null,
+  arretIntemperies: false,
+  effectifOuvriers: 0,
+  effectifEncadrement: 0,
+  effectifSousTraitants: 0,
+  travauxRealises: null,
+  avancement: null,
+  epiConformes: null,
+  securite: null,
+  materiels: [],
+  incidents: null,
+  decisions: null,
+  observations: null,
+};
+
+function Bloc({ titre, texte }: { titre: string; texte: string | null }) {
+  if (!texte) return null;
+  return (
+    <div>
+      <h3 className="text-xs font-semibold text-[var(--encre-faible)]">{titre}</h3>
+      <p className="mt-1 whitespace-pre-line text-sm">{texte}</p>
+    </div>
+  );
+}
+
+/**
+ * Journal de chantier : une page par jour, rédigée par l'équipe, validée par
+ * le conducteur de travaux. Validée, elle se lit seulement.
+ */
+export default async function PageJournalChantier({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ jour?: string }> }) {
+  const { id } = await params;
+  const acces = await accesChantier(id);
+  if (!acces || !acces.voir) notFound();
+  const { session, projet } = acces;
+  const aujourdhui = aujourdhuiLocal();
+  const demande = (await searchParams).jour;
+  const jour = demande && /^\d{4}-\d{2}-\d{2}$/.test(demande) && demande <= aujourdhui ? demande : aujourdhui;
+
+  const [page, pages, pointes] = await Promise.all([
+    pageDuJour(session.organizationId, id, jour),
+    journauxDuProjet(session.organizationId, id),
+    effectifPointe(session.organizationId, id, jour),
+  ]);
+  const ouvert = chantierOuvert(projet.statut);
+  const statut: StatutJournal = page?.statut ?? "brouillon";
+  const saisie = ouvert && acces.rediger && journalModifiable(statut);
+  const chemin = `/projets/${id}/journal`;
+  const suivant = ajouterJours(jour, 1);
+
+  return (
+    <>
+      <p className="mb-2 text-sm">
+        <Link href="/projets" className="text-marque-600 hover:underline">
+          ← Projets
+        </Link>
+      </p>
+      <EnTetePage titre={projet.nom} sousTitre={`${projet.code} · Journal de chantier`} />
+      <OngletsChantier projetId={id} actif="journal" />
+
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Link href={`${chemin}?jour=${ajouterJours(jour, -1)}`} className="h-cible inline-flex items-center rounded-lg border border-[var(--filet)] px-3 text-sm hover:bg-[var(--surface-creuse)]" aria-label="Jour précédent">
+          ←
+        </Link>
+        <ChoixJour jour={jour} max={aujourdhui} chemin={chemin} />
+        {suivant <= aujourdhui && (
+          <Link href={`${chemin}?jour=${suivant}`} className="h-cible inline-flex items-center rounded-lg border border-[var(--filet)] px-3 text-sm hover:bg-[var(--surface-creuse)]" aria-label="Jour suivant">
+            →
+          </Link>
+        )}
+        <span className="ml-1 text-sm font-semibold first-letter:uppercase">{DATE.format(new Date(`${jour}T00:00:00Z`))}</span>
+        {page && <Pastille ton={TON[statut]}>{LIBELLE_STATUT_JOURNAL[statut]}</Pastille>}
+      </div>
+
+      {page?.statut === "a_reprendre" && page.commentaire && (
+        <p className="mb-4 rounded-lg border border-[var(--filet)] bg-[var(--surface)] px-4 py-3 text-sm">
+          <span className="font-semibold text-alerte-600">À reprendre : </span>
+          {page.commentaire}
+        </p>
+      )}
+
+      {page?.statut === "soumis" && acces.valider && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--filet)] bg-[var(--surface)] px-4 py-3">
+          <p className="text-sm">
+            Soumise {page.soumisLe ? `le ${HORODATE.format(page.soumisLe)}` : ""} {page.redacteur ? `par ${page.redacteur}` : ""} : à valider.
+          </p>
+          <DecisionJournal projetId={id} journalId={page.id} />
+        </div>
+      )}
+
+      {saisie ? (
+        <FormulaireJournal key={`${jour}-${page?.id ?? "neuf"}-${statut}`} projetId={id} jour={jour} valeurs={page ?? VIDE} effectifPointe={pointes} />
+      ) : page ? (
+        <section className="space-y-4 rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-4">
+          <dl className="grid gap-3 text-sm sm:grid-cols-4">
+            <div>
+              <dt className="text-xs text-[var(--encre-faible)]">Météo</dt>
+              <dd>
+                {page.meteo && estMeteo(page.meteo) ? LIBELLE_METEO[page.meteo] : "—"}
+                {page.arretIntemperies && <span className="block text-xs font-semibold text-alerte-600">Arrêt pour intempéries</span>}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[var(--encre-faible)]">Effectifs</dt>
+              <dd className="chiffres">
+                {page.effectifOuvriers} ouvriers · {page.effectifEncadrement} encadrement · {page.effectifSousTraitants} sous-traitants
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[var(--encre-faible)]">Avancement</dt>
+              <dd className="chiffres">{page.avancement === null ? "—" : `${page.avancement} %`}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[var(--encre-faible)]">EPI</dt>
+              <dd>{page.epiConformes === null ? "Non contrôlé" : page.epiConformes ? "Portés par tous" : "Manquements"}</dd>
+            </div>
+          </dl>
+          <Bloc titre="Travaux réalisés" texte={page.travauxRealises} />
+          <Bloc titre="Sécurité" texte={page.securite} />
+          {page.materiels.length > 0 && (
+            <div>
+              <h3 className="mb-1 text-xs font-semibold text-[var(--encre-faible)]">Matériel et matériaux</h3>
+              <Tableau>
+                <thead>
+                  <tr>
+                    <Th>Mouvement</Th>
+                    <Th>Désignation</Th>
+                    <Th aligne="droite">Quantité</Th>
+                    <Th>Référence</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {page.materiels.map((m, i) => (
+                    <tr key={i}>
+                      <Td>{LIBELLE_SENS_MATERIEL[m.sens]}</Td>
+                      <Td>{m.designation}</Td>
+                      <Td aligne="droite" chiffres>
+                        {afficherQuantite(m.quantite)} {m.unite}
+                      </Td>
+                      <Td>{m.reference ?? "—"}</Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Tableau>
+            </div>
+          )}
+          <Bloc titre="Incidents" texte={page.incidents} />
+          <Bloc titre="Décisions" texte={page.decisions} />
+          <Bloc titre="Observations" texte={page.observations} />
+          <p className="text-xs text-[var(--encre-faible)]">
+            {page.redacteur ? `Rédigée par ${page.redacteur}` : "Rédacteur inconnu"}
+            {page.valideLe ? ` · validée le ${HORODATE.format(page.valideLe)}${page.valideur ? ` par ${page.valideur}` : ""}` : ""}
+            {page.statut === "valide" && page.commentaire ? ` · « ${page.commentaire} »` : ""}
+          </p>
+        </section>
+      ) : (
+        <p className="rounded-xl border border-[var(--filet)] bg-[var(--surface)] px-4 py-6 text-sm text-[var(--encre-faible)]">
+          Aucune page pour ce jour.{!ouvert ? " Le chantier est clos." : !acces.rediger ? " Seule l'équipe du chantier tient le journal." : ""}
+        </p>
+      )}
+
+      <section className="mt-6">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold">Photos du jour ({page?.photos.length ?? 0})</h2>
+          {saisie && <AjoutPhotosJournal projetId={id} jour={jour} />}
+        </div>
+        {page && page.photos.length > 0 ? (
+          <Visionneuse
+            taille="grande"
+            signer={signerPhotosJournal.bind(null, id)}
+            elements={page.photos.map((p) => ({ id: p.id, typeMime: p.typeMime, nomFichier: p.nomFichier, titre: p.legende ?? p.nomFichier, sousTitre: HORODATE.format(p.depose) }))}
+            pieds={saisie ? Object.fromEntries(page.photos.map((p) => [p.id, <RetraitPhotoJournal key={p.id} projetId={id} photoId={p.id} />])) : undefined}
+          />
+        ) : (
+          <p className="text-sm text-[var(--encre-faible)]">Aucune photo : la photo datée est la meilleure preuve de l&apos;avancement.</p>
+        )}
+      </section>
+
+      <section className="mt-8">
+        <h2 className="mb-2 text-sm font-semibold">Pages du journal ({pages.length})</h2>
+        {pages.length === 0 ? (
+          <p className="text-sm text-[var(--encre-faible)]">Le journal de ce chantier n&apos;a pas encore de page.</p>
+        ) : (
+          <Tableau>
+            <thead>
+              <tr>
+                <Th>Jour</Th>
+                <Th>Météo</Th>
+                <Th aligne="droite">Effectif</Th>
+                <Th aligne="droite">Avancement</Th>
+                <Th>Rédacteur</Th>
+                <Th>Statut</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {pages.map((p) => (
+                <tr key={p.id} className={p.jour === jour ? "bg-[var(--surface-creuse)]" : undefined}>
+                  <Td fort>
+                    <Link href={`${chemin}?jour=${p.jour}`} className="text-marque-600 hover:underline">
+                      {COURT.format(new Date(`${p.jour}T00:00:00Z`))}
+                    </Link>
+                    {p.incidents && <span className="ml-2 text-xs font-normal text-alerte-600">incident</span>}
+                  </Td>
+                  <Td>
+                    {p.meteo && estMeteo(p.meteo) ? LIBELLE_METEO[p.meteo] : "—"}
+                    {p.arretIntemperies ? " · arrêt" : ""}
+                  </Td>
+                  <Td aligne="droite" chiffres>
+                    {p.effectif}
+                  </Td>
+                  <Td aligne="droite" chiffres>
+                    {p.avancement === null ? "—" : `${p.avancement} %`}
+                  </Td>
+                  <Td>{p.redacteur ?? "—"}</Td>
+                  <Td>
+                    <Pastille ton={TON[p.statut]}>{LIBELLE_STATUT_JOURNAL[p.statut]}</Pastille>
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </Tableau>
+        )}
+      </section>
+    </>
+  );
+}
