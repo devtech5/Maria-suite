@@ -76,6 +76,13 @@ export const users = pgTable(
     emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
 
     locale: text("locale").notNull().default("fr"),
+    /**
+     * Thème choisi par la personne : `light`, `dark` ou `auto` (suit
+     * l'appareil). Nul : jamais choisi, la page reste claire. Suit le compte
+     * d'un appareil à l'autre ; le navigateur en garde une copie pour
+     * l'appliquer avant le premier rendu.
+     */
+    theme: text("theme"),
     status: userStatus("status").notNull().default("actif"),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
 
