@@ -967,6 +967,20 @@ l'établissement comme à l'annulation. Droit : `projet.situations.gerer` ;
 la lecture suit `projet.consulter`. Écrans : section de la fiche projet,
 décompte à `/projets/[id]/situations/[situationId]`.
 
+**Facture d'une situation** (`src/modules/facturation/situations.ts`,
+droit `commercial.piece.gerer`) : émise aussitôt, sans brouillon, au client
+du projet ; une ligne « Travaux exécutés » au HT de la période, compte 705,
+taux du marché. `pieces_commerciales.situation_id` (une seule facture
+vivante par situation, index partiel), `retenue_garantie`,
+`avance_imputee` et `net_a_payer` (colonne GÉNÉRÉE = TTC − déductions).
+Écritures : la facture, puis `FAC-…-DED` (4117 retenue et 4191 avance au
+débit, 411 au crédit). Tout « reste dû » se calcule sur `net_a_payer`,
+jamais sur `total_ttc`. Pas de rectification ; l'annulation par avoir
+contrepasse aussi les déductions (`FAC-…-DED-A`) et libère la situation ;
+l'avoir d'une telle facture ne s'annule pas. Une situation facturée ne
+s'annule qu'après sa facture. L'avoir reprend compte et taux exacts des
+lignes de la facture (`alignerLignesAvoir`).
+
 ## Calculs chantier
 
 `src/modules/calculs/` (règles pures dans `regles.ts`). Béton et fer,

@@ -54,7 +54,8 @@ export async function DocumentPiece({ organizationId, pieceId: id }: { organizat
       compteVente: l.compteVente,
     })),
   ).parTaux;
-  const reste = resteDu(piece.totalTtc, piece.regle);
+  const reste = resteDu(piece.netAPayer, piece.regle);
+  const deductions = piece.retenueGarantie + piece.avanceImputee;
 
   return (
   <article className="mx-auto max-w-[210mm] bg-white px-[14mm] py-[12mm] text-[10.5pt] leading-snug text-black shadow print:shadow-none">
@@ -69,6 +70,7 @@ export async function DocumentPiece({ organizationId, pieceId: id }: { organizat
           </p>
         )}
         {piece.origineNumero && <p>Réf. {piece.origineNumero}</p>}
+        {piece.situationNumero && <p>Situation de travaux {piece.situationNumero}</p>}
     </EnTeteDocument>
 
     <section className="mt-5 ml-auto w-[45%] rounded border border-black/20 p-3">
@@ -125,6 +127,26 @@ export async function DocumentPiece({ organizationId, pieceId: id }: { organizat
         <dt>Total TTC</dt>
         <dd>{fmt(piece.totalTtc)} FCFA</dd>
       </div>
+      {deductions > 0 && (
+        <>
+          {piece.retenueGarantie > 0 && (
+            <div className="flex justify-between">
+              <dt>Retenue de garantie</dt>
+              <dd>− {fmt(piece.retenueGarantie)}</dd>
+            </div>
+          )}
+          {piece.avanceImputee > 0 && (
+            <div className="flex justify-between">
+              <dt>Remboursement de l&apos;avance de démarrage</dt>
+              <dd>− {fmt(piece.avanceImputee)}</dd>
+            </div>
+          )}
+          <div className="flex justify-between border-t border-black/40 pt-1 text-base font-bold">
+            <dt>Net à payer</dt>
+            <dd>{fmt(piece.netAPayer)} FCFA</dd>
+          </div>
+        </>
+      )}
       {piece.nature === "facture" && piece.regle > 0 && (
         <>
           <div className="flex justify-between">

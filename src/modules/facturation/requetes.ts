@@ -27,6 +27,13 @@ export interface PieceListee {
   totalHt: number;
   totalTva: number;
   totalTtc: number;
+  /** Retenue de garantie et avance imputée d'une facture de situation ; zéro ailleurs. */
+  retenueGarantie: number;
+  avanceImputee: number;
+  /** TTC moins les déductions : ce que le client verse. */
+  netAPayer: number;
+  /** Situation de travaux facturée, le cas échéant. */
+  situationNumero: string | null;
   regle: number;
   /** Facture émise, échéance passée, reste à payer : à relancer. */
   enRetard: boolean;
@@ -65,6 +72,10 @@ export async function listerPieces(organizationId: string): Promise<PieceListee[
     total_ht: string;
     total_tva: string;
     total_ttc: string;
+    retenue_garantie: string;
+    avance_imputee: string;
+    net_a_payer: string;
+    situation_numero: string | null;
     regle: string;
     en_retard: boolean;
     a_relancer: boolean;
@@ -80,9 +91,10 @@ export async function listerPieces(organizationId: string): Promise<PieceListee[
     select
       p.id, p.nature, p.numero, p.statut, p.client_id, p.client_nom, p.projet_id,
       p.date_piece, p.echeance, p.total_ht, p.total_tva, p.total_ttc,
+      p.retenue_garantie, p.avance_imputee, p.net_a_payer, s.numero as situation_numero,
       coalesce(r.total, 0) as regle,
       (p.nature = 'facture' and p.statut = 'emise' and p.echeance < current_date
-        and coalesce(r.total, 0) < p.total_ttc) as en_retard,
+        and coalesce(r.total, 0) < p.net_a_payer) as en_retard,
       (p.nature = 'devis' and p.statut = 'emise'
         and p.date_piece <= current_date - ${DELAI_RELANCE_DEVIS_JOURS}::int
         and (p.derniere_relance_le is null or p.derniere_relance_le < now() - make_interval(days => ${DELAI_RELANCE_DEVIS_JOURS}))) as a_relancer,
@@ -98,6 +110,7 @@ export async function listerPieces(organizationId: string): Promise<PieceListee[
         group by piece_id
       ) r on r.piece_id = p.id
       left join pieces_commerciales o on o.id = p.origine_id
+      left join situations_travaux s on s.id = p.situation_id
     where p.organization_id = ${organizationId} and p.deleted_at is null
     order by p.date_piece desc, p.created_at desc
   `);
@@ -115,6 +128,10 @@ export async function listerPieces(organizationId: string): Promise<PieceListee[
     totalHt: Number(l.total_ht),
     totalTva: Number(l.total_tva),
     totalTtc: Number(l.total_ttc),
+    retenueGarantie: Number(l.retenue_garantie),
+    avanceImputee: Number(l.avance_imputee),
+    netAPayer: Number(l.net_a_payer),
+    situationNumero: l.situation_numero,
     regle: Number(l.regle),
     enRetard: l.en_retard === true,
     aRelancer: l.a_relancer === true,
@@ -324,7 +341,7 @@ export async function etatFacturation(organizationId: string): Promise<{
   montantEnRetard: number;
 }> {
   const [ligne] = await db.execute<{ nombre: string; montant: string }>(sql`
-    select count(*) as nombre, coalesce(sum(p.total_ttc - coalesce(r.total, 0)), 0) as montant
+    select count(*) as nombre, coalesce(sum(p.net_a_payer - coalesce(r.total, 0)), 0) as montant
     from pieces_commerciales p
       left join (
         select piece_id, sum(montant) as total from reglements_piece
@@ -334,7 +351,7 @@ export async function etatFacturation(organizationId: string): Promise<{
     where p.organization_id = ${organizationId}
       and p.nature = 'facture' and p.statut = 'emise'
       and p.echeance < current_date
-      and coalesce(r.total, 0) < p.total_ttc
+      and coalesce(r.total, 0) < p.net_a_payer
   `);
 
   return { enRetard: Number(ligne?.nombre ?? 0), montantEnRetard: Number(ligne?.montant ?? 0) };

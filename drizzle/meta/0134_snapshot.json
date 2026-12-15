@@ -1,5 +1,5 @@
 {
-  "id": "5030dc7f-d38e-44b6-bfd6-24335be456ab",
+  "id": "573b7eaa-a307-4036-b700-dd81c48ec627",
   "prevId": "e4951991-5e81-4be7-bbb5-b6ef01f8e593",
   "version": "7",
   "dialect": "postgresql",
@@ -24629,6 +24629,36 @@
           "notNull": true,
           "default": 0
         },
+        "situation_id": {
+          "name": "situation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "retenue_garantie": {
+          "name": "retenue_garantie",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "avance_imputee": {
+          "name": "avance_imputee",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "net_a_payer": {
+          "name": "net_a_payer",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false,
+          "generated": {
+            "as": "total_ttc - retenue_garantie - avance_imputee",
+            "type": "stored"
+          }
+        },
         "ecriture_numero": {
           "name": "ecriture_numero",
           "type": "text",
@@ -24768,6 +24798,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "pieces_commerciales_situation_unique": {
+          "name": "pieces_commerciales_situation_unique",
+          "columns": [
+            {
+              "expression": "situation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"pieces_commerciales\".\"situation_id\" IS NOT NULL AND \"pieces_commerciales\".\"statut\" <> 'annulee' AND \"pieces_commerciales\".\"deleted_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -24848,6 +24894,19 @@
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
+        },
+        "pieces_commerciales_situation_id_situations_travaux_id_fk": {
+          "name": "pieces_commerciales_situation_id_situations_travaux_id_fk",
+          "tableFrom": "pieces_commerciales",
+          "tableTo": "situations_travaux",
+          "columnsFrom": [
+            "situation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -24874,6 +24933,10 @@
         "pieces_commerciales_annulation_motivee": {
           "name": "pieces_commerciales_annulation_motivee",
           "value": "\"pieces_commerciales\".\"statut\" <> 'annulee' OR \"pieces_commerciales\".\"motif_annulation\" IS NOT NULL"
+        },
+        "pieces_commerciales_deductions": {
+          "name": "pieces_commerciales_deductions",
+          "value": "\"pieces_commerciales\".\"retenue_garantie\" >= 0 AND \"pieces_commerciales\".\"avance_imputee\" >= 0 AND \"pieces_commerciales\".\"retenue_garantie\" + \"pieces_commerciales\".\"avance_imputee\" <= \"pieces_commerciales\".\"total_ttc\""
         }
       },
       "isRLSEnabled": false
@@ -26075,426 +26138,6 @@
         "situations_travaux_annulation": {
           "name": "situations_travaux_annulation",
           "value": "(\"situations_travaux\".\"annulee_le\" IS NULL) = (\"situations_travaux\".\"motif_annulation\" IS NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.ouvrages": {
-      "name": "ouvrages",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "code": {
-          "name": "code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "lot": {
-          "name": "lot",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "designation": {
-          "name": "designation",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "unite": {
-          "name": "unite",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "materiaux": {
-          "name": "materiaux",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "main_oeuvre": {
-          "name": "main_oeuvre",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "materiel": {
-          "name": "materiel",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "coefficient_bp": {
-          "name": "coefficient_bp",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 13000
-        },
-        "prix_unitaire": {
-          "name": "prix_unitaire",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "actif": {
-          "name": "actif",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "ouvrages_code_unique": {
-          "name": "ouvrages_code_unique",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "code",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"ouvrages\".\"deleted_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ouvrages_lot_idx": {
-          "name": "ouvrages_lot_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "lot",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "actif",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "ouvrages_organization_id_organizations_id_fk": {
-          "name": "ouvrages_organization_id_organizations_id_fk",
-          "tableFrom": "ouvrages",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "ouvrages_lot": {
-          "name": "ouvrages_lot",
-          "value": "\"ouvrages\".\"lot\" IN ('installation', 'terrassement', 'fondations', 'gros_oeuvre', 'charpente_couverture', 'etancheite', 'enduits', 'menuiserie', 'plomberie', 'electricite', 'revetements', 'faux_plafonds', 'peinture', 'vrd', 'divers')"
-        },
-        "ouvrages_unite": {
-          "name": "ouvrages_unite",
-          "value": "\"ouvrages\".\"unite\" IN ('m3', 'm2', 'ml', 'kg', 't', 'u', 'ens', 'ff')"
-        },
-        "ouvrages_designation": {
-          "name": "ouvrages_designation",
-          "value": "length(\"ouvrages\".\"designation\") BETWEEN 3 AND 300"
-        },
-        "ouvrages_montants": {
-          "name": "ouvrages_montants",
-          "value": "\"ouvrages\".\"materiaux\" >= 0 AND \"ouvrages\".\"main_oeuvre\" >= 0 AND \"ouvrages\".\"materiel\" >= 0 AND \"ouvrages\".\"prix_unitaire\" > 0"
-        },
-        "ouvrages_coefficient": {
-          "name": "ouvrages_coefficient",
-          "value": "\"ouvrages\".\"coefficient_bp\" BETWEEN 10000 AND 30000"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.postes_dqe": {
-      "name": "postes_dqe",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "projet_id": {
-          "name": "projet_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "lot": {
-          "name": "lot",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "rang": {
-          "name": "rang",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ouvrage_id": {
-          "name": "ouvrage_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "code": {
-          "name": "code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "designation": {
-          "name": "designation",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "unite": {
-          "name": "unite",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "quantite_milliemes": {
-          "name": "quantite_milliemes",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "prix_unitaire": {
-          "name": "prix_unitaire",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "debourse_unitaire": {
-          "name": "debourse_unitaire",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "cree_par_user_id": {
-          "name": "cree_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "postes_dqe_projet_idx": {
-          "name": "postes_dqe_projet_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "projet_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "lot",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "rang",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "postes_dqe_organization_id_organizations_id_fk": {
-          "name": "postes_dqe_organization_id_organizations_id_fk",
-          "tableFrom": "postes_dqe",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "postes_dqe_projet_id_projets_id_fk": {
-          "name": "postes_dqe_projet_id_projets_id_fk",
-          "tableFrom": "postes_dqe",
-          "tableTo": "projets",
-          "columnsFrom": [
-            "projet_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "postes_dqe_ouvrage_id_ouvrages_id_fk": {
-          "name": "postes_dqe_ouvrage_id_ouvrages_id_fk",
-          "tableFrom": "postes_dqe",
-          "tableTo": "ouvrages",
-          "columnsFrom": [
-            "ouvrage_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "postes_dqe_lot": {
-          "name": "postes_dqe_lot",
-          "value": "\"postes_dqe\".\"lot\" IN ('installation', 'terrassement', 'fondations', 'gros_oeuvre', 'charpente_couverture', 'etancheite', 'enduits', 'menuiserie', 'plomberie', 'electricite', 'revetements', 'faux_plafonds', 'peinture', 'vrd', 'divers')"
-        },
-        "postes_dqe_unite": {
-          "name": "postes_dqe_unite",
-          "value": "\"postes_dqe\".\"unite\" IN ('m3', 'm2', 'ml', 'kg', 't', 'u', 'ens', 'ff')"
-        },
-        "postes_dqe_designation": {
-          "name": "postes_dqe_designation",
-          "value": "length(\"postes_dqe\".\"designation\") BETWEEN 2 AND 300"
-        },
-        "postes_dqe_montants": {
-          "name": "postes_dqe_montants",
-          "value": "\"postes_dqe\".\"quantite_milliemes\" >= 0 AND \"postes_dqe\".\"prix_unitaire\" >= 0 AND \"postes_dqe\".\"debourse_unitaire\" >= 0"
         }
       },
       "isRLSEnabled": false

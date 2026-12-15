@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import { ecritureDeductionsSituation } from "@/lib/comptabilite/ecritures";
 import {
   CONDITIONS_DEFAUT,
   CUMUL_NUL,
   cumulAu,
   decompter,
+  factureDeSituation,
   lireCumul,
   lirePourcentBp,
   refusConditions,
@@ -108,5 +110,32 @@ describe("situations de travaux : lectures", () => {
     expect(lireCumul({ travauxHt: 10, tva: 2, retenue: 1, remboursementAvance: 0, netAPayer: 11 })).toEqual({ travauxHt: 10, tva: 2, retenue: 1, remboursementAvance: 0, netAPayer: 11 });
     expect(lireCumul({ travauxHt: 1.5, tva: "2" })).toEqual(CUMUL_NUL);
     expect(lireCumul(null)).toEqual(CUMUL_NUL);
+  });
+});
+
+describe("facture d'une situation", () => {
+  const c = { montantMarcheHt: 120_000_000, ...CONDITIONS_DEFAUT, avanceDemarrage: 12_000_000 };
+  const precedent = cumulAu(30_000_000, c);
+
+  it("reprend le HT, le taux et les déductions de la période", () => {
+    const decompte = decompter(54_000_000, precedent, c);
+    expect(factureDeSituation({ numero: "SIT-2026-00002", rang: 2, arreteeAu: "2026-12-31", decompte, conditions: c })).toEqual({
+      designation: "Travaux exécutés — situation n° 2 (SIT-2026-00002) arrêtée au 31/12/2026",
+      montantHt: 24_000_000,
+      tauxTvaBp: 1_800,
+      retenue: 1_200_000,
+      avance: 2_400_000,
+    });
+  });
+
+  it("passe retenue au 4117 et avance au 4191 contre le 411 du client, équilibré", () => {
+    const e = ecritureDeductionsSituation({ numero: "FAC-2026-00001", date: "2026-12-05", client: "Mairie", compteAuxiliaire: "411001", retenue: 1_200_000, avance: 2_400_000 });
+    expect(e.piece).toBe("FAC-2026-00001-DED");
+    expect(e.lignes.map((l) => [l.compte, l.auxiliaire ?? null, l.debit, l.credit])).toEqual([
+      ["4117", null, 1_200_000, 0],
+      ["4191", null, 2_400_000, 0],
+      ["411", "411001", 0, 3_600_000],
+    ]);
+    expect(() => ecritureDeductionsSituation({ numero: "F", date: "2026-12-05", client: "M", compteAuxiliaire: "4", retenue: -1, avance: 0 })).toThrow();
   });
 });
