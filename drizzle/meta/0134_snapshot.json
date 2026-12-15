@@ -1,6 +1,6 @@
 {
-  "id": "f0cc2f27-be13-43b7-bbf1-77fcd1da62ed",
-  "prevId": "5bd3b548-c49d-4c10-83a7-e9db630c99d4",
+  "id": "5030dc7f-d38e-44b6-bfd6-24335be456ab",
+  "prevId": "e4951991-5e81-4be7-bbb5-b6ef01f8e593",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -243,6 +243,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'fr'"
+        },
+        "theme": {
+          "name": "theme",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "status": {
           "name": "status",
@@ -26071,154 +26077,6 @@
           "value": "(\"situations_travaux\".\"annulee_le\" IS NULL) = (\"situations_travaux\".\"motif_annulation\" IS NULL)"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.depenses_postes_dqe": {
-      "name": "depenses_postes_dqe",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "depense_id": {
-          "name": "depense_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "poste_id": {
-          "name": "poste_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "rattachee_par_user_id": {
-          "name": "rattachee_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "depenses_postes_dqe_depense": {
-          "name": "depenses_postes_dqe_depense",
-          "columns": [
-            {
-              "expression": "depense_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "depenses_postes_dqe_poste_idx": {
-          "name": "depenses_postes_dqe_poste_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "poste_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "depenses_postes_dqe_organization_id_organizations_id_fk": {
-          "name": "depenses_postes_dqe_organization_id_organizations_id_fk",
-          "tableFrom": "depenses_postes_dqe",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "depenses_postes_dqe_depense_id_depenses_id_fk": {
-          "name": "depenses_postes_dqe_depense_id_depenses_id_fk",
-          "tableFrom": "depenses_postes_dqe",
-          "tableTo": "depenses",
-          "columnsFrom": [
-            "depense_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "depenses_postes_dqe_poste_id_postes_dqe_id_fk": {
-          "name": "depenses_postes_dqe_poste_id_postes_dqe_id_fk",
-          "tableFrom": "depenses_postes_dqe",
-          "tableTo": "postes_dqe",
-          "columnsFrom": [
-            "poste_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.ouvrages": {
