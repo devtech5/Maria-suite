@@ -23,6 +23,7 @@ import {
   type FichierJoint,
 } from "./creation";
 import { annulerDepensePayeeDans, modifierDepenseDans, supprimerDepenseDans, type ActeurDepense } from "./correction-depenses";
+import { rattacherDepensePour } from "./budget";
 import { depenses, piecesProjet } from "./schema";
 import { resoudreTeleversements } from "@/lib/televersements";
 import { notifierDetenteurs } from "@/modules/communication/notifications";
@@ -197,6 +198,9 @@ export async function demanderDepense(donnees: FormData): Promise<Resultat> {
       ),
     );
     await joindreTout(organizationId, { depenseId }, "facture", fichiers, userId);
+    // Le poste du DQE se vérifie contre le projet de la dépense : un poste d'un autre chantier est refusé.
+    const posteDqeId = id(donnees, "posteDqeId");
+    if (posteDqeId) await rattacherDepensePour(organizationId, userId, depenseId, posteDqeId);
     await notifierDetenteurs(
       organizationId,
       "depense.approuver",

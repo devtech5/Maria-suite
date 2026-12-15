@@ -15,6 +15,7 @@ import {
   preparerDevisDepuisDqePour,
   supprimerPostePour,
 } from "./dqe";
+import { rattacherDepensePour } from "./budget";
 import { lireCoefficientBp, lireFrancs, lireQuantite } from "./dqe-regles";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -159,5 +160,14 @@ export async function preparerDevisDepuisDqe(projetId: string): Promise<Resultat
     if (!UUID.test(projetId)) throw new Error("Projet introuvable.");
     const devis = await preparerDevisDepuisDqePour(organizationId, userId, projetId);
     return { message: "Devis brouillon préparé dans la facturation.", id: devis.id };
+  });
+}
+
+export async function rattacherDepense(depenseId: string, posteId: string): Promise<Resultat> {
+  return operer(["projet.dqe.gerer"], null, async ({ organizationId, userId }) => {
+    if (!UUID.test(depenseId)) throw new Error("Dépense introuvable.");
+    if (posteId !== "" && !UUID.test(posteId)) throw new Error("Poste introuvable.");
+    const { projetId } = await rattacherDepensePour(organizationId, userId, depenseId, posteId || null);
+    return { message: posteId ? "Dépense rattachée au poste." : "Dépense détachée du DQE.", chemin: cheminDqe(projetId) };
   });
 }

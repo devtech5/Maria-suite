@@ -15,6 +15,7 @@ import {
   enregistrerOuvrage,
   modifierPoste,
   preparerDevisDepuisDqe,
+  rattacherDepense,
   supprimerPoste,
 } from "@/modules/projets/dqe-actions";
 import {
@@ -409,6 +410,33 @@ export function PreparerDevis({ projetId, sansClient }: { projetId: string; sans
           )}
         </span>
       )}
+    </span>
+  );
+}
+
+/** Rattacher une dépense à un poste du DQE, d'un choix dans la liste. */
+export function RattacherDepense({ depenseId, posteId, postes }: { depenseId: string; posteId: string | null; postes: { id: string; libelle: string }[] }) {
+  const op = useOperation();
+  return (
+    <span className="inline-flex flex-col items-end">
+      <select
+        aria-label="Poste du DQE"
+        defaultValue={posteId ?? ""}
+        disabled={op.enCours}
+        onChange={(e) => {
+          const v = e.target.value;
+          op.lancer(() => rattacherDepense(depenseId, v));
+        }}
+        className="h-9 max-w-64 rounded-lg border border-[var(--filet)] bg-[var(--fond)] px-2 text-xs"
+      >
+        <option value="">Hors DQE</option>
+        {postes.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.libelle}
+          </option>
+        ))}
+      </select>
+      {op.resultat && !op.resultat.ok && <Retour resultat={op.resultat} />}
     </span>
   );
 }

@@ -4,7 +4,7 @@ import { boolean, check, index, integer, pgTable, text, uniqueIndex, uuid } from
 import { money, primaryId, quantity, rowVersion, timestamps } from "@/db/schema/_shared";
 import { organizations } from "@/db/schema/tenancy";
 
-import { projets } from "./schema";
+import { depenses, projets } from "./schema";
 
 const LOTS_SQL = sql.raw(
   "('installation', 'terrassement', 'fondations', 'gros_oeuvre', 'charpente_couverture', 'etancheite', 'enduits', 'menuiserie', " +
@@ -98,3 +98,30 @@ export const postesDqe = pgTable(
 
 export type Ouvrage = typeof ouvrages.$inferSelect;
 export type LignePosteDqe = typeof postesDqe.$inferSelect;
+
+/**
+ * Rattachement d'une dépense de projet à un poste du DQE : c'est ce qui
+ * confronte ce que le poste coûte vraiment à son déboursé prévu. Une dépense
+ * se rattache à un poste au plus ; sans ligne ici, elle est « hors DQE ».
+ * Table à part plutôt qu'une colonne de `depenses` : le circuit de la
+ * dépense (demande, approbation, paiement, écriture) n'en dépend pas.
+ */
+export const depensesPostesDqe = pgTable(
+  "depenses_postes_dqe",
+  {
+    id: primaryId(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    depenseId: uuid("depense_id")
+      .notNull()
+      .references(() => depenses.id, { onDelete: "cascade" }),
+    posteId: uuid("poste_id")
+      .notNull()
+      .references(() => postesDqe.id, { onDelete: "cascade" }),
+    rattacheeParUserId: uuid("rattachee_par_user_id"),
+    ...timestamps,
+    ...rowVersion,
+  },
+  (t) => [uniqueIndex("depenses_postes_dqe_depense").on(t.depenseId), index("depenses_postes_dqe_poste_idx").on(t.organizationId, t.posteId)],
+);
