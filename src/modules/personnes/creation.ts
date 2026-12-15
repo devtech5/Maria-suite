@@ -276,6 +276,8 @@ export interface NouveauPointage {
   /** Taux imposé. Nul : celui de la fiche de l'intervenant. */
   taux?: number | null;
   affectation?: string | null;
+  /** Chantier où le travail a été fait. */
+  projetId?: string | null;
   piece?: string | null;
   motif?: string | null;
   effectueLe?: Date;
@@ -348,6 +350,7 @@ export async function enregistrerPointageDans(
     uniteLibelle: intervenant.uniteLibelle,
     montant,
     affectation: donnees.affectation ?? intervenant.affectation,
+    projetId: donnees.projetId ?? null,
     piece,
     motif: donnees.motif ?? null,
     effectueLe: donnees.effectueLe ?? new Date(),
@@ -378,6 +381,10 @@ export interface NouveauBonPaiement {
   reference?: string | null;
   notes?: string | null;
   payeLe?: Date;
+  /** Chantier pour lequel le versement est fait. */
+  projetId?: string | null;
+  /** Versé avant que le travail soit pointé. */
+  avance?: boolean;
 }
 
 /**
@@ -450,6 +457,8 @@ export async function enregistrerBonPaiementDans(
     montant: donnees.montant,
     moyen,
     reference: donnees.reference ?? null,
+    projetId: donnees.projetId ?? null,
+    avance: donnees.avance ?? false,
     ecritureNumero: numeroEcriture,
     payeLe,
     notes: donnees.notes ?? null,

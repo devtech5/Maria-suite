@@ -25,6 +25,7 @@ import {
 import { roles } from "@/db/schema/rbac";
 import { organizations } from "@/db/schema/tenancy";
 import { NATURES_PIECE } from "./pieces";
+import { projets } from "@/modules/projets/schema";
 import { moyenReglement } from "@/modules/ventes/schema";
 
 /**
@@ -444,6 +445,11 @@ export const pointages = pgTable(
 
     /** Chantier, tournée, service — là où le travail a eu lieu. */
     affectation: text("affectation"),
+    /**
+     * Le chantier (projet) quand le travail y a été fait : c'est ce qui donne
+     * le bilan versé / reste dû d'un chantier. Nul pour un pointage hors projet.
+     */
+    projetId: uuid("projet_id").references(() => projets.id, { onDelete: "set null" }),
 
     /** Numéro du bon de pointage. Obligatoire, comme la pièce d'un mouvement. */
     piece: text("piece").notNull(),
@@ -466,6 +472,7 @@ export const pointages = pgTable(
     check("pointages_taux_positif", sql`${t.taux} >= 0`),
     index("pointages_worker_idx").on(t.organizationId, t.workerId),
     index("pointages_journal_idx").on(t.organizationId, t.effectueLe),
+    index("pointages_projet_idx").on(t.organizationId, t.projetId),
   ],
 );
 
@@ -503,6 +510,14 @@ export const bonsPaiement = pgTable(
     /** Référence du transfert mobile money, du chèque, du virement. */
     reference: text("reference"),
 
+    /** Le chantier pour lequel le versement est fait, quand il y en a un. */
+    projetId: uuid("projet_id").references(() => projets.id, { onDelete: "set null" }),
+    /**
+     * Avance : versée avant que le travail soit pointé. Elle compte dans ce
+     * qui a été versé, mais le bilan du chantier la montre à part.
+     */
+    avance: boolean("avance").notNull().default(false),
+
     /**
      * Numéro de l'écriture produite par le versement, en texte comme
      * `ecritures.piece_numero` : le lien doit rester lisible même si la pièce
@@ -533,6 +548,7 @@ export const bonsPaiement = pgTable(
     check("bons_paiement_moyen_reel", sql`${t.moyen} <> 'credit'`),
     index("bons_paiement_worker_idx").on(t.organizationId, t.workerId),
     index("bons_paiement_journal_idx").on(t.organizationId, t.payeLe),
+    index("bons_paiement_projet_idx").on(t.organizationId, t.projetId),
   ],
 );
 

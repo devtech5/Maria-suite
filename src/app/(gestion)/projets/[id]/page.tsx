@@ -45,6 +45,7 @@ import { FormulaireDepense } from "../formulaire-depense";
 import { AjoutPiece, PilotageProjet, RetraitPiece } from "../outils";
 import { TableauDepenses } from "../tableau-depenses";
 import { SectionDqe } from "./section-dqe";
+import { OngletsChantier } from "./onglets";
 import { SectionSituations } from "./situations";
 
 export const metadata: Metadata = { title: "Projet" };
@@ -195,6 +196,7 @@ export default async function PageProjet({
           </>
         }
       />
+      <OngletsChantier projetId={projet.id} actif="fiche" />
       {projet.description && (
         <p className="mb-4 max-w-[80ch] text-sm text-[var(--encre-douce)]">
           {projet.description}
