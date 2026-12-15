@@ -932,13 +932,6 @@
       "when": 1797327383183,
       "tag": "0132_role_receptionniste",
       "breakpoints": true
-    },
-    {
-      "idx": 133,
-      "version": "7",
-      "when": 1797332066322,
-      "tag": "0133_contrats_travail",
-      "breakpoints": true
     }
   ]
 }
