@@ -6,6 +6,7 @@ import Link from "next/link";
 import { IconeCadenas } from "@/components/ui/icone-cadenas";
 import { seDeconnecter } from "@/lib/auth/actions";
 
+import { choisirTheme, useTheme } from "./theme";
 import { verrouillerMaintenant } from "./verrou-inactivite";
 
 /**
@@ -53,20 +54,9 @@ export function MenuCompte({
     };
   }, [ouvert]);
 
-  /**
-   * Clair par défaut : sans choix enregistré, la page est claire. « Auto »
-   * suit le téléphone, mais seulement si on le demande.
-   */
-  function changerTheme(theme: "light" | "dark" | "auto") {
-    const racine = document.documentElement;
-    if (theme === "light") {
-      racine.removeAttribute("data-theme");
-      localStorage.removeItem("maria-theme");
-    } else {
-      racine.setAttribute("data-theme", theme);
-      localStorage.setItem("maria-theme", theme);
-    }
-  }
+  // Clair par défaut : sans choix enregistré, la page est claire. « Auto »
+  // suit le téléphone, mais seulement si on le demande.
+  const theme = useTheme();
 
   const initiales = nomUtilisateur
     .split(" ")
@@ -124,8 +114,13 @@ export function MenuCompte({
                 <button
                   key={valeur}
                   type="button"
-                  onClick={() => changerTheme(valeur)}
-                  className="rounded border border-[var(--filet)] px-1.5 py-0.5 text-[11px] hover:bg-[var(--surface-creuse)]"
+                  aria-pressed={theme === valeur}
+                  onClick={(e) => choisirTheme(valeur, e.currentTarget)}
+                  className={`rounded border px-1.5 py-0.5 text-[11px] ${
+                    theme === valeur
+                      ? "border-marque-600 bg-marque-600 font-semibold text-white"
+                      : "border-[var(--filet)] hover:bg-[var(--surface-creuse)]"
+                  }`}
                 >
                   {libelle}
                 </button>

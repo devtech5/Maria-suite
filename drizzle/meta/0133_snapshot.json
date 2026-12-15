@@ -1,5 +1,5 @@
 {
-  "id": "0408fdc8-9b90-47b4-9f27-088b28f5ba5a",
+  "id": "e4951991-5e81-4be7-bbb5-b6ef01f8e593",
   "prevId": "5b9c8b25-c985-41a7-9cd2-d9121e3acf74",
   "version": "7",
   "dialect": "postgresql",
@@ -243,6 +243,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'fr'"
+        },
+        "theme": {
+          "name": "theme",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "status": {
           "name": "status",
@@ -24623,36 +24629,6 @@
           "notNull": true,
           "default": 0
         },
-        "situation_id": {
-          "name": "situation_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "retenue_garantie": {
-          "name": "retenue_garantie",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "avance_imputee": {
-          "name": "avance_imputee",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "net_a_payer": {
-          "name": "net_a_payer",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false,
-          "generated": {
-            "as": "total_ttc - retenue_garantie - avance_imputee",
-            "type": "stored"
-          }
-        },
         "ecriture_numero": {
           "name": "ecriture_numero",
           "type": "text",
@@ -24792,22 +24768,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "pieces_commerciales_situation_unique": {
-          "name": "pieces_commerciales_situation_unique",
-          "columns": [
-            {
-              "expression": "situation_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"pieces_commerciales\".\"situation_id\" IS NOT NULL AND \"pieces_commerciales\".\"statut\" <> 'annulee' AND \"pieces_commerciales\".\"deleted_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -24888,19 +24848,6 @@
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
-        },
-        "pieces_commerciales_situation_id_situations_travaux_id_fk": {
-          "name": "pieces_commerciales_situation_id_situations_travaux_id_fk",
-          "tableFrom": "pieces_commerciales",
-          "tableTo": "situations_travaux",
-          "columnsFrom": [
-            "situation_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -24927,10 +24874,6 @@
         "pieces_commerciales_annulation_motivee": {
           "name": "pieces_commerciales_annulation_motivee",
           "value": "\"pieces_commerciales\".\"statut\" <> 'annulee' OR \"pieces_commerciales\".\"motif_annulation\" IS NOT NULL"
-        },
-        "pieces_commerciales_deductions": {
-          "name": "pieces_commerciales_deductions",
-          "value": "\"pieces_commerciales\".\"retenue_garantie\" >= 0 AND \"pieces_commerciales\".\"avance_imputee\" >= 0 AND \"pieces_commerciales\".\"retenue_garantie\" + \"pieces_commerciales\".\"avance_imputee\" <= \"pieces_commerciales\".\"total_ttc\""
         }
       },
       "isRLSEnabled": false

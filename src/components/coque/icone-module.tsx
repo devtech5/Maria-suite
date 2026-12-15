@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import type { CleIcone } from "@/lib/navigation";
 
@@ -259,7 +259,8 @@ export function IconeModule({ cle, className, teinte = false }: { cle: CleIcone;
       focusable="false"
       className={className}
       fill="none"
-      stroke={teinte ? icone.teinte.trait : "currentColor"}
+      stroke="currentColor"
+      style={teinte ? ({ "--teinte-trait": icone.teinte.trait, color: "var(--teinte-trait-affichee, var(--teinte-trait))" } as CSSProperties) : undefined}
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -273,7 +274,12 @@ export function IconeModule({ cle, className, teinte = false }: { cle: CleIcone;
 export function PastilleModule({ cle, className }: { cle: CleIcone; className?: string }) {
   const { teinte } = ICONES[cle];
   return (
-    <span className={`flex items-center justify-center rounded-[28%] ${className ?? ""}`} style={{ background: teinte.fond }}>
+    // Les couleurs passent par des variables : en thème sombre, `.pastille-module`
+    // (globals.css) assombrit le fond et éclaircit le trait.
+    <span
+      className={`pastille-module flex items-center justify-center rounded-[28%] ${className ?? ""}`}
+      style={{ "--teinte-fond": teinte.fond, "--teinte-trait": teinte.trait } as CSSProperties}
+    >
       <IconeModule cle={cle} teinte className="size-[48%]" />
     </span>
   );
