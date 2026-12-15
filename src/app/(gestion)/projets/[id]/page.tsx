@@ -44,7 +44,9 @@ import { listerTiers } from "@/modules/tiers/requetes";
 import { FormulaireDepense } from "../formulaire-depense";
 import { AjoutPiece, PilotageProjet, RetraitPiece } from "../outils";
 import { TableauDepenses } from "../tableau-depenses";
+import { dqeDe } from "@/modules/projets/dqe";
 import { SectionDqe } from "./section-dqe";
+import { SectionTableauChantier } from "./section-tableau";
 import { OngletsChantier } from "./onglets";
 import { SectionSituations } from "./situations";
 
@@ -146,6 +148,9 @@ export default async function PageProjet({
       : null;
   const gererSituations = await peut("projet.situations.gerer");
   const gererDqe = await peut("projet.dqe.gerer");
+  const postesDqe = (await dqeDe(session.organizationId, id)).lots.flatMap((l) =>
+    l.postes.map((p) => ({ id: p.id, libelle: `${p.numero} ${p.designation}`.slice(0, 80) })),
+  );
   const facturerPieces = await peut("commercial.piece.gerer");
   const { bilan } = projet;
   const benefice = bilan.resultat >= 0;
@@ -202,6 +207,16 @@ export default async function PageProjet({
           {projet.description}
         </p>
       )}
+
+      <SectionTableauChantier
+        organizationId={session.organizationId}
+        projetId={projet.id}
+        encaisseTtc={projet.encaisse}
+        payeTtc={projet.suivi.paye}
+        engageTtc={projet.suivi.engage}
+        budgetProjet={projet.budget}
+        factureHt={projet.facture}
+      />
 
       <section className="mb-6 rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -789,6 +804,7 @@ export default async function PageProjet({
             <FormulaireDepense
               projets={[]}
               projetId={projet.id}
+              postesDqe={postesDqe}
               fournisseurs={fournisseurs.map((f) => ({ id: f.id, nom: f.nom }))}
             />
           )}

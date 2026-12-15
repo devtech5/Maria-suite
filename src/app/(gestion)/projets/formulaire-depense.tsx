@@ -12,10 +12,13 @@ export function FormulaireDepense({
   projets,
   projetId,
   fournisseurs,
+  postesDqe = [],
 }: {
   projets: { id: string; libelle: string }[];
   projetId?: string;
   fournisseurs: { id: string; nom: string }[];
+  /** Postes du DQE du projet : la dépense s'y rattache dès la demande. */
+  postesDqe?: { id: string; libelle: string }[];
 }) {
   return (
     <FormulaireRepliable libelle="Nouvelle dépense" titre="Demander une dépense" presentation="ample" action={demanderDepense}>
@@ -42,6 +45,18 @@ export function FormulaireDepense({
             <select name="projetId" className={CLASSE_CHAMP}>
               <option value="">Hors projet (frais généraux)</option>
               {projets.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.libelle}
+                </option>
+              ))}
+            </select>
+          </Champ>
+        )}
+        {postesDqe.length > 0 && (
+          <Champ libelle="Poste du DQE">
+            <select name="posteDqeId" className={CLASSE_CHAMP}>
+              <option value="">Hors DQE</option>
+              {postesDqe.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.libelle}
                 </option>
