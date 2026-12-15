@@ -8,6 +8,7 @@ import { cookies } from "next/headers";
 import { db } from "@/db";
 import { memberships, organizations, roles, sessions, users } from "@/db/schema";
 import { newId } from "@/lib/ids";
+import { themeDuCompte, type Theme } from "@/lib/theme";
 import { adresseAutorisee } from "./identifiants";
 import { DELAI_VERROUILLAGE_DEFAUT, MARGE_SERVEUR_MINUTES, sessionEchue, sessionVerrouillee, VERROUILLAGE_AUTOMATIQUE } from "./verrou";
 
@@ -79,6 +80,8 @@ export interface SessionActive {
   verrouillee: boolean;
   /** Minutes sans activité avant le verrou, selon l'entreprise active. */
   delaiVerrouillage: number;
+  /** Thème retenu sur le compte, nul s'il n'a jamais été choisi. Voir `src/lib/theme.ts`. */
+  theme: Theme | null;
 }
 
 /**
@@ -134,6 +137,7 @@ export async function lireSession(): Promise<SessionActive | null> {
       nom: users.fullName,
       email: users.email,
       doitChangerMotDePasse: users.mustChangePassword,
+      theme: users.theme,
       statut: users.status,
       organizationId: sessions.organizationId,
       deviceId: sessions.deviceId,
@@ -231,6 +235,7 @@ export async function lireSession(): Promise<SessionActive | null> {
       automatique: VERROUILLAGE_AUTOMATIQUE,
     }),
     delaiVerrouillage,
+    theme: themeDuCompte(ligne.theme),
   };
 }
 
