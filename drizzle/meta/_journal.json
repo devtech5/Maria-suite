@@ -953,6 +953,13 @@
       "when": 1797343134637,
       "tag": "0135_journal_pointage_chantier",
       "breakpoints": true
+    },
+    {
+      "idx": 136,
+      "version": "7",
+      "when": 1797343623679,
+      "tag": "0136_contrats_travail",
+      "breakpoints": true
     }
   ]
 }
