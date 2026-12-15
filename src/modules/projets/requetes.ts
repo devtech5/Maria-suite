@@ -300,6 +300,8 @@ export interface FactureProjet {
   datePiece: string | null;
   totalHt: number;
   totalTtc: number;
+  /** TTC moins retenue de garantie et avance imputée (facture de situation). */
+  netAPayer: number;
   regle: number;
 }
 
@@ -313,9 +315,10 @@ async function facturesDuProjet(organizationId: string, projetId: string): Promi
     date_piece: string | Date | null;
     total_ht: string;
     total_ttc: string;
+    net_a_payer: string;
     regle: string;
   }>(sql`
-    select p.id, p.numero, p.nature, p.statut, p.date_piece, p.total_ht, p.total_ttc,
+    select p.id, p.numero, p.nature, p.statut, p.date_piece, p.total_ht, p.total_ttc, p.net_a_payer,
            (select coalesce(sum(r.montant), 0) from reglements_piece r where r.piece_id = p.id and r.deleted_at is null and r.annule_le is null) as regle
     from pieces_commerciales p
     where p.organization_id = ${organizationId} and p.projet_id = ${projetId} and p.deleted_at is null
@@ -329,6 +332,7 @@ async function facturesDuProjet(organizationId: string, projetId: string): Promi
     datePiece: iso(l.date_piece),
     totalHt: Number(l.total_ht),
     totalTtc: Number(l.total_ttc),
+    netAPayer: Number(l.net_a_payer),
     regle: Number(l.regle),
   }));
 }

@@ -1,6 +1,6 @@
 {
-  "id": "b049a8b5-bb05-4209-9c86-a6c2a60ae288",
-  "prevId": "5030dc7f-d38e-44b6-bfd6-24335be456ab",
+  "id": "d1970ab3-65a8-4c35-9733-6bb8637531ec",
+  "prevId": "573b7eaa-a307-4036-b700-dd81c48ec627",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -24629,6 +24629,36 @@
           "notNull": true,
           "default": 0
         },
+        "situation_id": {
+          "name": "situation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "retenue_garantie": {
+          "name": "retenue_garantie",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "avance_imputee": {
+          "name": "avance_imputee",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "net_a_payer": {
+          "name": "net_a_payer",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false,
+          "generated": {
+            "as": "total_ttc - retenue_garantie - avance_imputee",
+            "type": "stored"
+          }
+        },
         "ecriture_numero": {
           "name": "ecriture_numero",
           "type": "text",
@@ -24768,6 +24798,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "pieces_commerciales_situation_unique": {
+          "name": "pieces_commerciales_situation_unique",
+          "columns": [
+            {
+              "expression": "situation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"pieces_commerciales\".\"situation_id\" IS NOT NULL AND \"pieces_commerciales\".\"statut\" <> 'annulee' AND \"pieces_commerciales\".\"deleted_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -24848,6 +24894,19 @@
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
+        },
+        "pieces_commerciales_situation_id_situations_travaux_id_fk": {
+          "name": "pieces_commerciales_situation_id_situations_travaux_id_fk",
+          "tableFrom": "pieces_commerciales",
+          "tableTo": "situations_travaux",
+          "columnsFrom": [
+            "situation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -24874,6 +24933,10 @@
         "pieces_commerciales_annulation_motivee": {
           "name": "pieces_commerciales_annulation_motivee",
           "value": "\"pieces_commerciales\".\"statut\" <> 'annulee' OR \"pieces_commerciales\".\"motif_annulation\" IS NOT NULL"
+        },
+        "pieces_commerciales_deductions": {
+          "name": "pieces_commerciales_deductions",
+          "value": "\"pieces_commerciales\".\"retenue_garantie\" >= 0 AND \"pieces_commerciales\".\"avance_imputee\" >= 0 AND \"pieces_commerciales\".\"retenue_garantie\" + \"pieces_commerciales\".\"avance_imputee\" <= \"pieces_commerciales\".\"total_ttc\""
         }
       },
       "isRLSEnabled": false
@@ -26077,154 +26140,6 @@
           "value": "(\"situations_travaux\".\"annulee_le\" IS NULL) = (\"situations_travaux\".\"motif_annulation\" IS NULL)"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.depenses_postes_dqe": {
-      "name": "depenses_postes_dqe",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "depense_id": {
-          "name": "depense_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "poste_id": {
-          "name": "poste_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "rattachee_par_user_id": {
-          "name": "rattachee_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "depenses_postes_dqe_depense": {
-          "name": "depenses_postes_dqe_depense",
-          "columns": [
-            {
-              "expression": "depense_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "depenses_postes_dqe_poste_idx": {
-          "name": "depenses_postes_dqe_poste_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "poste_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "depenses_postes_dqe_organization_id_organizations_id_fk": {
-          "name": "depenses_postes_dqe_organization_id_organizations_id_fk",
-          "tableFrom": "depenses_postes_dqe",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "depenses_postes_dqe_depense_id_depenses_id_fk": {
-          "name": "depenses_postes_dqe_depense_id_depenses_id_fk",
-          "tableFrom": "depenses_postes_dqe",
-          "tableTo": "depenses",
-          "columnsFrom": [
-            "depense_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "depenses_postes_dqe_poste_id_postes_dqe_id_fk": {
-          "name": "depenses_postes_dqe_poste_id_postes_dqe_id_fk",
-          "tableFrom": "depenses_postes_dqe",
-          "tableTo": "postes_dqe",
-          "columnsFrom": [
-            "poste_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.ouvrages": {

@@ -30,6 +30,7 @@ import {
   enregistrerBrouillonDans,
   supprimerBrouillonDans,
 } from "./creation";
+import { facturerSituationDans } from "./situations";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -40,6 +41,7 @@ export type Resultat =
 
 function rafraichir() {
   revalidatePath("/commercial", "layout");
+  revalidatePath("/projets", "layout");
   revalidatePath("/stock", "layout");
   revalidatePath("/comptabilite", "layout");
   revalidatePath("/");
@@ -193,6 +195,19 @@ export async function convertirDevis(pieceId: string): Promise<Resultat> {
     );
     await tracer({ action: "devis.convertir", entite: "piece_commerciale", entiteId: pieceId, apres: { facture: id } });
     return { ok: true, id, message: "Facture préparée en brouillon : relisez-la puis émettez-la." };
+  });
+}
+
+/**
+ * Facture une situation de travaux : facture émise aussitôt, retenue de
+ * garantie et remboursement de l'avance déduits, net à payer à encaisser.
+ */
+export async function facturerSituation(situationId: string, datePiece: string): Promise<Resultat> {
+  return operer("commercial.piece.gerer", async (organizationId, userId) => {
+    if (!UUID.test(situationId)) return { ok: false, message: "Situation introuvable." };
+    const { id, numero, netAPayer } = await db.transaction((tx) => facturerSituationDans(tx, organizationId, situationId, userId, datePiece));
+    revalidatePath("/projets", "layout");
+    return { ok: true, id, numero, message: `Facture ${numero} émise : ${netAPayer.toLocaleString("fr-FR")} F net à payer.` };
   });
 }
 
