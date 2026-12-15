@@ -69,6 +69,11 @@ export const COMPTES = {
   tvaRecuperable: { numero: "4451", libelle: "TVA récupérable sur achats" },
   ventesMarchandises: { numero: "701", libelle: "Ventes de marchandises" },
   servicesVendus: { numero: "706", libelle: "Services vendus" },
+  travauxFactures: { numero: "705", libelle: "Travaux facturés" },
+  /** Retenue de garantie gardée par le maître d'ouvrage jusqu'à la réception des travaux. */
+  retenuesGarantie: { numero: "4117", libelle: "Clients, retenues de garantie" },
+  /** Avance de démarrage reçue du client, remboursée par précompte sur les situations. */
+  avancesClients: { numero: "4191", libelle: "Clients, avances et acomptes reçus" },
   achatsMarchandises: { numero: "601", libelle: "Achats de marchandises" },
   banque: { numero: "521", libelle: "Banques" },
   caisse: { numero: "571", libelle: "Caisse" },
@@ -268,6 +273,55 @@ export function ecritureAvoir(piece: PieceVente): Ecriture {
       debit: ligne.credit,
       credit: ligne.debit,
     })),
+  });
+}
+
+/**
+ * Déductions d'une facture de situation de travaux.
+ *
+ *   4117 Retenues de garantie   débit   retenue de la période
+ *   4191 Avances reçues         débit   avance remboursée sur la période
+ *   411 Clients                 crédit  leur somme
+ *
+ * Pièce `FAC-…-DED`, rattachée à la facture.
+ *
+ * La facture débite le client du TTC ; ces deux sommes, il ne les versera
+ * pas maintenant. La retenue reste une créance, isolée au 4117 jusqu'à la
+ * réception ; l'avance, déjà reçue, s'impute sur le 4191. Le 411 ne garde
+ * ouvert que le net à payer.
+ */
+export function ecritureDeductionsSituation(d: {
+  numero: string;
+  date: string;
+  client: string;
+  compteAuxiliaire: string;
+  retenue: number;
+  avance: number;
+}): Ecriture {
+  if (!Number.isSafeInteger(d.retenue) || !Number.isSafeInteger(d.avance) || d.retenue < 0 || d.avance < 0) {
+    throw new Error("Déductions de situation invalides.");
+  }
+  const lignes: LigneEcriture[] = [];
+  if (d.retenue > 0) {
+    lignes.push({ compte: COMPTES.retenuesGarantie.numero, libelleCompte: COMPTES.retenuesGarantie.libelle, debit: d.retenue, credit: 0 });
+  }
+  if (d.avance > 0) {
+    lignes.push({ compte: COMPTES.avancesClients.numero, libelleCompte: COMPTES.avancesClients.libelle, debit: d.avance, credit: 0 });
+  }
+  lignes.push({
+    compte: COMPTES.clients.numero,
+    libelleCompte: COMPTES.clients.libelle,
+    auxiliaire: d.compteAuxiliaire,
+    debit: 0,
+    credit: d.retenue + d.avance,
+  });
+  return exigerEquilibre({
+    journal: "VE",
+    date: d.date,
+    // Pièce distincte de la facture : une pièce n'a qu'une écriture par origine.
+    piece: `${d.numero}-DED`,
+    libelle: `Retenue de garantie et avance — ${d.numero} — ${d.client}`,
+    lignes,
   });
 }
 
