@@ -33,6 +33,8 @@ import {
   type OptionIntervenant,
 } from "./formulaires";
 
+import { chantiersOuverts } from "@/modules/projets/journal";
+
 export const metadata: Metadata = { title: "Intervenants" };
 
 const SANS_CHANTIER = "Sans affectation";
@@ -184,7 +186,7 @@ export default async function PageIntervenants({ searchParams }: PageProps<"/rh/
         sousTitre="Main-d'œuvre payée à la journée, à la tâche ou à l'unité d'œuvre"
         actions={
           <>
-            <FormulairePointage intervenants={options} />
+            <FormulairePointage intervenants={options} chantiers={await chantiersOuverts(session.organizationId)} />
             <FormulaireIntervenant premier={intervenants.length === 0} />
           </>
         }

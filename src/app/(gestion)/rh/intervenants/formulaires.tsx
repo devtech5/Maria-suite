@@ -186,8 +186,11 @@ export function FormulaireIntervenant({ premier = false }: { premier?: boolean }
  */
 export function FormulairePointage({
   intervenants,
+  chantiers = [],
 }: {
   intervenants: OptionIntervenant[];
+  /** Chantiers (projets) ouverts : rattacher le pointage donne le bilan du chantier. */
+  chantiers?: { id: string; libelle: string }[];
 }) {
   const [ouvert, setOuvert] = useState(false);
   const [id, setId] = useState(intervenants[0]?.id ?? "");
@@ -302,6 +305,22 @@ export function FormulairePointage({
                 className={CLASSE_CHAMP}
               />
             </Champ>
+
+            {chantiers.length > 0 && (
+              <Champ
+                libelle="Projet"
+                precision="Facultatif : compte dans le bilan du chantier."
+              >
+                <select name="projetId" defaultValue="" className={CLASSE_CHAMP}>
+                  <option value="">Aucun</option>
+                  {chantiers.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.libelle}
+                    </option>
+                  ))}
+                </select>
+              </Champ>
+            )}
 
             <Champ
               libelle="Motif"
