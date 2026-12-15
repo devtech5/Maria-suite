@@ -6,6 +6,7 @@ import { saisir } from "@/components/ui/dialogues";
 import { FormulaireRepliable, Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP, Champ } from "@/components/ui/primitives";
 import { fmt, fmtTaux } from "@/lib/format";
+import { facturerSituation } from "@/modules/facturation/actions";
 import { annulerSituation, enregistrerConditions, etablirSituation } from "@/modules/projets/situations-actions";
 import { decompter, type ConditionsSituation, type Cumul } from "@/modules/projets/situations-regles";
 
@@ -160,5 +161,44 @@ export function AnnulerSituation({ projetId, situationId, numero }: { projetId: 
       </button>
       {op.resultat && !op.resultat.ok && <Retour resultat={op.resultat} />}
     </span>
+  );
+}
+
+/**
+ * Facturer une situation : la facture s'émet aussitôt, au HT de la période,
+ * retenue de garantie et remboursement de l'avance déduits.
+ */
+export function FacturerSituation({
+  situationId,
+  numero,
+  netAPayer,
+  aujourdhui,
+}: {
+  situationId: string;
+  numero: string;
+  netAPayer: number;
+  aujourdhui: string;
+}) {
+  return (
+    <FormulaireRepliable
+      libelle="Facturer"
+      titre={`Facturer la situation ${numero}`}
+      variante="discret"
+      action={async (d) => {
+        const r = await facturerSituation(situationId, String(d.get("datePiece") ?? ""));
+        return r.ok ? { ok: true, message: r.message ?? "Facture émise." } : r;
+      }}
+    >
+      <div className="space-y-3">
+        <Champ libelle="Date de la facture">
+          <input name="datePiece" type="date" required defaultValue={aujourdhui} className={CLASSE_CHAMP} />
+        </Champ>
+        <p className="text-sm text-[var(--encre-douce)]">
+          La facture est émise tout de suite, numérotée, au client du projet : une ligne « Travaux exécutés » au HT de la situation, la TVA
+          du marché, puis la retenue de garantie et le remboursement de l&apos;avance en déduction. Net à payer d&apos;après le décompte :{" "}
+          <span className="chiffres font-semibold">{fmt(netAPayer)} F</span> (la TVA de la facture peut s&apos;en écarter d&apos;un franc).
+        </p>
+      </div>
+    </FormulaireRepliable>
   );
 }

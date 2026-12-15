@@ -40,6 +40,7 @@ import * as planning from "@/modules/planning/schema";
 import * as presences from "@/modules/presences/schema";
 import * as prestataires from "@/modules/prestataires/schema";
 import * as projets from "@/modules/projets/schema";
+import * as projetsJournal from "@/modules/projets/journal-schema";
 import * as projetsSituations from "@/modules/projets/situations-schema";
 import * as projetsTerrain from "@/modules/projets/terrain-schema";
 import * as prospection from "@/modules/prospection/schema";
@@ -90,7 +91,7 @@ const GROUPES: { libelle: string; schemas: Record<string, unknown>[] }[] = [
   { libelle: "Planning", schemas: [planning] },
   { libelle: "Per diem", schemas: [perdiem] },
   { libelle: "Missions", schemas: [missions] },
-  { libelle: "Projets", schemas: [projets, projetsTerrain, projetsSituations] },
+  { libelle: "Projets", schemas: [projets, projetsTerrain, projetsSituations, projetsJournal] },
   { libelle: "Calculs chantier", schemas: [calculs] },
   { libelle: "Actifs", schemas: [actifs] },
   { libelle: "Parc auto", schemas: [parcAuto] },
@@ -146,7 +147,8 @@ function decrireColonne(c: PgColumn, references: Map<string, string>, cles: Read
     obligatoire: c.notNull,
     reference: references.get(c.name) ?? null,
     typeEnum: enumeration?.enum?.enumName ?? null,
-    cle: cles.has(c.name),
+    // Une colonne calculée par la base (GENERATED) se lit, ne se saisit jamais.
+    cle: cles.has(c.name) || c.generated !== undefined,
   };
 }
 

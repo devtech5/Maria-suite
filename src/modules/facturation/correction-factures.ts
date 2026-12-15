@@ -163,6 +163,7 @@ export async function corrigerFactureDans(
   if (!acteur.administre) throw new Error("Seul qui administre les factures clients les rectifie.");
   const { piece } = await factureEmise(tx, organizationId, id);
   if (piece.statut !== "emise") throw new Error(`${piece.numero} n'est plus une facture émise : elle ne se rectifie pas.`);
+  if (piece.situationId) throw new Error(`${piece.numero} facture une situation de travaux : annulez-la, corrigez la situation, puis refacturez-la.`);
   if (demande.clientId !== piece.clientId) throw new Error("Une facture rectificative reste adressée au même client.");
 
   // La nouvelle facture d'abord en brouillon : son total se contrôle avant de rien défaire.
@@ -340,6 +341,7 @@ export async function annulerAvoirDans(
         .from(piecesCommerciales)
         .where(and(eq(piecesCommerciales.remplaceId, f.id), isNull(piecesCommerciales.deletedAt)));
       if (remplacante) throw new Error(`${f.numero} a été remplacée par ${remplacante.numero} : son avoir ne s'annule plus. Corrigez ${remplacante.numero}.`);
+      if (f.situationId) throw new Error(`${f.numero} facturait une situation de travaux : refacturez la situation plutôt que d'annuler son avoir.`);
       facture = f;
     }
   }

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { auditLogs, organizations } from "@/db/schema";
@@ -8,6 +8,7 @@ import { newId } from "@/lib/ids";
 import { prochainNumero, type Transaction } from "@/lib/sequences";
 import { jourLocal } from "@/modules/presences/calcul";
 
+import { piecesCommerciales } from "@/modules/facturation/schema";
 import { tiers } from "@/modules/tiers/schema";
 
 import { projets } from "./schema";
@@ -198,6 +199,11 @@ export async function annulerSituationPour(organizationId: string, userId: strin
       .orderBy(desc(situationsTravaux.rang))
       .limit(1);
     if (derniere && derniere.rang !== s.rang) throw new Error("Seule la dernière situation s'annule : la suivante part de son cumul.");
+    const [facture] = await tx
+      .select({ numero: piecesCommerciales.numero })
+      .from(piecesCommerciales)
+      .where(and(eq(piecesCommerciales.organizationId, organizationId), eq(piecesCommerciales.situationId, id), ne(piecesCommerciales.statut, "annulee"), isNull(piecesCommerciales.deletedAt)));
+    if (facture) throw new Error(`Cette situation est facturée (${facture.numero ?? "brouillon"}) : annulez d'abord la facture.`);
     await tx
       .update(situationsTravaux)
       .set({ annuleeLe: new Date(), motifAnnulation: m.slice(0, 300), updatedAt: new Date(), version: sql`${situationsTravaux.version} + 1` })

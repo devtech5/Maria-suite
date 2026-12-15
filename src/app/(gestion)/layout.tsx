@@ -1,6 +1,7 @@
 import { BandeauDemo } from "@/components/coque/bandeau-demo";
 import { SignatureMaria } from "@/components/coque/signature";
 import { BarreLaterale, EnTete } from "@/components/coque/barre-laterale";
+import { BasculeTheme, SynchroTheme } from "@/components/coque/bascule-theme";
 import { Calculette } from "@/components/coque/calculette";
 import { Cloche } from "@/components/coque/cloche";
 import { FilAriane } from "@/components/coque/fil-ariane";
@@ -101,6 +102,7 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
               contexte={<FilAriane entreprise={session.organizationNom} exercice={exerciceCourant} exercices={[exerciceCourant]} />}
               outils={
                 <>
+                  <BasculeTheme />
                   {aides && <AideContextuelle aides={aides} />}
                   <Calculette />
                   <Cloche />
@@ -125,6 +127,7 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
           </footer>
         </div>
       </div>
+      <SynchroTheme theme={session.theme} />
       <VerrouInactivite
         cible="coque-gestion"
         delaiMinutes={session.delaiVerrouillage}

@@ -6,6 +6,7 @@ import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { EnTetePage, Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { fmt, fmtDateIso, fmtTauxBp } from "@/lib/format";
+import { facturesDesSituations } from "@/modules/facturation/situations";
 import { situationDe } from "@/modules/projets/situations";
 import type { Cumul } from "@/modules/projets/situations-regles";
 import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
@@ -32,7 +33,8 @@ export default async function PageSituation({ params }: PageProps<"/projets/[id]
     { libelle: "Net à payer TTC", cle: "netAPayer", signe: 1 },
   ];
 
-  const identite = await identiteEntreprise(session.organizationId);
+  const [identite, factures] = await Promise.all([identiteEntreprise(session.organizationId), facturesDesSituations(session.organizationId, s.projetId)]);
+  const facture = factures.get(s.id) ?? null;
 
   return (
     <>
@@ -54,6 +56,18 @@ export default async function PageSituation({ params }: PageProps<"/projets/[id]
       <div className="mb-4 flex flex-wrap gap-2">
         {s.annulee && <Pastille ton="danger">Annulée : {s.motifAnnulation}</Pastille>}
         <Pastille>Avancement {fmtTauxBp(d.avancementBp)}</Pastille>
+        {!s.annulee &&
+          (facture ? (
+            <span className="print:hidden">
+              <Pastille ton={facture.regle >= facture.netAPayer ? "valide" : "marque"}>
+                Facture {facture.numero} · net {fmt(facture.netAPayer)} F · encaissé {fmt(facture.regle)} F
+              </Pastille>
+            </span>
+          ) : (
+            <span className="print:hidden">
+              <Pastille ton="alerte">À facturer</Pastille>
+            </span>
+          ))}
       </div>
 
       <Tableau>

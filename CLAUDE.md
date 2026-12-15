@@ -967,6 +967,20 @@ l'établissement comme à l'annulation. Droit : `projet.situations.gerer` ;
 la lecture suit `projet.consulter`. Écrans : section de la fiche projet,
 décompte à `/projets/[id]/situations/[situationId]`.
 
+**Facture d'une situation** (`src/modules/facturation/situations.ts`,
+droit `commercial.piece.gerer`) : émise aussitôt, sans brouillon, au client
+du projet ; une ligne « Travaux exécutés » au HT de la période, compte 705,
+taux du marché. `pieces_commerciales.situation_id` (une seule facture
+vivante par situation, index partiel), `retenue_garantie`,
+`avance_imputee` et `net_a_payer` (colonne GÉNÉRÉE = TTC − déductions).
+Écritures : la facture, puis `FAC-…-DED` (4117 retenue et 4191 avance au
+débit, 411 au crédit). Tout « reste dû » se calcule sur `net_a_payer`,
+jamais sur `total_ttc`. Pas de rectification ; l'annulation par avoir
+contrepasse aussi les déductions (`FAC-…-DED-A`) et libère la situation ;
+l'avoir d'une telle facture ne s'annule pas. Une situation facturée ne
+s'annule qu'après sa facture. L'avoir reprend compte et taux exacts des
+lignes de la facture (`alignerLignesAvoir`).
+
 ## Calculs chantier
 
 `src/modules/calculs/` (règles pures dans `regles.ts`). Béton et fer,
@@ -1080,3 +1094,30 @@ l'isolation entre entreprises est assurée par le filtre `organization_id`.
 RLS est la défense en profondeur — si un outil expose un jour le schéma
 `public` (API REST automatique, rôle de lecture), rien n'y fuit.
 `pnpm db:check` le vérifie.
+
+## Journal et pointage de chantier
+
+`src/modules/projets/journal*.ts` (règles pures dans `journal-regles.ts`,
+base dans `journal.ts`, accès dans `journal-acces.ts`). Onglets « Journal »
+et « Pointage » de la fiche projet (`/projets/[id]/journal`,
+`/projets/[id]/pointage`, `?jour=AAAA-MM-JJ`, jour du fuseau de
+l'entreprise, jamais à venir).
+
+Journal : une page par chantier et par jour (`journaux_chantier`, index
+unique partiel) — météo, arrêt pour intempéries, effectifs, travaux,
+avancement en % ENTIER, EPI, matériel livré/consommé en JSON (quantités en
+MILLIÈMES, `lireQuantiteSaisie`), incidents, décisions, photos
+(`photos_journal_chantier`, dépôt `src/lib/stockage`, URL signée). Rédigée
+par l'équipe en poste, le chef de projet ou `projet.gerer` ; soumise, elle
+se valide ou se renvoie avec motif par le conducteur de travaux (le
+superviseur du projet), le chef de projet ou `projet.gerer`
+(`peutExaminer`). Validée, elle ne bouge plus.
+
+Pointage : `presences_chantier` (arrivée, départ, un passage par jour et par
+intervenant). Au départ d'un intervenant payé À LA JOURNÉE, un pointage
+immuable (`pointages`, `projet_id`) est écrit pour la fraction retenue
+(journée, demi-journée) au taux de sa fiche ; annuler la présence écrit le
+pointage inverse. `pointages.projet_id` et `bons_paiement.projet_id` /
+`avance` donnent le bilan du chantier (`bilanChantier`) : dû, versé,
+avances, reste dû (négatif : avance non couverte). Le formulaire de
+pointage du Personnel propose aussi le projet.
