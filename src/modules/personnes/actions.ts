@@ -447,6 +447,7 @@ const schemaPointage = z.object({
   sens: z.enum(["pointer", "corriger"]),
   taux: montant.optional(),
   affectation: z.string().trim().max(80).optional(),
+  projetId: z.string().regex(UUID, "Projet inconnu.").optional(),
   motif: z.string().trim().max(200).optional(),
 });
 
@@ -465,6 +466,7 @@ export async function enregistrerPointage(
     sens: donnees.get("sens") ?? "pointer",
     taux: texte(donnees, "taux"),
     affectation: texte(donnees, "affectation"),
+    projetId: texte(donnees, "projetId"),
     motif: texte(donnees, "motif"),
   });
 
@@ -489,6 +491,7 @@ export async function enregistrerPointage(
             valeurs.sens === "corriger" ? -valeurs.quantite : valeurs.quantite,
           taux: valeurs.taux ?? null,
           affectation: valeurs.affectation ?? null,
+          projetId: valeurs.projetId ?? null,
           motif: valeurs.motif ?? null,
         },
         session.userId,

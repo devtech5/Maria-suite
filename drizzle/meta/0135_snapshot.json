@@ -1,5 +1,5 @@
 {
-  "id": "d1970ab3-65a8-4c35-9733-6bb8637531ec",
+  "id": "96cad08e-74fb-46a7-a7db-6171d820123b",
   "prevId": "573b7eaa-a307-4036-b700-dd81c48ec627",
   "version": "7",
   "dialect": "postgresql",
@@ -6201,6 +6201,19 @@
           "primaryKey": false,
           "notNull": false
         },
+        "projet_id": {
+          "name": "projet_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "avance": {
+          "name": "avance",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "ecriture_numero": {
           "name": "ecriture_numero",
           "type": "text",
@@ -6320,6 +6333,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "bons_paiement_projet_idx": {
+          "name": "bons_paiement_projet_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "projet_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -6347,6 +6381,19 @@
             "id"
           ],
           "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "bons_paiement_projet_id_projets_id_fk": {
+          "name": "bons_paiement_projet_id_projets_id_fk",
+          "tableFrom": "bons_paiement",
+          "tableTo": "projets",
+          "columnsFrom": [
+            "projet_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -7021,6 +7068,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "projet_id": {
+          "name": "projet_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "piece": {
           "name": "piece",
           "type": "text",
@@ -7116,6 +7169,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "pointages_projet_idx": {
+          "name": "pointages_projet_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "projet_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -7143,6 +7217,19 @@
             "id"
           ],
           "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "pointages_projet_id_projets_id_fk": {
+          "name": "pointages_projet_id_projets_id_fk",
+          "tableFrom": "pointages",
+          "tableTo": "projets",
+          "columnsFrom": [
+            "projet_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -26142,217 +26229,8 @@
       },
       "isRLSEnabled": false
     },
-    "public.ouvrages": {
-      "name": "ouvrages",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "code": {
-          "name": "code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "lot": {
-          "name": "lot",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "designation": {
-          "name": "designation",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "unite": {
-          "name": "unite",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "materiaux": {
-          "name": "materiaux",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "main_oeuvre": {
-          "name": "main_oeuvre",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "materiel": {
-          "name": "materiel",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "coefficient_bp": {
-          "name": "coefficient_bp",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 13000
-        },
-        "prix_unitaire": {
-          "name": "prix_unitaire",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "actif": {
-          "name": "actif",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "ouvrages_code_unique": {
-          "name": "ouvrages_code_unique",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "code",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"ouvrages\".\"deleted_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ouvrages_lot_idx": {
-          "name": "ouvrages_lot_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "lot",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "actif",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "ouvrages_organization_id_organizations_id_fk": {
-          "name": "ouvrages_organization_id_organizations_id_fk",
-          "tableFrom": "ouvrages",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "ouvrages_lot": {
-          "name": "ouvrages_lot",
-          "value": "\"ouvrages\".\"lot\" IN ('installation', 'terrassement', 'fondations', 'gros_oeuvre', 'charpente_couverture', 'etancheite', 'enduits', 'menuiserie', 'plomberie', 'electricite', 'revetements', 'faux_plafonds', 'peinture', 'vrd', 'divers')"
-        },
-        "ouvrages_unite": {
-          "name": "ouvrages_unite",
-          "value": "\"ouvrages\".\"unite\" IN ('m3', 'm2', 'ml', 'kg', 't', 'u', 'ens', 'ff')"
-        },
-        "ouvrages_designation": {
-          "name": "ouvrages_designation",
-          "value": "length(\"ouvrages\".\"designation\") BETWEEN 3 AND 300"
-        },
-        "ouvrages_montants": {
-          "name": "ouvrages_montants",
-          "value": "\"ouvrages\".\"materiaux\" >= 0 AND \"ouvrages\".\"main_oeuvre\" >= 0 AND \"ouvrages\".\"materiel\" >= 0 AND \"ouvrages\".\"prix_unitaire\" > 0"
-        },
-        "ouvrages_coefficient": {
-          "name": "ouvrages_coefficient",
-          "value": "\"ouvrages\".\"coefficient_bp\" BETWEEN 10000 AND 30000"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.postes_dqe": {
-      "name": "postes_dqe",
+    "public.journaux_chantier": {
+      "name": "journaux_chantier",
       "schema": "",
       "columns": {
         "id": {
@@ -26374,64 +26252,129 @@
           "primaryKey": false,
           "notNull": true
         },
-        "lot": {
-          "name": "lot",
-          "type": "text",
+        "jour": {
+          "name": "jour",
+          "type": "date",
           "primaryKey": false,
           "notNull": true
         },
-        "rang": {
-          "name": "rang",
+        "meteo": {
+          "name": "meteo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "arret_intemperies": {
+          "name": "arret_intemperies",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "effectif_ouvriers": {
+          "name": "effectif_ouvriers",
           "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ouvrage_id": {
-          "name": "ouvrage_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "code": {
-          "name": "code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "designation": {
-          "name": "designation",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "unite": {
-          "name": "unite",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "quantite_milliemes": {
-          "name": "quantite_milliemes",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "prix_unitaire": {
-          "name": "prix_unitaire",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "debourse_unitaire": {
-          "name": "debourse_unitaire",
-          "type": "bigint",
           "primaryKey": false,
           "notNull": true,
           "default": 0
         },
-        "cree_par_user_id": {
-          "name": "cree_par_user_id",
+        "effectif_encadrement": {
+          "name": "effectif_encadrement",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "effectif_sous_traitants": {
+          "name": "effectif_sous_traitants",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "travaux_realises": {
+          "name": "travaux_realises",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "avancement": {
+          "name": "avancement",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "epi_conformes": {
+          "name": "epi_conformes",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "securite": {
+          "name": "securite",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "materiels": {
+          "name": "materiels",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "incidents": {
+          "name": "incidents",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decisions": {
+          "name": "decisions",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "observations": {
+          "name": "observations",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "statut": {
+          "name": "statut",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'brouillon'"
+        },
+        "redige_par_user_id": {
+          "name": "redige_par_user_id",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "soumis_le": {
+          "name": "soumis_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "valide_par_user_id": {
+          "name": "valide_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "valide_le": {
+          "name": "valide_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "commentaire": {
+          "name": "commentaire",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -26464,8 +26407,30 @@
         }
       },
       "indexes": {
-        "postes_dqe_projet_idx": {
-          "name": "postes_dqe_projet_idx",
+        "journaux_chantier_jour_unique": {
+          "name": "journaux_chantier_jour_unique",
+          "columns": [
+            {
+              "expression": "projet_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "jour",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"journaux_chantier\".\"deleted_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "journaux_chantier_projet_idx": {
+          "name": "journaux_chantier_projet_idx",
           "columns": [
             {
               "expression": "organization_id",
@@ -26480,13 +26445,7 @@
               "nulls": "last"
             },
             {
-              "expression": "lot",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "rang",
+              "expression": "jour",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -26499,9 +26458,9 @@
         }
       },
       "foreignKeys": {
-        "postes_dqe_organization_id_organizations_id_fk": {
-          "name": "postes_dqe_organization_id_organizations_id_fk",
-          "tableFrom": "postes_dqe",
+        "journaux_chantier_organization_id_organizations_id_fk": {
+          "name": "journaux_chantier_organization_id_organizations_id_fk",
+          "tableFrom": "journaux_chantier",
           "tableTo": "organizations",
           "columnsFrom": [
             "organization_id"
@@ -26512,9 +26471,9 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "postes_dqe_projet_id_projets_id_fk": {
-          "name": "postes_dqe_projet_id_projets_id_fk",
-          "tableFrom": "postes_dqe",
+        "journaux_chantier_projet_id_projets_id_fk": {
+          "name": "journaux_chantier_projet_id_projets_id_fk",
+          "tableFrom": "journaux_chantier",
           "tableTo": "projets",
           "columnsFrom": [
             "projet_id"
@@ -26525,12 +26484,25 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "postes_dqe_ouvrage_id_ouvrages_id_fk": {
-          "name": "postes_dqe_ouvrage_id_ouvrages_id_fk",
-          "tableFrom": "postes_dqe",
-          "tableTo": "ouvrages",
+        "journaux_chantier_redige_par_user_id_users_id_fk": {
+          "name": "journaux_chantier_redige_par_user_id_users_id_fk",
+          "tableFrom": "journaux_chantier",
+          "tableTo": "users",
           "columnsFrom": [
-            "ouvrage_id"
+            "redige_par_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "journaux_chantier_valide_par_user_id_users_id_fk": {
+          "name": "journaux_chantier_valide_par_user_id_users_id_fk",
+          "tableFrom": "journaux_chantier",
+          "tableTo": "users",
+          "columnsFrom": [
+            "valide_par_user_id"
           ],
           "columnsTo": [
             "id"
@@ -26543,21 +26515,432 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "postes_dqe_lot": {
-          "name": "postes_dqe_lot",
-          "value": "\"postes_dqe\".\"lot\" IN ('installation', 'terrassement', 'fondations', 'gros_oeuvre', 'charpente_couverture', 'etancheite', 'enduits', 'menuiserie', 'plomberie', 'electricite', 'revetements', 'faux_plafonds', 'peinture', 'vrd', 'divers')"
+        "journaux_chantier_statut": {
+          "name": "journaux_chantier_statut",
+          "value": "\"journaux_chantier\".\"statut\" in ('brouillon', 'soumis', 'valide', 'a_reprendre')"
         },
-        "postes_dqe_unite": {
-          "name": "postes_dqe_unite",
-          "value": "\"postes_dqe\".\"unite\" IN ('m3', 'm2', 'ml', 'kg', 't', 'u', 'ens', 'ff')"
+        "journaux_chantier_meteo": {
+          "name": "journaux_chantier_meteo",
+          "value": "\"journaux_chantier\".\"meteo\" IS NULL OR \"journaux_chantier\".\"meteo\" in ('ensoleille', 'nuageux', 'pluie', 'orage', 'vent')"
         },
-        "postes_dqe_designation": {
-          "name": "postes_dqe_designation",
-          "value": "length(\"postes_dqe\".\"designation\") BETWEEN 2 AND 300"
+        "journaux_chantier_avancement": {
+          "name": "journaux_chantier_avancement",
+          "value": "\"journaux_chantier\".\"avancement\" IS NULL OR \"journaux_chantier\".\"avancement\" BETWEEN 0 AND 100"
         },
-        "postes_dqe_montants": {
-          "name": "postes_dqe_montants",
-          "value": "\"postes_dqe\".\"quantite_milliemes\" >= 0 AND \"postes_dqe\".\"prix_unitaire\" >= 0 AND \"postes_dqe\".\"debourse_unitaire\" >= 0"
+        "journaux_chantier_effectifs": {
+          "name": "journaux_chantier_effectifs",
+          "value": "\"journaux_chantier\".\"effectif_ouvriers\" BETWEEN 0 AND 10000 AND \"journaux_chantier\".\"effectif_encadrement\" BETWEEN 0 AND 10000 AND \"journaux_chantier\".\"effectif_sous_traitants\" BETWEEN 0 AND 10000"
+        },
+        "journaux_chantier_renvoi_motive": {
+          "name": "journaux_chantier_renvoi_motive",
+          "value": "\"journaux_chantier\".\"statut\" <> 'a_reprendre' OR \"journaux_chantier\".\"commentaire\" IS NOT NULL"
+        },
+        "journaux_chantier_validation": {
+          "name": "journaux_chantier_validation",
+          "value": "\"journaux_chantier\".\"statut\" <> 'valide' OR (\"journaux_chantier\".\"valide_par_user_id\" IS NOT NULL AND \"journaux_chantier\".\"valide_le\" IS NOT NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.photos_journal_chantier": {
+      "name": "photos_journal_chantier",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "journal_id": {
+          "name": "journal_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "chemin": {
+          "name": "chemin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nom_fichier": {
+          "name": "nom_fichier",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type_mime": {
+          "name": "type_mime",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "taille_octets": {
+          "name": "taille_octets",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "legende": {
+          "name": "legende",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "depose_par_user_id": {
+          "name": "depose_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "photos_journal_chantier_chemin_unique": {
+          "name": "photos_journal_chantier_chemin_unique",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "chemin",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "photos_journal_chantier_journal_idx": {
+          "name": "photos_journal_chantier_journal_idx",
+          "columns": [
+            {
+              "expression": "journal_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "photos_journal_chantier_organization_id_organizations_id_fk": {
+          "name": "photos_journal_chantier_organization_id_organizations_id_fk",
+          "tableFrom": "photos_journal_chantier",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "photos_journal_chantier_journal_id_journaux_chantier_id_fk": {
+          "name": "photos_journal_chantier_journal_id_journaux_chantier_id_fk",
+          "tableFrom": "photos_journal_chantier",
+          "tableTo": "journaux_chantier",
+          "columnsFrom": [
+            "journal_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "photos_journal_chantier_depose_par_user_id_users_id_fk": {
+          "name": "photos_journal_chantier_depose_par_user_id_users_id_fk",
+          "tableFrom": "photos_journal_chantier",
+          "tableTo": "users",
+          "columnsFrom": [
+            "depose_par_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.presences_chantier": {
+      "name": "presences_chantier",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "projet_id": {
+          "name": "projet_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "worker_id": {
+          "name": "worker_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jour": {
+          "name": "jour",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "arrivee": {
+          "name": "arrivee",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "depart": {
+          "name": "depart",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fraction": {
+          "name": "fraction",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pointage_id": {
+          "name": "pointage_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "saisi_par_user_id": {
+          "name": "saisi_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "presences_chantier_jour_unique": {
+          "name": "presences_chantier_jour_unique",
+          "columns": [
+            {
+              "expression": "projet_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "worker_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "jour",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"presences_chantier\".\"deleted_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "presences_chantier_projet_idx": {
+          "name": "presences_chantier_projet_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "projet_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "jour",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "presences_chantier_organization_id_organizations_id_fk": {
+          "name": "presences_chantier_organization_id_organizations_id_fk",
+          "tableFrom": "presences_chantier",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "presences_chantier_projet_id_projets_id_fk": {
+          "name": "presences_chantier_projet_id_projets_id_fk",
+          "tableFrom": "presences_chantier",
+          "tableTo": "projets",
+          "columnsFrom": [
+            "projet_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "presences_chantier_worker_id_workers_id_fk": {
+          "name": "presences_chantier_worker_id_workers_id_fk",
+          "tableFrom": "presences_chantier",
+          "tableTo": "workers",
+          "columnsFrom": [
+            "worker_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "presences_chantier_pointage_id_pointages_id_fk": {
+          "name": "presences_chantier_pointage_id_pointages_id_fk",
+          "tableFrom": "presences_chantier",
+          "tableTo": "pointages",
+          "columnsFrom": [
+            "pointage_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "presences_chantier_saisi_par_user_id_users_id_fk": {
+          "name": "presences_chantier_saisi_par_user_id_users_id_fk",
+          "tableFrom": "presences_chantier",
+          "tableTo": "users",
+          "columnsFrom": [
+            "saisi_par_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "presences_chantier_ordre": {
+          "name": "presences_chantier_ordre",
+          "value": "\"presences_chantier\".\"depart\" IS NULL OR \"presences_chantier\".\"depart\" >= \"presences_chantier\".\"arrivee\""
+        },
+        "presences_chantier_fraction": {
+          "name": "presences_chantier_fraction",
+          "value": "\"presences_chantier\".\"fraction\" IS NULL OR \"presences_chantier\".\"fraction\" BETWEEN 0 AND 1000"
         }
       },
       "isRLSEnabled": false

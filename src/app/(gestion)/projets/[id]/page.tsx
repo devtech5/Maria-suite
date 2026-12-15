@@ -47,6 +47,7 @@ import { TableauDepenses } from "../tableau-depenses";
 import { dqeDe } from "@/modules/projets/dqe";
 import { SectionDqe } from "./section-dqe";
 import { SectionTableauChantier } from "./section-tableau";
+import { OngletsChantier } from "./onglets";
 import { SectionSituations } from "./situations";
 
 export const metadata: Metadata = { title: "Projet" };
@@ -200,6 +201,7 @@ export default async function PageProjet({
           </>
         }
       />
+      <OngletsChantier projetId={projet.id} actif="fiche" />
       {projet.description && (
         <p className="mb-4 max-w-[80ch] text-sm text-[var(--encre-douce)]">
           {projet.description}
