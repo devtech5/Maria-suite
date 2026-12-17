@@ -8,6 +8,8 @@ import { ListeNotifications } from "@/components/communication/liste-notificatio
 import { ToastsNotifications } from "@/components/communication/toasts-notifications";
 import { etatCloche, marquerNotificationsLues, type NotificationVue } from "@/modules/communication/actions";
 import { nouvellesAnnoncees } from "@/modules/communication/presentation-notifications";
+import { debloquerSon, jouerSon, sonDuReleve } from "@/lib/son-notification";
+import { ReglagesSon } from "@/components/communication/reglages-son";
 
 /** Toutes les 30 secondes onglet visible ; rien quand il est caché ou l'écran verrouillé. */
 const PAS_MS = 30_000;
@@ -43,6 +45,8 @@ export function Cloche() {
   const [toasts, setToasts] = useState<NotificationVue[]>([]);
   /** Les notifications déjà vues par cet onglet ; nul avant le premier relevé. */
   const connues = useRef<Set<string> | null>(null);
+  /** Messages non lus au relevé précédent ; nul avant le premier. */
+  const messagesConnus = useRef<number | null>(null);
   const panneau = useRef<HTMLDivElement>(null);
   const routeur = useRouter();
 
@@ -52,6 +56,13 @@ export function Cloche() {
       const etat = await etatCloche();
       const nouvelles = nouvellesAnnoncees(etat.dernieres, connues.current);
       connues.current = new Set([...(connues.current ?? []), ...etat.dernieres.map((n) => n.id)]);
+      const genre = sonDuReleve(
+        nouvelles.map((n) => n.categorie),
+        messagesConnus.current,
+        etat.messages,
+      );
+      messagesConnus.current = etat.messages;
+      if (genre) jouerSon(genre);
       setNonLues(etat.nonLues);
       setDernieres(etat.dernieres);
       setMessages(etat.messages);
@@ -62,6 +73,9 @@ export function Cloche() {
       // Réseau coupé : la cloche garde son dernier état, elle réessaiera.
     }
   }, []);
+
+  // Les navigateurs ne jouent un son qu'après un premier clic ou une touche sur la page.
+  useEffect(() => debloquerSon(), []);
 
   useEffect(() => {
     // Premier relevé au montage, puis à intervalle régulier et au retour sur l'onglet.
@@ -211,6 +225,7 @@ export function Cloche() {
               </button>
             )}
           </div>
+          <ReglagesSon />
           <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
             {visibles.length === 0 ? (
               <p className="px-3 py-8 text-center text-sm text-[var(--encre-faible)]">
