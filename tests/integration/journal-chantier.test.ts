@@ -122,3 +122,17 @@ describe("pointage du chantier", () => {
     expect(presences).toHaveLength(0);
   });
 });
+
+describe("pointage saisi hors ligne", () => {
+  it("garde l'identifiant de présence produit par l'appareil : le départ s'y rattache", async () => {
+    const jour = "2026-03-10";
+    const { id: ferrailleur } = await creerIntervenantPour(org, { nom: "Bamba Ferrailleur", qualification: "Ferrailleur", taux: 7_000 }, user);
+    const presenceId = newId();
+    await pointerArriveePour(org, user, projet, ferrailleur, jour, "07:15", presenceId);
+    expect((await presencesDuJour(org, projet, jour)).map((p) => p.id)).toEqual([presenceId]);
+    expect(await pointerDepartPour(org, user, projet, presenceId, "16:00", 1000)).toEqual({ montant: 7_000 });
+    // Un renvoi de la même arrivée ne crée pas de seconde présence.
+    await expect(pointerArriveePour(org, user, projet, ferrailleur, jour, "07:15", presenceId)).rejects.toThrow(/déjà pointé/);
+  });
+});
+

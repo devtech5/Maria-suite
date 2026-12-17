@@ -5,6 +5,7 @@ import { BarreOnglets } from "@/components/coque/barre-onglets";
 import { BasculeTheme, SynchroTheme } from "@/components/coque/bascule-theme";
 import { Calculette } from "@/components/coque/calculette";
 import { Cloche } from "@/components/coque/cloche";
+import { SynchroHorsLigne } from "@/components/coque/synchro-hors-ligne";
 import { FilAriane } from "@/components/coque/fil-ariane";
 import type { OptionSelecteur } from "@/components/coque/selecteur";
 import { VerrouInactivite } from "@/components/coque/verrou-inactivite";
@@ -115,6 +116,7 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
                   <BasculeTheme />
                   {aides && <AideContextuelle aides={aides} />}
                   <Calculette />
+                  <SynchroHorsLigne />
                   <Cloche />
                 </>
               }

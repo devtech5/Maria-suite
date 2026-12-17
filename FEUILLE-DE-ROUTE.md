@@ -241,7 +241,23 @@ envois WhatsApp, liens publics, vérification des URL signées.
 Chaque lot fait l'objet d'une ou plusieurs PR, avec des tests d'intégration
 de la synchronisation (rejeu, doublon, conflit, numérotation).
 
-### À trancher par la direction avant le lot 0
+### Tranché par la direction (17 décembre 2026)
+
+Les quatre points ci-dessous sont validés tels que proposés : données
+chiffrées et effacées à la déconnexion, 72 heures, déverrouillage hors
+ligne par le mot de passe, écrans exclus = paie, validations, comptabilité,
+trésorerie (sauf demande de bon), comptes et droits, Meeting, mail, WhatsApp.
+
+**Lot 1 livré** (socle réduit + premières saisies) : instantané par compte
+plutôt que `change_log` (les déclencheurs restent à faire pour les lots
+suivants), écran `/hors-ligne`, synchro automatique et bouton
+« Synchroniser les données ». Hors ligne : consultation des chantiers
+(journal récent, pointage du jour), de mes tâches, de mes bons et de
+l'annuaire ; saisies du journal du jour, arrivées et départs, demande de
+bon de caisse, démarrer / terminer une tâche. Restent en ligne pour
+l'instant : photos et matériel du journal, tout le reste des modules.
+
+### Points tranchés (rappel de la proposition)
 
 - **Données sur l'appareil** : les chiffrer avec une clé dérivée du mot de
   passe (plus sûr sur un appareil partagé, déverrouillage obligatoire), ou

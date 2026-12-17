@@ -4,6 +4,7 @@ import { useActionState } from "react";
 
 import { seConnecter, type EtatConnexion } from "@/lib/auth/actions";
 import { ChampMotDePasse } from "@/components/ui/mot-de-passe";
+import { preparerConnexion } from "@/lib/hors-ligne/base-locale";
 
 /** Saisie des écrans d'accès, aux couleurs de MARIA GROUP : l'or entoure, le bleu nuit trace. */
 export const CLASSE_SAISIE =
@@ -24,7 +25,17 @@ export function FormulaireConnexion({ suite }: { suite?: string }) {
   );
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form
+      action={action}
+      // Le hors ligne se prépare avec le mot de passe tapé, sans jamais le
+      // garder : il ouvre (ou crée) la clé des données de l'appareil, que la
+      // coque confirmera une fois la session reconnue par le serveur.
+      onSubmit={(e) => {
+        const d = new FormData(e.currentTarget);
+        void preparerConnexion(String(d.get("email") ?? ""), String(d.get("motDePasse") ?? ""));
+      }}
+      className="flex flex-col gap-4"
+    >
       {/* La page demandée avant la connexion ; l'action ne suit qu'un chemin interne. */}
       {suite && <input type="hidden" name="suite" value={suite} />}
       <label className="block">

@@ -443,13 +443,15 @@ export async function demanderBonDans(
   organizationId: string,
   b: NouveauBon,
   userId: string,
+  /** Identifiant produit par un appareil hors ligne : un renvoi ne crée pas un second bon. */
+  idImpose?: string,
 ): Promise<{ id: string; numero: string; beneficiaire: string }> {
   const caisse = await compteDe(tx, organizationId, b.caisseId);
   if (caisse.nature === "banque") throw new Error("Un bon de caisse se paie en espèces ou en mobile money, pas depuis la banque.");
   if (!b.fiche && !estNomComplet(b.beneficiaire)) throw new Error(MESSAGE_NOM_COMPLET);
   const qui = await resoudreBeneficiaire(tx, organizationId, b.fiche, b.beneficiaire);
   const numero = await numeroter(tx, organizationId, "bon_caisse", "BC", aujourdhui());
-  const id = newId();
+  const id = idImpose ?? newId();
   await tx.insert(bonsCaisse).values({
     id,
     organizationId,

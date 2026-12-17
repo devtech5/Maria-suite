@@ -7,6 +7,7 @@ import { BarreOnglets } from "@/components/coque/barre-onglets";
 import { BasculeTheme } from "@/components/coque/bascule-theme";
 import { Calculette } from "@/components/coque/calculette";
 import { Cloche } from "@/components/coque/cloche";
+import { SynchroHorsLigne } from "@/components/coque/synchro-hors-ligne";
 import { BandeauInstallation } from "@/components/coque/installation";
 import { IconeModule, PastilleModule } from "@/components/coque/icone-module";
 import { EmblemeMaria, SignatureMaria } from "@/components/coque/signature";
@@ -75,6 +76,7 @@ export default async function PageAccueil({ searchParams }: PageProps<"/accueil"
       <div className="flex items-center justify-end gap-1">
         <BasculeTheme />
         <Calculette />
+        <SynchroHorsLigne />
         <Cloche />
         <MenuCompte
           ouverture="bas"

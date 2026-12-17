@@ -1025,10 +1025,51 @@ et compte de l'article ou de sa famille (`creerCommandeDans`, droit
 `public/pwa/`, service worker `public/sw.js` inscrit en production seulement
 (`src/app/enregistrer-sw.tsx`, `updateViaCache: "none"`, en-têtes sans cache
 dans `next.config.ts`). Il ne met en cache QUE le statique (`/_next/static/`,
-`/pwa/`, `/marque/`, `/polices/`) et `/hors-ligne.html`, servie quand une
-navigation échoue sans réseau. Jamais une page de gestion, une API ni une
-pièce jointe : données de l'entreprise, appareils partagés. Changer
-`VERSION` dans `sw.js` purge les anciens caches.
+`/pwa/`, `/marque/`, `/polices/`) et l'écran hors ligne `/hors-ligne` (statique,
+sans donnée, avec ses scripts), et `/hors-ligne.html` en secours. Sans
+réseau, une navigation est renvoyée vers `/hors-ligne`. Jamais une page de
+gestion, une API ni une pièce jointe : données de l'entreprise, appareils
+partagés. Changer `VERSION` dans `sw.js` purge les anciens caches ; le
+message `prechauffer` (envoyé à chaque synchronisation) recharge l'écran
+hors ligne et ses scripts après un déploiement.
+
+## Hors ligne et synchronisation (lot 1)
+
+Décisions de la direction (17 décembre 2026) : données de l'appareil
+CHIFFRÉES par une clé tirée du mot de passe et effacées à la déconnexion ;
+72 heures au plus sans revalider le compte ; déverrouillage hors ligne par
+le mot de passe ; jamais hors ligne : paie, validations, comptabilité,
+trésorerie (sauf demande de bon), comptes et droits, Meeting, mail, WhatsApp.
+
+- Règles pures : `src/lib/hors-ligne/regles.ts` (forme des saisies,
+  `conflitJournal`, délais). Chiffrement : `chiffrement.ts` (PBKDF2 →
+  enveloppe d'une clé AES-GCM non exportable ; un mauvais mot de passe ne
+  l'ouvre pas, aucune empreinte stockée). Base locale : `base-locale.ts`
+  (IndexedDB `maria-hors-ligne`, UN compte par appareil, tout chiffré sauf
+  l'état des saisies). Synchro : `synchro.ts`.
+- Clé : préparée au submit du formulaire de connexion
+  (`preparerConnexion`), confirmée par la coque quand le serveur reconnaît
+  la session (`confirmerConnexion` : un autre compte efface tout). Mot de
+  passe redemandé après 30 min sans activité ; 10 essais faux effacent
+  l'appareil. Un compte connecté avant le lot 1 doit se reconnecter une fois.
+- `GET /api/sync/tirer` (`src/modules/synchro/tirer.ts`) : instantané
+  filtré par les MÊMES accès que les écrans (`accesChantier`, `peut`,
+  modules coupés, entrées masquées) ; annuaire sans donnée personnelle.
+- `POST /api/sync/pousser` (`pousser.ts`) : idempotent par l'id de la saisie
+  (`sync_mutations`), rejoue l'ACTION SERVEUR du module (droits, contrôles,
+  numérotation, cloche, audit inchangés). Ids produits par l'appareil :
+  présence (`pointerArriveePour(..., presenceId)`) et bon de caisse
+  (`demanderBonDans(..., idImpose)`) ; le numéro vient du serveur. Page de
+  journal : `base_version` comparée, conflit montré, « Garder ma version »
+  renvoie avec `forcer`. En-tête `x-maria-synchro: 1` exigé (CSRF).
+- Écran : `/hors-ligne` (`src/components/hors-ligne/`), route libre du
+  proxy. Nuage de l'en-tête (`SynchroHorsLigne`, coque et accueil) :
+  synchro à l'ouverture, au retour du réseau, au retour sur l'onglet, toutes
+  les 10 min, et « Synchroniser les données ». Déconnexion :
+  `FormulaireDeconnexion` (efface tout, prévient s'il reste des saisies).
+- Ajouter une saisie hors ligne : type dans `TYPES_MUTATION` + `lireMutation`,
+  branche dans `executer` (`pousser.ts`) qui appelle l'action existante, écran
+  dans `src/components/hors-ligne/`, et une idempotence au module.
 
 ## Interrogations de fond et liens publics
 

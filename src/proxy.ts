@@ -24,9 +24,10 @@ const ROUTES_PUBLIQUES = ["/connexion"];
 
 /**
  * Ouvertes à tous, avec ou sans session : le lien de réinitialisation reçu
- * par e-mail doit marcher même sur un téléphone resté connecté.
+ * par e-mail doit marcher même sur un téléphone resté connecté. L'écran hors
+ * ligne aussi : statique, sans donnée, le service worker le garde en cache.
  */
-const ROUTES_LIBRES = ["/mot-de-passe-oublie", "/reinitialiser", "/consulter/", "/desinscription/", "/avis/", "/api/video/"];
+const ROUTES_LIBRES = ["/hors-ligne", "/mot-de-passe-oublie", "/reinitialiser", "/consulter/", "/desinscription/", "/avis/", "/api/video/"];
 
 /**
  * Laisse passer la requête en lui posant le chemin demandé (`EN_TETE_CHEMIN`),

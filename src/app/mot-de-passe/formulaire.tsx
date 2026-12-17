@@ -1,21 +1,39 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 
 import { changerMotDePasse, type EtatMotDePasse } from "@/lib/auth/actions";
 import { LONGUEUR_MIN_MOT_DE_PASSE } from "@/lib/auth/identifiants";
 
 import { CLASSE_SAISIE } from "../connexion/formulaire";
 import { ChampMotDePasse } from "@/components/ui/mot-de-passe";
+import { appliquerChangement, preparerChangement, preparerConnexion } from "@/lib/hors-ligne/base-locale";
 
-export function FormulaireMotDePasse({ provisoire }: { provisoire: boolean }) {
+export function FormulaireMotDePasse({ provisoire, email }: { provisoire: boolean; email: string | null }) {
   const [etat, action, enCours] = useActionState<EtatMotDePasse, FormData>(
     changerMotDePasse,
     {},
   );
 
+  // Changement accepté : la clé des données hors ligne suit le nouveau mot de passe.
+  useEffect(() => {
+    if (etat.change) void appliquerChangement();
+  }, [etat]);
+
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form
+      action={action}
+      onSubmit={(e) => {
+        const d = new FormData(e.currentTarget);
+        const nouveau = String(d.get("nouveau") ?? "");
+        // Provisoire : rien n'est encore installé, le coffre naît du mot de
+        // passe définitif (confirmé à l'arrivée dans l'application). Sinon,
+        // la clé existante est ré-enveloppée.
+        if (provisoire) void preparerConnexion(email ?? "", nouveau);
+        else void preparerChangement(String(d.get("actuel") ?? ""), nouveau);
+      }}
+      className="flex flex-col gap-4"
+    >
       <label className="block">
         <span className="mb-1.5 block text-sm font-medium">
           {provisoire ? "Mot de passe provisoire" : "Mot de passe actuel"}

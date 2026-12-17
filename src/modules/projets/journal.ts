@@ -427,7 +427,16 @@ function heureDuJour(jour: string, heure: string): Date {
 }
 
 /** Pointe l'arrivée d'un intervenant sur le chantier. Un seul passage par jour et par chantier. */
-export async function pointerArriveePour(organizationId: string, userId: string, projetId: string, workerId: string, jour: string, heure: string): Promise<void> {
+export async function pointerArriveePour(
+  organizationId: string,
+  userId: string,
+  projetId: string,
+  workerId: string,
+  jour: string,
+  heure: string,
+  /** Identifiant produit par un appareil hors ligne : son départ s'y rattache avant tout retour du serveur. */
+  presenceId?: string,
+): Promise<void> {
   const projet = await projetDuTerrain(organizationId, projetId);
   if (!projet) throw new Error("Projet introuvable.");
   if (!chantierOuvert(projet.statut)) throw new Error("Ce chantier est clos : on n'y pointe plus.");
@@ -439,7 +448,7 @@ export async function pointerArriveePour(organizationId: string, userId: string,
     .where(and(eq(workers.organizationId, organizationId), eq(workers.id, workerId), isNull(workers.deletedAt)));
   if (!w) throw new Error("Intervenant introuvable.");
   if (!w.actif) throw new Error(`« ${w.nom} » n'intervient plus.`);
-  const id = newId();
+  const id = presenceId ?? newId();
   const ecrits = await db
     .insert(presencesChantier)
     .values({ id, organizationId, projetId, workerId, jour, arrivee, saisiParUserId: userId })
