@@ -58,9 +58,23 @@ describe("rubriques du menu par rôle (feuille du 17 décembre 2026)", () => {
     expect(voit("secretaire", "/commercial")).toBe(false);
   });
 
-  it("Sécurité : les visiteurs à la réceptionniste ; Pilotage, Équipe et Archives à tous", () => {
-    expect(voit("receptionniste", "/visiteurs")).toBe(true);
-    expect(voit("secretaire", "/visiteurs")).toBe(false);
+  it("Sécurité : les visiteurs à qui tient un accueil ; Pilotage, Équipe et Archives à tous", () => {
+    for (const cle of [
+      "receptionniste",
+      "receptionniste-modifie",
+      "secretaire-receptionniste",
+      "secretaire",
+      "accueil_securite",
+      "hotesse-d-accueil",
+      "gardien",
+      "standardiste",
+      "gerant_adjoint",
+    ]) {
+      expect(voit(cle, "/visiteurs"), cle).toBe(true);
+      expect(voit(cle, "/visiteurs/presents"), cle).toBe(true);
+    }
+    expect(voit("collaborateur", "/visiteurs")).toBe(false);
+    expect(voit("comptable", "/visiteurs")).toBe(false);
     for (const href of ["/rapports", "/messagerie", "/archives/dossiers", "/courrier"]) expect(voit("collaborateur", href), href).toBe(true);
   });
 
