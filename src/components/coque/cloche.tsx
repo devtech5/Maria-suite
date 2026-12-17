@@ -11,6 +11,7 @@ import { nouvellesAnnoncees } from "@/modules/communication/presentation-notific
 import { valeurBadge } from "@/lib/installation";
 import { debloquerSon, jouerSon, sonDuReleve } from "@/lib/son-notification";
 import { ReglagesSon } from "@/components/communication/reglages-son";
+import { publierCompteurs } from "./compteurs";
 import { afficherBadge } from "./installation";
 
 /** Toutes les 30 secondes onglet visible ; rien quand il est caché ou l'écran verrouillé. */
@@ -78,7 +79,11 @@ export function Cloche() {
 
   // Application installée : le même compte sur son icône (barre des tâches,
   // Dock, écran d'accueil), suivi aussi quand on marque lu depuis le panneau.
-  useEffect(() => afficherBadge(valeurBadge(nonLues, messages)), [nonLues, messages]);
+  useEffect(() => {
+    afficherBadge(valeurBadge(nonLues, messages));
+    // La barre d'onglets du téléphone reprend le compte des messages.
+    publierCompteurs({ nonLues, messages });
+  }, [nonLues, messages]);
 
   // Les navigateurs ne jouent un son qu'après un premier clic ou une touche sur la page.
   useEffect(() => debloquerSon(), []);
