@@ -1,0 +1,112 @@
+/**
+ * Qui voit quelle rubrique du menu, par rôle — la feuille du propriétaire
+ * du 17 décembre 2026.
+ *
+ * Les droits disent ce qu'un compte PEUT faire ; cette table dit quelles
+ * rubriques du menu son RÔLE voit. Une rubrique réservée se masque pour les
+ * autres rôles par le même mécanisme que le menu par compte
+ * (`entreesMasquees`, `cheminMasque`) : elle sort du menu, de l'accueil, de
+ * la recherche, du guide, et sa page renvoie à l'accueil même par l'adresse.
+ * Masquer ne fait que retirer : rien ici n'accorde un droit.
+ *
+ * Le rôle se range dans une CATÉGORIE : la clé du rôle fourni (« gerant »,
+ * « comptable »…), sinon la famille de métier de son libellé (« pdg »,
+ * « chantier », « reception »…). Une copie modifiée d'un rôle fourni
+ * (« gerant-modifie ») garde sa catégorie.
+ *
+ * Le propriétaire ne se masque jamais rien (voir `lireSession`).
+ */
+
+import { presetRole } from "./catalogue";
+import { familleDuPoste, motsDuLibelle } from "./roles-postes";
+import { GROUPES_MODULES } from "@/lib/navigation";
+
+/**
+ * « Admin » pour le propriétaire : lui-même, le responsable informatique (et
+ * communication), la PDG. Il voit toutes les rubriques.
+ */
+const ADMIN = ["proprietaire", "responsable_informatique", "informatique_communication", "pdg"] as const;
+
+/** Le pôle BTP : projets, chantiers, études. */
+const POLE_BTP = ["chef_projet", "projet", "chantier", "etudes"] as const;
+
+export interface RubriqueReservee {
+  /** Clé du secteur dans `GROUPES_MODULES`. */
+  secteur: string;
+  /** Les entrées réservées ; absentes = toutes celles du secteur sauf `ouvertes`. */
+  entrees?: readonly string[];
+  /** Entrées du secteur qui restent à tous (« Bon de caisse » en Finance). */
+  ouvertes?: readonly string[];
+  /** Catégories de rôle qui les voient, en plus d'ADMIN. */
+  categories: readonly string[];
+}
+
+/**
+ * La feuille. Pilotage, Équipe, Archives et le reste des RH : tous, rien à
+ * réserver. Les caméras (Sécurité) se règlent par les droits
+ * (`rolePeutVoirCameras`), pas ici.
+ */
+export const RUBRIQUES_RESERVEES: readonly RubriqueReservee[] = [
+  {
+    secteur: "finance",
+    ouvertes: ["/tresorerie/caisse"],
+    categories: ["comptable", "finance"],
+  },
+  {
+    secteur: "terrain",
+    categories: [...POLE_BTP],
+  },
+  {
+    secteur: "biens",
+    categories: ["informatique", "gerant"],
+  },
+  {
+    secteur: "administration",
+    ouvertes: ["/contrats"],
+    // Ni le responsable projet ni l'architecte (réponse du propriétaire).
+    categories: ["informatique", "gerant"],
+  },
+  {
+    // Les contrats de travail restent aux RH, qui les rédigent.
+    secteur: "administration",
+    entrees: ["/contrats"],
+    categories: ["gerant", "responsable_rh", "rh"],
+  },
+  {
+    secteur: "commerce",
+    categories: ["commercial", "direction_commerciale", "gerant", ...POLE_BTP],
+  },
+  {
+    secteur: "rh",
+    entrees: ["/rh"],
+    categories: ["responsable_rh", "rh", "gerant"],
+  },
+  {
+    secteur: "securite",
+    entrees: ["/visiteurs"],
+    categories: ["reception"],
+  },
+];
+
+/** La catégorie d'un rôle, d'après sa clé ; nulle sans rôle. */
+export function categorieDuRole(cleRole: string | null | undefined): string | null {
+  if (!cleRole) return null;
+  const base = cleRole.replace(/-modifie(-\d+)?$/, "");
+  if (presetRole(base)) return base;
+  const mots = motsDuLibelle(base).replace(/^poste /, "");
+  return familleDuPoste(mots).cle;
+}
+
+/** Les entrées d'une rubrique réservée. */
+export function entreesDeLaRubrique(rubrique: RubriqueReservee): string[] {
+  if (rubrique.entrees) return [...rubrique.entrees];
+  const groupe = GROUPES_MODULES.find((g) => g.cle === rubrique.secteur);
+  return (groupe?.modules ?? []).map((m) => m.href).filter((href) => !rubrique.ouvertes?.includes(href));
+}
+
+/** Les entrées du menu que le rôle ne voit pas. */
+export function entreesMasqueesDuRole(cleRole: string | null | undefined): string[] {
+  const categorie = categorieDuRole(cleRole);
+  if (categorie && (ADMIN as readonly string[]).includes(categorie)) return [];
+  return RUBRIQUES_RESERVEES.filter((r) => !categorie || !r.categories.includes(categorie)).flatMap(entreesDeLaRubrique);
+}

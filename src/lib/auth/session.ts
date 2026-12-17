@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 
 import { db } from "@/db";
 import { memberships, organizations, roles, sessions, users } from "@/db/schema";
+import { entreesMasqueesDuRole } from "@/lib/droits/rubriques";
 import { newId } from "@/lib/ids";
 import { themeDuCompte, type Theme } from "@/lib/theme";
 import { adresseAutorisee } from "./identifiants";
@@ -224,8 +225,13 @@ export async function lireSession(): Promise<SessionActive | null> {
     roleId: actif?.roleId ?? null,
     roleCle: actif?.roleCle ?? null,
     estProprietaire: actif?.estProprietaire ?? false,
-    // Le propriétaire ne se masque rien : l'entreprise est la sienne.
-    entreesMasquees: actif && !actif.estProprietaire ? actif.entreesMasquees : [],
+    // Le propriétaire ne se masque rien : l'entreprise est la sienne. Aux
+    // autres, les entrées masquées pour leur compte et celles que leur rôle
+    // ne voit pas (`RUBRIQUES_RESERVEES`).
+    entreesMasquees:
+      actif && !actif.estProprietaire
+        ? [...new Set([...actif.entreesMasquees, ...entreesMasqueesDuRole(actif.roleCle)])]
+        : [],
     deviceId: ligne.deviceId,
     verrouillee: sessionVerrouillee({
       verrouilleeLe: ligne.verrouilleeLe,
