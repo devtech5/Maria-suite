@@ -10,7 +10,7 @@
  * pour ouvrir le contexte audio. Avant ce geste, `jouerSon()` ne fait rien.
  */
 
-export type ChoixSon = "carillon" | "goutte" | "discret";
+export type ChoixSon = "cristal" | "carillon" | "goutte" | "discret";
 export type GenreSon = "notification" | "message";
 
 export interface PreferencesSon {
@@ -21,12 +21,13 @@ export interface PreferencesSon {
 }
 
 export const CHOIX_SONS: { cle: ChoixSon; libelle: string }[] = [
+  { cle: "cristal", libelle: "Cristal" },
   { cle: "carillon", libelle: "Carillon" },
   { cle: "goutte", libelle: "Goutte" },
   { cle: "discret", libelle: "Discret" },
 ];
 
-export const PREFERENCES_PAR_DEFAUT: PreferencesSon = { actif: true, son: "carillon", volume: 0.6 };
+export const PREFERENCES_PAR_DEFAUT: PreferencesSon = { actif: true, son: "cristal", volume: 0.6 };
 
 const CLE = "maria-son";
 
@@ -78,12 +79,21 @@ export interface Note {
   /** Fréquence d'arrivée pour un glissé. */
   vers?: number;
   type?: OscillatorType;
+  /** Partiels ajoutés : rapport à la fondamentale et gain relatif. Ils donnent le timbre de verre. */
+  partiels?: [number, number][];
 }
 
 /** Les notes de chaque son. Un message sonne plus bref qu'une notification. */
 export function partition(son: ChoixSon, genre: GenreSon): Note[] {
   if (genre === "message") return [{ f: 880, a: 0, d: 0.12, vers: 1320 }];
   switch (son) {
+    case "cristal":
+      // Deux notes claires qui montent d'une quarte, avec un partiel aigu
+      // inharmonique qui s'éteint vite : un tintement de verre, court et doux.
+      return [
+        { f: 1174.7, a: 0, d: 0.42, partiels: [[2.76, 0.18], [5.4, 0.05]] },
+        { f: 1568, a: 0.11, d: 0.6, partiels: [[2.76, 0.15], [5.4, 0.04]] },
+      ];
     case "goutte":
       return [{ f: 1400, a: 0, d: 0.18, vers: 600 }];
     case "discret":
@@ -160,6 +170,19 @@ export function jouerSon(genre: GenreSon = "notification", options: { essai?: bo
     osc.connect(gain).connect(ctx.destination);
     osc.start(t0 + n.a);
     osc.stop(t0 + n.a + n.d + 0.05);
+    for (const [rapport, part] of n.partiels ?? []) {
+      // Le partiel s'éteint trois fois plus vite que la note : l'attaque brille, la queue reste ronde.
+      const o2 = ctx.createOscillator();
+      const g2 = ctx.createGain();
+      const fin = t0 + n.a + n.d / 3;
+      o2.frequency.setValueAtTime(n.f * rapport, t0 + n.a);
+      g2.gain.setValueAtTime(0.0001, t0 + n.a);
+      g2.gain.exponentialRampToValueAtTime(volume * part, t0 + n.a + 0.005);
+      g2.gain.exponentialRampToValueAtTime(0.0001, fin);
+      o2.connect(g2).connect(ctx.destination);
+      o2.start(t0 + n.a);
+      o2.stop(fin + 0.05);
+    }
   }
 }
 
