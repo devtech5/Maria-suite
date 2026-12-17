@@ -65,6 +65,25 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
           "« Nouvelle tâche » crée une tâche pour vous-même. Avec le droit d'attribuer, vous la confiez à un collègue : il en est prévenu dans la cloche, et vous suivez son avancement. Une réattribution ou une annulation reste tracée, avec son motif.",
         ],
       },
+      {
+        ancre: "rapport",
+        titre: "Mon rapport du jour",
+        chemin: "/taches/rapport",
+        texte: [
+          "Chaque soir, avant 17 h 30, l'onglet « Mon rapport du jour » liste vos tâches ouvertes. Pour celles que vous avez touchées, indiquez le statut du soir (en cours, terminée, bloquée), l'avancement, le temps passé et ce que vous avez fait ; ajoutez ce que vous avez fait hors des tâches (réunion, visite). Dites ce qui bloque et ce que vous prévoyez demain, puis soumettez.",
+          "Le rapport part à votre supérieur de l'organigramme, qui le valide ou vous le renvoie avec un motif. Une ligne « terminée » termine la tâche, votre commentaire servant de compte rendu. Un jour manqué se rattrape dans les 7 jours ; un rapport validé ne bouge plus. Sans rapport soumis à 17 h 30, la cloche vous le rappelle.",
+        ],
+        etapes: ["Ouvrez « Mon rapport du jour ».", "Remplissez les tâches touchées et les activités hors tâche.", "Soumettez à votre responsable."],
+      },
+      {
+        ancre: "suivi-rapports",
+        titre: "Suivre les rapports",
+        chemin: "/taches/rapports",
+        texte: [
+          "« Suivi des rapports » montre, jour par jour et service par service, qui a rendu son rapport, qui manque, ce qui est terminé et ce qui bloque. Un supérieur y voit son équipe directe et valide ses rapports ; avec le droit « Suivre les rapports journaliers », on voit toute l'entreprise.",
+          "Les boutons du haut impriment le récap du jour, le rapport de la semaine (du lundi au samedi, prêt le vendredi soir pour la réunion de direction du lundi) et le rapport du semestre, sur papier à en-tête.",
+        ],
+      },
     ],
     quiz: [
       {
@@ -87,6 +106,13 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         choix: ["En la supprimant puis en la recréant", "En glissant sa carte dans la colonne « En cours »", "Le Kanban ne sert qu'à regarder"],
         bonne: 1,
         explication: "Glisser une carte d'une colonne à l'autre fait le geste : commencer, terminer avec un compte rendu, annuler avec un motif, rouvrir.",
+      },
+      {
+        cle: "taches-rapport",
+        question: "À qui part votre rapport du jour quand vous le soumettez ?",
+        choix: ["À tout le personnel", "À votre supérieur de l'organigramme, qui le valide", "Nulle part, il reste dans vos brouillons"],
+        bonne: 1,
+        explication: "Le rapport soumis part à votre supérieur hiérarchique, qui le valide ou vous le renvoie avec un motif.",
       },
       {
         cle: "taches-colonne-nombre",

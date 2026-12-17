@@ -671,6 +671,15 @@ export const DROITS = [
       "Confier une tâche à un autre membre, la réattribuer, voir toutes les tâches de " +
       "l'entreprise et agir sur chacune.",
   },
+  {
+    cle: "taches.rapport.suivre",
+    moduleKey: "taches",
+    libelle: "Suivre les rapports journaliers",
+    description:
+      "Voir les rapports journaliers de tous les collaborateurs, service par service, les " +
+      "valider ou les renvoyer, imprimer le récap de la semaine et celui du semestre. Le " +
+      "supérieur hiérarchique valide déjà ceux de son équipe sans ce droit.",
+  },
 
   // -------------------------------------------------------------- meeting
   {
@@ -1506,6 +1515,7 @@ export const PRESETS_ROLES = [
       "documents.courrier.rediger",
       "archives.dossier.gerer",
       "taches.attribuer",
+      "taches.rapport.suivre",
       "meeting.organiser",
       "guide.suivre",
       "visiteurs.accueillir",
@@ -1650,6 +1660,7 @@ export const PRESETS_ROLES = [
       "conges.valider",
       "presences.consulter",
       "planning.equipe.consulter",
+      "taches.rapport.suivre",
       "perdiem.consulter",
       "boite_mail.utiliser",
       "visiteurs.annoncer",

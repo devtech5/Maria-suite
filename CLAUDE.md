@@ -1121,3 +1121,32 @@ pointage inverse. `pointages.projet_id` et `bons_paiement.projet_id` /
 `avance` donnent le bilan du chantier (`bilanChantier`) : dû, versé,
 avances, reste dû (négatif : avance non couverte). Le formulaire de
 pointage du Personnel propose aussi le projet.
+
+## Rapport journalier des tâches
+
+`src/modules/taches/rapports*.ts` (règles pures dans `rapports-regles.ts`,
+base dans `rapports.ts`). Table `rapports_journaliers` : UN rapport par
+compte et par jour (index unique partiel), lignes en JSON (`LigneRapport` :
+tâche ou activité hors tâche, statut en cours / terminée / bloquée,
+avancement en % ENTIER, temps en MINUTES entières, relues par `lireLignes`),
+difficultés, prévu demain. Brouillon → soumis (`RJT-AAAA-NNNNN`, clé
+`rapport_journalier`, à la première soumission) → validé ou à reprendre
+(motif). Validé, il ne bouge plus. Un jour se rattrape dans les 7 jours,
+jamais à l'avance. Soumettre fait suivre les tâches liées : « en cours »
+démarre une tâche à faire, « terminée » la termine avec le commentaire pour
+compte rendu, seulement là où le geste est permis (`gestePermis`).
+
+Examine (`peutExaminer`) : le supérieur de l'organigramme
+(`employees.superieur_id` → son `user_id`) ou le droit
+`taches.rapport.suivre` (Gérant, Gérant adjoint, Responsable RH, et qui a tous
+les droits) ; jamais l'auteur. Écrans : `/taches/rapport` (le sien),
+`/taches/rapports` (suivi du jour par service ; un supérieur voit son équipe
+directe), `/taches/rapports/[id]`. Impressions : `/imprimer/rapport-journalier/[id]`,
+fiche vierge `/imprimer/rapport-journalier`, récap
+`/imprimer/rapport-taches?periode=jour|semaine|semestre&jour=` (semaine du
+lundi au samedi, semestre civil ; réservé à `taches.rapport.suivre`).
+Attendus : collaborateurs en poste avec un compte actif × jours ouvrés
+(lundi à samedi) écoulés. Rappels (`rappelerRapportsApresReponse`, coque de
+gestion, une vérification par quart d'heure) : à 17 h 30 à qui n'a rien
+soumis, le vendredi à 18 h à qui suit les rapports ; une fois chacun
+(`rapports_journaliers_rappels`).
