@@ -218,6 +218,12 @@
   background: linear-gradient(180deg, #1c3a5c 0%, #162e49 45%, #0f2236 100%);
 }
 
+/* La liste défile sous la marque et le pied : ses bords s'estompent au lieu d'être coupés net. */
+.barre-laterale-defilement {
+  mask-image: linear-gradient(180deg, transparent 0, #000 0.75rem, #000 calc(100% - 1rem), transparent 100%);
+  scrollbar-width: thin;
+}
+
 /**
  * Cartes d'indicateur en dégradé (`CarteIndicateur`).
  *
