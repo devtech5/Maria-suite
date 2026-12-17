@@ -6,6 +6,7 @@ import { organizations } from "@/db/schema/tenancy";
 import { employees, workers } from "@/modules/personnes/schema";
 
 import type { OptionsColonne } from "./colonnes";
+import type { LigneRapport } from "./rapports-regles";
 
 /**
  * Tâches.
@@ -257,4 +258,79 @@ export const tachesFichiers = pgTable(
     ...rowVersion,
   },
   (t) => [check("taches_fichiers_taille", sql`${t.taille} > 0`), index("taches_fichiers_tache").on(t.organizationId, t.tacheId)],
+);
+
+/**
+ * Rapport journalier des tâches : UN rapport par compte et par jour. Le
+ * collaborateur dit ce qu'il a fait sur ses tâches (`lignes`, JSON relu par
+ * `lireLignes`), ce qui bloque et ce qu'il prévoit demain, puis le soumet ;
+ * son supérieur de l'organigramme, ou qui suit les rapports, le valide ou le
+ * renvoie avec un motif. Validé, il ne bouge plus. Numéro `RJT-AAAA-NNNNN`
+ * attribué à la première soumission. Règles dans `./rapports-regles.ts`.
+ */
+export const rapportsJournaliers = pgTable(
+  "rapports_journaliers",
+  {
+    id: primaryId(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    /** Nul tant que le rapport n'a jamais été soumis. */
+    numero: text("numero"),
+    userId: uuid("user_id").notNull(),
+    /** La fiche du Personnel de l'auteur, quand il en a une : service, poste, supérieur. */
+    employeeId: uuid("employee_id").references(() => employees.id, { onDelete: "set null" }),
+    jour: date("jour").notNull(),
+    lignes: jsonb("lignes").$type<LigneRapport[]>().notNull().default(sql`'[]'::jsonb`),
+    /** Somme des minutes des lignes, gardée pour les totaux. */
+    minutes: integer("minutes").notNull().default(0),
+    difficultes: text("difficultes"),
+    prevuDemain: text("prevu_demain"),
+    /** `brouillon`, `soumis`, `valide`, `a_reprendre`. */
+    statut: text("statut").notNull().default("brouillon"),
+    soumisLe: timestamp("soumis_le", { withTimezone: true }),
+    examineParUserId: uuid("examine_par_user_id"),
+    examineLe: timestamp("examine_le", { withTimezone: true }),
+    /** Motif d'un renvoi, ou mot du responsable à la validation. */
+    commentaire: text("commentaire"),
+    ...timestamps,
+    ...rowVersion,
+  },
+  (t) => [
+    uniqueIndex("rapports_journaliers_jour_unique").on(t.organizationId, t.userId, t.jour).where(sql`${t.deletedAt} IS NULL`),
+    uniqueIndex("rapports_journaliers_numero_unique").on(t.organizationId, t.numero).where(sql`${t.numero} IS NOT NULL`),
+    index("rapports_journaliers_jour_idx").on(t.organizationId, t.jour),
+    check("rapports_journaliers_statut", sql`${t.statut} in ('brouillon', 'soumis', 'valide', 'a_reprendre')`),
+    check("rapports_journaliers_minutes", sql`${t.minutes} BETWEEN 0 AND 1440`),
+    check("rapports_journaliers_soumis_numerote", sql`${t.statut} = 'brouillon' OR (${t.numero} IS NOT NULL AND ${t.soumisLe} IS NOT NULL)`),
+    check("rapports_journaliers_renvoi_motive", sql`${t.statut} <> 'a_reprendre' OR ${t.commentaire} IS NOT NULL`),
+    check("rapports_journaliers_validation", sql`${t.statut} <> 'valide' OR (${t.examineParUserId} IS NOT NULL AND ${t.examineLe} IS NOT NULL)`),
+  ],
+);
+
+export type RapportJournalier = typeof rapportsJournaliers.$inferSelect;
+
+/**
+ * Rappels envoyés : un par compte, par jour et par genre (`rappel` à 17 h 30
+ * à qui n'a rien soumis, `semaine` le vendredi soir à qui suit les rapports).
+ * L'index unique fait partir chacun une seule fois, quel que soit le nombre
+ * de processus.
+ */
+export const rapportsJournaliersRappels = pgTable(
+  "rapports_journaliers_rappels",
+  {
+    id: primaryId(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull(),
+    jour: date("jour").notNull(),
+    genre: text("genre").notNull(),
+    ...timestamps,
+    ...rowVersion,
+  },
+  (t) => [
+    unique("rapports_journaliers_rappels_unique").on(t.organizationId, t.userId, t.jour, t.genre),
+    check("rapports_journaliers_rappels_genre", sql`${t.genre} in ('rappel', 'semaine')`),
+  ],
 );

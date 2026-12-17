@@ -17,6 +17,7 @@ import { chapitresPour, cheminsAide } from "@/modules/guide/regles";
 import { annoncerApresReponse } from "@/modules/personnes/anniversaires-annonces";
 import { pointerApresReponse } from "@/modules/presences/pointage";
 import { purgerApresReponse } from "@/modules/visiteurs/requetes";
+import { rappelerRapportsApresReponse } from "@/modules/taches/rapports";
 import { relancerApresReponse } from "@/modules/courrier/requetes";
 import { relancerApresReponse as relancerTransmissions } from "@/modules/transmissions/requetes";
 import { rappelerApresReponse as rappelerSuivisClients } from "@/modules/crm/rappels";
@@ -52,6 +53,8 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
   relancerTransmissions(session.organizationId);
   // Suivis clients du jour et devis restés sans réponse : rappelés dans la cloche.
   rappelerSuivisClients(session.organizationId);
+  // Rapport du jour non soumis à 17 h 30, récap de la semaine prêt le vendredi soir : rappelés dans la cloche.
+  rappelerRapportsApresReponse(session.organizationId);
   const droits = [...(await droitsActifs())];
   const ouverts = modulesOuverts();
   // Le « ? » de chaque écran : les sections du guide que cette session peut lire.
