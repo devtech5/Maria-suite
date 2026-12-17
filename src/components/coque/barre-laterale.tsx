@@ -62,13 +62,18 @@ function Marque({ reduite = false }: { reduite?: boolean }) {
       href="/accueil"
       aria-label="MARIA GROUP — accueil"
       // Carte blanche, comme sur le modèle : le logo garde ses couleurs sur le bleu nuit.
-      className={`flex items-center gap-2.5 rounded-2xl bg-white shadow-[0_2px_10px_rgb(0_0_0/0.18)] outline-none focus-visible:ring-2 focus-visible:ring-or ${reduite ? "size-11 justify-center" : "px-3 py-2.5"}`}
+      className={`group flex items-center gap-3 rounded-2xl bg-white shadow-[0_4px_14px_rgb(0_0_0/0.22)] ring-1 ring-or/30 outline-none transition-shadow hover:shadow-[0_6px_18px_rgb(0_0_0/0.28)] focus-visible:ring-2 focus-visible:ring-or ${
+        reduite ? "size-11 justify-center" : "w-full px-3 py-2.5"
+      }`}
     >
       <Image src="/marque/icone-couleur-detouree.png" alt="" width={230} height={237} unoptimized className={`${reduite ? "size-8" : "size-9"} shrink-0`} />
       {!reduite && (
         <span className="min-w-0 leading-tight">
           <span className="block whitespace-nowrap text-[13px] font-bold tracking-[0.12em] text-nuit">MARIA GROUP</span>
-          <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-or-700">Maria Suite</span>
+          <span className="mt-0.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-or-700">
+            <span aria-hidden className="h-px w-3 bg-or" />
+            Maria Suite
+          </span>
         </span>
       )}
     </Link>
@@ -77,7 +82,7 @@ function Marque({ reduite = false }: { reduite?: boolean }) {
 
 function Chevron({ ouvert }: { ouvert: boolean }) {
   return (
-    <svg viewBox="0 0 20 20" aria-hidden className={`size-4 shrink-0 transition-transform duration-150 ${ouvert ? "rotate-90" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 20 20" aria-hidden className={`size-3.5 shrink-0 transition-transform duration-200 ${ouvert ? "rotate-90" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
       <path d="m7.5 5 5 5-5 5" />
     </svg>
   );
@@ -90,6 +95,11 @@ function Chevron({ ouvert }: { ouvert: boolean }) {
  * Chaque domaine se replie : le Pilotage et le domaine de la page courante
  * sont déroulés d'office, les autres d'un clic sur leur titre. Ce qu'on a
  * ouvert ou fermé à la main le reste d'une page à l'autre.
+ *
+ * Un domaine fermé se lit comme une ligne : son icône dans un carré or, son
+ * nom, le nombre de modules. Ouvert, ses entrées pendent à un filet vertical
+ * qui les rattache au titre. Le domaine de la page courante garde un point or
+ * quand on le ferme, pour qu'on sache toujours où l'on est.
  */
 function ListeSections({ sections, ouvrir = null, onChoisir }: { sections: Section[]; ouvrir?: string | null; onChoisir?: () => void }) {
   const chemin = usePathname();
@@ -99,42 +109,68 @@ function ListeSections({ sections, ouvrir = null, onChoisir }: { sections: Secti
   const estOuverte = (cle: string) => bascules[cle] ?? (cle === "pilotage" || cle === domaine);
 
   return (
-    <nav aria-label="Modules" className="flex flex-col gap-1">
+    <nav aria-label="Modules" className="flex flex-col gap-0.5">
       {sections.map((s) => {
         const ouverte = estOuverte(s.cle);
+        const ici = s.cle === domaine;
         return (
           <div key={s.cle}>
             <button
               type="button"
               onClick={() => setBascules((b) => ({ ...b, [s.cle]: !ouverte }))}
               aria-expanded={ouverte}
-              className={`flex w-full items-center gap-2 rounded-lg px-3 pb-1.5 pt-3 text-left text-[11px] font-bold uppercase tracking-[0.1em] transition-colors hover:text-white ${
-                s.cle === domaine && !ouverte ? "text-white" : "text-or"
+              className={`group flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left outline-none transition-colors hover:bg-white/[0.06] focus-visible:ring-2 focus-visible:ring-or ${
+                ouverte ? "mt-2" : ""
               }`}
             >
-              <span className="min-w-0 flex-1 truncate">{s.titre}</span>
-              {!ouverte && (
-                <span className="chiffres rounded-full bg-white/10 px-1.5 text-[10px] font-semibold normal-case tracking-normal text-white/80">{s.entrees.length}</span>
-              )}
-              <Chevron ouvert={ouverte} />
+              <span
+                aria-hidden
+                className={`flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                  ici ? "bg-or text-nuit-profond" : "bg-or/15 text-or group-hover:bg-or/25"
+                }`}
+              >
+                <IconeModule cle={s.icone} className="size-4" />
+              </span>
+              <span
+                className={`min-w-0 flex-1 truncate text-[10.5px] font-bold uppercase tracking-[0.05em] transition-colors ${
+                  ici && !ouverte ? "text-white" : "text-or group-hover:text-white"
+                }`}
+              >
+                {s.titre}
+              </span>
+              {!ouverte &&
+                (ici ? (
+                  <span aria-label="Page courante" className="size-1.5 shrink-0 rounded-full bg-or shadow-[0_0_0_3px_rgb(191_161_105/0.25)]" />
+                ) : (
+                  <span className="chiffres min-w-[1.375rem] shrink-0 rounded-md bg-white/[0.07] px-1.5 py-px text-center text-[10px] font-semibold text-white/65">{s.entrees.length}</span>
+                ))}
+              <span className={`shrink-0 transition-colors ${ouverte ? "text-or" : "text-white/40 group-hover:text-white/80"}`}>
+                <Chevron ouvert={ouverte} />
+              </span>
             </button>
             {ouverte && (
-              <ul className="mb-1 flex flex-col gap-0.5">
+              <ul className="mb-2 ml-[1.375rem] mt-0.5 flex flex-col gap-0.5 border-l border-white/10 pl-1.5">
                 {s.entrees.map((e) => {
                   const actif = e.href === courante;
                   return (
-                    <li key={e.href}>
+                    <li key={e.href} className="relative">
+                      {actif && <span aria-hidden className="absolute -left-[7px] top-2 bottom-2 w-[2px] rounded-full bg-or" />}
                       <Link
                         href={e.href}
                         onClick={onChoisir}
                         aria-current={actif ? "page" : undefined}
                         // L'entrée courante peut être loin dans la liste (Archives, Administration) : on l'amène à l'écran.
                         ref={actif ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}
-                        className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-or ${
-                          actif ? "bg-white font-semibold text-nuit shadow-[0_2px_8px_rgb(0_0_0/0.18)]" : "text-white/85 hover:bg-white/10 hover:text-white"
+                        className={`group/entree flex items-center gap-2.5 rounded-xl px-2 py-2 text-[14px] outline-none transition-all focus-visible:ring-2 focus-visible:ring-or ${
+                          actif
+                            ? "bg-white font-semibold text-nuit shadow-[0_4px_12px_rgb(0_0_0/0.22)]"
+                            : "text-white/80 hover:translate-x-0.5 hover:bg-white/[0.07] hover:text-white"
                         }`}
                       >
-                        <IconeModule cle={e.icone} className="size-[18px] shrink-0" />
+                        <IconeModule
+                          cle={e.icone}
+                          className={`size-[18px] shrink-0 transition-colors ${actif ? "text-or-700" : "text-white/55 group-hover/entree:text-or"}`}
+                        />
                         <span className="min-w-0 truncate">{e.libelle}</span>
                       </Link>
                     </li>
@@ -149,12 +185,15 @@ function ListeSections({ sections, ouvrir = null, onChoisir }: { sections: Secti
   );
 }
 
-/** La barre réduite : une icône par domaine. Un clic rouvre la barre sur ce domaine ; le survol en donne le nom. */
+/**
+ * La barre réduite : une icône par domaine, dans le même carré que le titre
+ * déplié. Un clic rouvre la barre sur ce domaine ; le survol en donne le nom.
+ */
 function Rail({ sections, deplier }: { sections: Section[]; deplier: (cle: string) => void }) {
   const chemin = usePathname();
   const courante = entreeCourante(chemin, sections.flatMap((s) => s.entrees));
   return (
-    <nav aria-label="Domaines" className="flex flex-col items-center gap-1.5">
+    <nav aria-label="Domaines" className="flex flex-col items-center gap-1">
       {sections.map((s) => {
         const actif = s.entrees.some((e) => e.href === courante);
         return (
@@ -164,8 +203,11 @@ function Rail({ sections, deplier }: { sections: Section[]; deplier: (cle: strin
             onClick={() => deplier(s.cle)}
             title={s.titre}
             aria-label={s.titre}
-            className={`flex size-10 items-center justify-center rounded-xl transition-colors ${actif ? "bg-white text-nuit shadow-[0_2px_8px_rgb(0_0_0/0.18)]" : "text-white/85 hover:bg-white/10 hover:text-white"}`}
+            className={`relative flex size-10 items-center justify-center rounded-xl outline-none transition-colors focus-visible:ring-2 focus-visible:ring-or ${
+              actif ? "bg-white text-nuit shadow-[0_4px_12px_rgb(0_0_0/0.22)]" : "text-or hover:bg-white/[0.08] hover:text-white"
+            }`}
           >
+            {actif && <span aria-hidden className="absolute -left-3 top-2 bottom-2 w-[3px] rounded-r-full bg-or" />}
             <IconeModule cle={s.icone} className="size-5" />
           </button>
         );
@@ -179,8 +221,8 @@ function Rail({ sections, deplier }: { sections: Section[]; deplier: (cle: strin
  *
  * Bleu nuit de la charte, sur le modèle de Holy Suite : la marque dans une
  * carte blanche, les domaines en titres or repliables, l'entrée active en
- * pastille blanche. Un bouton la réduit à un rail d'icônes, une par domaine, pour
- * laisser la place au contenu.
+ * pastille blanche. Le bouton du pied la réduit à un rail d'icônes, une par
+ * domaine, pour laisser la place au contenu.
  */
 export function BarreLaterale({
   droits,
@@ -198,26 +240,11 @@ export function BarreLaterale({
   const [demande, setDemande] = useState<{ cle: string; n: number } | null>(null);
 
   return (
-    <aside className={`nav-sombre barre-laterale hidden shrink-0 flex-col lg:flex ${reduite ? "w-[4.25rem]" : "w-64"}`}>
-      <div className={`flex shrink-0 items-center gap-1 p-3 ${reduite ? "flex-col" : ""}`}>
-        <div className="min-w-0 flex-1">
-          <Marque reduite={reduite} />
-        </div>
-        <button
-          type="button"
-          onClick={() => setReduite((r) => !r)}
-          aria-label={reduite ? "Déplier la barre latérale" : "Réduire la barre latérale"}
-          title={reduite ? "Déplier" : "Réduire"}
-          className="flex size-8 shrink-0 items-center justify-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white"
-        >
-          <svg viewBox="0 0 20 20" aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="2.5" y="3.5" width="15" height="13" rx="2.5" />
-            <path d="M7.5 3.5v13" />
-            {reduite ? <path d="m11 8 2 2-2 2" /> : <path d="m13 8-2 2 2 2" />}
-          </svg>
-        </button>
+    <aside className={`nav-sombre barre-laterale hidden shrink-0 flex-col transition-[width] duration-200 lg:flex ${reduite ? "w-[4.25rem]" : "w-[17.5rem]"}`}>
+      <div className="flex shrink-0 justify-center p-3 pb-2">
+        <Marque reduite={reduite} />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-1">
+      <div className="barre-laterale-defilement min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-2">
         {reduite ? (
           <Rail
             sections={sections}
@@ -229,6 +256,24 @@ export function BarreLaterale({
         ) : (
           <ListeSections key={demande?.n ?? 0} sections={sections} ouvrir={demande?.cle ?? null} />
         )}
+      </div>
+      <div className="shrink-0 border-t border-white/10 p-3">
+        <button
+          type="button"
+          onClick={() => setReduite((r) => !r)}
+          aria-label={reduite ? "Déplier la barre latérale" : "Réduire la barre latérale"}
+          title={reduite ? "Déplier" : "Réduire"}
+          className={`flex h-9 items-center gap-2.5 rounded-xl text-[13px] text-white/60 outline-none transition-colors hover:bg-white/[0.07] hover:text-white focus-visible:ring-2 focus-visible:ring-or ${
+            reduite ? "mx-auto w-10 justify-center" : "w-full px-2.5"
+          }`}
+        >
+          <svg viewBox="0 0 20 20" aria-hidden className="size-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="2.5" y="3.5" width="15" height="13" rx="2.5" />
+            <path d="M7.5 3.5v13" />
+            {reduite ? <path d="m11 8 2 2-2 2" /> : <path d="m13 8-2 2 2 2" />}
+          </svg>
+          {!reduite && <span>Réduire la barre</span>}
+        </button>
       </div>
     </aside>
   );
@@ -319,7 +364,7 @@ export function EnTete({
             <div className="shrink-0 p-3">
               <Marque />
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-1">
+            <div className="barre-laterale-defilement min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-2">
               <ListeSections sections={sectionsVisibles(droits, modulesOuverts, masquees)} onChoisir={() => setOuvertSur(null)} />
             </div>
           </div>
