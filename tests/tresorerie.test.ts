@@ -314,11 +314,12 @@ describe("branchements avec le reste de l'application", () => {
     expect(categorieAction("virement.envoyer")).toBe("affectation");
   });
 
-  it("donne la caisse au comptable, l'approbation au gérant, la demande à tous", () => {
+  it("donne toute la trésorerie au comptable, l'approbation aussi au gérant, la demande à tous", () => {
     const comptable = resoudreDroits({ cleRole: "comptable", estProprietaire: false });
     expect(comptable.has("tresorerie.caisse.tenir")).toBe(true);
     expect(comptable.has("tresorerie.rapprocher")).toBe(true);
-    expect(comptable.has("tresorerie.bon.approuver")).toBe(false);
+    expect(comptable.has("tresorerie.bon.approuver")).toBe(true);
+    expect(comptable.has("tresorerie.compte.gerer")).toBe(true);
     expect(resoudreDroits({ cleRole: "magasinier", estProprietaire: false }).has("tresorerie.bon.demander")).toBe(true);
     expect(resoudreDroits({ cleRole: "magasinier", estProprietaire: false }).has("tresorerie.consulter")).toBe(false);
     expect(presetRole("gerant")?.droits).toContain("tresorerie.bon.approuver");

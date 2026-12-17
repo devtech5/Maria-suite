@@ -144,11 +144,12 @@ describe("branchements de la paie", () => {
     expect(liste.find((a) => a.id === "declarations-paie")?.gravite).toBe("critique");
   });
 
-  it("réserve la validation au gérant, la préparation et le paiement au comptable", () => {
+  it("donne toute la paie au comptable (préparer, valider, payer, barème), comme au gérant", () => {
     const comptable = resoudreDroits({ cleRole: "comptable", estProprietaire: false });
     expect(comptable.has("personnes.paie.preparer")).toBe(true);
     expect(comptable.has("personnes.paie.payer")).toBe(true);
-    expect(comptable.has("personnes.paie.valider")).toBe(false);
+    expect(comptable.has("personnes.paie.valider")).toBe(true);
+    expect(comptable.has("personnes.paie.administrer")).toBe(true);
     expect(presetRole("gerant")?.droits).toContain("personnes.paie.valider");
   });
 });

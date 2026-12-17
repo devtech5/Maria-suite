@@ -15,7 +15,7 @@
  * teste sans PostgreSQL.
  */
 
-import { presetRole, PRESETS_ROLES, type Droit, type PresetRole } from "./catalogue";
+import { DROITS_CAMERAS, presetRole, PRESETS_ROLES, type Droit, type PresetRole } from "./catalogue";
 
 /**
  * Le libellé réduit à ses mots : minuscules, sans accents, sans marque du
@@ -53,7 +53,13 @@ function droitsDe(cle: string): readonly Droit[] {
   return preset.droits;
 }
 
-/** Présences, congés et planning de l'équipe : ce que la réception tient en plus du secrétariat. */
+/**
+ * Ce que la réception tient en plus du secrétariat : présences, congés et
+ * planning de l'équipe (15 décembre 2026) ; puis, le 17 décembre, les
+ * visiteurs de tous les points d'accueil (enregistrer un visiteur, son
+ * arrivée, créer l'accueil s'il manque) et le dépôt d'un fichier soumis à
+ * l'approbation d'un signataire.
+ */
 export const DROITS_RECEPTION: readonly Droit[] = [
   "presences.consulter",
   "presences.gerer",
@@ -63,6 +69,12 @@ export const DROITS_RECEPTION: readonly Droit[] = [
   "conges.permission.administrer",
   "planning.equipe.consulter",
   "planning.gerer",
+  "visiteurs.accueillir",
+  "visiteurs.annoncer",
+  "visiteurs.superviser",
+  "documents.consulter",
+  "documents.gerer",
+  "documents.signature.demander",
 ];
 
 export interface FamillePoste {
@@ -81,6 +93,28 @@ export interface FamillePoste {
  * maintenance avant d'être un technicien du bâtiment).
  */
 export const FAMILLES_POSTES: readonly FamillePoste[] = [
+  {
+    // La PDG garde les caméras (17 décembre 2026), que le gérant n'a plus.
+    cle: "pdg",
+    resume: "Direction générale : les droits du gérant et les caméras, tout sauf les paramètres de l'entreprise.",
+    motif: /\bpdg\b/,
+    droits: [...droitsDe("gerant"), ...DROITS_CAMERAS],
+  },
+  {
+    // Le responsable informatique et communication garde les caméras.
+    cle: "informatique_communication",
+    resume: "Informatique et communication : parc informatique, licences, campagnes et caméras.",
+    motif: /responsable informatique/,
+    droits: [
+      "parc_informatique.consulter",
+      "parc_informatique.equipement.gerer",
+      "parc_informatique.licence.gerer",
+      "communication.consulter",
+      "communication.campagne.gerer",
+      "documents.consulter",
+      ...DROITS_CAMERAS,
+    ],
+  },
   {
     cle: "direction",
     resume: "Direction : les droits du gérant, tout sauf les paramètres de l'entreprise.",
@@ -155,7 +189,7 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
     cle: "reception",
     resume:
       "Réception : le secrétariat, plus la main sur les présences, les congés, les permissions et le planning de l'équipe " +
-      "(saisir, modifier, afficher, imprimer).",
+      "(saisir, modifier, afficher, imprimer), les visiteurs de tous les accueils et le dépôt de fichiers à faire approuver.",
     motif: /receptionniste/,
     droits: [...droitsDe("secretaire"), ...DROITS_RECEPTION],
   },
@@ -173,7 +207,7 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
   },
   {
     cle: "securite",
-    resume: "Sécurité : visiteurs, courrier et colis à l'entrée, caméras.",
+    resume: "Sécurité : visiteurs, courrier et colis à l'entrée.",
     motif: /gardien|vigile|securite/,
     droits: droitsDe("accueil_securite"),
   },

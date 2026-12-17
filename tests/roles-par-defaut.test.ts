@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { avecDroitsDeTous, droitConnu, DROITS_DE_TOUS, droitsHorsPortee, presetRole, PRESETS_ROLES, TOUS_LES_DROITS } from "@/lib/droits/catalogue";
+import { avecDroitsDeTous, droitConnu, DROITS_CAMERAS, DROITS_DE_TOUS, droitsHorsPortee, presetRole, PRESETS_ROLES, TOUS_LES_DROITS } from "@/lib/droits/catalogue";
 
 const NOUVEAUX = ["gerant_adjoint", "responsable_rh", "chef_projet", "logistique", "accueil_securite", "collaborateur"];
 const SOCLE = ["messagerie.utiliser", "meeting.participer", "contacts.consulter", "taches.consulter", "planning.utiliser", "conges.demander", "archives.consulter"];
@@ -44,7 +44,8 @@ describe("rôles préréglés par défaut", () => {
     expect(presetRole("responsable_rh")!.droits).toEqual(expect.arrayContaining(["conges.valider", "personnes.paie.preparer", "planning.equipe.consulter"]));
     expect(presetRole("chef_projet")!.droits).toEqual(expect.arrayContaining(["projet.gerer", "calculs.utiliser", "depense.demander", "taches.attribuer"]));
     expect(presetRole("logistique")!.droits).toEqual(expect.arrayContaining(["parc_auto.consulter", "parc_informatique.consulter", "moyens_generaux.gerer"]));
-    expect(presetRole("accueil_securite")!.droits).toEqual(expect.arrayContaining(["visiteurs.accueillir", "securite.consulter", "courrier.enregistrer"]));
+    expect(presetRole("accueil_securite")!.droits).toEqual(expect.arrayContaining(["visiteurs.accueillir", "courrier.enregistrer"]));
+    expect(presetRole("accueil_securite")!.droits).not.toContain("securite.consulter");
     expect(presetRole("collaborateur")!.droits).toEqual(expect.arrayContaining(["missions.consulter", "tresorerie.bon.demander"]));
   });
 });
@@ -57,7 +58,7 @@ describe("responsable informatique", () => {
   it("ne s'attribue que par qui détient tous ses droits", () => {
     const droits = presetRole("responsable_informatique")!.droits;
     const gerant = avecDroitsDeTous(new Set(presetRole("gerant")!.droits));
-    expect(droitsHorsPortee(gerant, droits)).toEqual(["organisation.parametres.gerer"]);
+    expect(droitsHorsPortee(gerant, droits).sort()).toEqual(["organisation.parametres.gerer", ...DROITS_CAMERAS].sort());
     expect(droitsHorsPortee(avecDroitsDeTous(new Set(TOUS_LES_DROITS)), droits)).toEqual([]);
     expect(droitsHorsPortee(avecDroitsDeTous(new Set(droits)), droits)).toEqual([]);
     expect(droitsHorsPortee(gerant, presetRole("magasinier")!.droits)).toEqual([]);
