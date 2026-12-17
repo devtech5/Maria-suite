@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   DROITS,
+  DROITS_CAMERAS,
+  rolePeutVoirCameras,
   PRESETS_ROLES,
   TOUS_LES_DROITS,
   droitConnu,
@@ -44,10 +46,10 @@ describe("rôles préréglés", () => {
     expect(presetRole("proprietaire")?.droits).toEqual(TOUS_LES_DROITS);
   });
 
-  it("retient l'abonnement au gérant, et rien d'autre", () => {
+  it("retient l'abonnement et les caméras au gérant, et rien d'autre", () => {
     const gerant = presetRole("gerant")!;
     const manquants = TOUS_LES_DROITS.filter((cle) => !gerant.droits.includes(cle));
-    expect(manquants).toEqual(["organisation.parametres.gerer"]);
+    expect([...manquants].sort()).toEqual(["organisation.parametres.gerer", ...DROITS_CAMERAS].sort());
   });
 
   it("fournit toujours un rôle de propriétaire", () => {
@@ -189,5 +191,34 @@ describe("composition d'un rôle", () => {
     expect(droitsAccordables(proprietaire, TOUS_LES_DROITS)).toEqual([
       ...TOUS_LES_DROITS,
     ]);
+  });
+});
+
+describe("caméras, réservées (17 décembre 2026)", () => {
+  const voit = (cleRole: string, accords?: string[]) =>
+    resoudreDroits({ cleRole, estProprietaire: false, accords }).has("securite.visionner");
+
+  it("au propriétaire, à la PDG et au responsable informatique (et communication)", () => {
+    expect(resoudreDroits({ cleRole: null, estProprietaire: true }).has("securite.visionner")).toBe(true);
+    expect(voit("responsable_informatique")).toBe(true);
+    expect(voit("pdg", [...DROITS_CAMERAS])).toBe(true);
+    expect(voit("responsable-informatique-et-communication", [...DROITS_CAMERAS])).toBe(true);
+    expect(rolePeutVoirCameras("responsable_informatique-modifie-2")).toBe(true);
+  });
+
+  it("à personne d'autre, même si la case est cochée sur un rôle composé", () => {
+    for (const cle of ["gerant", "gerant_adjoint", "accueil_securite", "comptable", "secretaire"]) expect(voit(cle), cle).toBe(false);
+    expect(voit("gardien", [...DROITS_CAMERAS])).toBe(false);
+    expect(voit("directeur-general", [...DROITS_CAMERAS])).toBe(false);
+    expect(voit("gerant-modifie", [...DROITS_CAMERAS])).toBe(false);
+    expect(rolePeutVoirCameras(null)).toBe(false);
+  });
+});
+
+describe("comptable : la main sur toute la rubrique Finance", () => {
+  it("comptabilité, trésorerie, paie, perdiem, bons de caisse", () => {
+    const comptable = resoudreDroits({ cleRole: "comptable", estProprietaire: false });
+    const finance = TOUS_LES_DROITS.filter((d) => /^(comptabilite|tresorerie|perdiem|personnes\.paie)\./.test(d));
+    expect(finance.filter((d) => !comptable.has(d))).toEqual([]);
   });
 });

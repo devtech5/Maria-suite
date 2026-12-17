@@ -82,6 +82,13 @@ describe("rôle Réceptionniste", () => {
     await db.insert(rolePermissions).values({ roleId: r.id, permissionKey: "planning.utiliser" });
     await rejouerMigration();
     const accords = (await db.select({ cle: rolePermissions.permissionKey }).from(rolePermissions).where(eq(rolePermissions.roleId, r.id))).map((a) => a.cle);
-    expect(accords.sort()).toEqual(["planning.utiliser", ...DROITS_RECEPTION].sort());
+    // La migration 0132 pose les droits du 15 décembre ; ceux du 17 viennent de 0139.
+    const de0132 = [
+      "presences.consulter", "presences.gerer", "presences.pointage.administrer",
+      "conges.valider", "conges.administrer", "conges.permission.administrer",
+      "planning.equipe.consulter", "planning.gerer",
+    ];
+    expect(accords.sort()).toEqual(["planning.utiliser", ...de0132].sort());
+    for (const d of de0132) expect(DROITS_RECEPTION).toContain(d);
   });
 });

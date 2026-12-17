@@ -974,6 +974,13 @@
       "when": 1797360205196,
       "tag": "0138_contrats_travail",
       "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1797502502936,
+      "tag": "0139_droits_comptable_cameras_reception",
+      "breakpoints": true
     }
   ]
 }

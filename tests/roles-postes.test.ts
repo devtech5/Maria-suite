@@ -66,7 +66,7 @@ describe("rôle d'un poste", () => {
       ].map((p) => [p, familleDuPoste(p).cle]),
     );
     expect(familles).toEqual({
-      PDG: "direction",
+      PDG: "pdg",
       "Directeur(trice) général(e)": "direction",
       "Assistant(e) de direction": "secretariat",
       Réceptionniste: "reception",
@@ -132,5 +132,27 @@ describe("rôle d'un poste", () => {
   it("dit dans sa description ce que le rôle ouvre et où il se modifie", () => {
     const role = roleDuPoste("Architecte");
     expect(role.genre === "compose" && role.description).toMatch(/Études et technique.*onglet Rôles/);
+  });
+});
+
+describe("réceptionniste et caméras des postes (17 décembre 2026)", () => {
+  it("la réceptionniste enregistre visiteurs et arrivées partout, dépose un fichier à faire approuver", () => {
+    const droits = roleDuPoste("Réceptionniste");
+    if (droits.genre !== "compose") throw new Error("rôle composé attendu");
+    expect(droits.droits).toEqual(
+      expect.arrayContaining(["visiteurs.accueillir", "visiteurs.superviser", "documents.gerer", "documents.signature.demander"]),
+    );
+    expect(droits.droits).not.toContain("securite.consulter");
+  });
+
+  it("le poste PDG garde les caméras, le gardien ne les a plus", () => {
+    const pdg = roleDuPoste("PDG");
+    const gardien = roleDuPoste("Gardien");
+    if (pdg.genre !== "compose" || gardien.genre !== "compose") throw new Error("rôles composés attendus");
+    expect(pdg.droits).toContain("securite.visionner");
+    expect(gardien.droits).not.toContain("securite.visionner");
+    const ric = roleDuPoste("Responsable informatique et communication");
+    if (ric.genre !== "compose") throw new Error("rôle composé attendu");
+    expect(ric.droits).toContain("securite.visionner");
   });
 });

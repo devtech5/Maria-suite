@@ -48,8 +48,8 @@ describe("destinataires d'une notification", () => {
     const approbateurs = await utilisateursAyantDroit(org, "tresorerie.bon.approuver");
     expect(approbateurs).toContain(proprietaire);
     expect(approbateurs).not.toContain(secretaire);
-    // Le comptable tient la trésorerie, il n'en approuve pas les dépenses.
-    expect(approbateurs).not.toContain(comptable);
+    // La comptable a la main sur toute la Finance, approbation des bons comprise (17 décembre 2026).
+    expect(approbateurs).toContain(comptable);
     expect(await utilisateursAyantDroit(org, "messagerie.utiliser")).toEqual(expect.arrayContaining([proprietaire, secretaire, comptable]));
   });
 

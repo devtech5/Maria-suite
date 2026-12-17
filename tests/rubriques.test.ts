@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+
+import { categorieDuRole, entreesMasqueesDuRole } from "@/lib/droits/rubriques";
+import { TOUTES_LES_ENTREES, cheminMasque } from "@/lib/navigation";
+
+const voit = (cleRole: string, href: string) => !cheminMasque(href, entreesMasqueesDuRole(cleRole));
+
+describe("rubriques du menu par rôle (feuille du 17 décembre 2026)", () => {
+  it("range chaque rôle dans sa catégorie", () => {
+    expect(categorieDuRole("gerant")).toBe("gerant");
+    expect(categorieDuRole("gerant-modifie-2")).toBe("gerant");
+    expect(categorieDuRole("pdg")).toBe("pdg");
+    expect(categorieDuRole("responsable-informatique-et-communication")).toBe("informatique_communication");
+    expect(categorieDuRole("receptionniste")).toBe("reception");
+    expect(categorieDuRole("architecte")).toBe("etudes");
+    expect(categorieDuRole(null)).toBeNull();
+  });
+
+  it("ne masque rien à l'admin : PDG, responsable informatique (et communication)", () => {
+    for (const cle of ["pdg", "responsable_informatique", "responsable-informatique-et-communication"]) {
+      expect(entreesMasqueesDuRole(cle), cle).toEqual([]);
+    }
+  });
+
+  it("ne cite que des entrées réelles du menu", () => {
+    const hrefs = new Set(TOUTES_LES_ENTREES.map((e) => e.href));
+    for (const cle of ["collaborateur", "secretaire", "comptable", "gerant", "chef_projet"]) {
+      for (const href of entreesMasqueesDuRole(cle)) expect(hrefs.has(href), href).toBe(true);
+    }
+  });
+
+  it("Finance : comptable et admin ; le bon de caisse à tous", () => {
+    expect(voit("comptable", "/tresorerie")).toBe(true);
+    expect(voit("comptable", "/paie")).toBe(true);
+    expect(voit("gerant", "/tresorerie")).toBe(false);
+    expect(voit("responsable_rh", "/paie")).toBe(false);
+    expect(voit("collaborateur", "/tresorerie/caisse")).toBe(true);
+    expect(voit("collaborateur", "/tresorerie/caisse/bons/01a12ab8-7c29-721f-9bf5-41383e416059")).toBe(true);
+    expect(voit("collaborateur", "/comptabilite")).toBe(false);
+  });
+
+  it("Personnel : responsable RH, gérant, PDG, responsable informatique ; le reste des RH à tous", () => {
+    expect(voit("responsable_rh", "/rh")).toBe(true);
+    expect(voit("gerant", "/rh")).toBe(true);
+    expect(voit("comptable", "/rh")).toBe(false);
+    expect(voit("collaborateur", "/rh")).toBe(false);
+    expect(voit("collaborateur", "/presences")).toBe(true);
+    expect(voit("collaborateur", "/planning")).toBe(true);
+  });
+
+  it("Terrain au pôle BTP, Commerce aux commerciaux, au gérant et au pôle BTP", () => {
+    expect(voit("chef_projet", "/projets")).toBe(true);
+    expect(voit("architecte", "/calculs")).toBe(true);
+    expect(voit("chef_projet", "/rh/intervenants")).toBe(true);
+    expect(voit("comptable", "/projets")).toBe(false);
+    expect(voit("commercial", "/commercial")).toBe(true);
+    expect(voit("gerant", "/commercial")).toBe(true);
+    expect(voit("secretaire", "/commercial")).toBe(false);
+  });
+
+  it("Sécurité : les visiteurs à la réceptionniste ; Pilotage, Équipe et Archives à tous", () => {
+    expect(voit("receptionniste", "/visiteurs")).toBe(true);
+    expect(voit("secretaire", "/visiteurs")).toBe(false);
+    for (const href of ["/rapports", "/messagerie", "/archives/dossiers", "/courrier"]) expect(voit("collaborateur", href), href).toBe(true);
+  });
+
+  it("Administration : gérant ; contrats aussi aux RH", () => {
+    expect(voit("gerant", "/marches")).toBe(true);
+    expect(voit("collaborateur", "/marches")).toBe(false);
+    expect(voit("responsable-projet", "/marches")).toBe(false);
+    expect(voit("architecte", "/marches")).toBe(false);
+    expect(voit("informaticien", "/marches")).toBe(true);
+    expect(voit("responsable_rh", "/contrats")).toBe(true);
+    expect(voit("responsable_rh", "/marches")).toBe(false);
+  });
+});

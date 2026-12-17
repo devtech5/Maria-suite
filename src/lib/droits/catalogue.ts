@@ -1336,18 +1336,78 @@ export interface PresetRole {
   modules?: readonly string[];
 }
 
+/**
+ * Les caméras : demande du propriétaire, 17 décembre 2026. Elles ne
+ * s'ouvrent qu'au propriétaire, à la PDG et au responsable informatique et
+ * communication ; elles disparaissent de toutes les autres interfaces, quel
+ * que soit le rôle, fourni ou composé.
+ */
+export const DROITS_CAMERAS = [
+  "securite.consulter",
+  "securite.visionner",
+  "securite.gerer",
+  "securite.fiche.supprimer",
+] as const satisfies readonly Droit[];
+
+const CAMERAS = new Set<string>(DROITS_CAMERAS);
+
+/**
+ * Vrai si le rôle de cette clé peut tenir les caméras. La clé d'un rôle de
+ * poste est tirée de son libellé (« pdg », « responsable-informatique-et-
+ * communication ») ; une copie modifiée d'un rôle fourni porte « -modifie ».
+ */
+export function rolePeutVoirCameras(cleRole: string | null | undefined): boolean {
+  if (!cleRole) return false;
+  const mots = cleRole
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  return /^(poste )?(proprietaire|pdg|responsable informatique( et communication)?)( modifie( \d+)?)?$/.test(mots);
+}
+
+/** Les droits sans les caméras, sauf pour les rôles qui les tiennent. */
+export function sansCamerasSiInterdit(cleRole: string | null | undefined, droits: readonly Droit[]): Droit[] {
+  return rolePeutVoirCameras(cleRole) ? [...droits] : droits.filter((d) => !CAMERAS.has(d));
+}
+
 /** Chacun archive ce qui le concerne ; l'administration — propriétaire et gérant — voit tout. */
 const ARCHIVAGE_PERSONNEL = ["archives.consulter", "archives.deposer"] as const satisfies readonly Droit[];
 
-/** Le comptable tient la trésorerie ; il n'en approuve pas les dépenses. */
-const TRESORERIE_COMPTABLE = [
+/**
+ * La comptable a la main sur toute la rubrique Finance — comptabilité,
+ * trésorerie, paie, perdiem, bons de caisse — comme le propriétaire :
+ * saisir, modifier, approuver, administrer. Demande du propriétaire,
+ * 17 décembre 2026 (avant : elle tenait la trésorerie sans en approuver
+ * les dépenses).
+ */
+const FINANCE_COMPTABLE = [
+  "comptabilite.ecriture.consulter",
+  "comptabilite.ecriture.enregistrer",
+  "comptabilite.fiscalite.declarer",
+  "comptabilite.exercice.cloturer",
+  "rapports.consulter",
   "tresorerie.consulter",
+  "tresorerie.compte.gerer",
+  "tresorerie.compte.supprimer",
   "tresorerie.virement.saisir",
   "tresorerie.bon.demander",
+  "tresorerie.bon.approuver",
+  "tresorerie.bon.administrer",
+  "tresorerie.commande.administrer",
+  "tresorerie.avance.administrer",
   "tresorerie.caisse.tenir",
   "tresorerie.rapprocher",
   "tresorerie.mouvement.saisir",
   "tresorerie.charges.gerer",
+  "personnes.consulter",
+  "personnes.paie.preparer",
+  "personnes.paie.valider",
+  "personnes.paie.administrer",
+  "personnes.paie.payer",
+  "perdiem.consulter",
+  "perdiem.gerer",
 ] as const satisfies readonly Droit[];
 
 /** Chacun tient sa liste de tâches ; attribuer aux autres reste à l'encadrement. */
@@ -1392,7 +1452,9 @@ export const PRESETS_ROLES = [
     description:
       "Tient l'exploitation au quotidien. Tout sauf ce qui engage " +
       "financièrement l'entreprise.",
-    droits: TOUS_LES_DROITS.filter((cle) => cle !== "organisation.parametres.gerer"),
+    // Sans les caméras : elles restent au propriétaire, à la PDG et au
+    // responsable informatique et communication (`DROITS_CAMERAS`).
+    droits: TOUS_LES_DROITS.filter((cle) => cle !== "organisation.parametres.gerer" && !CAMERAS.has(cle)),
   },
   {
     cle: "responsable_informatique",
@@ -1461,8 +1523,6 @@ export const PRESETS_ROLES = [
       "projet.ouvrages.gerer",
       "projet.terrain.collecter",
       "calculs.utiliser",
-      "securite.consulter",
-      "securite.visionner",
       "enquetes.consulter",
       "enquetes.gerer",
       "enquetes.saisir",
@@ -1549,29 +1609,21 @@ export const PRESETS_ROLES = [
     cle: "comptable",
     nom: "Comptable",
     description:
-      "Voit tout ce qui produit une écriture, et n'écrit qu'au journal. " +
-      "Souvent externe au commerce : il ne touche ni au stock ni à la caisse.",
+      "A la main sur toute la rubrique Finance, comme le propriétaire : comptabilité, trésorerie " +
+      "(comptes, mouvements, caisse, approbation des bons), paie (préparer, valider, payer, barème), " +
+      "perdiem. Voit tout ce qui produit une écriture ; ne touche pas au stock.",
     droits: [
       ...CONSULTATION_COMMERCE,
+      ...FINANCE_COMPTABLE,
       "tiers.fiche.gerer",
-      "comptabilite.ecriture.consulter",
-      "rapports.consulter",
-      "comptabilite.ecriture.enregistrer",
-      "comptabilite.fiscalite.declarer",
-      "perdiem.consulter",
-      "perdiem.gerer",
       "achats.consulter",
       "achats.facture.saisir",
       "achats.reglement.payer",
-      "personnes.consulter",
-      "personnes.paie.preparer",
-      "personnes.paie.payer",
       "communication.consulter",
       "communication.client.notifier",
       "boite_mail.utiliser",
       "visiteurs.annoncer",
       "transmissions.emettre",
-      ...TRESORERIE_COMPTABLE,
       ...ARCHIVAGE_PERSONNEL,
       ...TACHES_PERSONNELLES,
       ...PLANNING_PERSONNEL,
@@ -1662,16 +1714,14 @@ export const PRESETS_ROLES = [
   },
   {
     cle: "accueil_securite",
-    modules: ["visiteurs", "courrier", "securite"],
+    modules: ["visiteurs", "courrier"],
     nom: "Accueil / sécurité",
-    description: "Reçoit les visiteurs, enregistre le courrier et les colis, surveille les caméras.",
+    description: "Reçoit les visiteurs, enregistre le courrier et les colis.",
     droits: [
       "visiteurs.accueillir",
       "visiteurs.annoncer",
       "courrier.consulter",
       "courrier.enregistrer",
-      "securite.consulter",
-      "securite.visionner",
       ...SOCLE_COLLABORATEUR,
     ],
   },
@@ -1736,7 +1786,7 @@ export function resoudreDroits(contexte: ContexteDroits): Set<Droit> {
   if (contexte.estProprietaire) return new Set(TOUS_LES_DROITS);
 
   const preset = presetRole(contexte.cleRole);
-  if (preset) return new Set(preset.droits);
+  if (preset) return new Set(sansCamerasSiInterdit(contexte.cleRole, preset.droits));
 
   const effectifs = new Set<Droit>();
   for (const accord of contexte.accords ?? []) {
@@ -1744,7 +1794,9 @@ export function resoudreDroits(contexte: ContexteDroits): Set<Droit> {
     // plus rien. La ligne reste en base, elle ne décide plus.
     if (droitConnu(accord)) effectifs.add(accord);
   }
-  return effectifs;
+  // Une case « caméras » cochée sur un rôle composé ne les ouvre pas : elles
+  // restent au propriétaire, à la PDG et au responsable informatique.
+  return new Set(sansCamerasSiInterdit(contexte.cleRole, [...effectifs]));
 }
 
 /**
