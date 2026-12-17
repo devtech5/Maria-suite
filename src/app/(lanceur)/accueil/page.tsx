@@ -5,6 +5,7 @@ import { MenuCompte } from "@/components/coque/menu-compte";
 import { BasculeTheme } from "@/components/coque/bascule-theme";
 import { Calculette } from "@/components/coque/calculette";
 import { Cloche } from "@/components/coque/cloche";
+import { BandeauInstallation } from "@/components/coque/installation";
 import { IconeModule, PastilleModule } from "@/components/coque/icone-module";
 import { EmblemeMaria, SignatureMaria } from "@/components/coque/signature";
 import { BandeauAnniversaires } from "@/components/personnes/anniversaires";
@@ -94,6 +95,8 @@ export default async function PageAccueil({ searchParams }: PageProps<"/accueil"
             Cet écran n&apos;est pas ouvert pour votre compte. Adressez-vous à l&apos;administrateur si vous en avez besoin.
           </p>
         )}
+
+        <BandeauInstallation />
 
         <BandeauAnniversaires prochains={anniversaires} lien={droits.has("planning.utiliser") ? "/anniversaires" : null} />
 

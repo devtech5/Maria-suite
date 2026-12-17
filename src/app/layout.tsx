@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 
 import { IndicateurActivite } from "@/components/coque/indicateur-activite";
+import { CAPTURER_INSTALLATION, FenetreInstallation } from "@/components/coque/installation";
 import { Dialogues } from "@/components/ui/dialogues";
 import { PanneauTeleversements } from "@/components/ui/televersements";
 
@@ -42,6 +43,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="fr">
       <head>
         <script dangerouslySetInnerHTML={{ __html: RESTAURER_THEME }} />
+        {/* L'invite d'installation part parfois avant le montage de React. */}
+        <script dangerouslySetInnerHTML={{ __html: CAPTURER_INSTALLATION }} />
       </head>
       <body>
         {/* Retour du clic et barre de chargement, sur tous les écrans. */}
@@ -50,6 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Suspense>
         {children}
         <Dialogues />
+        <FenetreInstallation />
         {/* Progression des fichiers envoyés, quel que soit l'écran. */}
         <PanneauTeleversements />
         <EnregistrerServiceWorker />
