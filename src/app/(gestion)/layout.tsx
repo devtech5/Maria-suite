@@ -1,6 +1,7 @@
 import { BandeauDemo } from "@/components/coque/bandeau-demo";
 import { SignatureMaria } from "@/components/coque/signature";
 import { BarreLaterale, EnTete } from "@/components/coque/barre-laterale";
+import { BarreOnglets } from "@/components/coque/barre-onglets";
 import { BasculeTheme, SynchroTheme } from "@/components/coque/bascule-theme";
 import { Calculette } from "@/components/coque/calculette";
 import { Cloche } from "@/components/coque/cloche";
@@ -9,9 +10,12 @@ import type { OptionSelecteur } from "@/components/coque/selecteur";
 import { VerrouInactivite } from "@/components/coque/verrou-inactivite";
 import { AideContextuelle } from "@/components/guide/aide-contextuelle";
 import { exigerEntreprise } from "@/lib/auth/dal";
+import { definitionDroit } from "@/lib/droits/catalogue";
 import { droitsActifs } from "@/lib/droits/garde";
-import { modulesOuverts } from "@/lib/modules/garde";
+import { moduleOuvert, modulesOuverts } from "@/lib/modules/garde";
 import { groupesVisibles } from "@/lib/navigation";
+import { actionsRapides } from "@/lib/navigation-mobile";
+import { categoriesVisibles } from "@/modules/validations/regles";
 import { CHAPITRES, RACINES } from "@/modules/guide/chapitres";
 import { chapitresPour, cheminsAide } from "@/modules/guide/regles";
 import { annoncerApresReponse } from "@/modules/personnes/anniversaires-annonces";
@@ -59,6 +63,9 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
   const ouverts = modulesOuverts();
   // Le « ? » de chaque écran : les sections du guide que cette session peut lire.
   const visibles = groupesVisibles(droits, ouverts, session.entreesMasquees);
+  // Barre d'onglets du téléphone : mêmes entrées visibles que le menu.
+  const entreesVisibles = new Set(visibles.flatMap((g) => g.modules.map((m) => m.href)));
+  const decide = categoriesVisibles(droits, (d) => moduleOuvert(definitionDroit(d).moduleKey)).length > 0;
   const aides = visibles.some((g) => g.modules.some((m) => m.href === "/guide"))
     ? cheminsAide(chapitresPour(CHAPITRES, visibles.flatMap((g) => g.modules.map((m) => m.href))), RACINES)
     : null;
@@ -128,6 +135,8 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
           <footer className="shrink-0 bg-nuit py-1.5 print:hidden">
             <SignatureMaria bandeau />
           </footer>
+
+          <BarreOnglets validations={decide} messagerie={entreesVisibles.has("/messagerie")} actions={actionsRapides(entreesVisibles)} />
         </div>
       </div>
       <SynchroTheme theme={session.theme} />

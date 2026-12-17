@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -308,26 +308,13 @@ export function EnTete({
   /** Calculette, cloche : rendus par la coque, posés à droite. */
   outils?: ReactNode;
 }) {
-  const chemin = usePathname();
-  // Le tiroir retient la page sur laquelle il s'est ouvert : changer de page
-  // le referme de lui-même, sans effet à synchroniser.
-  const [ouvertSur, setOuvertSur] = useState<string | null>(null);
-  const tiroirOuvert = ouvertSur === chemin;
-
-  useEffect(() => {
-    if (!tiroirOuvert) return;
-    function auClavier(evenement: KeyboardEvent) {
-      if (evenement.key === "Escape") setOuvertSur(null);
-    }
-    document.addEventListener("keydown", auClavier);
-    return () => document.removeEventListener("keydown", auClavier);
-  }, [tiroirOuvert]);
+  const tiroirOuvert = useTiroirOuvert();
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b border-[var(--filet)] bg-[var(--surface)] px-2 sm:px-4 lg:px-6">
       <button
         type="button"
-        onClick={() => setOuvertSur(chemin)}
+        onClick={ouvrirTiroir}
         aria-label="Ouvrir le menu"
         aria-expanded={tiroirOuvert}
         className="flex size-10 shrink-0 items-center justify-center rounded-lg text-[var(--encre)] hover:bg-[var(--surface-creuse)] lg:hidden"
@@ -357,19 +344,67 @@ export function EnTete({
         />
       </div>
 
-      {tiroirOuvert && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <button type="button" aria-label="Fermer le menu" onClick={() => setOuvertSur(null)} className="absolute inset-0 bg-black/50" />
-          <div className="nav-sombre barre-laterale absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col shadow-xl">
-            <div className="shrink-0 p-3">
-              <Marque />
-            </div>
-            <div className="barre-laterale-defilement min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-2">
-              <ListeSections sections={sectionsVisibles(droits, modulesOuverts, masquees)} onChoisir={() => setOuvertSur(null)} />
-            </div>
-          </div>
-        </div>
-      )}
+      <TiroirNavigation droits={droits} modulesOuverts={modulesOuverts} masquees={masquees} />
     </header>
+  );
+}
+
+// Le tiroir de navigation des téléphones : ouvert par le bouton ☰ de l'en-tête
+// ou par l'onglet « Menu » de la barre du bas. Il retient la page sur laquelle
+// il s'est ouvert : changer de page le referme de lui-même.
+let tiroirOuvertSur: string | null = null;
+const abonnesTiroir = new Set<() => void>();
+function publierTiroir(valeur: string | null) {
+  tiroirOuvertSur = valeur;
+  abonnesTiroir.forEach((a) => a());
+}
+
+/** Ouvre le tiroir de navigation (téléphone). */
+export function ouvrirTiroir() {
+  publierTiroir(window.location.pathname);
+}
+
+function useTiroirOuvert(): boolean {
+  const chemin = usePathname();
+  const ouvertSur = useSyncExternalStore(
+    (rappel) => {
+      abonnesTiroir.add(rappel);
+      return () => abonnesTiroir.delete(rappel);
+    },
+    () => tiroirOuvertSur,
+    () => null,
+  );
+  return ouvertSur === chemin;
+}
+
+/**
+ * La barre latérale en tiroir, depuis le bord gauche, sous `lg`. Monté par
+ * l'en-tête de gestion et par l'accueil, qui n'a pas d'en-tête.
+ */
+export function TiroirNavigation({ droits, modulesOuverts, masquees }: { droits: Droit[]; modulesOuverts: string[]; masquees: readonly string[] }) {
+  const ouvert = useTiroirOuvert();
+
+  useEffect(() => {
+    if (!ouvert) return;
+    function auClavier(evenement: KeyboardEvent) {
+      if (evenement.key === "Escape") publierTiroir(null);
+    }
+    document.addEventListener("keydown", auClavier);
+    return () => document.removeEventListener("keydown", auClavier);
+  }, [ouvert]);
+
+  if (!ouvert) return null;
+  return (
+    <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+      <button type="button" aria-label="Fermer le menu" onClick={() => publierTiroir(null)} className="absolute inset-0 bg-black/50" />
+      <div className="nav-sombre barre-laterale absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col shadow-xl">
+        <div className="shrink-0 p-3">
+          <Marque />
+        </div>
+        <div className="barre-laterale-defilement min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-2">
+          <ListeSections sections={sectionsVisibles(droits, modulesOuverts, masquees)} onChoisir={() => publierTiroir(null)} />
+        </div>
+      </div>
+    </div>
   );
 }
