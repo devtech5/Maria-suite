@@ -6,6 +6,7 @@ import Link from "next/link";
 import { IconeCadenas } from "@/components/ui/icone-cadenas";
 import { seDeconnecter } from "@/lib/auth/actions";
 
+import { afficherBadge, EntreeInstallation } from "./installation";
 import { choisirTheme, useTheme } from "./theme";
 import { verrouillerMaintenant } from "./verrou-inactivite";
 
@@ -150,6 +151,8 @@ export function MenuCompte({
             ))}
           </ul>
 
+          <EntreeInstallation avantOuverture={() => setOuvert(false)} />
+
           {/* Verrouiller garde la session et la page : on s'éloigne un moment,
               on revient en ressaisissant son mot de passe. */}
           <div className="border-t border-[var(--filet)] p-1">
@@ -166,7 +169,7 @@ export function MenuCompte({
             </button>
           </div>
 
-          <form action={seDeconnecter} className="border-t border-[var(--filet)] p-1">
+          <form action={seDeconnecter} onSubmit={() => afficherBadge(0)} className="border-t border-[var(--filet)] p-1">
             <button
               type="submit"
               className="w-full rounded-lg px-2.5 py-2 text-left text-sm text-danger-600 hover:bg-danger-50"

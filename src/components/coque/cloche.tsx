@@ -8,8 +8,10 @@ import { ListeNotifications } from "@/components/communication/liste-notificatio
 import { ToastsNotifications } from "@/components/communication/toasts-notifications";
 import { etatCloche, marquerNotificationsLues, type NotificationVue } from "@/modules/communication/actions";
 import { nouvellesAnnoncees } from "@/modules/communication/presentation-notifications";
+import { valeurBadge } from "@/lib/installation";
 import { debloquerSon, jouerSon, sonDuReleve } from "@/lib/son-notification";
 import { ReglagesSon } from "@/components/communication/reglages-son";
+import { afficherBadge } from "./installation";
 
 /** Toutes les 30 secondes onglet visible ; rien quand il est caché ou l'écran verrouillé. */
 const PAS_MS = 30_000;
@@ -73,6 +75,10 @@ export function Cloche() {
       // Réseau coupé : la cloche garde son dernier état, elle réessaiera.
     }
   }, []);
+
+  // Application installée : le même compte sur son icône (barre des tâches,
+  // Dock, écran d'accueil), suivi aussi quand on marque lu depuis le panneau.
+  useEffect(() => afficherBadge(valeurBadge(nonLues, messages)), [nonLues, messages]);
 
   // Les navigateurs ne jouent un son qu'après un premier clic ou une touche sur la page.
   useEffect(() => debloquerSon(), []);
