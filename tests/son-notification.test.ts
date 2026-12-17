@@ -11,7 +11,7 @@ describe("préférences du son", () => {
 
   it("garde un choix valide et borne le volume", () => {
     expect(lirePreferences(JSON.stringify({ actif: false, son: "goutte", volume: 3 }))).toEqual({ actif: false, son: "goutte", volume: 1 });
-    expect(lirePreferences(JSON.stringify({ son: "sirene", volume: -1 }))).toEqual({ actif: true, son: "carillon", volume: 0 });
+    expect(lirePreferences(JSON.stringify({ son: "sirene", volume: -1 }))).toEqual({ actif: true, son: "cristal", volume: 0 });
   });
 });
 
@@ -42,7 +42,7 @@ describe("quand sonner", () => {
   });
 
   it("chaque son a au moins une note, et le message reste bref", () => {
-    for (const s of ["carillon", "goutte", "discret"] as const) expect(partition(s, "notification").length).toBeGreaterThan(0);
+    for (const s of ["cristal", "carillon", "goutte", "discret"] as const) expect(partition(s, "notification").length).toBeGreaterThan(0);
     expect(partition("carillon", "message").every((n) => n.d <= 0.2)).toBe(true);
   });
 });
