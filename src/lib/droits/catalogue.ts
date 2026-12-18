@@ -680,6 +680,15 @@ export const DROITS = [
       "valider ou les renvoyer, imprimer le récap de la semaine et celui du semestre. Le " +
       "supérieur hiérarchique valide déjà ceux de son équipe sans ce droit.",
   },
+  {
+    cle: "taches.evaluer",
+    moduleKey: "taches",
+    libelle: "Évaluer les collaborateurs",
+    description:
+      "Voir le classement des collaborateurs sur les tâches qu'on leur a fixées (pourcentage " +
+      "de réalisation, note sur 20), établir leur évaluation d'une période, y ajouter une " +
+      "appréciation et la publier. Chaque collaborateur lit les siennes une fois publiées.",
+  },
 
   // -------------------------------------------------------------- meeting
   {

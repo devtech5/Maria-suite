@@ -9,7 +9,8 @@ import { subordonnesDe } from "@/modules/taches/rapports";
 /**
  * Tâches. Chacun y tient sa liste et rédige son rapport du jour ; le suivi
  * des rapports s'ouvre à qui suit les rapports et au supérieur qui a une
- * équipe dans l'organigramme.
+ * équipe dans l'organigramme. « Évaluations » : le classement et les
+ * évaluations pour qui évalue, ses évaluations publiées pour chacun.
  */
 export default async function LayoutTaches({ children }: LayoutProps<"/taches">) {
   if (!moduleOuvert("taches")) return <ModuleEnPreparation cle="taches" />;
@@ -22,6 +23,7 @@ export default async function LayoutTaches({ children }: LayoutProps<"/taches">)
     { href: "/taches", libelle: "Tâches" },
     ...(droits.has("taches.executer") ? [{ href: "/taches/rapport", libelle: "Mon rapport du jour" }] : []),
     ...(equipe ? [{ href: "/taches/rapports", libelle: "Suivi des rapports" }] : []),
+    { href: "/taches/evaluations", libelle: droits.has("taches.evaluer") ? "Évaluations" : "Mes évaluations" },
   ];
 
   return (
