@@ -12,6 +12,7 @@ import {
   archiverPour,
   autoriserOuverture,
   creerDossierPour,
+  deposerPreuveBonPour,
   desactiverArchivePour,
   type Gestionnaire,
   modifierArchivePour,
@@ -251,6 +252,8 @@ const schemaDossier = z.object({
   nom: z.string().trim().min(2, "Indiquez le nom du dossier.").max(80, "Nom trop long : 80 caractères au plus."),
   description: z.string().max(500).optional(),
   visibilite: z.enum(["tous", "selection"]),
+  visibiliteHeritee: z.boolean(),
+  contenu: z.enum(["libre", "bons_caisse", "preuves_bons_caisse"]),
   depotOuvert: z.boolean(),
   membres: z.array(z.string().regex(UUID)).max(500),
   deposants: z.array(z.string().regex(UUID)).max(500),
@@ -261,6 +264,9 @@ function lireDossier(donnees: FormData) {
     nom: donnees.get("nom") ?? "",
     description: texte(donnees, "description"),
     visibilite: donnees.get("visibilite") === "tous" ? "tous" : "selection",
+    // « parent » : le sous-dossier est vu par ceux qui voient son parent.
+    visibiliteHeritee: donnees.get("visibilite") === "parent",
+    contenu: ["bons_caisse", "preuves_bons_caisse"].includes(String(donnees.get("contenu"))) ? donnees.get("contenu") : "libre",
     // « admins » : les administrateurs seuls ; « tous » : tous ceux qui voient ; « certains » : les membres cochés.
     depotOuvert: donnees.get("depot") === "tous",
     membres: donnees.getAll("membres").map(String),
@@ -276,10 +282,13 @@ export async function creerDossier(donnees: FormData): Promise<Resultat> {
   const analyse = lireDossier(donnees);
   if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
 
+  const parentId = texte(donnees, "parentId") ?? null;
+  if (parentId && !UUID.test(parentId)) return { ok: false, message: "Dossier parent inconnu." };
+
   try {
-    await creerDossierPour(session.organizationId, session.userId, analyse.data);
+    await creerDossierPour(session.organizationId, session.userId, { ...analyse.data, parentId });
     revalidatePath("/archives", "layout");
-    return { ok: true, message: `Dossier « ${analyse.data.nom} » créé.` };
+    return { ok: true, message: `${parentId ? "Sous-dossier" : "Dossier"} « ${analyse.data.nom} » créé.` };
   } catch (erreur) {
     return { ok: false, message: lisible(erreur, "création de dossier refusée") };
   }
@@ -310,10 +319,50 @@ export async function supprimerDossier(dossierId: string): Promise<Resultat> {
   if (!UUID.test(dossierId)) return { ok: false, message: "Dossier inconnu." };
 
   try {
-    const nom = await supprimerDossierPour(session.organizationId, session.userId, dossierId);
+    const { nom } = await supprimerDossierPour(session.organizationId, session.userId, dossierId);
     revalidatePath("/archives", "layout");
     return { ok: true, message: `Dossier « ${nom} » supprimé.` };
   } catch (erreur) {
     return { ok: false, message: lisible(erreur, "suppression de dossier refusée") };
+  }
+}
+
+// ------------------------------------------------------------ preuves de décaissement
+
+/**
+ * Dépose la facture ou le reçu d'un bon de caisse décaissé. Ouvert au
+ * demandeur du bon sans autre droit sur les archives : c'est lui qui a reçu
+ * l'argent et qui doit en rapporter la preuve. Qui tient ou administre la
+ * caisse dépose pour n'importe quel bon.
+ */
+export async function deposerPreuveBon(donnees: FormData): Promise<Resultat> {
+  const session = await exigerEntreprise();
+  if (!stockageConfigure()) return { ok: false, message: "Le dépôt de fichiers n'est pas configuré : rien ne peut être déposé." };
+
+  const bonId = texte(donnees, "bonId");
+  if (!bonId || !UUID.test(bonId)) return { ok: false, message: "Choisissez le bon de caisse que ce fichier justifie." };
+  const description = texte(donnees, "description");
+  if (description && description.length > 1000) return { ok: false, message: "Description trop longue : 1 000 caractères au plus." };
+
+  const perdu = await resoudreTeleversements(donnees);
+  if (perdu) return { ok: false, message: perdu };
+  const bruts = donnees.getAll("fichier").filter((v): v is File => v instanceof File && v.size > 0);
+
+  const [tenir, administrer] = await Promise.all([peut("tresorerie.caisse.tenir"), peut("tresorerie.bon.administrer")]);
+  try {
+    const r = await deposerPreuveBonPour(
+      session.organizationId,
+      session.userId,
+      bonId,
+      await Promise.all(bruts.map(async (b) => ({ nom: b.name, typeMime: b.type, contenu: await b.arrayBuffer() }))),
+      { caisse: tenir || administrer },
+      description ?? null,
+    );
+    revalidatePath("/archives", "layout");
+    revalidatePath("/tresorerie/caisse");
+    const ou = r.dossier ? `dans « ${r.dossier} »` : "dans vos archives";
+    return { ok: true, message: `Preuve du bon ${r.bon} déposée ${ou} (${r.numeros.join(", ")}).` };
+  } catch (erreur) {
+    return { ok: false, message: lisible(erreur, "dépôt de preuve refusé") };
   }
 }

@@ -3,6 +3,9 @@
 import { useState } from "react";
 
 import { CLASSE_CHAMP } from "@/components/ui/primitives";
+import { LIBELLE_CONTENU } from "@/modules/archives/calcul";
+
+type Contenu = "libre" | "bons_caisse" | "preuves_bons_caisse";
 
 export interface Membre {
   userId: string;
@@ -19,18 +22,33 @@ export interface Membre {
 export function ChampsDossier({
   membres,
   initial,
+  parent,
+  contenusDisponibles,
 }: {
   membres: Membre[];
   initial?: {
     nom: string;
     description: string | null;
     visibilite: "tous" | "selection";
+    visibiliteHeritee?: boolean;
     depotOuvert: boolean;
     designes: string[];
     deposants?: string[];
+    contenu?: Contenu;
   };
+  /** Sous-dossier : nom du parent, pour proposer « comme le dossier parent ». */
+  parent?: string;
+  /**
+   * À la création seulement : les contenus automatiques encore libres (un seul
+   * de chaque par entreprise). Absent : le contenu ne se choisit pas.
+   */
+  contenusDisponibles?: Contenu[];
 }) {
-  const [visibilite, setVisibilite] = useState<"tous" | "selection">(initial?.visibilite ?? "selection");
+  const [visibilite, setVisibilite] = useState<"tous" | "selection" | "parent">(
+    parent && (initial === undefined || initial.visibiliteHeritee) ? "parent" : (initial?.visibilite ?? "selection"),
+  );
+  const [contenu, setContenu] = useState<Contenu>(initial?.contenu ?? "libre");
+  const automatique = contenu !== "libre";
   const [designes, setDesignes] = useState<string[]>(initial?.designes ?? []);
   // Qui dépose : les administrateurs seuls, tous ceux qui voient, ou certains membres cochés un à un.
   const [depot, setDepot] = useState<"admins" | "tous" | "certains">(initial?.depotOuvert ? "tous" : (initial?.deposants?.length ?? 0) > 0 ? "certains" : "admins");
@@ -57,13 +75,34 @@ export function ChampsDossier({
         </label>
       </div>
 
+      {contenusDisponibles && contenusDisponibles.length > 1 && (
+        <fieldset>
+          <legend className="mb-1.5 text-xs font-semibold text-[var(--encre-faible)]">Que contient ce dossier ?</legend>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {contenusDisponibles.map((valeur) => (
+              <label
+                key={valeur}
+                className={`flex cursor-pointer gap-2.5 rounded-lg border p-3 ${contenu === valeur ? "border-marque-500 bg-[var(--surface-creuse)]" : "border-[var(--filet)]"}`}
+              >
+                <input type="radio" name="contenu" value={valeur} checked={contenu === valeur} onChange={() => setContenu(valeur)} className="mt-0.5 accent-marque-600" />
+                <span>
+                  <span className="block text-sm font-medium">{LIBELLE_CONTENU[valeur].titre}</span>
+                  <span className="block text-xs text-[var(--encre-faible)]">{LIBELLE_CONTENU[valeur].aide}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
       <fieldset>
         <legend className="mb-1.5 text-xs font-semibold text-[var(--encre-faible)]">Qui voit ce dossier ?</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className={`grid gap-2 ${parent ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
           {(
             [
-              ["selection", "Les membres choisis", "Personne de coché : dossier masqué, visible des seuls administrateurs."],
-              ["tous", "Tous les membres", "Y compris ceux qui rejoindront l'entreprise plus tard."],
+              ...(parent ? [["parent", "Comme le dossier parent", `Ceux qui voient « ${parent} » le voient aussi.`] as const] : []),
+              ["selection", "Les membres choisis", parent ? `Parmi ceux qui voient « ${parent} ». Personne de coché : masqué.` : "Personne de coché : dossier masqué, visible des seuls administrateurs."],
+              ["tous", parent ? "Tous ceux qui voient le parent" : "Tous les membres", "Y compris ceux qui rejoindront l'entreprise plus tard."],
             ] as const
           ).map(([valeur, titre, aide]) => (
             <label
@@ -125,6 +164,16 @@ export function ChampsDossier({
         </fieldset>
       )}
 
+      {automatique ? (
+        <>
+          <input type="hidden" name="depot" value="admins" />
+          <p className="rounded-lg bg-[var(--surface-creuse)] px-3 py-2 text-xs text-[var(--encre-douce)]">
+            {contenu === "bons_caisse"
+              ? "Personne n'y dépose : les bons de caisse s'y rangent d'eux-mêmes, dès leur demande."
+              : "Le demandeur d'un bon décaissé y dépose sa facture ou son reçu, même s'il ne voit pas ce dossier ; la caisse aussi. Ceux qui voient le dossier consultent les preuves et les bons qui en attendent."}
+          </p>
+        </>
+      ) : (
       <fieldset>
         <legend className="mb-1.5 text-xs font-semibold text-[var(--encre-faible)]">Qui peut y déposer ?</legend>
         <div className="grid gap-2 sm:grid-cols-3">
@@ -148,8 +197,9 @@ export function ChampsDossier({
           ))}
         </div>
       </fieldset>
+      )}
 
-      {depot === "certains" && (
+      {!automatique && depot === "certains" && (
         <fieldset className="rounded-lg border border-[var(--filet)] p-3">
           <legend className="px-1 text-xs font-semibold text-[var(--encre-faible)]">
             {deposants.length} membre{deposants.length > 1 ? "s" : ""} déposent sur {membres.length}

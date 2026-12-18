@@ -10,6 +10,7 @@ import { ChoixFichiers } from "@/components/ui/fichiers";
 import { FormulaireRepliable, Retour, type Resultat } from "@/components/ui/operations";
 import { CLASSE_CHAMP, Pastille, type TonPastille } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
+import { deposerPreuveBon } from "@/modules/archives/actions";
 import { annulerBon, annulerDecaissement, decaisserBon, deciderBon, modifierBon, ouvrirJustificatif, supprimerBon } from "@/modules/tresorerie/actions";
 import { NATURES_BON, type NatureBon } from "@/modules/tresorerie/calcul";
 
@@ -33,6 +34,10 @@ export interface BonAffiche {
   decaisseLeIso: string | null;
   ecriture: string | null;
   avecJustificatif: boolean;
+  /** Décaissé sans justificatif ni facture ou reçu déposé : le demandeur doit rapporter la preuve. */
+  preuveAttendue: boolean;
+  /** Factures et reçus déposés dans les Archives pour ce bon. */
+  preuves: number;
   caisseId: string;
   beneficiaireRef: string | null;
 }
@@ -56,9 +61,12 @@ export function ListeBons({
   moi,
   droits,
   edition,
+  depotPreuve = false,
 }: {
   bons: BonAffiche[];
   moi: string;
+  /** Le dépôt de fichiers est configuré : la preuve d'un décaissement peut se déposer d'ici. */
+  depotPreuve?: boolean;
   /** `administrer` : touche à tous les bons, même décaissés, sans les approuver. */
   droits: { approuver: boolean; administrer: boolean; decaisser: boolean; estProprietaire: boolean };
   /** Caisses et bénéficiaires proposés ; nul pour qui ne peut pas demander, donc pas modifier. */
@@ -113,6 +121,12 @@ export function ListeBons({
                     <span className="text-sm font-semibold">{NATURES_BON[b.nature].libelle}</span>
                     <span className="chiffres text-sm font-bold">{fmt(b.montant)} F</span>
                     <Pastille ton={STATUT[b.statut].ton}>{STATUT[b.statut].libelle}</Pastille>
+                    {b.statut === "decaisse" &&
+                      (b.preuveAttendue ? (
+                        <Pastille ton="alerte">Preuve attendue</Pastille>
+                      ) : b.preuves > 0 ? (
+                        <Pastille ton="valide">{b.preuves > 1 ? `${b.preuves} preuves déposées` : "Preuve déposée"}</Pastille>
+                      ) : null)}
                   </p>
                   <p className="mt-0.5 text-sm text-[var(--encre-douce)]">
                     {b.beneficiaire}
@@ -125,6 +139,9 @@ export function ListeBons({
                     {b.ecriture && ` · écriture ${b.ecriture}`}
                   </p>
                   {b.motifRejet && <p className="mt-1 text-xs text-danger-600">Refusé — {b.motifRejet}</p>}
+                  {b.preuveAttendue && b.demandeParUserId === moi && (
+                    <p className="mt-1 text-xs text-alerte-600">Rapportez la facture ou le reçu de cette dépense : déposez-le ici, il sera rangé dans les Archives.</p>
+                  )}
                   {b.statut === "demande" && b.demandeParUserId === moi && !droits.estProprietaire && (
                     <p className="mt-1 text-xs text-[var(--encre-faible)]">Votre demande attend la décision d&apos;un autre membre.</p>
                   )}
@@ -140,6 +157,26 @@ export function ListeBons({
                     <button type="button" onClick={() => voir(b)} className="rounded-lg border border-[var(--filet)] px-2.5 py-1.5 text-xs font-semibold hover:bg-[var(--surface-creuse)]">
                       Justificatif
                     </button>
+                  )}
+                  {depotPreuve && b.statut === "decaisse" && (b.demandeParUserId === moi || droits.decaisser || droits.administrer) && libre && (
+                    <FormulaireRepliable
+                      libelle={b.preuveAttendue ? "Déposer la preuve" : "Ajouter une preuve"}
+                      titre={`Facture ou reçu du bon ${b.numero}`}
+                      action={deposerPreuveBon}
+                      variante="discret"
+                    >
+                      <input type="hidden" name="bonId" value={b.id} />
+                      <div className="space-y-3">
+                        <p className="text-sm text-[var(--encre-douce)]">
+                          {fmt(b.montant)} F remis à {b.beneficiaire} — {b.motif}. Le fichier est archivé et scellé ; il rejoint le dossier des factures et reçus.
+                        </p>
+                        <ChoixFichiers libelle="Facture ou reçu (photo ou PDF)" camera requis />
+                        <label className="block">
+                          <span className="mb-1 block text-xs font-semibold text-[var(--encre-faible)]">Description (facultatif)</span>
+                          <input name="description" maxLength={1000} placeholder="Facture n°, fournisseur…" className={CLASSE_CHAMP} />
+                        </label>
+                      </div>
+                    </FormulaireRepliable>
                   )}
                   {peutDecider && panneau?.id !== b.id && (
                     <>

@@ -187,6 +187,10 @@ export interface BonVue {
   ecriture: string | null;
   justificatifChemin: string | null;
   justificatifNom: string | null;
+  /** Factures et reçus déposés dans les Archives pour ce bon, retirées exclues. */
+  preuves: number;
+  /** Décaissé, et ni justificatif joint ni facture ou reçu déposé : la preuve est attendue. */
+  preuveAttendue: boolean;
   /** Fiche du bénéficiaire, comme la propose le sélecteur (« t: », « e: », « w: ») ; nul pour un nom saisi. */
   beneficiaireRef: string | null;
 }
@@ -219,6 +223,7 @@ type LigneBon = {
   ecriture: string | null;
   justificatif_chemin: string | null;
   justificatif_nom: string | null;
+  preuves: string | number;
   beneficiaire_tiers_id: string | null;
   beneficiaire_employe_id: string | null;
   beneficiaire_worker_id: string | null;
@@ -233,6 +238,9 @@ function selectionBons(organizationId: string, condition: SQL, suite: SQL = sql`
            b.motif, b.statut,
            b.demande_par_user_id, d.full_name as demandeur, b.created_at as cree_le, a.full_name as approbateur,
            b.approuve_le, b.motif_rejet, b.decaisse_le, b.ecriture, b.justificatif_chemin, b.justificatif_nom,
+           (select count(*) from archives p
+             where p.organization_id = b.organization_id and p.bon_caisse_id = b.id
+               and p.retiree_le is null and p.deleted_at is null) as preuves,
            b.beneficiaire_tiers_id, b.beneficiaire_employe_id, b.beneficiaire_worker_id
     from bons_caisse b
     join comptes_tresorerie c on c.id = b.caisse_id
@@ -268,6 +276,8 @@ function versBonVue(l: LigneBon): BonVue {
     ecriture: l.ecriture,
     justificatifChemin: l.justificatif_chemin,
     justificatifNom: l.justificatif_nom,
+    preuves: Number(l.preuves),
+    preuveAttendue: l.statut === "decaisse" && !l.justificatif_chemin && Number(l.preuves) === 0,
     beneficiaireRef: l.beneficiaire_tiers_id
       ? `t:${l.beneficiaire_tiers_id}`
       : l.beneficiaire_employe_id
@@ -276,6 +286,31 @@ function versBonVue(l: LigneBon): BonVue {
           ? `w:${l.beneficiaire_worker_id}`
           : null,
   };
+}
+
+/**
+ * Les bons vus depuis les Archives : tous (dossier « bons de caisse »), ou
+ * les décaissés seulement (dossier « factures et reçus »). `demandeur` borne
+ * aux bons d'une personne. Les plus récents d'abord.
+ */
+export async function bonsPourArchives(
+  organizationId: string,
+  options: { decaissesSeulement?: boolean; demandeur?: string | null; q?: string | null; limite?: number } = {},
+): Promise<BonVue[]> {
+  const recherche = motsDans(
+    [sql`b.numero`, sql`c.nom`, sql`coalesce(bt.nom, be.nom, bw.nom, b.beneficiaire)`, sql`b.motif`, sql`d.full_name`],
+    motsRecherche(options.q ?? ""),
+  );
+  const lignes = await db.execute<LigneBon>(
+    selectionBons(
+      organizationId,
+      sql`${options.decaissesSeulement ? sql`b.statut = 'decaisse'` : sql`true`}
+      and ${options.demandeur ? sql`b.demande_par_user_id = ${options.demandeur}` : sql`true`}
+      and ${recherche ?? sql`true`}`,
+      sql`order by coalesce(b.decaisse_le, b.created_at) desc limit ${options.limite ?? 500}`,
+    ),
+  );
+  return lignes.map(versBonVue);
 }
 
 export async function listerBons(organizationId: string, userId: string, tous: boolean, filtres?: FiltresListe): Promise<BonVue[]> {

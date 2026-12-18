@@ -6,8 +6,8 @@ import { confirmer } from "@/components/ui/dialogues";
 import { Retour, useOperation } from "@/components/ui/operations";
 import { supprimerDossier } from "@/modules/archives/actions";
 
-/** Suppression d'un dossier vide. Un dossier qui contient des archives se masque, il ne se supprime pas. */
-export function SupprimerDossier({ dossierId, nom }: { dossierId: string; nom: string }) {
+/** Suppression d'un dossier vide, puis retour à son parent. Un dossier qui contient des archives se masque, il ne se supprime pas. */
+export function SupprimerDossier({ dossierId, nom, retour = "/archives/dossiers" }: { dossierId: string; nom: string; retour?: string }) {
   const op = useOperation();
   const routeur = useRouter();
 
@@ -18,7 +18,7 @@ export function SupprimerDossier({ dossierId, nom }: { dossierId: string; nom: s
         disabled={op.enCours}
         onClick={async () => {
           if (!(await confirmer(`Supprimer le dossier « ${nom} » ?`))) return;
-          op.lancer(() => supprimerDossier(dossierId), () => routeur.push("/archives/dossiers"));
+          op.lancer(() => supprimerDossier(dossierId), () => routeur.push(retour));
         }}
         className="h-cible rounded-lg px-3.5 text-sm font-semibold text-danger-600 hover:bg-danger-50 disabled:opacity-50"
       >

@@ -1,23 +1,21 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
-import { IconeDossier } from "@/components/archives/icones";
 import { FormulaireRepliable } from "@/components/ui/operations";
-import { EnTetePage, EtatVide, Pastille } from "@/components/ui/primitives";
+import { EnTetePage, EtatVide } from "@/components/ui/primitives";
 import { Recherche } from "@/components/ui/recherche";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmtEntier } from "@/lib/format";
 import { correspond, lireFiltresListe } from "@/lib/recherche";
 import { creerDossier } from "@/modules/archives/actions";
-import { resumeDepotCourt, resumeVisibilite, resumeVisibiliteCourt, tailleLisible } from "@/modules/archives/calcul";
+import { contenusLibres } from "@/modules/archives/calcul";
 import { dossiersVisibles, membresEntreprise } from "@/modules/archives/requetes";
 
 import { ChampsDossier } from "./champs-dossier";
+import { GrilleDossiers } from "./grille-dossiers";
 
 export const metadata: Metadata = { title: "Dossiers partagés" };
 
-const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Africa/Abidjan" });
 
 /**
  * Dossiers partagés.
@@ -38,8 +36,11 @@ export default async function PageDossiers({ searchParams }: PageProps<"/archive
   ]);
   // Filtre sur les dossiers déjà visibles : la recherche ne montre jamais plus que la liste.
   // Les membres désignés ne se cherchent que par qui les voit affichés, le gestionnaire.
+  // Sans recherche, le premier niveau ; une recherche trouve aussi les sous-dossiers.
   const affiches = dossiers.filter((d) =>
-    correspond(filtres.q, [d.nom, d.description, ...(gestionnaire ? d.designes.map((m) => m.nom) : [])]),
+    filtres.q
+      ? correspond(filtres.q, [d.chemin, d.description, ...(gestionnaire ? d.designes.map((m) => m.nom) : [])])
+      : d.parentId === null || !dossiers.some((p) => p.id === d.parentId),
   );
 
   return (
@@ -54,7 +55,7 @@ export default async function PageDossiers({ searchParams }: PageProps<"/archive
         actions={
           gestionnaire ? (
             <FormulaireRepliable libelle="Nouveau dossier" titre="Nouveau dossier partagé" action={creerDossier}>
-              <ChampsDossier membres={membres} />
+              <ChampsDossier membres={membres} contenusDisponibles={contenusLibres(dossiers)} />
             </FormulaireRepliable>
           ) : undefined
         }
@@ -80,63 +81,7 @@ export default async function PageDossiers({ searchParams }: PageProps<"/archive
           {affiches.length === 0 ? (
             <EtatVide titre="Aucun résultat" message="Aucun dossier ouvert pour vous ne répond à cette recherche." />
           ) : (
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {affiches.map((d) => {
-                const masque = d.visibilite === "selection" && d.designes.length === 0;
-                return (
-                  <li key={d.id}>
-                    <Link
-                      href={`/archives/dossiers/${d.id}`}
-                      className="group flex h-full flex-col items-center rounded-2xl border border-[var(--filet)] bg-[var(--surface)] p-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-or hover:shadow-md"
-                    >
-                      <span className="relative">
-                        <IconeDossier
-                          id={d.id}
-                          masque={masque}
-                          vide={d.archives === 0}
-                          className="h-20 w-auto drop-shadow-sm transition duration-300 group-hover:scale-105 group-hover:-rotate-2 sm:h-24"
-                        />
-                        {d.archives > 0 && (
-                          <span className="chiffres absolute -top-1 -right-2 min-w-6 rounded-full bg-nuit px-1.5 py-0.5 text-[11px] font-bold text-white ring-2 ring-[var(--surface)]">
-                            {d.archives}
-                          </span>
-                        )}
-                      </span>
-
-                      <span className="mt-2 block w-full truncate text-sm font-semibold" title={d.nom}>
-                        {d.nom}
-                      </span>
-                      {d.description && (
-                        <span className="mt-0.5 line-clamp-2 block text-xs text-[var(--encre-faible)]">{d.description}</span>
-                      )}
-
-                      <span className="mt-2 flex flex-wrap justify-center gap-1">
-                        {gestionnaire && (
-                          <span className="inline-flex" title={resumeVisibilite({ visibilite: d.visibilite, designes: d.designes.map((m) => m.userId) })}>
-                            <Pastille ton={masque ? "danger" : d.visibilite === "tous" ? "valide" : "neutre"}>
-                              {resumeVisibiliteCourt({ visibilite: d.visibilite, designes: d.designes.map((m) => m.userId) })}
-                            </Pastille>
-                          </span>
-                        )}
-                        <Pastille ton={d.depotOuvert || d.deposants.length > 0 ? "marque" : "neutre"}>{resumeDepotCourt({ depotOuvert: d.depotOuvert, deposants: d.deposants.map((m) => m.userId) })}</Pastille>
-                      </span>
-
-                      {gestionnaire && d.visibilite === "selection" && d.designes.length > 0 && (
-                        <span className="mt-1.5 block w-full truncate text-xs text-[var(--encre-douce)]">
-                          {d.designes.map((m) => m.nom).join(", ")}
-                        </span>
-                      )}
-
-                      <span className="chiffres mt-auto block pt-2 text-[11px] text-[var(--encre-faible)]">
-                        {d.archives === 0 ? "Vide" : `${d.archives} archive${d.archives > 1 ? "s" : ""}`}
-                        {d.octets > 0 && ` · ${tailleLisible(d.octets)}`}
-                        {d.derniereArchiveLe && <span className="block">dernière le {JOUR.format(d.derniereArchiveLe)}</span>}
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+            <GrilleDossiers dossiers={affiches} gestionnaire={gestionnaire} />
           )}
         </>
       )}

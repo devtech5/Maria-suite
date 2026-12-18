@@ -159,6 +159,11 @@ export const bonsCaisse = pgTable(
     justificatifChemin: text("justificatif_chemin"),
     justificatifNom: text("justificatif_nom"),
     justificatifType: text("justificatif_type"),
+    /**
+     * Dernière relance envoyée au demandeur d'un bon décaissé qui n'a encore
+     * ni justificatif ni facture ou reçu déposé dans les Archives.
+     */
+    preuveRappeleeLe: timestamp("preuve_rappelee_le", { withTimezone: true }),
     ...timestamps,
     ...rowVersion,
   },
