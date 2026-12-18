@@ -566,3 +566,33 @@
 .notification-delai-pause {
   animation-play-state: paused;
 }
+
+/* Actions d'une ligne de liste (Afficher, Modifier, Annuler…). Sur téléphone,
+   elles passent sous le texte sur toute la largeur, en boutons de même
+   taille, séparées du contenu par un filet : jamais tassées à gauche. */
+@media (max-width: 639px) {
+  .actions-ligne {
+    width: 100%;
+    justify-content: stretch;
+    border-top: 1px solid var(--filet);
+    padding-top: 0.625rem;
+  }
+  .actions-ligne > * {
+    flex: 1 1 6.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 2.5rem;
+  }
+  .actions-ligne > div {
+    align-items: stretch;
+  }
+  .actions-ligne > div > button {
+    width: 100%;
+    flex: 1;
+  }
+  .actions-ligne > button:not([class*="border"]):not([class*="bg-"]) {
+    border: 1px solid var(--filet);
+  }
+}

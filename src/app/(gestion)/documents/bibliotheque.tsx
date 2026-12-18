@@ -233,7 +233,7 @@ export function Bibliotheque({
                 </p>
               </div>
 
-              <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
+              <div className="actions-ligne flex max-w-full shrink-0 flex-wrap items-center gap-2">
                 {doc.joursAvantExpiration !== null && (
                   <Pastille
                     ton={

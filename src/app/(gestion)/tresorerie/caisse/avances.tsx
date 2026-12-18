@@ -209,7 +209,7 @@ function GestesAvance({
   const bouton = "rounded-lg px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50";
   const regularise = a.montant - a.reste;
   return (
-    <div className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
+    <div className="actions-ligne flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
       <Link href={`/tresorerie/caisse/avances/${a.id}`} className={`${bouton} border border-[var(--filet)] hover:bg-[var(--surface-creuse)]`}>
         Afficher
       </Link>

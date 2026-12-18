@@ -109,7 +109,7 @@ export function ChargesRecurrentes({
                   </p>
                 </div>
                 {gerer && (
-                  <div className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
+                  <div className="actions-ligne flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
                     {c.prochaine && (
                       <>
                         <button

@@ -146,7 +146,7 @@ export function ListeBons({
                     <p className="mt-1 text-xs text-[var(--encre-faible)]">Votre demande attend la décision d&apos;un autre membre.</p>
                   )}
                 </div>
-                <div className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
+                <div className="actions-ligne flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
                   <Link
                     href={`/tresorerie/caisse/bons/${b.id}`}
                     className="rounded-lg border border-[var(--filet)] px-2.5 py-1.5 text-xs font-semibold hover:bg-[var(--surface-creuse)]"

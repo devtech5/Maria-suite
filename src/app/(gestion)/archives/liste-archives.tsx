@@ -702,7 +702,7 @@ export function ListeArchives({
                     </p>
                   </div>
 
-                  <div className="flex max-w-full shrink-0 flex-wrap items-start justify-end gap-1.5">{boutons(a)}</div>
+                  <div className="actions-ligne flex max-w-full shrink-0 flex-wrap items-start justify-end gap-1.5">{boutons(a)}</div>
                 </div>
                 {formulaireGeste(a)}
               </li>
