@@ -6,19 +6,35 @@ import type { Famille } from "@/modules/archives/calcul";
  * image à charger : elles s'affichent hors ligne et suivent le thème.
  */
 
-/** Teintes de chemise : l'or de MARIA GROUP d'abord, puis des couleurs de bureau. */
+/**
+ * Teintes de chemise : l'or de MARIA GROUP d'abord, puis des couleurs de bureau
+ * nettement différentes les unes des autres (pas deux bruns, pas deux bleus).
+ */
 const CHEMISES = [
-  { face: "#d9b46a", dos: "#b08e4f" },
-  { face: "#3f6fa3", dos: "#2a4f7a" },
-  { face: "#2fa36e", dos: "#1f7a51" },
-  { face: "#d6604d", dos: "#a8432f" },
-  { face: "#7b5fc4", dos: "#5a429b" },
-  { face: "#2aa3a0", dos: "#1c7976" },
-  { face: "#e2902f", dos: "#b06a19" },
+  { face: "#d9b46a", dos: "#b08e4f" }, // or
+  { face: "#3f6fa3", dos: "#2a4f7a" }, // bleu
+  { face: "#7b5fc4", dos: "#5a429b" }, // violet
+  { face: "#2fa36e", dos: "#1f7a51" }, // vert
+  { face: "#d6604d", dos: "#a8432f" }, // rouge brique
+  { face: "#2aa3a0", dos: "#1c7976" }, // turquoise
+  { face: "#e2902f", dos: "#b06a19" }, // orange
+  { face: "#d0619a", dos: "#a24273" }, // rose
+  { face: "#5b6b7d", dos: "#3f4c5b" }, // ardoise
+  { face: "#8fb03e", dos: "#6a8526" }, // vert pomme
+  { face: "#4aa3d8", dos: "#2f7cab" }, // bleu ciel
+  { face: "#9c6b4e", dos: "#754c33" }, // chocolat
 ] as const;
 
-/** Toujours la même couleur pour le même dossier, d'un écran à l'autre. */
-export function teinteDossier(id: string): (typeof CHEMISES)[number] {
+export type TeinteDossier = (typeof CHEMISES)[number];
+
+/**
+ * Couleur d'un dossier d'après son rang de création dans l'entreprise : le
+ * premier dossier est or, le deuxième bleu, et ainsi de suite. Deux dossiers
+ * ne partagent une couleur qu'au-delà de 12 dossiers. Sans rang connu, la
+ * couleur se déduit de l'identifiant (toujours la même d'un écran à l'autre).
+ */
+export function teinteDossier(id: string, rang?: number | null): TeinteDossier {
+  if (rang != null && Number.isFinite(rang) && rang >= 0) return CHEMISES[Math.floor(rang) % CHEMISES.length];
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
   return CHEMISES[h % CHEMISES.length];
@@ -26,18 +42,21 @@ export function teinteDossier(id: string): (typeof CHEMISES)[number] {
 
 export function IconeDossier({
   id,
+  rang,
   masque = false,
   vide = false,
   className = "size-14",
 }: {
   id: string;
+  /** Rang de création du dossier dans l'entreprise (0 = le plus ancien) : fixe sa couleur. */
+  rang?: number | null;
   /** Dossier ouvert à personne, hors administrateurs : un cadenas sur la chemise. */
   masque?: boolean;
   /** Sans archive : pas de feuilles qui dépassent. */
   vide?: boolean;
   className?: string;
 }) {
-  const t = teinteDossier(id);
+  const t = teinteDossier(id, rang);
   return (
     <svg viewBox="0 0 64 52" aria-hidden className={className}>
       <path d="M4 8a4 4 0 0 1 4-4h14.5l5 5H56a4 4 0 0 1 4 4v31a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Z" fill={t.dos} />
