@@ -44,6 +44,7 @@ export function GrilleDossiers({ dossiers, gestionnaire }: { dossiers: DossierVu
               <span className="relative">
                 <IconeDossier
                   id={d.id}
+                  rang={d.rang}
                   masque={masque}
                   vide={vide}
                   className="h-20 w-auto drop-shadow-sm transition duration-300 group-hover:scale-105 group-hover:-rotate-2 sm:h-24"

@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { db as Db } from "@/db";
 import { memberships, roles, users } from "@/db/schema";
+import { teinteDossier } from "@/components/archives/icones";
 import { archiverPour, creerDossierPour, modifierDossierPour, regleDossier } from "@/modules/archives/creation";
 import { dossiersVisibles } from "@/modules/archives/requetes";
 import { newId } from "@/lib/ids";
@@ -97,5 +98,15 @@ describe("dépôt accordé membre par membre, sur une vraie base", () => {
     expect(numeros).toHaveLength(1);
     await expect(archiverPour(org, awa, { fichiers: [plaquette(20 * 1024 * 1024)] })).rejects.toThrow(/15 Mo au plus par fichier/);
     await expect(archiverPour(org, awa, { dossierId: id, fichiers: [plaquette(50 * 1024 * 1024 + 1)] })).rejects.toThrow(/50 Mo au plus par fichier/);
+  });
+  it("chaque dossier reçoit une couleur différente, par ordre de création, la même pour tous", async () => {
+    const vusAdmin = await dossiersVisibles(org, admin, true);
+    const rangs = vusAdmin.map((d) => d.rang).sort((a, b) => a - b);
+    expect(rangs).toEqual(vusAdmin.map((_, i) => i));
+    expect(new Set(vusAdmin.map((d) => teinteDossier(d.id, d.rang).face)).size).toBe(vusAdmin.length);
+    // Kone ne voit pas tout, mais chaque dossier garde le rang (donc la couleur) que voit l'administrateur.
+    for (const d of await dossiersVisibles(org, kone, false)) {
+      expect(d.rang).toBe(vusAdmin.find((v) => v.id === d.id)!.rang);
+    }
   });
 });

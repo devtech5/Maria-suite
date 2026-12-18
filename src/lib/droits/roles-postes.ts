@@ -58,7 +58,9 @@ function droitsDe(cle: string): readonly Droit[] {
  * planning de l'équipe (15 décembre 2026) ; puis, le 17 décembre, les
  * visiteurs de tous les points d'accueil (enregistrer un visiteur, son
  * arrivée, créer l'accueil s'il manque) et le dépôt d'un fichier soumis à
- * l'approbation d'un signataire.
+ * l'approbation d'un signataire. Le 18 décembre, la main entière sur
+ * Présences et congés et sur Visiteurs (ajouter, modifier, afficher,
+ * imprimer), cahiers papier repris compris (migration 0141).
  */
 export const DROITS_RECEPTION: readonly Droit[] = [
   "presences.consulter",

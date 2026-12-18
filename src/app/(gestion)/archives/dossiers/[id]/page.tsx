@@ -146,7 +146,7 @@ export default async function PageDossier({ params, searchParams }: PageProps<"/
       />
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
-        <IconeDossier id={dossier.id} masque={masque} vide={contenu.length === 0 && sousDossiers.length === 0 && bons.length === 0} className="mr-1 h-9 w-auto" />
+        <IconeDossier id={dossier.id} rang={dossier.rang} masque={masque} vide={contenu.length === 0 && sousDossiers.length === 0 && bons.length === 0} className="mr-1 h-9 w-auto" />
         {gestionnaire && dossier.visibiliteHeritee && <Pastille>{`Visible comme « ${parent?.nom ?? "le parent"} »`}</Pastille>}
         {gestionnaire && !dossier.visibiliteHeritee && (
           <Pastille ton={masque ? "danger" : dossier.visibilite === "tous" ? "valide" : "neutre"}>

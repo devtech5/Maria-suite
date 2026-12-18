@@ -6,11 +6,15 @@ import { ActionsVisite } from "@/components/visiteurs/actions-visite";
 import { ArriveeAttendue } from "@/components/visiteurs/arrivee-attendue";
 import { CopierLienQr } from "@/components/visiteurs/copier-lien-qr";
 import { TON_STATUT } from "@/components/visiteurs/liste-visites";
+import { ChampsVisite } from "@/components/visiteurs/champs-visite";
 import { PhotosVisite } from "@/components/visiteurs/photos-visite";
+import { FormulaireRepliable } from "@/components/ui/operations";
 import { EnTetePage, Pastille } from "@/components/ui/primitives";
+import { heureLocale, jourLocal } from "@/modules/presences/calcul";
 import { accesVisiteurs } from "@/modules/visiteurs/acces";
+import { modifierVisite } from "@/modules/visiteurs/actions";
 import { LIBELLE_STATUT, PIECES_IDENTITE, dureeLisible, dureeMinutes, effacementDes, typePieceValide } from "@/modules/visiteurs/regles";
-import { accueilsDe, personnesVisitables, visiteDe } from "@/modules/visiteurs/requetes";
+import { accueilsDe, journeeDe, personnesVisitables, visiteDe } from "@/modules/visiteurs/requetes";
 
 export const metadata: Metadata = { title: "Visite" };
 
@@ -26,7 +30,7 @@ const JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Af
 export default async function PageVisite({ params, searchParams }: PageProps<"/visiteurs/[id]">) {
   const acces = await accesVisiteurs();
   const { id } = await params;
-  const { arrivee } = await searchParams;
+  const { arrivee: arriveeDemandee } = await searchParams;
   if (!UUID.test(id)) notFound();
   const org = acces.session.organizationId;
   const v = await visiteDe(org, id);
@@ -36,7 +40,9 @@ export default async function PageVisite({ params, searchParams }: PageProps<"/v
   if (!accueil && !sienne) notFound();
 
   const maintenant = new Date();
-  const [personnes, accueils] = await Promise.all([accueil ? personnesVisitables(org) : Promise.resolve([]), accueilsDe(org)]);
+  const [personnes, accueils, { jour: aujourdhui, fuseau }] = await Promise.all([accueil ? personnesVisitables(org) : Promise.resolve([]), accueilsDe(org), journeeDe(org, maintenant)]);
+  const arrivee = v.statut === "presente" || v.statut === "sortie";
+  const modifiable = accueil && v.statut !== "annulee";
   const pieceExigee = accueils.find((a) => a.id === v.accueilId)?.pieceExigee ?? true;
   const lignes: [string, React.ReactNode][] = [
     ["Point d'accueil", v.accueil],
@@ -58,14 +64,33 @@ export default async function PageVisite({ params, searchParams }: PageProps<"/v
       <EnTetePage
         titre={v.nom}
         sousTitre={v.numero}
-        actions={<ActionsVisite id={v.id} statut={v.statut} accueillir={accueil} telephone={Boolean(v.telephone)} />}
+        actions={
+          <div className="flex flex-wrap items-start gap-2">
+            {modifiable && (
+              <FormulaireRepliable libelle="Modifier" titre={`Modifier la visite ${v.numero}`} action={modifierVisite.bind(null, v.id)} presentation="ample" variante="discret">
+                <ChampsVisite
+                  personnes={personnes}
+                  arrivee={arrivee}
+                  photos={false}
+                  valeurs={{ nom: v.nom, telephone: v.telephone, societe: v.societe, motif: v.motif, typePiece: v.typePiece, numeroPiece: v.numeroPiece, visiteUserId: v.visiteUserId, visiteLibelle: v.visiteLibelle }}
+                  horaires={
+                    arrivee && v.arriveeLe
+                      ? { aujourdhui, correction: true, jour: jourLocal(v.arriveeLe, fuseau), arrivee: heureLocale(v.arriveeLe, fuseau), depart: v.sortieLe ? heureLocale(v.sortieLe, fuseau) : null }
+                      : undefined
+                  }
+                />
+              </FormulaireRepliable>
+            )}
+            <ActionsVisite id={v.id} statut={v.statut} accueillir={accueil} telephone={Boolean(v.telephone)} />
+          </div>
+        }
       />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Pastille ton={TON_STATUT[v.statut]}>{LIBELLE_STATUT[v.statut]}</Pastille>
         {v.statut === "attendue" && <CopierLienQr visiteId={v.id} />}
       </div>
 
-      {accueil && v.statut === "attendue" && arrivee && (
+      {accueil && v.statut === "attendue" && arriveeDemandee && (
         <div className="mb-6">
           <ArriveeAttendue
             visiteId={v.id}

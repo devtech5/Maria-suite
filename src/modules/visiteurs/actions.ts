@@ -6,9 +6,9 @@ import { signerLien, urlAbsolue } from "@/lib/liens-publics";
 import { stockageConfigure } from "@/lib/stockage";
 import { envoyerWhatsApp } from "@/lib/whatsapp";
 import { normaliserTelephone } from "@/modules/communication/calcul";
-import { heureValide, instantLocal } from "@/modules/presences/calcul";
+import { heureLocale, heureValide, instantLocal } from "@/modules/presences/calcul";
 
-import { COTES_PHOTO, TAILLE_MAX_PHOTO, TYPES_PHOTO, type CotePhoto, type SaisieVisite } from "./regles";
+import { COTES_PHOTO, TAILLE_MAX_PHOTO, TYPES_PHOTO, horairesVisite, type CotePhoto, type SaisieVisite } from "./regles";
 import { accesVisiteurs } from "./acces";
 import {
   accueilsDe,
@@ -17,6 +17,8 @@ import {
   creerVisitePour,
   deposerPhotoPour,
   enregistrerAccueilPour,
+  journeeDe,
+  modifierVisitePour,
   urlPhotoPour,
   visiteDe,
 } from "./requetes";
@@ -77,7 +79,31 @@ function personneVisitee(d: FormData): string | null {
   return UUID.test(id) ? id : null;
 }
 
-/** Arrivée sans rendez-vous : la visite naît présente, photos comprises. */
+/**
+ * Jour, arrivée et départ du formulaire, en instants. Rien de saisi : une
+ * arrivée maintenant, comme à l'accueil. Une visite passée (cahier de
+ * l'accueil) porte ses heures.
+ */
+async function horairesDe(organizationId: string, d: FormData) {
+  const maintenant = new Date();
+  const { jour: aujourdhui, fuseau } = await journeeDe(organizationId, maintenant);
+  const h = horairesVisite({ jour: texte(d, "jour"), arrivee: texte(d, "heureArrivee"), depart: texte(d, "heureDepart") }, aujourdhui, heureLocale(maintenant, fuseau));
+  if (!h.ok) return h;
+  const saisieLibre = texte(d, "heureArrivee") !== "" || h.jour !== aujourdhui;
+  return {
+    ok: true as const,
+    reprise: h.reprise,
+    // Arrivée laissée vide aujourd'hui : l'instant exact, pas la minute arrondie.
+    arriveeLe: saisieLibre ? instantLocal(h.jour, h.arrivee, fuseau) : maintenant,
+    sortieLe: h.depart ? instantLocal(h.jour, h.depart, fuseau) : null,
+  };
+}
+
+/**
+ * Arrivée sans rendez-vous : la visite naît présente, photos comprises. Avec
+ * une date passée, ou une heure de départ, elle reprend une visite du cahier
+ * de l'accueil : elle naît sortie, sans prévenir la personne visitée.
+ */
 export async function enregistrerArrivee(d: FormData): Promise<Resultat> {
   const c = await contexte();
   if (!c.accueillir) return { ok: false, message: "Vous n'accueillez pas les visiteurs." };
@@ -85,12 +111,15 @@ export async function enregistrerArrivee(d: FormData): Promise<Resultat> {
   if (!UUID.test(accueilId) || !c.accueilPermis(accueilId)) return { ok: false, message: "Vous ne tenez pas ce point d'accueil." };
   const photos = photosDe(d);
   if (typeof photos === "string") return { ok: false, message: photos };
+  const horaires = await horairesDe(c.session.organizationId, d);
+  if (!horaires.ok) return { ok: false, message: horaires.message };
   try {
     const { id, numero } = await creerVisitePour(c.session.organizationId, c.session.userId, {
       accueilId,
       saisie: saisieDe(d),
       visiteUserId: personneVisitee(d),
       visiteLibelle: texte(d, "visiteLibelle"),
+      horaires,
     });
     rafraichir();
     // La visite existe désormais : une photo refusée ne doit pas la faire ressaisir (et dupliquer).
@@ -100,6 +129,39 @@ export async function enregistrerArrivee(d: FormData): Promise<Resultat> {
     );
     if (refus) return { ok: true, message: `Visite ${numero} enregistrée, mais les photos ne l'ont pas été (${refus}). Reprenez-les depuis sa fiche.`, id };
     return { ok: true, message: `Visite ${numero} enregistrée.`, id };
+  } catch (erreur) {
+    return { ok: false, message: lisible(erreur) };
+  }
+}
+
+/**
+ * Modifie une visite de ses accueils : identité, motif, personne visitée,
+ * pièce et, une fois arrivée, jour et heures. Tracé avant/après.
+ */
+export async function modifierVisite(visiteId: string, d: FormData): Promise<Resultat> {
+  const c = await contexte();
+  const v = c.accueillir ? await visitePermise(c, visiteId) : null;
+  if (!v) return { ok: false, message: "Visite introuvable dans vos accueils." };
+  let horaires: { arriveeLe: Date; sortieLe: Date | null } | null = null;
+  if (v.statut === "presente" || v.statut === "sortie") {
+    const maintenant = new Date();
+    const { jour: aujourdhui, fuseau } = await journeeDe(c.session.organizationId, maintenant);
+    const jour = texte(d, "jour");
+    const arrivee = texte(d, "heureArrivee");
+    if (!jour || !arrivee) return { ok: false, message: "Indiquez le jour et l'heure d'arrivée." };
+    const h = horairesVisite({ jour, arrivee, depart: texte(d, "heureDepart") }, aujourdhui, heureLocale(maintenant, fuseau));
+    if (!h.ok) return { ok: false, message: h.message };
+    horaires = { arriveeLe: instantLocal(h.jour, h.arrivee, fuseau), sortieLe: h.depart ? instantLocal(h.jour, h.depart, fuseau) : null };
+  }
+  try {
+    const apres = await modifierVisitePour(c.session.organizationId, c.session.userId, visiteId, {
+      saisie: saisieDe(d),
+      visiteUserId: personneVisitee(d),
+      visiteLibelle: texte(d, "visiteLibelle"),
+      horaires,
+    });
+    rafraichir();
+    return { ok: true, message: `Visite ${apres.numero} modifiée.`, id: visiteId };
   } catch (erreur) {
     return { ok: false, message: lisible(erreur) };
   }

@@ -133,3 +133,43 @@ export function initiales(nom: string): string {
     .map((m) => m[0]?.toUpperCase() ?? "")
     .join("");
 }
+
+/** Jour, heure d'arrivée et heure de départ saisis à l'accueil, tels quels. */
+export interface SaisieHoraires {
+  /** AAAA-MM-JJ ; vide = aujourd'hui. */
+  jour: string;
+  /** HH:MM ; vide = maintenant, pour une arrivée du jour. */
+  arrivee: string;
+  /** HH:MM ; vide = pas encore sorti. */
+  depart: string;
+}
+
+export type Horaires =
+  | { ok: true; jour: string; arrivee: string; depart: string | null; /** Visite reprise après coup (cahier papier) : ni pièce exigée, ni personne visitée prévenue. */ reprise: boolean }
+  | { ok: false; message: string };
+
+const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/**
+ * Lit les horaires d'une visite saisie à l'accueil. Une arrivée du jour sans
+ * heure part de maintenant, comme avant. Une visite passée — reprise du
+ * cahier de l'accueil — porte son jour, son heure d'arrivée et son heure de
+ * départ ; une visite du jour peut aussi être saisie déjà sortie.
+ */
+export function horairesVisite(s: SaisieHoraires, aujourdhui: string, maintenant: string): Horaires {
+  const jour = s.jour.trim() || aujourdhui;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(jour)) return { ok: false, message: "Date de la visite invalide." };
+  if (jour > aujourdhui) return { ok: false, message: "Une visite à venir s'annonce dans « Rendez-vous »." };
+  const arriveeSaisie = s.arrivee.trim();
+  const depart = s.depart.trim() || null;
+  if (arriveeSaisie && !HEURE.test(arriveeSaisie)) return { ok: false, message: "Heure d'arrivée au format HH:MM." };
+  if (depart && !HEURE.test(depart)) return { ok: false, message: "Heure de départ au format HH:MM." };
+  const passe = jour < aujourdhui;
+  if (passe && !arriveeSaisie) return { ok: false, message: "Indiquez l'heure d'arrivée de cette visite passée." };
+  if (passe && !depart) return { ok: false, message: "Indiquez l'heure de départ de cette visite passée." };
+  const arrivee = arriveeSaisie || maintenant;
+  if (!passe && arrivee > maintenant) return { ok: false, message: "L'heure d'arrivée n'est pas encore passée." };
+  if (!passe && depart && depart > maintenant) return { ok: false, message: "L'heure de départ n'est pas encore passée." };
+  if (depart && depart < arrivee) return { ok: false, message: "Le départ ne peut pas précéder l'arrivée." };
+  return { ok: true, jour, arrivee, depart, reprise: passe || depart !== null };
+}

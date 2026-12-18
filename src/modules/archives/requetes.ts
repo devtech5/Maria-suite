@@ -145,6 +145,8 @@ export interface DossierVue {
   derniereArchiveLe: Date | null;
   /** Sous-dossiers que la personne voit. */
   sousDossiers: number;
+  /** Rang de création parmi tous les dossiers de l'entreprise (0 = le plus ancien) : donne sa couleur. */
+  rang: number;
   /** Bons de caisse réunis (dossier « bons de caisse »), ou bons décaissés encore sans preuve (« factures et reçus »). */
   bons: number;
 }
@@ -174,6 +176,7 @@ export async function dossiersVisibles(
     octets: string | number;
     derniere: string | Date | null;
     bons: string | number;
+    rang: string | number;
   }>(sql`
     select d.id, d.parent_id, d.nom, d.description, d.contenu, d.visibilite, d.visibilite_heritee, d.depot_ouvert,
            (select coalesce(json_agg(json_build_object('userId', x.user_id, 'nom', coalesce(u.full_name, 'Ancien membre'), 'depose', x.peut_deposer) order by u.full_name), '[]'::json)
@@ -190,7 +193,12 @@ export async function dossiersVisibles(
                  and ${sansPreuve(sql`b`)}
              )
              else 0
-           end as bons
+           end as bons,
+           -- Rang compté sur tous les dossiers de l'entreprise, visibles ou non : la
+           -- couleur d'un dossier est la même pour chacun.
+           (select count(*) from dossiers_archives p
+             where p.organization_id = d.organization_id and p.deleted_at is null
+               and (p.created_at < d.created_at or (p.created_at = d.created_at and p.id < d.id))) as rang
     from dossiers_archives d
     where d.organization_id = ${organizationId} and d.deleted_at is null
     order by d.nom
@@ -243,6 +251,7 @@ export async function dossiersVisibles(
       derniereArchiveLe: l.derniere ? enDate(l.derniere) : null,
       sousDossiers: enfants.get(l.id) ?? 0,
       bons: Number(l.bons),
+      rang: Number(l.rang),
     }));
 }
 

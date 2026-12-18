@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { db as Db } from "@/db";
 import { memberships, notifications, roles, users, visites } from "@/db/schema";
 import { newId } from "@/lib/ids";
-import { accueilsDeLAgent, affecterAgentPour, changerStatutPour, creerVisitePour, enregistrerAccueilPour, presents, purgerPhotosPour, visiteParJeton, visitesDe } from "@/modules/visiteurs/requetes";
+import { accueilsDeLAgent, affecterAgentPour, changerStatutPour, creerVisitePour, enregistrerAccueilPour, modifierVisitePour, presents, purgerPhotosPour, visiteParJeton, visitesDe } from "@/modules/visiteurs/requetes";
 
 import { ouvrirBaseDeTest, semerEntreprise } from "./base";
 
@@ -91,5 +91,34 @@ describe("visiteurs sur une vraie base", () => {
     expect(v).toMatchObject({ photoRecto: null, photoVerso: null, nom: "Ancien visiteur", motif: "Livraison" });
     expect(v.photosEffaceesLe).toEqual(new Date("2026-11-01T10:00:00Z"));
     expect(await purgerPhotosPour(org, new Date("2026-12-01T10:00:00Z"))).toBe(0);
+  });
+
+  it("reprend une visite du cahier : sortie, sans pièce ni personne prévenue, numérotée dans son année", async () => {
+    const avant = await db.select({ id: notifications.id }).from(notifications).where(eq(notifications.userId, directeur));
+    const { id, numero } = await creerVisitePour(org, agent, {
+      accueilId: siege,
+      saisie: saisie("Visiteur de 2025", false),
+      visiteUserId: directeur,
+      visiteLibelle: "",
+      horaires: { arriveeLe: new Date("2025-06-03T09:10:00Z"), sortieLe: new Date("2025-06-03T10:25:00Z"), reprise: true },
+    });
+    expect(numero).toBe("V-2025-00001");
+    const [v] = await db.select().from(visites).where(eq(visites.id, id));
+    expect(v).toMatchObject({ statut: "sortie", arriveeLe: new Date("2025-06-03T09:10:00Z"), sortieLe: new Date("2025-06-03T10:25:00Z"), sortiePar: agent, numeroPiece: null });
+    const apres = await db.select({ id: notifications.id }).from(notifications).where(eq(notifications.userId, directeur));
+    expect(apres.length).toBe(avant.length);
+  });
+
+  it("modifie une visite : identité, heures ; un départ la fait sortir", async () => {
+    const { id } = await creerVisitePour(org, agent, { accueilId: chantier, saisie: saisie("Koffi Erreur", false), visiteUserId: null, visiteLibelle: "" });
+    const v = await modifierVisitePour(org, agent, id, {
+      saisie: { ...saisie("Koffi N'Guessan"), motif: "Réunion" },
+      visiteUserId: null,
+      visiteLibelle: "Direction",
+      horaires: { arriveeLe: new Date("2026-11-20T08:00:00Z"), sortieLe: new Date("2026-11-20T09:00:00Z") },
+    });
+    expect(v).toMatchObject({ nom: "Koffi N'Guessan", motif: "Réunion", statut: "sortie", visiteLibelle: "Direction", numeroPiece: "C0012345" });
+    expect(v.sortieLe).toEqual(new Date("2026-11-20T09:00:00Z"));
+    await expect(modifierVisitePour(org, agent, id, { saisie: saisie("Koffi N'Guessan"), visiteUserId: null, visiteLibelle: "", horaires: { arriveeLe: new Date("2026-11-20T08:00:00Z"), sortieLe: null } })).rejects.toThrow(/sorti/);
   });
 });
