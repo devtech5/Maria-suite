@@ -27,6 +27,20 @@ import { GROUPES_MODULES } from "@/lib/navigation";
  */
 const ADMIN = ["proprietaire", "responsable_informatique", "informatique_communication", "pdg"] as const;
 
+/**
+ * Les rôles qui tiennent un accueil (ils portent `visiteurs.accueillir` ou
+ * `visiteurs.superviser`) : rôles fournis et familles de métier.
+ */
+const POSTES_D_ACCUEIL = [
+  "reception",
+  "secretaire",
+  "secretariat",
+  "accueil_securite",
+  "securite",
+  "protocole",
+  "gerant_adjoint",
+] as const;
+
 /** Le pôle BTP : projets, chantiers, études. */
 const POLE_BTP = ["chef_projet", "projet", "chantier", "etudes"] as const;
 
@@ -82,9 +96,15 @@ export const RUBRIQUES_RESERVEES: readonly RubriqueReservee[] = [
     categories: ["responsable_rh", "rh", "gerant"],
   },
   {
+    // Les visiteurs à qui tient un accueil : la réceptionniste (feuille du
+    // 17 décembre), et aussi tout rôle dont c'est le métier — secrétariat,
+    // standard, hôtesse, agents d'accueil et de sécurité — ou qui supervise
+    // les accueils (gérant adjoint). Le 17 décembre au soir, la réceptionniste
+    // n'avait plus accès au module : un compte d'accueil rangé ailleurs que
+    // dans la famille « reception » le perdait.
     secteur: "securite",
     entrees: ["/visiteurs"],
-    categories: ["reception"],
+    categories: [...POSTES_D_ACCUEIL],
   },
 ];
 
