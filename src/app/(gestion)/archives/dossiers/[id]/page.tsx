@@ -96,7 +96,7 @@ export default async function PageDossier({ params }: PageProps<"/archives/dossi
       />
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
-        <IconeDossier id={dossier.id} masque={masque} vide={contenu.length === 0} className="mr-1 h-9 w-auto" />
+        <IconeDossier id={dossier.id} rang={dossier.rang} masque={masque} vide={contenu.length === 0} className="mr-1 h-9 w-auto" />
         {gestionnaire && (
           <Pastille ton={masque ? "danger" : dossier.visibilite === "tous" ? "valide" : "neutre"}>
             {resumeVisibilite(regle)}

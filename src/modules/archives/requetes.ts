@@ -132,6 +132,8 @@ export interface DossierVue {
   archives: number;
   octets: number;
   derniereArchiveLe: Date | null;
+  /** Rang de création parmi tous les dossiers de l'entreprise (0 = le plus ancien) : donne sa couleur. */
+  rang: number;
 }
 
 /**
@@ -154,6 +156,7 @@ export async function dossiersVisibles(
     archives: string | number;
     octets: string | number;
     derniere: string | Date | null;
+    rang: string | number;
   }>(sql`
     select d.id, d.nom, d.description, d.visibilite, d.depot_ouvert,
            (select coalesce(json_agg(json_build_object('userId', x.user_id, 'nom', coalesce(u.full_name, 'Ancien membre')) order by u.full_name), '[]'::json)
@@ -164,7 +167,12 @@ export async function dossiersVisibles(
              where x.dossier_id = d.id and x.organization_id = d.organization_id and x.peut_deposer and x.deleted_at is null) as deposants,
            (select count(*) from archives a where a.dossier_id = d.id and a.retiree_le is null and a.deleted_at is null) as archives,
            (select coalesce(sum(a.taille_octets), 0) from archives a where a.dossier_id = d.id and a.retiree_le is null and a.deleted_at is null) as octets,
-           (select max(a.created_at) from archives a where a.dossier_id = d.id and a.retiree_le is null and a.deleted_at is null) as derniere
+           (select max(a.created_at) from archives a where a.dossier_id = d.id and a.retiree_le is null and a.deleted_at is null) as derniere,
+           -- Rang compté sur tous les dossiers de l'entreprise, visibles ou non : la
+           -- couleur d'un dossier est la même pour chacun.
+           (select count(*) from dossiers_archives p
+             where p.organization_id = d.organization_id and p.deleted_at is null
+               and (p.created_at < d.created_at or (p.created_at = d.created_at and p.id < d.id))) as rang
     from dossiers_archives d
     where d.organization_id = ${organizationId} and d.deleted_at is null
       and (${gestionnaire} or d.visibilite = 'tous' or exists (
@@ -184,6 +192,7 @@ export async function dossiersVisibles(
     archives: Number(l.archives),
     octets: Number(l.octets),
     derniereArchiveLe: l.derniere ? enDate(l.derniere) : null,
+    rang: Number(l.rang),
   }));
 }
 
