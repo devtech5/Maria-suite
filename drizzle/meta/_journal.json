@@ -988,6 +988,13 @@
       "when": 1797511627114,
       "tag": "0140_rapports_journaliers",
       "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1797587717587,
+      "tag": "0141_droits_receptionniste_presences_visiteurs",
+      "breakpoints": true
     }
   ]
 }

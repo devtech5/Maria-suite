@@ -73,6 +73,7 @@ function Case({ e }: { e: EtatJour }) {
 
 export default async function PageRegistre({ searchParams }: PageProps<"/presences/registre">) {
   if (!(await peut("presences.consulter"))) return <AccesRefuse droit="presences.consulter" />;
+  const saisir = await peut("presences.gerer");
   const session = await exigerEntreprise();
   const r = await reglagesDe(session.organizationId);
   const maintenant = new Date();
@@ -95,6 +96,17 @@ export default async function PageRegistre({ searchParams }: PageProps<"/presenc
         actions={
           <div className="flex gap-1 print:hidden">
             <BoutonImprimer />
+            {saisir && (
+              <Link href={`/presences/saisie?jour=${mois === aujourdhui.slice(0, 7) ? aujourdhui : fin}`} className="h-cible flex items-center rounded-lg border border-[var(--filet)] px-3 text-sm font-semibold hover:bg-[var(--surface-creuse)]">
+                Saisir une journée
+              </Link>
+            )}
+            <form className="flex gap-1">
+              <input type="month" name="mois" defaultValue={mois} max={aujourdhui.slice(0, 7)} aria-label="Aller au mois" className="h-cible rounded-lg border border-[var(--filet)] bg-[var(--surface)] px-2 text-sm" />
+              <button type="submit" className="h-cible rounded-lg border border-[var(--filet)] px-3 text-sm hover:bg-[var(--surface-creuse)]">
+                Aller
+              </button>
+            </form>
             <Link href={`/presences/registre?mois=${decaler(mois, -1)}${filtres.q ? `&q=${encodeURIComponent(filtres.q)}` : ""}`} className="h-cible flex items-center rounded-lg border border-[var(--filet)] px-3 text-sm hover:bg-[var(--surface-creuse)]">
               ← Mois précédent
             </Link>
@@ -127,7 +139,13 @@ export default async function PageRegistre({ searchParams }: PageProps<"/presenc
                     <th className="sticky left-0 z-10 bg-[var(--surface-creuse)] px-3 py-2 text-left font-semibold">Collaborateur</th>
                     {jours.map((j) => (
                       <th key={j} title={feries.get(j)} className={`px-0.5 py-2 text-center font-medium ${jourSemaine(j) >= 6 ? "text-[var(--encre-faible)]" : ""} ${j === aujourdhui ? "text-marque-600" : ""}`}>
-                        {Number(j.slice(8))}
+                        {saisir && j <= aujourdhui ? (
+                          <Link href={`/presences/saisie?jour=${j}`} title={`Saisir le ${j.split("-").reverse().join("/")}`} className="hover:text-marque-600 hover:underline print:no-underline">
+                            {Number(j.slice(8))}
+                          </Link>
+                        ) : (
+                          Number(j.slice(8))
+                        )}
                       </th>
                     ))}
                     <th className="px-2 py-2 text-right font-semibold">Présent</th>
@@ -146,7 +164,13 @@ export default async function PageRegistre({ searchParams }: PageProps<"/presenc
                       </td>
                       {l.jours.map((e, i) => (
                         <td key={jours[i]} className="px-0.5 py-1.5">
-                          <Case e={e} />
+                          {saisir && jours[i] <= aujourdhui ? (
+                            <Link href={`/presences/saisie?jour=${jours[i]}`} aria-label={`Saisir le ${jours[i].split("-").reverse().join("/")}`} className="block rounded hover:ring-2 hover:ring-marque-300">
+                              <Case e={e} />
+                            </Link>
+                          ) : (
+                            <Case e={e} />
+                          )}
                         </td>
                       ))}
                       <td className="chiffres px-2 text-right">{l.presents}</td>

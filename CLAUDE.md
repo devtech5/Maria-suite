@@ -348,7 +348,9 @@ sinon un rôle COMPOSÉ à son nom reçoit les droits de Collaborateur plus
 ceux de sa famille de métier (`FAMILLES_POSTES`, premier motif qui répond),
 et se recompose dans l'onglet Rôles. La famille « reception » (Réceptionniste,
 migration 0132) ajoute au secrétariat la main sur présences, congés,
-permissions et planning de l'équipe (`DROITS_RECEPTION`). Pose en base : `poserRolesDesPostes`
+permissions et planning de l'équipe (`DROITS_RECEPTION`) ; depuis le
+18 décembre 2026 (migration 0141), la main entière sur Présences et congés
+et Visiteurs, reprise des cahiers papier comprise (voir ces chapitres). Pose en base : `poserRolesDesPostes`
 (`src/db/roles-postes.ts`) au démarrage, à l'ajout d'un poste et à sa
 remise dans la liste ; une seule fois par poste (`postes.role_propose_le`) :
 un rôle supprimé ne revient pas. `postes.role_id` les relie ; renommer le
@@ -473,6 +475,12 @@ salle Meeting et le signal de présence du verrou. La première activité du jou
 l'arrivée, les suivantes la dernière activité ; au plus une écriture toutes
 les cinq minutes par compte, APRÈS la réponse (`after`), jamais bloquante.
 Pas seulement à la connexion : une session dure trente jours.
+
+Onglet « Saisir une journée » (`/presences/saisie?jour=`, droit
+`presences.gerer`) : reprise du cahier de présence, une ligne par
+collaborateur en poste ce jour-là, arrivée et départ, motif commun ;
+`pointerJournee` appelle `pointerManuellementPour` ligne par ligne. Les jours
+et cases du registre y mènent ; le registre saute à un mois au choix.
 
 Onglet `/presences/pointages` (un jour au choix). Droit à part
 `presences.pointage.administrer` : corriger les heures d'un pointage (le
@@ -822,7 +830,15 @@ rendez-vous ; le visiteur reçoit par WhatsApp un lien public signé
 Visite numérotée `V-AAAA-NNNNN` (`document_sequences`, clé `visite`),
 statuts attendue → présente → sortie, ou annulée ; jamais de retour. La pièce
 est exigée à l'arrivée selon l'accueil (`piece_exigee`). La personne visitée
-est prévenue dans la cloche. Photos recto, verso et visiteur prises par la
+est prévenue dans la cloche.
+
+Reprise du cahier papier (18 décembre 2026) : le formulaire d'arrivée porte
+jour, heure d'arrivée (vide : maintenant) et heure de départ
+(`horairesVisite`). Une date passée exige les deux heures ; avec un départ,
+la visite naît « sortie », sans pièce exigée ni personne prévenue, numérotée
+dans l'année de sa date (« Ajouter une visite » sur le registre, qui
+s'imprime). « Modifier » sur la fiche (`modifierVisitePour`) corrige
+identité, motif, pièce et heures, tracé avant/après. Photos recto, verso et visiteur prises par la
 caméra (`PrisePhoto` : `getUserMedia`, sinon choix de fichier), réduites à
 1 600 px dans le navigateur, déposées par `src/lib/stockage` et ouvertes par
 URL signée de deux minutes, chaque ouverture tracée.

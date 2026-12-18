@@ -102,6 +102,51 @@ export async function pointerSalarie(d: FormData): Promise<Resultat> {
 }
 
 /**
+ * Saisit toute une journée d'un coup, depuis le cahier de présence : pour
+ * chaque collaborateur, une heure d'arrivée (vide : rien n'est touché) et une
+ * heure de départ. Même règle que le pointage à la main, ligne par ligne :
+ * une journée déjà pointée est corrigée, et le motif va au journal.
+ */
+export async function pointerJournee(d: FormData): Promise<Resultat> {
+  const s = await exigerEntreprise();
+  const refus = await refusDroit("presences.gerer");
+  if (refus) return { ok: false, message: refus.erreur };
+  const jour = texte(d, "jour") ?? "";
+  const motif = texte(d, "motif") ?? "";
+  if (!DATE_ISO.test(jour)) return { ok: false, message: "Date invalide." };
+  if (motif.length < 3) return { ok: false, message: "Indiquez le motif : reprise du cahier de présence, oubli…" };
+  if (jour > (await aujourdhuiDe(s.organizationId))) return { ok: false, message: "On ne pointe pas un jour à venir." };
+
+  const lignes: { employeeId: string; nom: string; arrivee: string; depart: string | null }[] = [];
+  for (const [cle, valeur] of d.entries()) {
+    const m = /^arrivee_(.+)$/.exec(cle);
+    if (!m || typeof valeur !== "string" || valeur.trim() === "") continue;
+    const employeeId = m[1];
+    if (!UUID.test(employeeId)) continue;
+    const nom = texte(d, `nom_${employeeId}`) ?? "un collaborateur";
+    const arrivee = valeur.trim();
+    const depart = texte(d, `depart_${employeeId}`);
+    if (!heureValide(arrivee) || (depart && !heureValide(depart))) return { ok: false, message: `${nom} : heure au format HH:MM.` };
+    if (depart && depart < arrivee) return { ok: false, message: `${nom} : le départ ne peut pas précéder l'arrivée.` };
+    lignes.push({ employeeId, nom, arrivee, depart });
+  }
+  if (lignes.length === 0) return { ok: false, message: "Aucune heure d'arrivée saisie." };
+
+  let faits = 0;
+  for (const l of lignes) {
+    try {
+      await pointerManuellementPour(s.organizationId, s.userId, { employeeId: l.employeeId, jour, arrivee: l.arrivee, depart: l.depart, motif });
+      faits++;
+    } catch (e) {
+      revalider();
+      return { ok: false, message: `${faits} présence(s) enregistrée(s) ; arrêt sur ${l.nom} : ${lisible(e)}` };
+    }
+  }
+  revalider();
+  return { ok: true, message: `${faits} présence${faits > 1 ? "s" : ""} du ${jour.split("-").reverse().join("/")} enregistrée${faits > 1 ? "s" : ""}.` };
+}
+
+/**
  * Corrige un pointage : arrivée, départ, motif. Droit
  * « presences.pointage.administrer » ; la personne pointée est prévenue.
  */

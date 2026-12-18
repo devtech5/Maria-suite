@@ -49,7 +49,7 @@ export default async function PageAccueilVisiteurs({ searchParams }: PageProps<"
 
   const accueil = miens.find((a) => a.id === demande) ?? miens[0];
   const maintenant = new Date();
-  const [{ debut, fin }, personnes] = await Promise.all([journeeDe(org, maintenant), personnesVisitables(org)]);
+  const [{ jour, debut, fin }, personnes] = await Promise.all([journeeDe(org, maintenant), personnesVisitables(org)]);
   const [presents, attendus, sortis] = await Promise.all([
     visitesDe(org, { accueilIds: [accueil.id], statuts: ["presente"], limite: 500 }),
     visitesDe(org, { accueilIds: [accueil.id], statuts: ["attendue"], du: debut, au: fin }),
@@ -68,7 +68,7 @@ export default async function PageAccueilVisiteurs({ searchParams }: PageProps<"
             </Link>
             <FormulaireRepliable libelle="Enregistrer une arrivée" titre={`Arrivée · ${accueil.nom}`} action={enregistrerArrivee} presentation="ample">
               <input type="hidden" name="accueilId" value={accueil.id} />
-              <ChampsVisite personnes={personnes} arrivee pieceExigee={accueil.pieceExigee} />
+              <ChampsVisite personnes={personnes} arrivee pieceExigee={accueil.pieceExigee} horaires={{ aujourdhui: jour }} />
             </FormulaireRepliable>
           </>
         }
