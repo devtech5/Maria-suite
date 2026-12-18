@@ -235,6 +235,11 @@ export interface NouvelleVisite {
   visiteLibelle: string;
   /** Rendez-vous annoncé : l'heure attendue. Absent : le visiteur est là. */
   attenduLe?: Date | null;
+  /**
+   * Visite saisie après coup (cahier de l'accueil) ou déjà sortie : ses
+   * heures réelles. Sans elles, l'arrivée est maintenant.
+   */
+  horaires?: { arriveeLe: Date; sortieLe: Date | null; reprise: boolean };
 }
 
 /**
@@ -248,19 +253,24 @@ export async function creerVisitePour(organizationId: string, userId: string, v:
     .where(and(eq(accueils.organizationId, organizationId), eq(accueils.id, v.accueilId), eq(accueils.actif, true), isNull(accueils.deletedAt)));
   if (!accueil) throw new Error("Point d'accueil introuvable ou fermé.");
   const attendue = Boolean(v.attenduLe);
-  const refus = refusSaisie(v.saisie, { pieceExigee: !attendue && accueil.pieceExigee });
+  const reprise = !attendue && Boolean(v.horaires?.reprise);
+  // La pièce d'un visiteur passé n'est pas toujours au cahier : on prend ce qui y est.
+  const refus = refusSaisie(v.saisie, { pieceExigee: !attendue && !reprise && accueil.pieceExigee });
   if (refus) throw new Error(refus);
   if (v.visiteUserId) await verifierMembre(organizationId, v.visiteUserId);
+  const arriveeLe = attendue ? null : (v.horaires?.arriveeLe ?? maintenant);
+  const sortieLe = attendue ? null : (v.horaires?.sortieLe ?? null);
+  const statut = attendue ? "attendue" : sortieLe ? "sortie" : "presente";
 
   const id = newId();
   const numero = await db.transaction(async (tx) => {
-    const n = await prochainNumero(tx, organizationId, formatNumeroVisite(maintenant.getUTCFullYear()));
+    const n = await prochainNumero(tx, organizationId, formatNumeroVisite((arriveeLe ?? maintenant).getUTCFullYear()));
     await tx.insert(visites).values({
       id,
       organizationId,
       accueilId: accueil.id,
       numero: n,
-      statut: attendue ? "attendue" : "presente",
+      statut,
       nom: v.saisie.nom.trim(),
       telephone: v.saisie.telephone.trim() || null,
       societe: v.saisie.societe.trim() || null,
@@ -270,15 +280,23 @@ export async function creerVisitePour(organizationId: string, userId: string, v:
       visiteUserId: v.visiteUserId,
       visiteLibelle: v.visiteLibelle.trim().slice(0, 120) || null,
       attenduLe: v.attenduLe ?? null,
-      arriveeLe: attendue ? null : maintenant,
+      arriveeLe,
+      sortieLe,
       jetonBadge: jetonBadge(),
       annoncePar: attendue ? userId : null,
       arriveePar: attendue ? null : userId,
+      sortiePar: sortieLe ? userId : null,
     });
     return n;
   });
-  await tracerPour(organizationId, userId, { action: attendue ? "visite.annoncer" : "visite.arrivee", entite: "visite", entiteId: id, apres: { numero, accueil: accueil.nom } });
-  if (!attendue) await prevenirArrivee(organizationId, id);
+  await tracerPour(organizationId, userId, {
+    action: attendue ? "visite.annoncer" : reprise ? "visite.reprise" : "visite.arrivee",
+    entite: "visite",
+    entiteId: id,
+    apres: { numero, accueil: accueil.nom, ...(reprise ? { arrivee: arriveeLe?.toISOString(), sortie: sortieLe?.toISOString() ?? null } : {}) },
+  });
+  // Un visiteur reparti, ou passé il y a des jours : personne à prévenir.
+  if (statut === "presente") await prevenirArrivee(organizationId, id);
   return { id, numero };
 }
 
@@ -300,6 +318,66 @@ async function prevenirArrivee(organizationId: string, visiteId: string) {
     corps: `${v.accueil} · ${v.motif}`,
     lien: `/visiteurs/${v.id}`,
   });
+}
+
+export interface ModificationVisite {
+  saisie: SaisieVisite;
+  visiteUserId: string | null;
+  visiteLibelle: string;
+  /** Arrivée et sortie corrigées ; seulement pour une visite arrivée. */
+  horaires: { arriveeLe: Date; sortieLe: Date | null } | null;
+}
+
+/**
+ * Corrige une visite : qui, pour qui, pourquoi, la pièce, et pour une
+ * visite arrivée ses heures. Une heure de sortie renseignée la fait sortir ;
+ * une visite sortie garde une heure de sortie. Tracé avant/après.
+ */
+export async function modifierVisitePour(organizationId: string, userId: string, visiteId: string, m: ModificationVisite): Promise<LigneVisite> {
+  const v = await visiteDe(organizationId, visiteId);
+  if (!v) throw new Error("Visite introuvable.");
+  if (v.statut === "annulee") throw new Error("Ce rendez-vous est annulé : il ne se modifie plus.");
+  const refus = refusSaisie(m.saisie, { pieceExigee: false });
+  if (refus) throw new Error(refus);
+  if (m.visiteUserId && m.visiteUserId !== v.visiteUserId) await verifierMembre(organizationId, m.visiteUserId);
+
+  const changement: Partial<typeof visites.$inferInsert> = {
+    nom: m.saisie.nom.trim(),
+    telephone: m.saisie.telephone.trim() || null,
+    societe: m.saisie.societe.trim() || null,
+    motif: m.saisie.motif.trim(),
+    visiteUserId: m.visiteUserId,
+    visiteLibelle: m.visiteLibelle.trim().slice(0, 120) || null,
+    updatedAt: new Date(),
+  };
+  if (v.statut !== "attendue") {
+    Object.assign(changement, {
+      typePiece: typePieceValide(m.saisie.typePiece) ? m.saisie.typePiece : null,
+      numeroPiece: m.saisie.numeroPiece.trim() || null,
+    });
+  }
+  if (m.horaires && v.statut !== "attendue") {
+    if (v.statut === "sortie" && !m.horaires.sortieLe) throw new Error("Ce visiteur est sorti : gardez son heure de départ.");
+    Object.assign(changement, { arriveeLe: m.horaires.arriveeLe, sortieLe: m.horaires.sortieLe });
+    if (m.horaires.sortieLe && v.statut === "presente") Object.assign(changement, { statut: "sortie", sortiePar: userId });
+  }
+
+  const faits = await db
+    .update(visites)
+    .set({ ...changement, version: sql`${visites.version} + 1` })
+    .where(and(eq(visites.organizationId, organizationId), eq(visites.id, visiteId), eq(visites.statut, v.statut)))
+    .returning({ id: visites.id });
+  if (faits.length === 0) throw new Error("La visite vient de changer : rechargez la page.");
+  const avant = { nom: v.nom, motif: v.motif, societe: v.societe, arrivee: v.arriveeLe?.toISOString() ?? null, sortie: v.sortieLe?.toISOString() ?? null };
+  const apres = (await visiteDe(organizationId, visiteId)) as LigneVisite;
+  await tracerPour(organizationId, userId, {
+    action: "visite.modifier",
+    entite: "visite",
+    entiteId: visiteId,
+    avant,
+    apres: { numero: v.numero, nom: apres.nom, motif: apres.motif, societe: apres.societe, arrivee: apres.arriveeLe?.toISOString() ?? null, sortie: apres.sortieLe?.toISOString() ?? null },
+  });
+  return apres;
 }
 
 /** Passe une visite d'un statut à un autre : arrivée, sortie, annulation. */

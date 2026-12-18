@@ -91,4 +91,22 @@ describe("rôle Réceptionniste", () => {
     expect(accords.sort()).toEqual(["planning.utiliser", ...de0132].sort());
     for (const d of de0132) expect(DROITS_RECEPTION).toContain(d);
   });
+
+  it("rend la main entière sur Présences et Visiteurs (0141), même à un rôle qui l'avait perdue", async () => {
+    const r = (await roleReceptionniste())!;
+    await db.delete(rolePermissions).where(eq(rolePermissions.roleId, r.id));
+    await db.insert(rolePermissions).values({ roleId: r.id, permissionKey: "planning.utiliser" });
+    const texte = readFileSync(resolve("./drizzle/0141_droits_receptionniste_presences_visiteurs.sql"), "utf8");
+    for (const instruction of texte.split("--> statement-breakpoint")) await requete(instruction);
+    await requete(texte);
+    const accords = (await db.select({ cle: rolePermissions.permissionKey }).from(rolePermissions).where(eq(rolePermissions.roleId, r.id))).map((a) => a.cle);
+    const attendus = [
+      "presences.consulter", "presences.gerer", "presences.pointage.administrer",
+      "conges.demander", "conges.valider", "conges.administrer", "conges.permission.administrer",
+      "visiteurs.accueillir", "visiteurs.annoncer", "visiteurs.superviser",
+    ];
+    expect(accords.sort()).toEqual(["planning.utiliser", ...attendus].sort());
+    // Le rôle posé au démarrage les tient de sa famille de métier.
+    for (const d of attendus) expect(droitsDuPoste("Réceptionniste")).toContain(d);
+  });
 });

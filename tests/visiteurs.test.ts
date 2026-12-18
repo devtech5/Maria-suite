@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { presetRole } from "@/lib/droits/catalogue";
-import { dureeLisible, dureeMinutes, effacementDes, initiales, passagePermis, photosEchues, refusSaisie } from "@/modules/visiteurs/regles";
+import { dureeLisible, dureeMinutes, effacementDes, horairesVisite, initiales, passagePermis, photosEchues, refusSaisie } from "@/modules/visiteurs/regles";
 
 /**
  * Visiteurs. Ce qui compte : que les photos d'identité s'effacent au bon
@@ -76,5 +76,34 @@ describe("droits des visiteurs", () => {
     expect(presetRole("comptable")!.droits).toContain("visiteurs.annoncer");
     expect(presetRole("comptable")!.droits).not.toContain("visiteurs.accueillir");
     expect(presetRole("gerant")!.droits).toContain("visiteurs.superviser");
+  });
+});
+
+describe("horaires d'une visite (reprise du cahier de l'accueil)", () => {
+  const auj = "2026-12-18";
+  const h = (jour: string, arrivee: string, depart: string) => horairesVisite({ jour, arrivee, depart }, auj, "10:00");
+
+  it("arrivée du jour sans heure : maintenant, présente, pas une reprise", () => {
+    expect(h("", "", "")).toEqual({ ok: true, jour: auj, arrivee: "10:00", depart: null, reprise: false });
+  });
+
+  it("visite passée : jour, arrivée et départ tels que saisis, en reprise", () => {
+    expect(h("2026-03-02", "09:15", "11:40")).toEqual({ ok: true, jour: "2026-03-02", arrivee: "09:15", depart: "11:40", reprise: true });
+  });
+
+  it("une visite passée exige ses deux heures", () => {
+    expect(h("2026-03-02", "", "11:40").ok).toBe(false);
+    expect(h("2026-03-02", "09:15", "").ok).toBe(false);
+  });
+
+  it("refuse l'avenir et un départ avant l'arrivée", () => {
+    expect(h("2026-12-19", "09:00", "10:00").ok).toBe(false);
+    expect(h(auj, "11:00", "").ok).toBe(false);
+    expect(h(auj, "08:00", "10:30").ok).toBe(false);
+    expect(h("2026-03-02", "11:00", "09:00").ok).toBe(false);
+  });
+
+  it("une visite du jour déjà repartie est une reprise", () => {
+    expect(h(auj, "08:00", "09:30")).toMatchObject({ ok: true, depart: "09:30", reprise: true });
   });
 });
