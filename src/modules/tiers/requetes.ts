@@ -229,6 +229,8 @@ export interface FicheTiers extends SoldeAuxiliaire {
   plafondEncours: number;
   delaiReglementJours: number;
   delaiLivraisonJours: number;
+  /** Informations propres au type (`./informations.ts`). */
+  informations: Record<string, string>;
   mouvements: MouvementTiers[];
   contacts: ContactVue[];
 }
@@ -277,6 +279,7 @@ export async function fichesTiers(
       plafondEncours: ligne.plafondEncours,
       delaiReglementJours: ligne.delaiReglementJours,
       delaiLivraisonJours: ligne.delaiLivraisonJours,
+      informations: ligne.informations ?? {},
       ...solde,
       mouvements: comptes.flatMap((compte) => mouvements.get(compte) ?? []),
       contacts: contacts.get(ligne.id) ?? [],

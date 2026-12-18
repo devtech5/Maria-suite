@@ -7,12 +7,13 @@ import { ActionsFiche } from "@/components/ui/actions-fiche";
 import { Pastille } from "@/components/ui/primitives";
 import { fmt, fmtDateIso } from "@/lib/format";
 import { ContactsTiers } from "@/components/tiers/contacts";
+import { InformationsTiers } from "@/components/tiers/informations";
 import { EtiquettesFiche, SUIVI_VIDE, SuiviFiche, type ContexteCrm } from "@/components/crm/suivi-fiche";
 import { SANS_CONTACT_JOURS, cleEtiquette, joursDepuis, sansContact } from "@/modules/crm/regles";
 import type { SuiviClient } from "@/modules/crm/requetes";
 import { correspond } from "@/lib/recherche";
 import { changerNatureTiers } from "@/modules/tiers/actions";
-import { LIBELLE_NATURE_TIERS, NATURES_TIERS, estNatureTiers, estPersonneMorale, type NatureTiers } from "@/modules/tiers/natures";
+import { LIBELLE_NATURE_TIERS, NATURES_TIERS_AFFICHAGE, estNatureTiers, estPersonneMorale, type NatureTiers } from "@/modules/tiers/natures";
 import type { FicheTiers } from "@/modules/tiers/requetes";
 import { Retour, useOperation } from "@/components/ui/operations";
 
@@ -112,7 +113,7 @@ export function ListeClients({
 
         <div role="group" aria-label="Filtrer par type de client" className="mb-3 flex flex-wrap gap-1.5">
           <BoutonType actif={type === null} onClick={() => setType(null)} libelle="Tous" nombre={clients.length} />
-          {NATURES_TIERS.filter((n) => parType.has(n)).map((n) => (
+          {NATURES_TIERS_AFFICHAGE.filter((n) => parType.has(n)).map((n) => (
             <BoutonType key={n} actif={type === n} onClick={() => setType(n)} libelle={LIBELLE_NATURE_TIERS[n]} nombre={parType.get(n) ?? 0} />
           ))}
           <BoutonType
@@ -266,6 +267,16 @@ export function ListeClients({
             </div>
           </div>
 
+          <div className="border-b border-[var(--filet)] p-4">
+            <InformationsTiers
+              key={`${selection.id}-${selection.nature}`}
+              id={selection.id}
+              nature={selection.nature}
+              informations={selection.informations}
+              modifiable={modifiable}
+            />
+          </div>
+
           {estPersonneMorale(selection.nature) && (
             <div className="border-b border-[var(--filet)] p-4">
               <h3 className="mb-2 text-xs font-semibold text-[var(--encre-faible)]">Contacts</h3>
@@ -404,7 +415,7 @@ function ChoixType({ id, nature }: { id: string; nature: NatureTiers }) {
   return (
     <div className="mt-3">
       <label className="flex items-center justify-between gap-3 text-sm">
-        <span className="text-[var(--encre-faible)]">Type de client</span>
+        <span className="text-[var(--encre-faible)]">Type de partenaire</span>
         <select
           defaultValue={nature}
           disabled={op.enCours}
@@ -414,7 +425,7 @@ function ChoixType({ id, nature }: { id: string; nature: NatureTiers }) {
           }}
           className="h-9 rounded-lg border border-[var(--filet)] bg-[var(--fond)] px-2 text-sm"
         >
-          {NATURES_TIERS.map((n) => (
+          {NATURES_TIERS_AFFICHAGE.map((n) => (
             <option key={n} value={n}>
               {LIBELLE_NATURE_TIERS[n]}
             </option>

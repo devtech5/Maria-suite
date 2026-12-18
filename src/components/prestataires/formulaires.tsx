@@ -17,7 +17,7 @@ import {
   payerPrestation,
 } from "@/modules/prestataires/actions";
 import { referentielPays } from "@/lib/pays";
-import { LIBELLE_NATURE_TIERS, NATURES_TIERS } from "@/modules/tiers/natures";
+import { LIBELLE_NATURE_TIERS, NATURES_TIERS_AFFICHAGE } from "@/modules/tiers/natures";
 import type { OrigineTiers } from "@/modules/tiers/origine";
 import { COMPTES_CHARGE, METIERS_COURANTS, UNITES_TARIF, type CompteCharge, type StatutPrestation } from "@/modules/prestataires/calcul";
 
@@ -135,7 +135,7 @@ export function FormulaireInscription({ paysEntreprise }: { paysEntreprise: stri
                 </Champ>
                 <Champ libelle="Type de prestataire">
                   <select name="nature" defaultValue="particulier" className={CLASSE_CHAMP}>
-                    {NATURES_TIERS.map((n) => (
+                    {NATURES_TIERS_AFFICHAGE.map((n) => (
                       <option key={n} value={n}>
                         {LIBELLE_NATURE_TIERS[n]}
                       </option>

@@ -10,6 +10,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { exigerDroit, refusDroit } from "@/lib/droits/garde";
 import { newId } from "@/lib/ids";
 import { creerTiersPour } from "./creation";
+import { CHAMPS_PAR_NATURE, informationsDepuisSaisie, nomParticulier } from "./informations";
 import { LIBELLE_NATURE_TIERS, NATURES_TIERS, estNatureTiers } from "./natures";
 import { estOrigine, paysPourOrigine } from "./origine";
 import { paysEntreprise } from "./requetes";
@@ -39,7 +40,7 @@ const montant = z
 const schema = z
   .object({
     nom: z.string().trim().min(2, "Indiquez le nom du tiers."),
-    nature: z.enum(NATURES_TIERS, "Choisissez le type de client."),
+    nature: z.enum(NATURES_TIERS, "Choisissez le type de partenaire."),
     estClient: z.boolean(),
     estFournisseur: z.boolean(),
     telephone: z.string().trim().max(32).optional(),
@@ -97,6 +98,9 @@ export async function creerTiers(
   }
 
   const { origine, pays, ...valeurs } = analyse.data;
+  // Un particulier se saisit en nom et prénoms ; la fiche porte « KOUASSI Aya ».
+  if (valeurs.nature === "particulier") valeurs.nom = nomParticulier(valeurs.nom, texte(donnees, "prenoms"));
+  const informations = informationsDepuisSaisie(valeurs.nature, (champ) => donnees.get(champ));
   const lieu = paysPourOrigine(origine, pays, await paysEntreprise(session.organizationId));
   if ("erreur" in lieu) return { erreur: lieu.erreur };
 
@@ -111,6 +115,7 @@ export async function creerTiers(
         ville: valeurs.ville ?? null,
         identifiantFiscal: valeurs.identifiantFiscal ?? null,
         secteur: valeurs.secteur ?? null,
+        informations,
       },
       session.userId,
     );
@@ -176,7 +181,7 @@ export async function changerNatureTiers(id: string, nature: string): Promise<{ 
   const session = await exigerEntreprise();
   const refus = await refusDroit("tiers.fiche.gerer");
   if (refus) return { ok: false, message: refus.erreur };
-  if (!estNatureTiers(nature)) return { ok: false, message: "Type de client inconnu." };
+  if (!estNatureTiers(nature)) return { ok: false, message: "Type de partenaire inconnu." };
 
   const [avant] = await db
     .select({ nature: tiers.nature, nom: tiers.nom })
@@ -254,4 +259,52 @@ export async function changerOrigineTiers(id: string, origine: string, pays: str
   revalidatePath("/commercial");
   revalidatePath("/commercial/fournisseurs");
   return { ok: true, message: `${avant.nom} : ${origine === "local" ? "local" : "international"}.` };
+}
+
+/**
+ * Complète les informations propres au type depuis la fiche : le RCCM ou le
+ * code SWIFT arrivent souvent après la création. Les informations d'un autre
+ * type (saisies avant un changement de type) sont conservées : revenir au
+ * type précédent les retrouve.
+ */
+export async function modifierInformationsTiers(donnees: FormData): Promise<{ ok: boolean; message: string }> {
+  const session = await exigerEntreprise();
+  const refus = await refusDroit("tiers.fiche.gerer");
+  if (refus) return { ok: false, message: refus.erreur };
+  const id = String(donnees.get("id") ?? "");
+
+  const [avant] = await db
+    .select({ nature: tiers.nature, nom: tiers.nom, informations: tiers.informations })
+    .from(tiers)
+    .where(and(eq(tiers.id, id), eq(tiers.organizationId, session.organizationId), isNull(tiers.deletedAt)));
+  if (!avant) return { ok: false, message: "Fiche introuvable." };
+
+  const saisies = informationsDepuisSaisie(avant.nature, (champ) => donnees.get(champ));
+  const anciennes = avant.informations ?? {};
+  // On repart des anciennes valeurs, on retire les champs du type courant
+  // (un champ vidé doit disparaître), puis on pose la saisie.
+  const apres: Record<string, string> = { ...anciennes };
+  for (const champ of CHAMPS_PAR_NATURE[avant.nature]) delete apres[champ.cle];
+  Object.assign(apres, saisies);
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(tiers)
+      .set({ informations: apres, updatedAt: new Date(), version: sql`${tiers.version} + 1` })
+      .where(and(eq(tiers.id, id), eq(tiers.organizationId, session.organizationId)));
+    await tx.insert(auditLogs).values({
+      id: newId(),
+      organizationId: session.organizationId,
+      userId: session.userId,
+      action: "tiers.informations",
+      entityType: "tiers",
+      entityId: id,
+      before: { informations: anciennes },
+      after: { informations: apres },
+    });
+  });
+
+  revalidatePath("/commercial");
+  revalidatePath("/commercial/fournisseurs");
+  return { ok: true, message: `${avant.nom} : informations enregistrées.` };
 }

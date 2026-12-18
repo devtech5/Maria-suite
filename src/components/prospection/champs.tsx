@@ -1,6 +1,6 @@
 import { CLASSE_CHAMP, Champ } from "@/components/ui/primitives";
 import { CANAUX, LIBELLE_CANAL } from "@/modules/prospection/regles";
-import { LIBELLE_NATURE_TIERS, NATURES_TIERS } from "@/modules/tiers/natures";
+import { LIBELLE_NATURE_TIERS, NATURES_TIERS_AFFICHAGE } from "@/modules/tiers/natures";
 
 /** Champs d'un nouveau plan de prospection. */
 export function ChampsPlan({ commerciaux, aujourdhui }: { commerciaux: { id: string; nom: string }[] | null; aujourdhui: string }) {
@@ -61,7 +61,7 @@ export function ChampsProspect() {
       </Champ>
       <Champ libelle="Type">
         <select name="nature" defaultValue="entreprise" className={CLASSE_CHAMP}>
-          {NATURES_TIERS.map((n) => (
+          {NATURES_TIERS_AFFICHAGE.map((n) => (
             <option key={n} value={n}>
               {LIBELLE_NATURE_TIERS[n]}
             </option>

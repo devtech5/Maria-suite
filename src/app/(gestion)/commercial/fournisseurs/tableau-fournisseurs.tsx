@@ -10,6 +10,7 @@ import { CLASSE_CHAMP_COMPACT, Pastille, Tableau, Td, Th } from "@/components/ui
 import { fmt, fmtDateIso, fmtEntier } from "@/lib/format";
 import { referentielPays } from "@/lib/pays";
 import { changerOrigineTiers } from "@/modules/tiers/actions";
+import { InformationsTiers } from "@/components/tiers/informations";
 import { LIBELLE_NATURE_TIERS } from "@/modules/tiers/natures";
 import { nomPays, origineDe, type OrigineTiers } from "@/modules/tiers/origine";
 import type { FicheTiers } from "@/modules/tiers/requetes";
@@ -180,6 +181,10 @@ function FicheFournisseur({ f, gerer, supprimer, paysEntreprise }: { f: FicheTie
         <Ligne libelle="Délai de livraison" valeur={f.delaiLivraisonJours > 0 ? `${fmtEntier(f.delaiLivraisonJours)} jours` : null} chiffres />
         <Ligne libelle="Adresse" valeur={f.adresse} />
       </dl>
+
+      <section>
+        <InformationsTiers key={`${f.id}-${f.nature}`} id={f.id} nature={f.nature} informations={f.informations} modifiable={gerer} />
+      </section>
 
       <section>
         <h3 className="mb-2 text-xs font-semibold text-[var(--encre-faible)]">Contacts</h3>

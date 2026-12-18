@@ -11,7 +11,7 @@ import { accesProspection } from "@/modules/prospection/acces";
 import { ajouterProspect } from "@/modules/prospection/actions";
 import { LIBELLE_CANAL, LIBELLE_STATUT_ACTION, LIBELLE_STATUT_PROSPECT, actionEnRetard, atteinte, bilanPlan, convertible, type StatutProspect } from "@/modules/prospection/regles";
 import { aujourdhuiPour, clientsPourRattacher, planDe, prospectsDes, type ProspectVue } from "@/modules/prospection/requetes";
-import { LIBELLE_NATURE_TIERS, NATURES_TIERS } from "@/modules/tiers/natures";
+import { LIBELLE_NATURE_TIERS, NATURES_TIERS_AFFICHAGE } from "@/modules/tiers/natures";
 
 export const metadata: Metadata = { title: "Plan de prospection" };
 
@@ -95,7 +95,7 @@ export default async function PagePlanProspection({ params }: PageProps<"/commer
 
       {bilan.prospects > 0 && (
         <div className="mb-4 flex flex-wrap gap-1.5 text-xs">
-          {NATURES_TIERS.filter((n) => bilan.parNature[n]).map((n) => (
+          {NATURES_TIERS_AFFICHAGE.filter((n) => bilan.parNature[n]).map((n) => (
             <span key={n} className="rounded-full border border-[var(--filet)] bg-[var(--surface)] px-3 py-1 font-semibold">
               {LIBELLE_NATURE_TIERS[n]} <span className="chiffres opacity-70">{bilan.parNature[n]}</span>
             </span>
