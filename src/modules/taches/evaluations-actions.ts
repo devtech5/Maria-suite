@@ -7,7 +7,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { droitsActifs } from "@/lib/droits/garde";
 import { notifier } from "@/modules/communication/notifications";
 
-import { enregistrerEvaluationDans, etablirEvaluationDans, retirerEvaluationDans } from "./evaluations";
+import { enregistrerEvaluationDans, etablirEvaluationDans, etablirToutesDans, retirerEvaluationDans } from "./evaluations";
 import { estJour, formatNote, libellePeriode, lireNote } from "./evaluations-regles";
 import { maintenantPour } from "./rapports";
 
@@ -84,6 +84,22 @@ export async function retirerEvaluation(id: string): Promise<Resultat> {
     await db.transaction((tx) => retirerEvaluationDans(tx, session.organizationId, id, session.userId));
     revalidatePath("/taches/evaluations", "layout");
     return { ok: true, message: "Brouillon retiré." };
+  } catch (erreur) {
+    return { ok: false, message: lisible(erreur) };
+  }
+}
+
+/** Établit la fiche de chaque collaborateur qui a des tâches fixées sur la période. */
+export async function etablirToutes(debut: string, fin: string): Promise<Resultat> {
+  const { session, permis } = await evaluateur();
+  if (!permis) return { ok: false, message: REFUS };
+  if (!estJour(debut) || !estJour(fin) || debut > fin) return { ok: false, message: "Période invalide." };
+  const org = session.organizationId;
+  try {
+    const { jour } = await maintenantPour(org);
+    const n = await db.transaction((tx) => etablirToutesDans(tx, org, debut, fin, session.userId, jour));
+    revalidatePath("/taches/evaluations", "layout");
+    return { ok: true, message: n ? `${n} fiche(s) d'évaluation établie(s).` : "Chaque collaborateur a déjà sa fiche pour cette période." };
   } catch (erreur) {
     return { ok: false, message: lisible(erreur) };
   }
