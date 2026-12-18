@@ -730,6 +730,48 @@ export async function modifierDossierPour(
 }
 
 /**
+ * Renomme un dossier : nom et description seuls, visibilité et dépôt
+ * inchangés. Un nom déjà porté par un dossier frère est refusé.
+ */
+export async function renommerDossierPour(
+  organizationId: string,
+  userId: string,
+  dossierId: string,
+  nouveau: { nom: string; description?: string | null },
+): Promise<{ avant: string; apres: string }> {
+  const [avant] = await db
+    .select({ nom: dossiersArchives.nom, description: dossiersArchives.description })
+    .from(dossiersArchives)
+    .where(and(eq(dossiersArchives.id, dossierId), eq(dossiersArchives.organizationId, organizationId), isNull(dossiersArchives.deletedAt)));
+  if (!avant) throw new Error("Dossier introuvable.");
+  const nom = nouveau.nom.trim();
+  if (nom.length < 2) throw new Error("Indiquez le nom du dossier.");
+  const description = nouveau.description?.trim() || null;
+  try {
+    await db.transaction(async (tx) => {
+      await tx
+        .update(dossiersArchives)
+        .set({ nom, description, updatedAt: new Date(), version: sql`${dossiersArchives.version} + 1` })
+        .where(and(eq(dossiersArchives.id, dossierId), eq(dossiersArchives.organizationId, organizationId)));
+      await tx.insert(auditLogs).values({
+        id: newId(),
+        organizationId,
+        userId,
+        action: "archive_dossier.renommer",
+        entityType: "archive_dossier",
+        entityId: dossierId,
+        before: { nom: avant.nom, description: avant.description },
+        after: { nom, description },
+      });
+    });
+  } catch (erreur) {
+    if (estDoublon(erreur)) throw new Error(`Un dossier « ${nom} » existe déjà à cet endroit.`);
+    throw erreur;
+  }
+  return { avant: avant.nom, apres: nom };
+}
+
+/**
  * Supprime un dossier vide. Un dossier qui contient des archives ou des
  * sous-dossiers ne se supprime pas : il se masque, ou on le vide d'abord.
  * Un dossier automatique se supprime toujours : les bons restent dans la
