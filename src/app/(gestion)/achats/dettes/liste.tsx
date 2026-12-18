@@ -48,7 +48,7 @@ export function ListeDettes({ factures, comptes, payer, aujourdhui }: { factures
                 return (
                   <li key={f.id} className="px-4 py-3">
                     <div className="flex flex-wrap items-center gap-3">
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 flex-1 basis-60">
                         <p className="chiffres text-sm">
                           <strong>{f.numero}</strong> · n° {f.reference} · {fmt(f.totalTtc)} F TTC
                           {f.regle > 0 && ` · ${fmt(f.regle)} F déjà payés`}

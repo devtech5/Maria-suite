@@ -222,7 +222,7 @@ export function Bibliotheque({
                 {doc.avecFichier ? "PJ" : "—"}
               </button>
 
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-60">
                 <p className="truncate text-sm font-medium">{doc.nom}</p>
                 <p className="truncate text-xs text-[var(--encre-faible)]">
                   {/* Le rattachement d'abord : c'est l'information qui sert. */}
@@ -233,7 +233,7 @@ export function Bibliotheque({
                 </p>
               </div>
 
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
                 {doc.joursAvantExpiration !== null && (
                   <Pastille
                     ton={
