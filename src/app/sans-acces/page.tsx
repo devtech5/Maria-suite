@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 import { CoqueAcces } from "@/components/coque/coque-acces";
 import { exigerSession } from "@/lib/auth/dal";
-import { seDeconnecter } from "@/lib/auth/actions";
+import { FormulaireDeconnexion } from "@/components/coque/deconnexion";
 
 export const metadata: Metadata = { title: "Accès non ouvert" };
 
@@ -24,11 +24,10 @@ export default async function PageSansAcces() {
         Demandez à l&apos;administrateur de MARIA GROUP SARL de vous rattacher
         à l&apos;entreprise et de vous attribuer un rôle.
       </p>
-      <form action={seDeconnecter} className="mt-6 text-center lg:text-left">
-        <button type="submit" className="text-sm font-semibold text-marque-600 underline-offset-4 hover:underline">
-          Se déconnecter
-        </button>
-      </form>
+      <FormulaireDeconnexion
+        className="mt-6 text-center lg:text-left"
+        boutonClassName="text-sm font-semibold text-marque-600 underline-offset-4 hover:underline"
+      />
     </CoqueAcces>
   );
 }

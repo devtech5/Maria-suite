@@ -176,7 +176,8 @@ export async function pointerArrivee(projetId: string, jour: string, d: FormData
   if (!UUID.test(workerId)) return { ok: false, message: "Choisissez un intervenant." };
   if (!JOUR.test(jour)) return { ok: false, message: "Jour illisible." };
   try {
-    await pointerArriveePour(acces.session.organizationId, acces.session.userId, projetId, workerId, jour, texte(d, "heure"));
+    const presenceId = texte(d, "presenceId");
+    await pointerArriveePour(acces.session.organizationId, acces.session.userId, projetId, workerId, jour, texte(d, "heure"), UUID.test(presenceId) ? presenceId : undefined);
     rafraichir(projetId);
     return { ok: true, message: "Arrivée pointée." };
   } catch (erreur) {

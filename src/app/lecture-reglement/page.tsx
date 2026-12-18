@@ -5,7 +5,7 @@ import { EmblemeMaria, SignatureMaria } from "@/components/coque/signature";
 import { VerrouInactivite } from "@/components/coque/verrou-inactivite";
 import { Acceptation } from "@/components/reglement/acceptation";
 import { TexteReglement } from "@/components/reglement/texte-reglement";
-import { seDeconnecter } from "@/lib/auth/actions";
+import { FormulaireDeconnexion } from "@/components/coque/deconnexion";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { pointerApresReponse } from "@/modules/presences/pointage";
 import { versionAAccepter } from "@/modules/reglement/garde";
@@ -41,11 +41,7 @@ export default async function PageLectureReglement() {
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--encre-faible)]">{session.organizationNom}</p>
               <h1 className="text-2xl font-bold tracking-tight">Règlement intérieur</h1>
             </div>
-            <form action={seDeconnecter}>
-              <button type="submit" className="text-sm font-semibold text-[var(--encre-faible)] underline-offset-4 hover:underline">
-                Se déconnecter
-              </button>
-            </form>
+            <FormulaireDeconnexion boutonClassName="text-sm font-semibold text-[var(--encre-faible)] underline-offset-4 hover:underline" />
           </header>
 
           <div className="mb-6 rounded-xl border border-or/40 bg-[var(--surface)] p-4 text-sm shadow-sm">

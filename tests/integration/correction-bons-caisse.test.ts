@@ -245,3 +245,15 @@ describe("annuler un décaissement", () => {
     expect((await ligne(id)).statut).toBe("decaisse");
   });
 });
+
+describe("bon demandé hors ligne", () => {
+  it("garde l'identifiant de l'appareil, reçoit son numéro au serveur, et un renvoi ne crée pas de second bon", async () => {
+    const id = newId();
+    const { id: cree, numero } = await db.transaction((tx) => demanderBonDans(tx, org, { ...CARBURANT, caisseId: caisse }, demandeur, id));
+    expect(cree).toBe(id);
+    expect(numero).toMatch(/^BC-/);
+    expect((await ligne(id))?.statut).toBe("demande");
+    await expect(db.transaction((tx) => demanderBonDans(tx, org, { ...CARBURANT, caisseId: caisse }, demandeur, id))).rejects.toThrow();
+  });
+});
+

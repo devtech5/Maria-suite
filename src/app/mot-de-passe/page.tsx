@@ -32,7 +32,7 @@ export default async function PageMotDePasse() {
           : "Les autres appareils connectés à votre compte seront déconnectés."
       }
     >
-      <FormulaireMotDePasse provisoire={provisoire} />
+      <FormulaireMotDePasse provisoire={provisoire} email={active.email} />
 
       {!provisoire && (
         <p className="mt-6 text-center text-sm lg:text-left">

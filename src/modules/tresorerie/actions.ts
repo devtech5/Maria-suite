@@ -238,7 +238,11 @@ export async function demanderBon(donnees: FormData): Promise<Resultat> {
   return operer("tresorerie.bon.demander", async ({ organizationId, userId }) => {
     const saisie = lireBon(donnees);
     if (!saisie.ok) return saisie;
-    const { numero, beneficiaire } = await db.transaction((tx) => demanderBonDans(tx, organizationId, saisie.bon, userId));
+    // Bon saisi hors ligne : l'appareil fournit l'identifiant, le numéro vient d'ici.
+    const idAppareil = texte(donnees, "bonId");
+    const { numero, beneficiaire } = await db.transaction((tx) =>
+      demanderBonDans(tx, organizationId, saisie.bon, userId, idAppareil && UUID.test(idAppareil) ? idAppareil : undefined),
+    );
     await notifierDetenteurs(
       organizationId,
       "tresorerie.bon.approuver",

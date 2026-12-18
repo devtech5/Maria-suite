@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 import { IconeCadenas } from "@/components/ui/icone-cadenas";
-import { seDeconnecter } from "@/lib/auth/actions";
 
+import { FormulaireDeconnexion } from "./deconnexion";
 import { afficherBadge, EntreeInstallation } from "./installation";
 import { choisirTheme, useTheme } from "./theme";
 import { verrouillerMaintenant } from "./verrou-inactivite";
@@ -169,14 +169,11 @@ export function MenuCompte({
             </button>
           </div>
 
-          <form action={seDeconnecter} onSubmit={() => afficherBadge(0)} className="border-t border-[var(--filet)] p-1">
-            <button
-              type="submit"
-              className="w-full rounded-lg px-2.5 py-2 text-left text-sm text-danger-600 hover:bg-danger-50"
-            >
-              Se déconnecter
-            </button>
-          </form>
+          <FormulaireDeconnexion
+            avant={() => afficherBadge(0)}
+            className="border-t border-[var(--filet)] p-1"
+            boutonClassName="w-full rounded-lg px-2.5 py-2 text-left text-sm text-danger-600 hover:bg-danger-50"
+          />
         </div>
       )}
     </div>
