@@ -34,6 +34,7 @@ const GESTE: Record<string, string> = {
   "archive.verifier": "Vérification",
   "archive_dossier.creer": "Dossier créé",
   "archive_dossier.modifier": "Dossier modifié",
+  "archive_dossier.renommer": "Dossier renommé",
   "archive_dossier.supprimer": "Dossier supprimé",
 };
 
@@ -190,7 +191,9 @@ export default async function PageSupervision({ searchParams }: PageProps<"/arch
                               : "Par son auteur"
                             : e.action === "archive_dossier.modifier"
                               ? `${visibiliteJournal(e.avant)} → ${visibiliteJournal(e.detail)}`
-                              : e.action === "archive_dossier.creer"
+                              : e.action === "archive_dossier.renommer"
+                                ? `« ${String(e.avant?.nom ?? "—")} » → « ${String(e.detail?.nom ?? "—")} »`
+                                : e.action === "archive_dossier.creer"
                                 ? visibiliteJournal(e.detail)
                                 : ""}
                     </span>

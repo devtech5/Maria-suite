@@ -21,6 +21,7 @@ import { affichee } from "../../affichage";
 import { ListeArchives } from "../../liste-archives";
 import { ChampsDossier } from "../champs-dossier";
 import { GrilleDossiers } from "../grille-dossiers";
+import { RenommerDossier } from "../renommer-dossier";
 import { BonsDuDossier, DeposerPreuve } from "./bons-dossier";
 import { SupprimerDossier } from "./supprimer-dossier";
 
@@ -119,6 +120,7 @@ export default async function PageDossier({ params, searchParams }: PageProps<"/
                 <ChampsDossier membres={membres} parent={dossier.nom} contenusDisponibles={contenusLibres(tous)} />
               </FormulaireRepliable>
             )}
+            {gestionnaire && <RenommerDossier dossier={dossier} />}
             {gestionnaire && (
               <FormulaireRepliable
                 libelle="Visibilité et réglages"

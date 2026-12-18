@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { db as Db } from "@/db";
 import { memberships, roles, users } from "@/db/schema";
 import { newId } from "@/lib/ids";
-import { archiverPour, creerDossierPour, deposerPreuveBonPour, supprimerDossierPour } from "@/modules/archives/creation";
+import { archiverPour, creerDossierPour, deposerPreuveBonPour, renommerDossierPour, supprimerDossierPour } from "@/modules/archives/creation";
 import { dossiersVisibles } from "@/modules/archives/requetes";
 import { creerCompteDans, decaisserBonPour, deciderBonDans, demanderBonDans } from "@/modules/tresorerie/creation";
 import { enregistrerMouvementDans } from "@/modules/tresorerie/creation-mouvements";
@@ -95,6 +95,19 @@ describe("sous-dossiers des dossiers partagés", () => {
     await creerDossierPour(org, admin, { nom: "Plans", parentId: a, visibilite: "tous", depotOuvert: false, membres: [] });
     await creerDossierPour(org, admin, { nom: "Plans", parentId: b, visibilite: "tous", depotOuvert: false, membres: [] });
     await expect(creerDossierPour(org, admin, { nom: "Plans", parentId: a, visibilite: "tous", depotOuvert: false, membres: [] })).rejects.toThrow(/existe déjà/);
+  });
+
+  it("renomme un sous-dossier sans toucher à ses accès, jamais sous le nom d'un frère", async () => {
+    const { id: parent } = await creerDossierPour(org, admin, { nom: "Direction", visibilite: "selection", depotOuvert: false, membres: [comptable] });
+    const { id: pv } = await creerDossierPour(org, admin, { nom: "PV", parentId: parent, visibiliteHeritee: true, visibilite: "tous", depotOuvert: false, membres: [] });
+    await creerDossierPour(org, admin, { nom: "Courriers", parentId: parent, visibiliteHeritee: true, visibilite: "tous", depotOuvert: false, membres: [] });
+
+    expect(await renommerDossierPour(org, admin, pv, { nom: "Procès-verbaux", description: "Réunions de direction" })).toEqual({ avant: "PV", apres: "Procès-verbaux" });
+    const vue = (await dossiersVisibles(org, comptable, false)).find((d) => d.id === pv)!;
+    expect(vue).toMatchObject({ nom: "Procès-verbaux", description: "Réunions de direction", chemin: "Direction › Procès-verbaux", visibiliteHeritee: true });
+    expect(await voit(collaborateur, pv)).toBe(false);
+
+    await expect(renommerDossierPour(org, admin, pv, { nom: "Courriers" })).rejects.toThrow(/existe déjà/);
   });
 
   it("un dossier qui a des sous-dossiers ne se supprime pas ; la profondeur est bornée", async () => {
