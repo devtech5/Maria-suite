@@ -77,7 +77,7 @@ export function ListeAvances({
           return (
             <li key={a.id} className={`px-4 py-3 ${annulee ? "opacity-60" : ""}`}>
               <div className="flex flex-wrap items-start gap-3">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-60">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-sm font-semibold">
                       {a.beneficiaire}
@@ -209,7 +209,7 @@ function GestesAvance({
   const bouton = "rounded-lg px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50";
   const regularise = a.montant - a.reste;
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+    <div className="actions-ligne flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
       <Link href={`/tresorerie/caisse/avances/${a.id}`} className={`${bouton} border border-[var(--filet)] hover:bg-[var(--surface-creuse)]`}>
         Afficher
       </Link>

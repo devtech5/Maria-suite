@@ -87,7 +87,7 @@ export function ChargesRecurrentes({
           return (
             <li key={c.id} className={`px-4 py-3 ${c.actif ? "" : "opacity-60"}`}>
               <div className="flex flex-wrap items-start gap-3">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-60">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-sm font-semibold">{c.libelle}</span>
                     <span className="chiffres text-sm font-bold">{fmt(c.montant)} F</span>
@@ -109,7 +109,7 @@ export function ChargesRecurrentes({
                   </p>
                 </div>
                 {gerer && (
-                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                  <div className="actions-ligne flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
                     {c.prochaine && (
                       <>
                         <button

@@ -39,7 +39,7 @@ export function ListePrestations({
     <ul className="divide-y divide-[var(--filet)] rounded-xl border border-[var(--filet)] bg-[var(--surface)]">
       {prestations.map((x) => (
         <li key={x.id} className="flex flex-wrap items-start justify-between gap-3 p-4">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-60">
             <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
               <span className="chiffres text-[var(--encre-douce)]">{x.numero}</span>
               {x.objet}
