@@ -365,3 +365,95 @@ export function resumeVisibiliteCourt(regle: Pick<RegleDossier, "visibilite" | "
   const n = regle.designes.length;
   return n === 0 ? "Masqué" : `${n} membre${n > 1 ? "s" : ""}`;
 }
+
+// ------------------------------------------------------------ sous-dossiers
+
+/** Profondeur maximale : COMPTABILITÉ › Bons de caisse › 2026 › Janvier. */
+export const PROFONDEUR_MAX_DOSSIERS = 4;
+
+/** Un dossier dans l'arbre, avec sa propre règle. */
+export interface NoeudDossier extends RegleDossier {
+  id: string;
+  parentId: string | null;
+  /** Vu exactement par ceux qui voient son parent. */
+  visibiliteHeritee: boolean;
+}
+
+/**
+ * Le dossier est-il ouvert à cette personne ?
+ *
+ * Il faut voir chaque dossier de la branche, du premier niveau jusqu'à lui :
+ * un sous-dossier ne s'ouvre jamais à qui ne voit pas son parent. Un
+ * sous-dossier « comme le parent » n'ajoute aucune condition. Celui qui gère
+ * les dossiers voit tout. Une branche cassée (parent introuvable) ou une
+ * boucle ferment le dossier.
+ */
+export function dossierAccessible(
+  arbre: ReadonlyMap<string, NoeudDossier>,
+  dossierId: string,
+  userId: string,
+  gestionnaire: boolean,
+): boolean {
+  const vus = new Set<string>();
+  let courant = arbre.get(dossierId);
+  while (courant) {
+    if (vus.has(courant.id)) return false;
+    vus.add(courant.id);
+    if (!gestionnaire && !courant.visibiliteHeritee && !dossierVisible(courant, userId, false)) return false;
+    if (!courant.parentId) return true;
+    courant = arbre.get(courant.parentId);
+  }
+  return false;
+}
+
+/** Peut-on déposer dans ce dossier : le voir, branche comprise, et y avoir le dépôt. */
+export function depotAccessible(
+  arbre: ReadonlyMap<string, NoeudDossier>,
+  dossierId: string,
+  userId: string,
+  gestionnaire: boolean,
+): boolean {
+  const noeud = arbre.get(dossierId);
+  if (!noeud || !dossierAccessible(arbre, dossierId, userId, gestionnaire)) return false;
+  if (gestionnaire) return true;
+  return Boolean(noeud.deposants?.includes(userId)) || noeud.depotOuvert;
+}
+
+/** Les ancêtres d'un dossier, du premier niveau à son parent direct. */
+export function ancetres<T extends { id: string; parentId: string | null }>(arbre: ReadonlyMap<string, T>, dossierId: string): T[] {
+  const chaine: T[] = [];
+  const vus = new Set<string>([dossierId]);
+  let parentId = arbre.get(dossierId)?.parentId ?? null;
+  while (parentId && !vus.has(parentId)) {
+    const parent = arbre.get(parentId);
+    if (!parent) break;
+    chaine.unshift(parent);
+    vus.add(parentId);
+    parentId = parent.parentId;
+  }
+  return chaine;
+}
+
+/** Niveau d'un dossier : 1 au premier niveau. */
+export function profondeur<T extends { id: string; parentId: string | null }>(arbre: ReadonlyMap<string, T>, dossierId: string): number {
+  return ancetres(arbre, dossierId).length + 1;
+}
+
+export const LIBELLE_CONTENU: Record<"libre" | "bons_caisse" | "preuves_bons_caisse", { titre: string; aide: string }> = {
+  libre: { titre: "Fichiers déposés", aide: "Les membres y déposent leurs fichiers, comme dans tout dossier." },
+  bons_caisse: {
+    titre: "Bons de caisse (automatique)",
+    aide: "Réunit tout seul les bons de caisse faits dans l'application. On n'y dépose rien.",
+  },
+  preuves_bons_caisse: {
+    titre: "Factures et reçus des bons de caisse",
+    aide: "Le collaborateur y dépose la facture ou le reçu de chaque bon décaissé ; les bons sans preuve y sont signalés.",
+  },
+};
+
+/** Les contenus qu'un nouveau dossier peut prendre : un seul dossier automatique de chaque sorte. */
+export function contenusLibres(
+  existants: readonly { contenu: "libre" | "bons_caisse" | "preuves_bons_caisse" }[],
+): ("libre" | "bons_caisse" | "preuves_bons_caisse")[] {
+  return (["libre", "bons_caisse", "preuves_bons_caisse"] as const).filter((c) => c === "libre" || !existants.some((d) => d.contenu === c));
+}

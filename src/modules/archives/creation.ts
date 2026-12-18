@@ -10,8 +10,21 @@ import { prochainNumero } from "@/lib/sequences";
 import { cheminDe, deposer, lireFichier, supprimer } from "@/lib/stockage";
 import { TAILLE_MAX_FICHIER, TAILLE_MAX_FICHIER_DOSSIER } from "@/lib/taille-fichiers";
 
-import { depotDossierPermis, dossierVisible, familleDe, refusEnvoi, retraitPossible, type RegleDossier, typeEffectif } from "./calcul";
+import {
+  depotAccessible,
+  dossierAccessible,
+  familleDe,
+  type NoeudDossier,
+  profondeur,
+  PROFONDEUR_MAX_DOSSIERS,
+  refusEnvoi,
+  retraitPossible,
+  type RegleDossier,
+  typeEffectif,
+} from "./calcul";
 import { empreinte } from "./empreinte";
+import { bonsCaisse } from "@/modules/tresorerie/schema";
+
 import { accesDossiersArchives, archives, dossiersArchives } from "./schema";
 
 export interface FichierArchive {
@@ -27,6 +40,11 @@ export interface NouvelEnvoi {
   description?: string | null;
   /** Dossier partagé de destination. Nul : l'espace personnel seul. */
   dossierId?: string | null;
+  /**
+   * Bon de caisse que ces fichiers justifient. Réservé au dépôt de preuve
+   * (`deposerPreuveBonPour`), qui a vérifié le bon et le droit d'en déposer.
+   */
+  bonCaisseId?: string | null;
   fichiers: FichierArchive[];
 }
 
@@ -84,10 +102,18 @@ export async function archiverPour(
   gestionnaire = false,
 ): Promise<{ numeros: string[] }> {
   if (envoi.dossierId) {
-    const regle = await regleDossier(organizationId, envoi.dossierId);
-    if (!regle) throw new Error("Dossier introuvable.");
-    if (!depotDossierPermis(regle, userId, gestionnaire)) {
-      throw new Error(`Le dossier « ${regle.nom} » n'accepte pas vos dépôts.`);
+    const arbre = await arbreDossiers(organizationId);
+    const dossier = arbre.get(envoi.dossierId);
+    if (!dossier) throw new Error("Dossier introuvable.");
+    if (dossier.contenu === "bons_caisse") {
+      throw new Error(`« ${dossier.nom} » réunit tout seul les bons de caisse : on n'y dépose pas de fichier.`);
+    }
+    if (dossier.contenu === "preuves_bons_caisse" && !envoi.bonCaisseId) {
+      throw new Error(`Dans « ${dossier.nom} », chaque fichier se rattache à un bon de caisse : choisissez le bon.`);
+    }
+    // Le dépôt d'une preuve a ses propres règles, vérifiées par l'appelant.
+    if (!envoi.bonCaisseId && !depotAccessible(arbre, envoi.dossierId, userId, gestionnaire)) {
+      throw new Error(`Le dossier « ${dossier.nom} » n'accepte pas vos dépôts.`);
     }
   }
 
@@ -125,9 +151,13 @@ export async function archiverPour(
           organizationId,
           numero: attribue,
           userId,
-          titre: (seul && envoi.titre?.trim()) || sansExtension(fichier.nom),
+          titre:
+            (seul && envoi.titre?.trim()) ||
+            // Une preuve garde le numéro du bon dans son titre, même en lot.
+            (envoi.bonCaisseId && envoi.titre?.trim() ? `${envoi.titre.trim()} · ${sansExtension(fichier.nom)}` : sansExtension(fichier.nom)),
           dossier: envoi.dossier?.trim() || null,
           dossierId: envoi.dossierId ?? null,
+          bonCaisseId: envoi.bonCaisseId ?? null,
           description: envoi.description?.trim() || null,
           chemin,
           nomFichier: fichier.nom,
@@ -148,6 +178,7 @@ export async function archiverPour(
             taille: fichier.contenu.byteLength,
             empreinte: sceau,
             dossierId: envoi.dossierId ?? null,
+            ...(envoi.bonCaisseId ? { bonCaisseId: envoi.bonCaisseId } : {}),
           },
         });
         return attribue;
@@ -185,6 +216,7 @@ async function archiveGerable(organizationId: string, userId: string, archiveId:
       titre: archives.titre,
       dossier: archives.dossier,
       dossierId: archives.dossierId,
+      bonCaisseId: archives.bonCaisseId,
       description: archives.description,
       deposeLe: archives.createdAt,
       retireeLe: archives.retireeLe,
@@ -224,11 +256,16 @@ export async function modifierArchivePour(
 
   const dossierId = modification.dossierId ?? null;
   if (dossierId && dossierId !== archive.dossierId) {
-    const regle = await regleDossier(organizationId, dossierId);
-    if (!regle) throw new Error("Dossier introuvable.");
+    const arbre = await arbreDossiers(organizationId);
+    const cible = arbre.get(dossierId);
+    if (!cible) throw new Error("Dossier introuvable.");
+    if (cible.contenu === "bons_caisse") throw new Error(`« ${cible.nom} » réunit tout seul les bons de caisse : on n'y range pas de fichier.`);
+    if (cible.contenu === "preuves_bons_caisse" && !archive.bonCaisseId) {
+      throw new Error(`« ${cible.nom} » ne reçoit que des preuves rattachées à un bon de caisse : déposez-la depuis ce dossier.`);
+    }
     // Le superviseur range où il veut ; l'auteur, là où il a le droit de déposer.
-    if (!qui.superviseur && !depotDossierPermis(regle, userId, qui.gestionnaireDossiers ?? false)) {
-      throw new Error(`Le dossier « ${regle.nom} » n'accepte pas vos dépôts.`);
+    if (!qui.superviseur && !depotAccessible(arbre, dossierId, userId, qui.gestionnaireDossiers ?? false)) {
+      throw new Error(`Le dossier « ${cible.nom} » n'accepte pas vos dépôts.`);
     }
   }
 
@@ -381,8 +418,7 @@ export async function autoriserOuverture(
   const sienne = droits.consulter && archive.userId === userId;
   let partagee = false;
   if (!sienne && !droits.superviseur && archive.dossierId && !archive.retireeLe) {
-    const regle = await regleDossier(organizationId, archive.dossierId);
-    partagee = regle !== null && dossierVisible(regle, userId, droits.gestionnaire);
+    partagee = dossierAccessible(await arbreDossiers(organizationId), archive.dossierId, userId, droits.gestionnaire);
   }
   if (!sienne && !partagee && !droits.superviseur) return null;
 
@@ -446,39 +482,62 @@ export async function verifierArchivePour(
 
 // ------------------------------------------------------------ dossiers partagés
 
+export type ContenuDossier = "libre" | "bons_caisse" | "preuves_bons_caisse";
+
+export interface NoeudArbre extends NoeudDossier {
+  nom: string;
+  contenu: ContenuDossier;
+}
+
+/**
+ * Tous les dossiers de l'entreprise avec leur règle : de quoi juger l'accès
+ * à un dossier en remontant sa branche. Quelques dizaines de lignes au plus.
+ */
+export async function arbreDossiers(organizationId: string): Promise<Map<string, NoeudArbre>> {
+  const [dossiers, acces] = await Promise.all([
+    db
+      .select({
+        id: dossiersArchives.id,
+        parentId: dossiersArchives.parentId,
+        nom: dossiersArchives.nom,
+        contenu: dossiersArchives.contenu,
+        visibilite: dossiersArchives.visibilite,
+        visibiliteHeritee: dossiersArchives.visibiliteHeritee,
+        depotOuvert: dossiersArchives.depotOuvert,
+      })
+      .from(dossiersArchives)
+      .where(and(eq(dossiersArchives.organizationId, organizationId), isNull(dossiersArchives.deletedAt))),
+    db
+      .select({ dossierId: accesDossiersArchives.dossierId, userId: accesDossiersArchives.userId, peutDeposer: accesDossiersArchives.peutDeposer })
+      .from(accesDossiersArchives)
+      .where(and(eq(accesDossiersArchives.organizationId, organizationId), isNull(accesDossiersArchives.deletedAt))),
+  ]);
+  const arbre = new Map<string, NoeudArbre>();
+  for (const d of dossiers) arbre.set(d.id, { ...d, designes: [], deposants: [] });
+  for (const a of acces) {
+    const d = arbre.get(a.dossierId);
+    if (!d) continue;
+    (d.designes as string[]).push(a.userId);
+    if (a.peutDeposer) (d.deposants as string[]).push(a.userId);
+  }
+  return arbre;
+}
+
 /** Règle de visibilité d'un dossier, membres désignés compris. */
 export async function regleDossier(
   organizationId: string,
   dossierId: string,
-): Promise<(RegleDossier & { nom: string }) | null> {
-  const [dossier] = await db
-    .select({ nom: dossiersArchives.nom, visibilite: dossiersArchives.visibilite, depotOuvert: dossiersArchives.depotOuvert })
-    .from(dossiersArchives)
-    .where(
-      and(
-        eq(dossiersArchives.id, dossierId),
-        eq(dossiersArchives.organizationId, organizationId),
-        isNull(dossiersArchives.deletedAt),
-      ),
-    );
-  if (!dossier) return null;
-  const designes = await db
-    .select({ userId: accesDossiersArchives.userId, peutDeposer: accesDossiersArchives.peutDeposer })
-    .from(accesDossiersArchives)
-    .where(
-      and(
-        eq(accesDossiersArchives.dossierId, dossierId),
-        eq(accesDossiersArchives.organizationId, organizationId),
-        isNull(accesDossiersArchives.deletedAt),
-      ),
-    );
-  return { ...dossier, designes: designes.map((d) => d.userId), deposants: designes.filter((d) => d.peutDeposer).map((d) => d.userId) };
+): Promise<(RegleDossier & { nom: string; parentId: string | null; visibiliteHeritee: boolean; contenu: ContenuDossier }) | null> {
+  const noeud = (await arbreDossiers(organizationId)).get(dossierId);
+  return noeud ?? null;
 }
 
 export interface DefinitionDossier {
   nom: string;
   description?: string | null;
   visibilite: "tous" | "selection";
+  /** Sous-dossier vu par ceux qui voient son parent : `visibilite` et `membres` sont alors ignorés. */
+  visibiliteHeritee?: boolean;
   depotOuvert: boolean;
   /** Membres désignés. Ignorés quand le dossier est visible de tous. */
   membres: string[];
@@ -487,6 +546,14 @@ export interface DefinitionDossier {
    * Ignorés quand le dépôt est ouvert à tous ceux qui voient le dossier.
    */
   deposants?: string[];
+  /** Ce que montre le dossier ; fixé à la création. */
+  contenu?: ContenuDossier;
+}
+
+/** Ce qui s'enregistre vraiment : un dossier « comme le parent » se range en « tous », seul le parent décide. */
+function definitionEffective(definition: DefinitionDossier, aUnParent: boolean): DefinitionDossier & { visibiliteHeritee: boolean } {
+  const heritee = aUnParent && Boolean(definition.visibiliteHeritee);
+  return heritee ? { ...definition, visibilite: "tous", membres: [], visibiliteHeritee: true } : { ...definition, visibiliteHeritee: false };
 }
 
 /**
@@ -510,11 +577,37 @@ async function membresValides(organizationId: string, demandes: string[]): Promi
   return [...new Set(demandes)].filter((id) => actifs.has(id));
 }
 
+const LIBELLE_AUTOMATIQUE: Record<Exclude<ContenuDossier, "libre">, string> = {
+  bons_caisse: "des bons de caisse",
+  preuves_bons_caisse: "des factures et reçus des bons de caisse",
+};
+
+/** Message d'un doublon : même nom sous le même parent, ou second dossier automatique. */
+function messageDoublon(erreur: unknown, nom: string, contenu: ContenuDossier): string {
+  const detail = erreur instanceof Error ? `${erreur.message} ${String((erreur as { cause?: unknown }).cause ?? "")}` : "";
+  if (contenu !== "libre" && detail.includes("dossiers_archives_contenu_unique")) {
+    return `Un dossier ${LIBELLE_AUTOMATIQUE[contenu]} existe déjà : il n'en faut qu'un.`;
+  }
+  return `Un dossier « ${nom.trim()} » existe déjà à cet endroit.`;
+}
+
 export async function creerDossierPour(
   organizationId: string,
   userId: string,
-  definition: DefinitionDossier,
+  brute: DefinitionDossier & { parentId?: string | null },
 ): Promise<{ id: string }> {
+  const parentId = brute.parentId ?? null;
+  const contenu = brute.contenu ?? "libre";
+  if (parentId) {
+    const arbre = await arbreDossiers(organizationId);
+    const parent = arbre.get(parentId);
+    if (!parent) throw new Error("Dossier parent introuvable.");
+    if (parent.contenu !== "libre") throw new Error(`« ${parent.nom} » se remplit tout seul : on n'y crée pas de sous-dossier.`);
+    if (profondeur(arbre, parentId) >= PROFONDEUR_MAX_DOSSIERS) {
+      throw new Error(`Pas plus de ${PROFONDEUR_MAX_DOSSIERS} niveaux de dossiers : créez-le plus haut.`);
+    }
+  }
+  const definition = definitionEffective(brute, parentId !== null);
   const voyants = await membresValides(organizationId, definition.membres);
   const deposants = await membresValides(organizationId, definition.deposants ?? []);
   const acces = lignesAcces(definition, voyants, deposants);
@@ -525,9 +618,12 @@ export async function creerDossierPour(
       await tx.insert(dossiersArchives).values({
         id,
         organizationId,
+        parentId,
         nom: definition.nom.trim(),
         description: definition.description?.trim() || null,
+        contenu,
         visibilite: definition.visibilite,
+        visibiliteHeritee: definition.visibiliteHeritee,
         depotOuvert: definition.depotOuvert,
         creeParUserId: userId,
       });
@@ -541,18 +637,28 @@ export async function creerDossierPour(
         action: "archive_dossier.creer",
         entityType: "archive_dossier",
         entityId: id,
-        after: { nom: definition.nom, visibilite: definition.visibilite, depotOuvert: definition.depotOuvert, membres, deposants: acces.filter((a) => a.peutDeposer).map((a) => a.userId) },
+        after: {
+          nom: definition.nom,
+          parentId,
+          contenu,
+          visibilite: definition.visibilite,
+          visibiliteHeritee: definition.visibiliteHeritee,
+          depotOuvert: definition.depotOuvert,
+          membres,
+          deposants: acces.filter((a) => a.peutDeposer).map((a) => a.userId),
+        },
       });
     });
   } catch (erreur) {
-    if (estDoublon(erreur)) throw new Error(`Un dossier « ${definition.nom.trim()} » existe déjà.`);
+    if (estDoublon(erreur)) throw new Error(messageDoublon(erreur, definition.nom, contenu));
     throw erreur;
   }
   return { id };
 }
 
 /**
- * Change le nom, la visibilité ou le dépôt d'un dossier.
+ * Change le nom, la visibilité ou le dépôt d'un dossier. Son parent et son
+ * contenu ne changent pas.
  *
  * Les désignations se remplacent d'un bloc : l'écran envoie la liste complète
  * des membres cochés. Le journal garde l'avant et l'après — qui a ouvert ou
@@ -562,10 +668,11 @@ export async function modifierDossierPour(
   organizationId: string,
   userId: string,
   dossierId: string,
-  definition: DefinitionDossier,
+  brute: DefinitionDossier,
 ): Promise<void> {
   const avant = await regleDossier(organizationId, dossierId);
   if (!avant) throw new Error("Dossier introuvable.");
+  const definition = definitionEffective(brute, avant.parentId !== null);
   const voyants = await membresValides(organizationId, definition.membres);
   const deposants = await membresValides(organizationId, definition.deposants ?? []);
   const acces = lignesAcces(definition, voyants, deposants);
@@ -579,6 +686,7 @@ export async function modifierDossierPour(
           nom: definition.nom.trim(),
           description: definition.description?.trim() || null,
           visibilite: definition.visibilite,
+          visibiliteHeritee: definition.visibiliteHeritee,
           depotOuvert: definition.depotOuvert,
           updatedAt: new Date(),
           version: sql`${dossiersArchives.version} + 1`,
@@ -597,18 +705,37 @@ export async function modifierDossierPour(
         action: "archive_dossier.modifier",
         entityType: "archive_dossier",
         entityId: dossierId,
-        before: { nom: avant.nom, visibilite: avant.visibilite, depotOuvert: avant.depotOuvert, membres: avant.designes, deposants: avant.deposants ?? [] },
-        after: { nom: definition.nom, visibilite: definition.visibilite, depotOuvert: definition.depotOuvert, membres, deposants: acces.filter((a) => a.peutDeposer).map((a) => a.userId) },
+        before: {
+          nom: avant.nom,
+          visibilite: avant.visibilite,
+          visibiliteHeritee: avant.visibiliteHeritee,
+          depotOuvert: avant.depotOuvert,
+          membres: avant.designes,
+          deposants: avant.deposants ?? [],
+        },
+        after: {
+          nom: definition.nom,
+          visibilite: definition.visibilite,
+          visibiliteHeritee: definition.visibiliteHeritee,
+          depotOuvert: definition.depotOuvert,
+          membres,
+          deposants: acces.filter((a) => a.peutDeposer).map((a) => a.userId),
+        },
       });
     });
   } catch (erreur) {
-    if (estDoublon(erreur)) throw new Error(`Un dossier « ${definition.nom.trim()} » existe déjà.`);
+    if (estDoublon(erreur)) throw new Error(`Un dossier « ${definition.nom.trim()} » existe déjà à cet endroit.`);
     throw erreur;
   }
 }
 
-/** Supprime un dossier vide. Un dossier qui contient des archives ne se supprime pas : il se masque. */
-export async function supprimerDossierPour(organizationId: string, userId: string, dossierId: string): Promise<string> {
+/**
+ * Supprime un dossier vide. Un dossier qui contient des archives ou des
+ * sous-dossiers ne se supprime pas : il se masque, ou on le vide d'abord.
+ * Un dossier automatique se supprime toujours : les bons restent dans la
+ * Trésorerie, il ne contient rien d'autre que ses preuves.
+ */
+export async function supprimerDossierPour(organizationId: string, userId: string, dossierId: string): Promise<{ nom: string; parentId: string | null }> {
   const regle = await regleDossier(organizationId, dossierId);
   if (!regle) throw new Error("Dossier introuvable.");
   const [contenu] = await db
@@ -617,6 +744,13 @@ export async function supprimerDossierPour(organizationId: string, userId: strin
     .where(and(eq(archives.organizationId, organizationId), eq(archives.dossierId, dossierId)));
   if (Number(contenu?.n ?? 0) > 0) {
     throw new Error(`« ${regle.nom} » contient des archives : masquez-le plutôt que de le supprimer.`);
+  }
+  const [enfants] = await db
+    .select({ n: sql<string>`count(*)` })
+    .from(dossiersArchives)
+    .where(and(eq(dossiersArchives.organizationId, organizationId), eq(dossiersArchives.parentId, dossierId)));
+  if (Number(enfants?.n ?? 0) > 0) {
+    throw new Error(`« ${regle.nom} » contient des sous-dossiers : supprimez-les d'abord.`);
   }
   await db.transaction(async (tx) => {
     await tx
@@ -629,8 +763,61 @@ export async function supprimerDossierPour(organizationId: string, userId: strin
       action: "archive_dossier.supprimer",
       entityType: "archive_dossier",
       entityId: dossierId,
-      before: { nom: regle.nom },
+      before: { nom: regle.nom, parentId: regle.parentId },
     });
   });
-  return regle.nom;
+  return { nom: regle.nom, parentId: regle.parentId };
+}
+
+// ------------------------------------------------------------ preuves de décaissement
+
+/** Le dossier des factures et reçus des bons de caisse, s'il a été créé. */
+export async function dossierPreuves(organizationId: string): Promise<{ id: string; nom: string } | null> {
+  const [d] = await db
+    .select({ id: dossiersArchives.id, nom: dossiersArchives.nom })
+    .from(dossiersArchives)
+    .where(
+      and(
+        eq(dossiersArchives.organizationId, organizationId),
+        eq(dossiersArchives.contenu, "preuves_bons_caisse"),
+        isNull(dossiersArchives.deletedAt),
+      ),
+    );
+  return d ?? null;
+}
+
+/**
+ * Dépose la facture ou le reçu qui prouve un décaissement.
+ *
+ * Le bon doit être décaissé. Dépose : son demandeur, qui a reçu l'argent et
+ * rapporte la pièce, ou qui tient ou administre la caisse. Les fichiers vont
+ * dans le dossier « Factures et reçus » quand il existe, sinon dans l'espace
+ * du déposant ; ils portent le bon dans tous les cas. Comme toute archive,
+ * ils sont scellés par leur empreinte.
+ */
+export async function deposerPreuveBonPour(
+  organizationId: string,
+  userId: string,
+  bonId: string,
+  fichiers: FichierArchive[],
+  droits: { caisse: boolean },
+  description?: string | null,
+): Promise<{ numeros: string[]; bon: string; dossier: string | null }> {
+  const [bon] = await db
+    .select({ numero: bonsCaisse.numero, statut: bonsCaisse.statut, demandeur: bonsCaisse.demandeParUserId })
+    .from(bonsCaisse)
+    .where(and(eq(bonsCaisse.id, bonId), eq(bonsCaisse.organizationId, organizationId), isNull(bonsCaisse.deletedAt)));
+  if (!bon || (!droits.caisse && bon.demandeur !== userId)) throw new Error("Bon de caisse introuvable.");
+  if (bon.statut !== "decaisse") throw new Error(`${bon.numero} n'est pas décaissé : sa preuve se dépose après le décaissement.`);
+  if (fichiers.length === 0) throw new Error("Joignez la facture ou le reçu.");
+
+  const dossier = await dossierPreuves(organizationId);
+  const { numeros } = await archiverPour(organizationId, userId, {
+    titre: `Preuve ${bon.numero}`,
+    description: description ?? `Facture ou reçu du bon de caisse ${bon.numero}`,
+    dossierId: dossier?.id ?? null,
+    bonCaisseId: bonId,
+    fichiers,
+  });
+  return { numeros, bon: bon.numero, dossier: dossier?.nom ?? null };
 }

@@ -7,6 +7,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt, fmtEntier } from "@/lib/format";
 import { lireFiltresListe } from "@/lib/recherche";
+import { stockageConfigure } from "@/lib/stockage";
 import { arreterCaisse, demanderBon, remettreAvance } from "@/modules/tresorerie/actions";
 import { beneficiairesProposes, listerArretes, listerAvances, listerBons, listerComptes } from "@/modules/tresorerie/requetes";
 
@@ -174,12 +175,15 @@ export default async function PageCaisseDepenses({ searchParams }: PageProps<"/t
                   decaisseLeIso: b.decaisseLe?.toISOString() ?? null,
                   ecriture: b.ecriture,
                   avecJustificatif: Boolean(b.justificatifChemin),
+                  preuveAttendue: b.preuveAttendue,
+                  preuves: b.preuves,
                   caisseId: b.caisseId,
                   beneficiaireRef: b.beneficiaireRef,
                 }))}
                 moi={session.userId}
                 droits={{ approuver, administrer, decaisser: tenir, estProprietaire: session.estProprietaire }}
                 edition={demander || administrer ? choixBon : null}
+                depotPreuve={stockageConfigure()}
               />
             )}
           </section>

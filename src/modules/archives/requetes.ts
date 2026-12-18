@@ -4,6 +4,8 @@ import { sql, type SQL } from "drizzle-orm";
 
 import { db } from "@/db";
 
+import { ancetres, depotAccessible, dossierAccessible, type NoeudDossier } from "./calcul";
+
 export interface ArchiveVue {
   id: string;
   numero: string;
@@ -122,23 +124,38 @@ export function archivesDuDossier(organizationId: string, dossierId: string): Pr
 
 export interface DossierVue {
   id: string;
+  /** Dossier parent ; nul au premier niveau. */
+  parentId: string | null;
   nom: string;
+  /** Nom complet depuis le premier niveau : « COMPTABILITÉ › Factures et reçus ». */
+  chemin: string;
   description: string | null;
+  contenu: "libre" | "bons_caisse" | "preuves_bons_caisse";
   visibilite: "tous" | "selection";
+  /** Vu par ceux qui voient son parent. */
+  visibiliteHeritee: boolean;
   depotOuvert: boolean;
   designes: { userId: string; nom: string }[];
   /** Membres à qui le dépôt est accordé nommément. */
   deposants: { userId: string; nom: string }[];
+  /** La personne peut y déposer, branche comprise (toujours faux pour un dossier automatique). */
+  peutDeposer: boolean;
   archives: number;
   octets: number;
   derniereArchiveLe: Date | null;
+  /** Sous-dossiers que la personne voit. */
+  sousDossiers: number;
   /** Rang de création parmi tous les dossiers de l'entreprise (0 = le plus ancien) : donne sa couleur. */
   rang: number;
+  /** Bons de caisse réunis (dossier « bons de caisse »), ou bons décaissés encore sans preuve (« factures et reçus »). */
+  bons: number;
 }
 
 /**
- * Les dossiers partagés que la personne voit. Celui qui gère les dossiers les
- * voit tous, masqués compris : il ne peut pas administrer ce qu'il ne voit pas.
+ * Les dossiers partagés que la personne voit, à tous les niveaux. Celui qui
+ * gère les dossiers les voit tous, masqués compris : il ne peut pas
+ * administrer ce qu'il ne voit pas. Un sous-dossier n'est vu que de qui voit
+ * toute sa branche (`dossierAccessible`).
  */
 export async function dossiersVisibles(
   organizationId: string,
@@ -147,27 +164,36 @@ export async function dossiersVisibles(
 ): Promise<DossierVue[]> {
   const lignes = await db.execute<{
     id: string;
+    parent_id: string | null;
     nom: string;
     description: string | null;
+    contenu: DossierVue["contenu"];
     visibilite: "tous" | "selection";
+    visibilite_heritee: boolean;
     depot_ouvert: boolean;
-    designes: { userId: string; nom: string }[] | null;
-    deposants: { userId: string; nom: string }[] | null;
+    designes: { userId: string; nom: string; depose: boolean }[] | string | null;
     archives: string | number;
     octets: string | number;
     derniere: string | Date | null;
+    bons: string | number;
     rang: string | number;
   }>(sql`
-    select d.id, d.nom, d.description, d.visibilite, d.depot_ouvert,
-           (select coalesce(json_agg(json_build_object('userId', x.user_id, 'nom', coalesce(u.full_name, 'Ancien membre')) order by u.full_name), '[]'::json)
+    select d.id, d.parent_id, d.nom, d.description, d.contenu, d.visibilite, d.visibilite_heritee, d.depot_ouvert,
+           (select coalesce(json_agg(json_build_object('userId', x.user_id, 'nom', coalesce(u.full_name, 'Ancien membre'), 'depose', x.peut_deposer) order by u.full_name), '[]'::json)
               from acces_dossiers_archives x left join users u on u.id = x.user_id
              where x.dossier_id = d.id and x.organization_id = d.organization_id and x.deleted_at is null) as designes,
-           (select coalesce(json_agg(json_build_object('userId', x.user_id, 'nom', coalesce(u.full_name, 'Ancien membre')) order by u.full_name), '[]'::json)
-              from acces_dossiers_archives x left join users u on u.id = x.user_id
-             where x.dossier_id = d.id and x.organization_id = d.organization_id and x.peut_deposer and x.deleted_at is null) as deposants,
            (select count(*) from archives a where a.dossier_id = d.id and a.retiree_le is null and a.deleted_at is null) as archives,
            (select coalesce(sum(a.taille_octets), 0) from archives a where a.dossier_id = d.id and a.retiree_le is null and a.deleted_at is null) as octets,
            (select max(a.created_at) from archives a where a.dossier_id = d.id and a.retiree_le is null and a.deleted_at is null) as derniere,
+           case d.contenu
+             when 'bons_caisse' then (select count(*) from bons_caisse b where b.organization_id = d.organization_id and b.deleted_at is null)
+             when 'preuves_bons_caisse' then (
+               select count(*) from bons_caisse b
+               where b.organization_id = d.organization_id and b.deleted_at is null and b.statut = 'decaisse'
+                 and ${sansPreuve(sql`b`)}
+             )
+             else 0
+           end as bons,
            -- Rang compté sur tous les dossiers de l'entreprise, visibles ou non : la
            -- couleur d'un dossier est la même pour chacun.
            (select count(*) from dossiers_archives p
@@ -175,25 +201,70 @@ export async function dossiersVisibles(
                and (p.created_at < d.created_at or (p.created_at = d.created_at and p.id < d.id))) as rang
     from dossiers_archives d
     where d.organization_id = ${organizationId} and d.deleted_at is null
-      and (${gestionnaire} or d.visibilite = 'tous' or exists (
-        select 1 from acces_dossiers_archives x
-        where x.dossier_id = d.id and x.organization_id = d.organization_id and x.user_id = ${userId} and x.deleted_at is null
-      ))
     order by d.nom
   `);
-  return lignes.map((l) => ({
-    id: l.id,
-    nom: l.nom,
-    description: l.description,
-    visibilite: l.visibilite,
-    depotOuvert: Boolean(l.depot_ouvert),
-    designes: typeof l.designes === "string" ? JSON.parse(l.designes) : (l.designes ?? []),
-    deposants: typeof l.deposants === "string" ? JSON.parse(l.deposants) : (l.deposants ?? []),
-    archives: Number(l.archives),
-    octets: Number(l.octets),
-    derniereArchiveLe: l.derniere ? enDate(l.derniere) : null,
-    rang: Number(l.rang),
-  }));
+
+  const tous = lignes.map((l) => {
+    const designes: { userId: string; nom: string; depose: boolean }[] =
+      typeof l.designes === "string" ? JSON.parse(l.designes) : (l.designes ?? []);
+    return { ligne: l, designes };
+  });
+  const arbre = new Map<string, NoeudDossier & { nom: string }>(
+    tous.map(({ ligne: l, designes }) => [
+      l.id,
+      {
+        id: l.id,
+        parentId: l.parent_id,
+        nom: l.nom,
+        visibilite: l.visibilite,
+        visibiliteHeritee: Boolean(l.visibilite_heritee),
+        depotOuvert: Boolean(l.depot_ouvert),
+        designes: designes.map((m) => m.userId),
+        deposants: designes.filter((m) => m.depose).map((m) => m.userId),
+      },
+    ]),
+  );
+  const visibles = new Set([...arbre.keys()].filter((id) => dossierAccessible(arbre, id, userId, gestionnaire)));
+  const enfants = new Map<string, number>();
+  for (const id of visibles) {
+    const parentId = arbre.get(id)?.parentId;
+    if (parentId) enfants.set(parentId, (enfants.get(parentId) ?? 0) + 1);
+  }
+
+  return tous
+    .filter(({ ligne }) => visibles.has(ligne.id))
+    .map(({ ligne: l, designes }) => ({
+      id: l.id,
+      parentId: l.parent_id,
+      nom: l.nom,
+      chemin: [...ancetres(arbre, l.id).map((a) => a.nom), l.nom].join(" › "),
+      description: l.description,
+      contenu: l.contenu,
+      visibilite: l.visibilite,
+      visibiliteHeritee: Boolean(l.visibilite_heritee),
+      depotOuvert: Boolean(l.depot_ouvert),
+      designes: designes.map(({ userId: u, nom }) => ({ userId: u, nom })),
+      deposants: designes.filter((m) => m.depose).map(({ userId: u, nom }) => ({ userId: u, nom })),
+      peutDeposer: l.contenu === "libre" && depotAccessible(arbre, l.id, userId, gestionnaire),
+      archives: Number(l.archives),
+      octets: Number(l.octets),
+      derniereArchiveLe: l.derniere ? enDate(l.derniere) : null,
+      sousDossiers: enfants.get(l.id) ?? 0,
+      bons: Number(l.bons),
+      rang: Number(l.rang),
+    }));
+}
+
+/**
+ * Un bon décaissé sans preuve : ni justificatif joint au décaissement, ni
+ * facture ou reçu déposé dans les Archives (et toujours actif).
+ */
+export function sansPreuve(b: SQL): SQL {
+  return sql`${b}.justificatif_chemin is null and not exists (
+    select 1 from archives p
+    where p.organization_id = ${b}.organization_id and p.bon_caisse_id = ${b}.id
+      and p.retiree_le is null and p.deleted_at is null
+  )`;
 }
 
 /** Membres actifs, pour désigner qui voit un dossier. */

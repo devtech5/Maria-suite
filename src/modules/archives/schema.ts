@@ -1,8 +1,9 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, char, check, index, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, char, check, index, pgEnum, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 import { primaryId, rowVersion, timestamps } from "@/db/schema/_shared";
 import { organizations } from "@/db/schema/tenancy";
+import { bonsCaisse } from "@/modules/tresorerie/schema";
 
 /**
  * Archives numériques.
@@ -26,6 +27,19 @@ import { organizations } from "@/db/schema/tenancy";
 export const visibiliteDossierArchives = pgEnum("visibilite_dossier_archives", ["tous", "selection"]);
 
 /**
+ * Ce que montre un dossier.
+ *
+ *   libre               — les archives qu'on y dépose ;
+ *   bons_caisse         — tous les bons de caisse de l'application, réunis
+ *                         d'eux-mêmes : on n'y dépose rien ;
+ *   preuves_bons_caisse — les factures et reçus qui prouvent un décaissement,
+ *                         chacun rattaché à son bon, et les bons qui en attendent.
+ *
+ * Un seul dossier de chaque contenu automatique par entreprise.
+ */
+export const contenuDossierArchives = pgEnum("contenu_dossier_archives", ["libre", "bons_caisse", "preuves_bons_caisse"]);
+
+/**
  * Dossier partagé, créé par un administrateur.
  *
  * Distinct de la rubrique libre qu'un utilisateur pose sur ses propres
@@ -39,16 +53,32 @@ export const dossiersArchives = pgTable(
     organizationId: uuid("organization_id")
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
+    /** Dossier parent : nul pour un dossier de premier niveau. */
+    parentId: uuid("parent_id").references((): AnyPgColumn => dossiersArchives.id, { onDelete: "restrict" }),
     nom: text("nom").notNull(),
     description: text("description"),
+    contenu: contenuDossierArchives("contenu").notNull().default("libre"),
     visibilite: visibiliteDossierArchives("visibilite").notNull().default("selection"),
+    /**
+     * Sous-dossier vu exactement par ceux qui voient son parent. La colonne
+     * `visibilite` vaut alors « tous » et ne sert plus : c'est le parent qui décide.
+     */
+    visibiliteHeritee: boolean("visibilite_heritee").notNull().default(false),
     /** Ceux qui voient le dossier peuvent-ils y déposer, ou seulement le lire ? */
     depotOuvert: boolean("depot_ouvert").notNull().default(false),
     creeParUserId: uuid("cree_par_user_id"),
     ...timestamps,
     ...rowVersion,
   },
-  (t) => [unique("dossiers_archives_nom_unique").on(t.organizationId, t.nom)],
+  (t) => [
+    // Deux dossiers frères ne portent pas le même nom ; « Factures » peut exister sous deux parents.
+    unique("dossiers_archives_nom_unique").on(t.organizationId, t.parentId, t.nom).nullsNotDistinct(),
+    uniqueIndex("dossiers_archives_contenu_unique")
+      .on(t.organizationId, t.contenu)
+      .where(sql`${t.contenu} <> 'libre' and ${t.deletedAt} is null`),
+    check("dossiers_archives_pas_son_parent", sql`${t.parentId} IS NULL OR ${t.parentId} <> ${t.id}`),
+    index("dossiers_archives_parent_idx").on(t.organizationId, t.parentId),
+  ],
 );
 
 /** Membres désignés pour un dossier en visibilité « sélection ». */
@@ -97,6 +127,8 @@ export const archives = pgTable(
     dossier: text("dossier"),
     /** Dossier partagé où l'archive a été déposée. Nul : espace personnel seul. */
     dossierId: uuid("dossier_id").references(() => dossiersArchives.id, { onDelete: "restrict" }),
+    /** Bon de caisse dont cette archive est la preuve de décaissement (facture, reçu). */
+    bonCaisseId: uuid("bon_caisse_id").references(() => bonsCaisse.id, { onDelete: "restrict" }),
     description: text("description"),
 
     chemin: text("chemin").notNull(),
@@ -123,9 +155,11 @@ export const archives = pgTable(
     check("archives_retrait_motive", sql`${t.retireeLe} IS NULL OR ${t.motifRetrait} IS NOT NULL`),
     index("archives_titulaire_idx").on(t.organizationId, t.userId, t.createdAt),
     index("archives_dossier_idx").on(t.dossierId, t.createdAt),
+    index("archives_bon_caisse_idx").on(t.bonCaisseId),
   ],
 );
 
 export type Archive = typeof archives.$inferSelect;
 export type DossierArchives = typeof dossiersArchives.$inferSelect;
 export type VisibiliteDossierArchives = DossierArchives["visibilite"];
+export type ContenuDossierArchives = DossierArchives["contenu"];

@@ -753,6 +753,7 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         texte: [
           "Un bon se demande avec son motif et son montant. Il s'approuve par une autre personne, puis se décaisse de la caisse choisie. Une avance au personnel se justifie ensuite, ou se rembourse.",
           "Chaque étape prévient la suivante dans la cloche : qui doit approuver, qui doit payer.",
+          "Une fois le bon décaissé, son demandeur rapporte la facture ou le reçu : « Déposer la preuve » sur le bon l'archive, scellée, dans le dossier « Factures et reçus » des Archives. Tant qu'elle manque, le bon porte « Preuve attendue » et le demandeur est relancé dans la cloche deux jours après le décaissement, puis tous les trois jours. Il peut toujours demander d'autres bons.",
           "« Afficher » ouvre la pièce dans l'application, prête à imprimer : montant en chiffres et en lettres, circuit du bon, et cases de signature du bénéficiaire, de la comptable et de la PDG, déjà nommées et datées d'après le Personnel.",
           "Les avances au personnel ont les mêmes gestes : « Afficher » ouvre la pièce de l'avance dans l'application, prête à imprimer et à faire signer (montant en lettres, objet, échéance, justifications et remboursements, reste à régulariser, visas nommés et datés). Qui détient le droit « Administrer les avances au personnel » les modifie (caisse, montant, motif, échéance), les annule ou les supprime : la remise et ses régularisations sont contrepassées, datées du jour, et le montant ne descend jamais sous ce qui est déjà justifié ou rendu.",
           "Le demandeur corrige, annule ou supprime son bon tant qu'il n'est pas décaissé ; qui approuve, ou qui détient le droit « Administrer les bons de caisse », touche à tous les bons, même décaissés : l'écriture est alors contrepassée, datée du jour, et l'argent revient en caisse. Administrer n'est pas approuver : un bon approuvé qu'il modifie repasse à l'approbation.",
@@ -950,7 +951,11 @@ export const CHAPITRES_GESTION: Chapitre[] = [
       {
         ancre: "dossiers",
         titre: "Dossiers partagés",
-        texte: ["Un dossier rassemble les archives d'un même sujet. Chaque dépôt est intègre (empreinte) et chaque ouverture est tracée au journal des accès."],
+        texte: [
+          "Un dossier rassemble les archives d'un même sujet. Chaque dépôt est intègre (empreinte) et chaque ouverture est tracée au journal des accès.",
+          "Dans un dossier, « Nouveau sous-dossier » range plus finement, jusqu'à quatre niveaux. Un sous-dossier « comme le dossier parent » est vu par ceux qui voient son parent ; sinon on choisit ses membres, parmi ceux qui voient le parent. Un dossier qui contient des sous-dossiers ne se supprime pas.",
+          "Deux sous-dossiers se remplissent tout seuls. « Bons de caisse » réunit tous les bons de caisse faits dans l'application. « Factures et reçus des bons de caisse » reçoit la preuve de chaque décaissement, rattachée à son bon, et liste les bons décaissés qui en attendent encore.",
+        ],
       },
     ],
     quiz: [],

@@ -26,6 +26,7 @@ import { rappelerRapportsApresReponse } from "@/modules/taches/rapports";
 import { relancerApresReponse } from "@/modules/courrier/requetes";
 import { relancerApresReponse as relancerTransmissions } from "@/modules/transmissions/requetes";
 import { rappelerApresReponse as rappelerSuivisClients } from "@/modules/crm/rappels";
+import { relancerPreuvesApresReponse } from "@/modules/tresorerie/rappels-preuves";
 
 /**
  * Coque des écrans de gestion.
@@ -60,6 +61,8 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
   rappelerSuivisClients(session.organizationId);
   // Rapport du jour non soumis à 17 h 30, récap de la semaine prêt le vendredi soir : rappelés dans la cloche.
   rappelerRapportsApresReponse(session.organizationId);
+  // Bon de caisse décaissé sans facture ni reçu : son demandeur est relancé.
+  relancerPreuvesApresReponse(session.organizationId);
   const droits = [...(await droitsActifs())];
   const ouverts = modulesOuverts();
   // Le « ? » de chaque écran : les sections du guide que cette session peut lire.
