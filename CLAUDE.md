@@ -1207,3 +1207,29 @@ Attendus : collaborateurs en poste avec un compte actif × jours ouvrés
 gestion, une vérification par quart d'heure) : à 17 h 30 à qui n'a rien
 soumis, le vendredi à 18 h à qui suit les rapports ; une fois chacun
 (`rapports_journaliers_rappels`).
+
+## Évaluation des collaborateurs
+
+Demande de la direction (18 décembre 2026) : évaluer chacun sur le travail
+rendu, à partir des tâches qu'on lui a FIXÉES. `src/modules/taches/evaluations*.ts`
+(règles pures dans `evaluations-regles.ts`, base dans `evaluations.ts`).
+Comptent (`tachesFixees`) les tâches confiées au collaborateur (fiche du
+Personnel ou son compte) par QUELQU'UN D'AUTRE, non annulées, dont
+l'échéance tombe dans la période (sans échéance : la création). Poids = la
+priorité (basse 1, normale 2, haute 3, urgente 4). Réalisation = part du
+poids terminée ; à temps = part des terminées avant l'échéance (jour de fin
+dans le fuseau de l'entreprise). Note des tâches : à temps 100 %, en retard
+75 %, non terminée 0 ; une tâche non terminée pas encore échue ne compte pas.
+Note finale = 70 % tâches + 30 % appréciation de la direction (facultative).
+Notes en DIXIÈMES sur 20 (145 = 14,5), pourcentages entiers, arrondi entier.
+Mentions : Excellent ≥ 16, Très bien ≥ 14, Bien ≥ 12, Passable ≥ 10.
+
+Table `evaluations_collaborateurs` (`EVA-AAAA-NNNNN`, clé
+`evaluation_collaborateur`) : une par collaborateur et période (établir deux
+fois rend la même), chiffres et tâches FIGÉS au dernier calcul
+(`taches_detail`, `calcule_au`). Brouillon (recalculé à chaque
+enregistrement, retirable) → publiée (figée, le collaborateur est prévenu).
+Droit `taches.evaluer` (propriétaire, responsable informatique, gérant, PDG
+et direction par la migration 0144). Écrans : `/taches/evaluations`
+(classement en direct de la période pour qui évalue ; « Mes évaluations »
+publiées pour les autres), `/taches/evaluations/[id]`.
