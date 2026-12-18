@@ -24,6 +24,8 @@ export interface NouveauTiers {
   delaiReglementJours?: number;
   delaiLivraisonJours?: number;
   notes?: string | null;
+  /** Informations propres au type (`./informations.ts`). */
+  informations?: Record<string, string>;
   /** Référence imposée. Nulle : attribuée par le compteur. */
   code?: string | null;
 }
@@ -103,6 +105,7 @@ export async function creerTiersDans(
     delaiReglementJours: donnees.delaiReglementJours ?? 0,
     delaiLivraisonJours: donnees.delaiLivraisonJours ?? 0,
     notes: donnees.notes ?? null,
+    informations: donnees.informations ?? {},
   });
 
   if (userId) {

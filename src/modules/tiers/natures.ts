@@ -12,12 +12,39 @@
  * à connaître ; un particulier décide seul.
  */
 
-export const NATURES_TIERS = ["entreprise", "particulier", "ong", "mutuelle", "association", "cooperative"] as const;
+export const NATURES_TIERS = [
+  "entreprise",
+  "particulier",
+  "ong",
+  "mutuelle",
+  "association",
+  "cooperative",
+  "banque",
+  "entreprise_publique",
+] as const;
 export type NatureTiers = (typeof NATURES_TIERS)[number];
 
+/**
+ * Ordre des listes déroulantes et des filtres, distinct de l'ordre en base :
+ * celui que la direction a demandé, des institutions vers les particuliers
+ * puis le secteur associatif.
+ */
+export const NATURES_TIERS_AFFICHAGE: readonly NatureTiers[] = [
+  "banque",
+  "entreprise",
+  "entreprise_publique",
+  "particulier",
+  "ong",
+  "mutuelle",
+  "association",
+  "cooperative",
+];
+
 export const LIBELLE_NATURE_TIERS: Record<NatureTiers, string> = {
+  banque: "Banque",
+  entreprise: "Entreprise privée",
+  entreprise_publique: "Entreprise publique",
   particulier: "Particulier",
-  entreprise: "Entreprise",
   ong: "ONG",
   mutuelle: "Mutuelle",
   association: "Association",
@@ -42,6 +69,8 @@ export function natureDepuisSaisie(saisie: string | null | undefined): NatureTie
     .trim()
     .toLowerCase();
   if (s.startsWith("part") || s.startsWith("pers")) return "particulier";
+  if (s.startsWith("banq") || s.startsWith("etablissement financier")) return "banque";
+  if (s.includes("publi") || s.startsWith("societe d'etat") || s.startsWith("etablissement public")) return "entreprise_publique";
   if (s === "ong" || s.startsWith("organisation non")) return "ong";
   if (s.startsWith("mutuel")) return "mutuelle";
   if (s.startsWith("asso")) return "association";

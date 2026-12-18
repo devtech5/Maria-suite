@@ -4,6 +4,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -17,7 +18,7 @@ import { organizations } from "@/db/schema/tenancy";
 
 import { NATURES_TIERS } from "./natures";
 
-/** Type de client (`./natures.ts`) : particulier, entreprise, ONG, mutuelle, association, coopérative. */
+/** Type de partenaire (`./natures.ts`) : banque, entreprise privée ou publique, particulier, ONG, mutuelle, association, coopérative. */
 export const natureTiers = pgEnum("nature_tiers", NATURES_TIERS);
 
 /**
@@ -98,6 +99,15 @@ export const tiers = pgTable(
     delaiLivraisonJours: integer("delai_livraison_jours").notNull().default(0),
 
     notes: text("notes"),
+
+    /**
+     * Informations propres au type de partenaire : RCCM d'une entreprise,
+     * code banque et SWIFT d'une banque, pièce d'identité d'un particulier,
+     * récépissé d'une association… Les clés sont celles de
+     * `CHAMPS_PAR_NATURE` (`./informations.ts`). Vide pour les fiches créées
+     * avant ce champ : elles s'affichent et se complètent depuis la fiche.
+     */
+    informations: jsonb("informations").$type<Record<string, string>>().notNull().default(sql`'{}'::jsonb`),
 
     /**
      * Étiquettes libres du client (« VIP », « Mutuelle santé », « Plateau ») :

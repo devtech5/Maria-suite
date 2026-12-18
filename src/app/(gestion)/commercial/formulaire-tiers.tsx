@@ -3,11 +3,13 @@
 import { useState } from "react";
 
 import { ChoixOrigine } from "@/components/tiers/choix-origine";
+import { ChampsInformations } from "@/components/tiers/informations";
 import { FormulaireRepliable } from "@/components/ui/operations";
 import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
 import { referentielPays } from "@/lib/pays";
 import { enregistrerTiers } from "@/modules/tiers/actions";
-import { LIBELLE_NATURE_TIERS, NATURES_TIERS } from "@/modules/tiers/natures";
+import { libelleNom } from "@/modules/tiers/informations";
+import { LIBELLE_NATURE_TIERS, NATURES_TIERS_AFFICHAGE, estNatureTiers, type NatureTiers } from "@/modules/tiers/natures";
 import { type OrigineTiers } from "@/modules/tiers/origine";
 
 /**
@@ -16,6 +18,10 @@ import { type OrigineTiers } from "@/modules/tiers/origine";
  * Même fenêtre partout dans l'application : elle garde la saisie si on la
  * ferme par erreur, se vide une fois le tiers enregistré, et laisse la liste
  * derrière elle pour vérifier qu'il n'existe pas déjà.
+ *
+ * Le type de partenaire vient en premier : c'est lui qui décide de ce que le
+ * formulaire demande ensuite (RCCM d'une entreprise, code SWIFT d'une banque,
+ * pièce d'identité d'un particulier…, voir `modules/tiers/informations.ts`).
  */
 export function FormulaireTiers({ role, paysEntreprise }: { role: "client" | "fournisseur"; paysEntreprise: string }) {
   const libelle = role === "client" ? "client" : "fournisseur";
@@ -29,6 +35,7 @@ export function FormulaireTiers({ role, paysEntreprise }: { role: "client" | "fo
 function ChampsTiers({ role, paysEntreprise }: { role: "client" | "fournisseur"; paysEntreprise: string }) {
   const [origine, setOrigine] = useState<OrigineTiers>("local");
   const [pays, setPays] = useState("");
+  const [nature, setNature] = useState<NatureTiers>("entreprise");
   // Le libellé de l'identifiant fiscal suit le pays du tiers, pas un référentiel codé en dur :
   // « NCC » pour un fournisseur ivoirien, le sigle de son pays pour un étranger.
   const fiscal = referentielPays(origine === "international" ? pays : paysEntreprise);
@@ -39,20 +46,31 @@ function ChampsTiers({ role, paysEntreprise }: { role: "client" | "fournisseur";
         <ChoixOrigine libelle="Type de fournisseur" paysEntreprise={paysEntreprise} origine={origine} pays={pays} onOrigine={setOrigine} onPays={setPays} />
       )}
 
+      <Champ libelle="Type de partenaire">
+        <select
+          name="nature"
+          value={nature}
+          onChange={(e) => estNatureTiers(e.target.value) && setNature(e.target.value)}
+          className={`${CLASSE_CHAMP} sm:max-w-xs`}
+        >
+          {NATURES_TIERS_AFFICHAGE.map((n) => (
+            <option key={n} value={n}>
+              {LIBELLE_NATURE_TIERS[n]}
+            </option>
+          ))}
+        </select>
+      </Champ>
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Champ libelle="Nom">
-          <input name="nom" autoFocus required placeholder={role === "client" ? "Pharmacie du Plateau" : "Nestlé CI"} className={CLASSE_CHAMP} />
+        <Champ libelle={libelleNom(nature)}>
+          <input name="nom" autoFocus required placeholder={EXEMPLE_NOM[nature]} className={CLASSE_CHAMP} />
         </Champ>
 
-        <Champ libelle={role === "client" ? "Type de client" : "Nature"}>
-          <select name="nature" defaultValue="entreprise" className={CLASSE_CHAMP}>
-            {NATURES_TIERS.map((n) => (
-              <option key={n} value={n}>
-                {LIBELLE_NATURE_TIERS[n]}
-              </option>
-            ))}
-          </select>
-        </Champ>
+        {nature === "particulier" && (
+          <Champ libelle="Prénoms">
+            <input name="prenoms" placeholder="Aya Marie" className={CLASSE_CHAMP} />
+          </Champ>
+        )}
 
         <Champ libelle="Téléphone">
           <input name="telephone" inputMode="tel" placeholder={origine === "international" ? "+33 1 00 00 00 00" : "+225 07 00 00 00 00"} className={CLASSE_CHAMP} />
@@ -70,9 +88,11 @@ function ChampsTiers({ role, paysEntreprise }: { role: "client" | "fournisseur";
           <input name="identifiantFiscal" placeholder={origine === "international" ? "" : "CI-2020-0000000 A"} className={CLASSE_CHAMP} />
         </Champ>
 
-        <Champ libelle="Secteur">
-          <input name="secteur" placeholder={role === "client" ? "Pharmacie" : "Alimentaire"} className={CLASSE_CHAMP} />
-        </Champ>
+        {nature !== "particulier" && (
+          <Champ libelle="Secteur">
+            <input name="secteur" placeholder={role === "client" ? "Pharmacie" : "Alimentaire"} className={CLASSE_CHAMP} />
+          </Champ>
+        )}
 
         {role === "client" ? (
           <>
@@ -89,6 +109,14 @@ function ChampsTiers({ role, paysEntreprise }: { role: "client" | "fournisseur";
           </Champ>
         )}
       </div>
+
+      <fieldset key={nature} className="rounded-xl border border-[var(--filet)] p-4">
+        <legend className="px-1 text-sm font-medium">Informations — {LIBELLE_NATURE_TIERS[nature]}</legend>
+        <p className="mb-3 text-xs text-[var(--encre-faible)]">Facultatives : elles se complètent plus tard depuis la fiche.</p>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ChampsInformations nature={nature} />
+        </div>
+      </fieldset>
 
       {/* Les deux rôles sont indépendants : le grossiste qui livre la boutique
           lui rachète parfois ses invendus. Une seule fiche, deux comptes. */}
@@ -108,3 +136,14 @@ function ChampsTiers({ role, paysEntreprise }: { role: "client" | "fournisseur";
     </div>
   );
 }
+
+const EXEMPLE_NOM: Record<NatureTiers, string> = {
+  banque: "Société Générale Côte d'Ivoire",
+  entreprise: "Pharmacie du Plateau",
+  entreprise_publique: "SODECI",
+  particulier: "KOUASSI",
+  ong: "Croix-Rouge de Côte d'Ivoire",
+  mutuelle: "MUGEF-CI",
+  association: "Association des riverains de Cocody",
+  cooperative: "SCOOPS Agri-Daloa",
+};

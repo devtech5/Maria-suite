@@ -6,7 +6,7 @@ import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
 import { fmt, fmtTauxBp } from "@/lib/format";
 import { ECHELLE_QUANTITE } from "@/lib/quantite";
 import { enregistrerBrouillon, type BrouillonEntrant, type Resultat } from "@/modules/facturation/actions";
-import { LIBELLE_NATURE_TIERS, NATURES_TIERS, type NatureTiers } from "@/modules/tiers/natures";
+import { LIBELLE_NATURE_TIERS, NATURES_TIERS_AFFICHAGE, type NatureTiers } from "@/modules/tiers/natures";
 import { montantHtLigne, totaliserPiece } from "@/modules/facturation/calcul";
 import type { OptionsPiece } from "@/modules/facturation/requetes";
 
@@ -267,7 +267,7 @@ export function EditeurPiece({
             </Champ>
             <Champ libelle="Type de client">
               <select value={nouveau.nature} onChange={(e) => setNouveau({ ...nouveau, nature: e.target.value as NatureTiers })} className={CLASSE_CHAMP}>
-                {NATURES_TIERS.map((n) => (
+                {NATURES_TIERS_AFFICHAGE.map((n) => (
                   <option key={n} value={n}>
                     {LIBELLE_NATURE_TIERS[n]}
                   </option>

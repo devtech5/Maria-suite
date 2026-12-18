@@ -14,7 +14,7 @@ import { NATURES_TIERS, estPersonneMorale, natureDepuisSaisie } from "@/modules/
 describe("types de client", () => {
   it("garde l'ordre de l'énumération en base : les nouveaux types à la fin", () => {
     expect(NATURES_TIERS.slice(0, 2)).toEqual(["entreprise", "particulier"]);
-    expect(NATURES_TIERS).toHaveLength(6);
+    expect(NATURES_TIERS).toHaveLength(8);
   });
 
   it("reconnaît le type dans une saisie libre", () => {
