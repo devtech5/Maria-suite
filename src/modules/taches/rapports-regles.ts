@@ -6,7 +6,7 @@
  * sur ses tâches (avancement, temps passé, un mot), ce qui bloque et ce qu'il
  * prévoit demain. Son supérieur dans l'organigramme le valide ou le renvoie ;
  * qui suit les rapports (`taches.rapport.suivre`) voit tout, service par
- * service, et imprime le récap de la semaine et celui du semestre.
+ * service, et imprime le récap global de la semaine (lundi au vendredi).
  *
  * Le temps se compte en MINUTES entières, l'avancement en % ENTIER. Un jour
  * est un jour ISO (`AAAA-MM-JJ`) du fuseau de l'entreprise, comparé en UTC.
@@ -128,9 +128,10 @@ export function jourSemaine(jour: string): number {
   return new Date(t(jour)).getUTCDay();
 }
 
-/** Du lundi au samedi : les jours où un rapport est attendu. */
+/** Du lundi au vendredi : les jours où un rapport est attendu. */
 export function estJourOuvre(jour: string): boolean {
-  return jourSemaine(jour) !== 0;
+  const j = jourSemaine(jour);
+  return j >= 1 && j <= 5;
 }
 
 /** Pourquoi on ne peut pas rédiger le rapport de `jour` aujourd'hui ; null si on peut. */
@@ -163,7 +164,7 @@ export function peutExaminer(rapport: { userId: string; statut: StatutRapport },
 }
 
 export interface Periode {
-  genre: "jour" | "semaine" | "semestre";
+  genre: "jour" | "semaine";
   du: string;
   au: string;
   libelle: string;
@@ -187,57 +188,24 @@ export function semaineIso(jour: string): number {
   return 1 + Math.floor((jeudi - debutAnnee) / (7 * JOUR_MS));
 }
 
-/** La semaine de travail qui contient `jour` : du lundi au samedi. Un dimanche tombe dans la semaine qui s'achève. */
+/** La semaine de travail qui contient `jour` : du lundi au vendredi. Samedi et dimanche tombent dans la semaine qui s'achève. */
 export function semaineDe(jour: string): Periode {
   const decalage = (jourSemaine(jour) + 6) % 7;
   const du = ajouterJours(jour, -decalage);
-  const au = ajouterJours(du, 5);
+  const au = ajouterJours(du, 4);
   return { genre: "semaine", du, au, libelle: `Semaine ${semaineIso(du)} · du ${court(du)} au ${court(au)}` };
-}
-
-/** Le semestre civil qui contient `jour` : janvier à juin, ou juillet à décembre. */
-export function semestreDe(jour: string): Periode {
-  const annee = jour.slice(0, 4);
-  const premier = Number(jour.slice(5, 7)) <= 6;
-  return premier
-    ? { genre: "semestre", du: `${annee}-01-01`, au: `${annee}-06-30`, libelle: `1er semestre ${annee} · janvier à juin` }
-    : { genre: "semestre", du: `${annee}-07-01`, au: `${annee}-12-31`, libelle: `2e semestre ${annee} · juillet à décembre` };
 }
 
 export function jourSeul(jour: string): Periode {
   return { genre: "jour", du: jour, au: jour, libelle: jourLisible(jour) };
 }
 
-/** Jours ouvrés (lundi à samedi) de la période, sans dépasser `jusqua` (aujourd'hui). */
+/** Jours ouvrés (lundi à vendredi) de la période, sans dépasser `jusqua` (aujourd'hui). */
 export function joursOuvres(du: string, au: string, jusqua: string): number {
   const fin = au < jusqua ? au : jusqua;
   let n = 0;
   for (let j = du; j <= fin; j = ajouterJours(j, 1)) if (estJourOuvre(j)) n++;
   return n;
-}
-
-/** Les mois (`AAAA-MM`) de la période, dans l'ordre. */
-export function moisDe(du: string, au: string): string[] {
-  const mois: string[] = [];
-  let [a, m] = du.slice(0, 7).split("-").map(Number);
-  const fin = au.slice(0, 7);
-  for (;;) {
-    const cle = `${a}-${String(m).padStart(2, "0")}`;
-    if (cle > fin) break;
-    mois.push(cle);
-    m++;
-    if (m > 12) {
-      m = 1;
-      a++;
-    }
-  }
-  return mois;
-}
-
-export function moisLisible(cle: string): string {
-  const [a, m] = cle.split("-").map(Number);
-  const nom = MOIS[m - 1];
-  return `${nom.charAt(0).toUpperCase()}${nom.slice(1)} ${a}`;
 }
 
 // ------------------------------------------------------------------ récap
@@ -348,26 +316,13 @@ export function lignesDeStatut(rapports: readonly RapportResume[], statut: Statu
   return res.slice(0, limite);
 }
 
-/** Récap mois par mois (semestre) : rendus, lignes terminées, temps. */
-export function recapParMois(rapports: readonly RapportResume[], mois: readonly string[]): { mois: string; rendus: number; terminees: number; minutes: number }[] {
-  return mois.map((m) => {
-    const du = rapports.filter((r) => r.statut !== "brouillon" && r.jour.startsWith(m));
-    return {
-      mois: m,
-      rendus: du.length,
-      terminees: du.reduce((s, r) => s + r.lignes.filter((l) => l.statut === "terminee").length, 0),
-      minutes: du.reduce((s, r) => s + totalMinutes(r.lignes), 0),
-    };
-  });
-}
-
-/** Faut-il rappeler aujourd'hui ? Du lundi au samedi, à partir de 17 h 30. */
+/** Faut-il rappeler aujourd'hui ? Du lundi au vendredi, à partir de 17 h 30. */
 export function heureDuRappel(jour: string, heure: number, minute: number): boolean {
   return estJourOuvre(jour) && (heure > 17 || (heure === 17 && minute >= 30));
 }
 
-/** Le récap de la semaine se prépare le vendredi à partir de 18 h (et reste valable le samedi). */
+/** Le récap de la semaine se prépare le vendredi après le travail, à partir de 18 h (et reste valable le week-end). */
 export function heureDuRecapSemaine(jour: string, heure: number): boolean {
   const js = jourSemaine(jour);
-  return (js === 5 && heure >= 18) || js === 6;
+  return (js === 5 && heure >= 18) || js === 6 || js === 0;
 }

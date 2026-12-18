@@ -9,14 +9,11 @@ import {
   lignesDeStatut,
   lireLignes,
   manquants,
-  moisDe,
   peutExaminer,
   pourcent,
-  recapParMois,
   recapParService,
   refusJour,
   semaineDe,
-  semestreDe,
   soumisEnRetard,
   type RapportResume,
 } from "@/modules/taches/rapports-regles";
@@ -80,26 +77,26 @@ describe("jours et périodes", () => {
     expect(refusJour("2026-12-18", "2026-12-17")).toMatch(/avance/);
     expect(refusJour("2026-02-30", "2026-12-17")).toMatch(/invalide/);
   });
-  it("trouve la semaine de travail, du lundi au samedi, et le semestre", () => {
-    expect(semaineDe("2026-12-17")).toMatchObject({ du: "2026-12-14", au: "2026-12-19", libelle: "Semaine 51 · du 14/12/2026 au 19/12/2026" });
+  it("trouve la semaine de travail, du lundi au vendredi ; le week-end tombe dans celle qui s'achève", () => {
+    expect(semaineDe("2026-12-17")).toMatchObject({ du: "2026-12-14", au: "2026-12-18", libelle: "Semaine 51 · du 14/12/2026 au 18/12/2026" });
+    expect(semaineDe("2026-12-19")).toMatchObject({ du: "2026-12-14" });
     expect(semaineDe("2026-12-20")).toMatchObject({ du: "2026-12-14" });
     expect(semaineDe("2026-12-14")).toMatchObject({ du: "2026-12-14" });
-    expect(semestreDe("2026-12-17")).toMatchObject({ du: "2026-07-01", au: "2026-12-31" });
-    expect(semestreDe("2026-06-30")).toMatchObject({ du: "2026-01-01", au: "2026-06-30" });
-    expect(moisDe("2026-07-01", "2026-12-31")).toEqual(["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"]);
   });
-  it("compte les jours ouvrés écoulés, dimanche exclu", () => {
-    expect(joursOuvres("2026-12-14", "2026-12-19", "2026-12-31")).toBe(6);
-    expect(joursOuvres("2026-12-14", "2026-12-19", "2026-12-17")).toBe(4);
-    expect(joursOuvres("2026-12-14", "2026-12-21", "2026-12-31")).toBe(7);
+  it("compte les jours ouvrés écoulés, samedi et dimanche exclus", () => {
+    expect(joursOuvres("2026-12-14", "2026-12-18", "2026-12-31")).toBe(5);
+    expect(joursOuvres("2026-12-14", "2026-12-18", "2026-12-17")).toBe(4);
+    expect(joursOuvres("2026-12-14", "2026-12-21", "2026-12-31")).toBe(6);
   });
-  it("rappelle à 17 h 30 en semaine, prépare la semaine le vendredi à 18 h", () => {
+  it("rappelle à 17 h 30 du lundi au vendredi, prépare la semaine le vendredi à 18 h", () => {
     expect(heureDuRappel("2026-12-17", 17, 29)).toBe(false);
     expect(heureDuRappel("2026-12-17", 17, 30)).toBe(true);
+    expect(heureDuRappel("2026-12-19", 19, 0)).toBe(false);
     expect(heureDuRappel("2026-12-20", 19, 0)).toBe(false);
     expect(heureDuRecapSemaine("2026-12-18", 17)).toBe(false);
     expect(heureDuRecapSemaine("2026-12-18", 18)).toBe(true);
     expect(heureDuRecapSemaine("2026-12-19", 8)).toBe(true);
+    expect(heureDuRecapSemaine("2026-12-21", 8)).toBe(false);
   });
   it("dit un rapport en retard passé 10 h le lendemain", () => {
     expect(soumisEnRetard("2026-12-16", "2026-12-16", 23)).toBe(false);
@@ -145,11 +142,5 @@ describe("récap", () => {
   it("liste les manquants du jour et une tâche bloquée une seule fois, à son dernier jour", () => {
     expect(manquants(attendus, rapports, "2026-12-15").map((a) => a.nom)).toEqual(["Awa"]);
     expect(lignesDeStatut(rapports, "bloquee")).toEqual([{ jour: "2026-12-15", nom: "Aya", service: "Études", numero: "TCH", libelle: "x", commentaire: "" }]);
-  });
-  it("fait le récap mois par mois", () => {
-    expect(recapParMois(rapports, ["2026-11", "2026-12"])).toEqual([
-      { mois: "2026-11", rendus: 0, terminees: 0, minutes: 0 },
-      { mois: "2026-12", rendus: 3, terminees: 2, minutes: 690 },
-    ]);
   });
 });

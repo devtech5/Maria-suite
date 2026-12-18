@@ -404,7 +404,7 @@ async function poserRappel(organizationId: string, userId: string, jour: string,
 }
 
 /**
- * À 17 h 30 (lundi à samedi), prévient chaque collaborateur attendu qui n'a
+ * À 17 h 30 (lundi à vendredi), prévient chaque collaborateur attendu qui n'a
  * pas soumis son rapport du jour. Le vendredi à 18 h, prévient qui suit les
  * rapports que le récap de la semaine est prêt à imprimer.
  */
