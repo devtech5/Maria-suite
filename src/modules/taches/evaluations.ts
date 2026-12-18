@@ -313,3 +313,45 @@ export async function collaborateursEvaluables(organizationId: string) {
     .where(and(eq(employees.organizationId, organizationId), eq(employees.actif, true), isNull(employees.deletedAt)))
     .orderBy(employees.nom);
 }
+
+export type EvaluationComplete = NonNullable<Awaited<ReturnType<typeof evaluationComplete>>>;
+
+/** Toutes les fiches d'une période exacte, par nom : l'impression en lot. */
+export async function evaluationsDePeriode(organizationId: string, debut: string, fin: string): Promise<EvaluationComplete[]> {
+  return db
+    .select({
+      evaluation: evaluationsCollaborateurs,
+      nom: employees.nom,
+      poste: employees.poste,
+      service: employees.service,
+      matricule: employees.matricule,
+      evaluateur: users.fullName,
+    })
+    .from(evaluationsCollaborateurs)
+    .innerJoin(employees, eq(employees.id, evaluationsCollaborateurs.employeeId))
+    .leftJoin(users, eq(users.id, evaluationsCollaborateurs.evalueParUserId))
+    .where(
+      and(
+        eq(evaluationsCollaborateurs.organizationId, organizationId),
+        eq(evaluationsCollaborateurs.periodeDebut, debut),
+        eq(evaluationsCollaborateurs.periodeFin, fin),
+        isNull(evaluationsCollaborateurs.deletedAt),
+      ),
+    )
+    .orderBy(employees.nom);
+}
+
+/**
+ * Établit d'un coup la fiche de chaque collaborateur à qui des tâches ont été
+ * fixées sur la période. Celles qui existent déjà restent telles quelles.
+ * Rend le nombre de fiches créées.
+ */
+export async function etablirToutesDans(tx: Transaction, organizationId: string, debut: string, fin: string, userId: string, aujourdhui: string): Promise<number> {
+  const parEmploye = await tachesFixees(organizationId, debut, fin, undefined, tx);
+  let creees = 0;
+  for (const employeeId of parEmploye.keys()) {
+    const r = await etablirEvaluationDans(tx, organizationId, { employeeId, debut, fin }, userId, aujourdhui);
+    if (r.nouvelle) creees += 1;
+  }
+  return creees;
+}

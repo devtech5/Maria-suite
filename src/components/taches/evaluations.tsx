@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { confirmer } from "@/components/ui/dialogues";
 import { Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP, CLASSE_CHAMP_COMPACT, Champ } from "@/components/ui/primitives";
-import { enregistrerEvaluation, etablirEvaluation, retirerEvaluation } from "@/modules/taches/evaluations-actions";
+import { enregistrerEvaluation, etablirEvaluation, etablirToutes, retirerEvaluation } from "@/modules/taches/evaluations-actions";
 import { LIBELLE_GENRE_PERIODE, periodeDe, type GenrePeriode } from "@/modules/taches/evaluations-regles";
 
 const BOUTON = "h-cible rounded-lg border border-[var(--filet)] px-3.5 text-sm font-semibold hover:bg-[var(--surface-creuse)] disabled:opacity-50";
@@ -64,6 +64,19 @@ export function BoutonEtablir({ employeeId, debut, fin, libelle = "Évaluer" }: 
         {libelle}
       </button>
       {resultat && !resultat.ok && <Retour resultat={resultat} />}
+    </span>
+  );
+}
+
+/** Établir d'un coup la fiche de chaque collaborateur du classement. */
+export function BoutonEtablirToutes({ debut, fin }: { debut: string; fin: string }) {
+  const { resultat, enCours, lancer } = useOperation();
+  return (
+    <span className="inline-flex flex-col">
+      <button type="button" disabled={enCours} onClick={() => lancer(() => etablirToutes(debut, fin))} className={BOUTON_PRINCIPAL}>
+        Établir toutes les fiches
+      </button>
+      <Retour resultat={resultat} />
     </span>
   );
 }

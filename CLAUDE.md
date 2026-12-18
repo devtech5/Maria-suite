@@ -1232,4 +1232,9 @@ enregistrement, retirable) → publiée (figée, le collaborateur est prévenu).
 Droit `taches.evaluer` (propriétaire, responsable informatique, gérant, PDG
 et direction par la migration 0144). Écrans : `/taches/evaluations`
 (classement en direct de la période pour qui évalue ; « Mes évaluations »
-publiées pour les autres), `/taches/evaluations/[id]`.
+publiées pour les autres), `/taches/evaluations/[id]`. Fiche d'évaluation A4 (`DocumentEvaluation`) :
+`/imprimer/evaluation/[id]` (qui évalue, brouillon marqué ; le
+collaborateur, la sienne publiée) et toutes celles d'une période, une page
+chacune, `/imprimer/evaluations?debut=&fin=` (qui évalue). « Établir toutes
+les fiches » (`etablirToutesDans`) crée celle de chaque collaborateur du
+classement.

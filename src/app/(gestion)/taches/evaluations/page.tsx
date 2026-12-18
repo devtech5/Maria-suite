@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { BoutonEtablir, ChoixPeriode, NouvelleEvaluation } from "@/components/taches/evaluations";
+import { BoutonEtablir, BoutonEtablirToutes, ChoixPeriode, NouvelleEvaluation } from "@/components/taches/evaluations";
 import { BarrePourcent, PastilleMention } from "@/components/taches/vue-evaluation";
 import { CarteIndicateur, EnTetePage, EtatVide, Pastille } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
@@ -79,6 +79,17 @@ export default async function PageEvaluations({ searchParams }: PageProps<"/tach
   return (
     <>
       <EnTetePage titre="Évaluations" sousTitre={`Classement sur les tâches fixées · ${libellePeriode(debut, fin)}`} actions={<ChoixPeriode debut={debut} fin={fin} chemin="/taches/evaluations" />} />
+
+      {lignes.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-start gap-2">
+          {etablies < lignes.length && <BoutonEtablirToutes debut={debut} fin={fin} />}
+          {etablies > 0 && (
+            <Link href={`/imprimer/evaluations?debut=${debut}&fin=${fin}`} className="inline-flex h-cible items-center rounded-lg border border-[var(--filet)] px-3.5 text-sm font-semibold hover:bg-[var(--surface-creuse)]">
+              Imprimer les fiches de la période
+            </Link>
+          )}
+        </div>
+      )}
 
       <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <CarteIndicateur libelle="Collaborateurs notés" valeur={String(notees.length)} precision={`${lignes.length} avec des tâches fixées`} />
