@@ -267,6 +267,7 @@ const LIBELLES: Record<string, string> = {
   "archive.verifier": "a vérifié l'intégrité d'une archive",
   "archive_dossier.creer": "a créé un dossier partagé",
   "archive_dossier.modifier": "a modifié un dossier partagé",
+  "archive_dossier.renommer": "a renommé un dossier partagé",
   "archive_dossier.supprimer": "a supprimé un dossier partagé",
 
   "tache.creer": "a créé une tâche",
