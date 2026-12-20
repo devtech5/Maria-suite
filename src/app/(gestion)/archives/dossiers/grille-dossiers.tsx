@@ -5,6 +5,8 @@ import { Pastille } from "@/components/ui/primitives";
 import { resumeDepotCourt, resumeVisibilite, resumeVisibiliteCourt, tailleLisible } from "@/modules/archives/calcul";
 import type { DossierVue } from "@/modules/archives/requetes";
 
+import { RenommerDossier } from "./renommer-dossier";
+
 const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Africa/Abidjan" });
 
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
@@ -36,7 +38,7 @@ export function GrilleDossiers({ dossiers, gestionnaire }: { dossiers: DossierVu
         const vide = automatique ? d.bons === 0 && d.archives === 0 : d.archives === 0 && d.sousDossiers === 0;
         const compte = d.contenu === "bons_caisse" ? d.bons : d.archives;
         return (
-          <li key={d.id}>
+          <li key={d.id} className="relative">
             <Link
               href={`/archives/dossiers/${d.id}`}
               className="group flex h-full flex-col items-center rounded-2xl border border-[var(--filet)] bg-[var(--surface)] p-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-or hover:shadow-md"
@@ -91,6 +93,11 @@ export function GrilleDossiers({ dossiers, gestionnaire }: { dossiers: DossierVu
                 {d.derniereArchiveLe && <span className="block">dernière le {JOUR.format(d.derniereArchiveLe)}</span>}
               </span>
             </Link>
+            {gestionnaire && (
+              <div className="absolute top-2 right-2">
+                <RenommerDossier dossier={d} variante="discret" />
+              </div>
+            )}
           </li>
         );
       })}

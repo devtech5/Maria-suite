@@ -603,15 +603,17 @@ export function ListeArchives({
       {visibles.length === 0 ? (
         <p className="py-10 text-center text-sm text-[var(--encre-faible)]">Aucune archive ne correspond.</p>
       ) : vue === "grille" ? (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
+        // Cartes compactes : la miniature porte le titre sur un dégradé sombre, comme une affiche.
+        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
           {visibles.map((a) => {
             const f = familleDe(a.typeMime);
-            const { retiree } = etatDe(a);
+            const { retiree, gerable } = etatDe(a);
             const vignette = vignettes[a.id];
+            const actions = gerable || mode === "supervision";
             return (
               <li
                 key={a.id}
-                className={`group flex flex-col overflow-hidden rounded-2xl border border-[var(--filet)] bg-[var(--surface)] shadow-sm transition hover:-translate-y-0.5 hover:border-or hover:shadow-md ${
+                className={`group flex flex-col overflow-hidden rounded-xl border border-[var(--filet)] bg-[var(--surface)] shadow-sm transition hover:-translate-y-0.5 hover:border-or hover:shadow-md ${
                   retiree ? "opacity-70" : ""
                 } ${geste?.id === a.id ? "col-span-2" : ""}`}
               >
@@ -627,33 +629,43 @@ export function ListeArchives({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={vignette} alt="" loading="lazy" className="size-full object-cover transition duration-300 group-hover:scale-105" />
                   ) : (
-                    <IconeFichier famille={f} extension={extensionDe(a.nomFichier)} className="h-[58%] w-auto drop-shadow-sm transition duration-300 group-hover:scale-105" />
+                    <IconeFichier
+                      famille={f}
+                      extension={extensionDe(a.nomFichier)}
+                      className="-mt-[14%] h-[44%] w-auto drop-shadow-sm transition duration-300 group-hover:scale-105"
+                    />
                   )}
-                  <span className="absolute top-2 left-2 rounded-md bg-nuit/85 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase backdrop-blur-sm">
+                  <span className="absolute top-1.5 left-1.5 rounded bg-nuit/85 px-1 py-px text-[9px] font-bold tracking-wide text-white uppercase backdrop-blur-sm">
                     {libelleFormat(a.typeMime)}
                   </span>
-                  <span className="absolute inset-x-0 bottom-0 flex translate-y-full items-center justify-center bg-nuit/80 py-1.5 text-xs font-semibold text-white transition group-hover:translate-y-0">
-                    Aperçu
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/55 to-transparent px-2 pt-6 pb-1.5 text-left">
+                    <span
+                      className={`line-clamp-2 text-xs leading-snug font-semibold text-white drop-shadow ${retiree ? "line-through decoration-1" : ""}`}
+                      title={a.titre}
+                    >
+                      {a.titre}
+                    </span>
                   </span>
                 </button>
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-3">
-                  <p className={`line-clamp-2 text-sm leading-snug font-semibold ${retiree ? "line-through decoration-1" : ""}`} title={a.titre}>
-                    {a.titre}
-                  </p>
-                  <p className="chiffres truncate text-[11px] text-[var(--encre-faible)]" title={a.nomFichier}>
-                    {a.numero} · {tailleLisible(a.tailleOctets)}
-                  </p>
-                  <p className="chiffres truncate text-[11px] text-[var(--encre-faible)]">
-                    {JOUR.format(new Date(a.deposeLeIso))}
+                <div className="flex min-w-0 flex-1 flex-col gap-1 px-2 py-1.5">
+                  <p className="chiffres truncate text-[10px] text-[var(--encre-faible)]" title={`${a.nomFichier} · ${JOUR.format(new Date(a.deposeLeIso))}${mode !== "personnel" ? ` · ${a.auteur}` : ""}${a.dossier ? ` · ${a.dossier}` : ""}`}>
+                    {a.numero} · {tailleLisible(a.tailleOctets)} · {JOUR.format(new Date(a.deposeLeIso))}
                     {mode !== "personnel" && ` · ${a.auteur}`}
                     {a.dossier && ` · ${a.dossier}`}
                   </p>
-                  <div className="mt-auto flex flex-wrap gap-1 pt-1">
+                  <div className="flex flex-wrap items-center gap-1 [&_span]:text-[9px]">
                     {pastilleEtat(a)}
                     {pastillesSuivi(a)}
                   </div>
-                  {(etatDe(a).gerable || mode === "supervision") && <div className="flex flex-wrap justify-end gap-1">{boutons(a)}</div>}
-                  {retiree && <p className="text-[11px] text-danger-600">Motif : {a.motifRetrait}</p>}
+                  {actions && (
+                    <details className="group/gestes mt-auto" open={geste?.id === a.id}>
+                      <summary className="cursor-pointer list-none text-right text-[11px] font-semibold text-[var(--encre-faible)] hover:text-[var(--encre)] [&::-webkit-details-marker]:hidden">
+                        Gérer <span className="inline-block transition group-open/gestes:rotate-180">▾</span>
+                      </summary>
+                      <div className="mt-1 flex flex-wrap justify-end gap-1">{boutons(a)}</div>
+                    </details>
+                  )}
+                  {retiree && <p className="line-clamp-2 text-[10px] text-danger-600">Motif : {a.motifRetrait}</p>}
                   {formulaireGeste(a)}
                 </div>
               </li>
@@ -667,7 +679,7 @@ export function ListeArchives({
             const { retiree } = etatDe(a);
             return (
               <li key={a.id} className={`px-4 py-3 transition-colors hover:bg-[var(--surface-creuse)]/40 ${retiree ? "bg-[var(--surface-creuse)]/50" : ""}`}>
-                <div className="flex items-start gap-3">
+                <div className="flex flex-wrap items-start gap-3">
                   <button
                     type="button"
                     onClick={() => ouvrir(a)}
@@ -679,7 +691,7 @@ export function ListeArchives({
                     <IconeFichier famille={f} extension={extensionDe(a.nomFichier)} className="h-12 w-auto" />
                   </button>
 
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-60">
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className={`truncate text-sm font-semibold ${retiree ? "line-through decoration-1" : ""}`}>{a.titre}</span>
                       {pastilleEtat(a)}
@@ -702,7 +714,7 @@ export function ListeArchives({
                     </p>
                   </div>
 
-                  <div className="flex shrink-0 flex-wrap items-start justify-end gap-1.5">{boutons(a)}</div>
+                  <div className="actions-ligne flex max-w-full shrink-0 flex-wrap items-start justify-end gap-1.5">{boutons(a)}</div>
                 </div>
                 {formulaireGeste(a)}
               </li>

@@ -1214,12 +1214,13 @@ les droits) ; jamais l'auteur. Écrans : `/taches/rapport` (le sien),
 `/taches/rapports` (suivi du jour par service ; un supérieur voit son équipe
 directe), `/taches/rapports/[id]`. Impressions : `/imprimer/rapport-journalier/[id]`,
 fiche vierge `/imprimer/rapport-journalier`, récap
-`/imprimer/rapport-taches?periode=jour|semaine|semestre&jour=` (semaine du
-lundi au samedi, semestre civil ; réservé à `taches.rapport.suivre`).
+`/imprimer/rapport-taches?periode=jour|semaine&jour=` (semaine du lundi au
+vendredi ; pas de rapport semestriel, retiré à la demande du propriétaire ;
+réservé à `taches.rapport.suivre`).
 Attendus : collaborateurs en poste avec un compte actif × jours ouvrés
-(lundi à samedi) écoulés. Rappels (`rappelerRapportsApresReponse`, coque de
+(lundi à vendredi) écoulés. Rappels (`rappelerRapportsApresReponse`, coque de
 gestion, une vérification par quart d'heure) : à 17 h 30 à qui n'a rien
-soumis, le vendredi à 18 h à qui suit les rapports ; une fois chacun
+soumis (lundi à vendredi), le vendredi à 18 h à qui suit les rapports ; une fois chacun
 (`rapports_journaliers_rappels`).
 
 ## Évaluation des collaborateurs
@@ -1246,4 +1247,9 @@ enregistrement, retirable) → publiée (figée, le collaborateur est prévenu).
 Droit `taches.evaluer` (propriétaire, responsable informatique, gérant, PDG
 et direction par la migration 0144). Écrans : `/taches/evaluations`
 (classement en direct de la période pour qui évalue ; « Mes évaluations »
-publiées pour les autres), `/taches/evaluations/[id]`.
+publiées pour les autres), `/taches/evaluations/[id]`. Fiche d'évaluation A4 (`DocumentEvaluation`) :
+`/imprimer/evaluation/[id]` (qui évalue, brouillon marqué ; le
+collaborateur, la sienne publiée) et toutes celles d'une période, une page
+chacune, `/imprimer/evaluations?debut=&fin=` (qui évalue). « Établir toutes
+les fiches » (`etablirToutesDans`) crée celle de chaque collaborateur du
+classement.

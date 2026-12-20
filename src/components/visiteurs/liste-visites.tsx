@@ -33,7 +33,7 @@ export function ListeVisites({
     <ul className="divide-y divide-[var(--filet)] rounded-2xl border border-[var(--filet)] bg-[var(--surface)] shadow-sm">
       {visites.map((v) => (
         <li key={v.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-60">
             <Link href={`/visiteurs/${v.id}`} className="font-semibold hover:underline">
               {v.nom}
             </Link>

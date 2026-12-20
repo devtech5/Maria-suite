@@ -6,7 +6,7 @@ import { memberships, roles, users } from "@/db/schema";
 import { newId } from "@/lib/ids";
 import { employees } from "@/modules/personnes/schema";
 import { appliquerGesteDans, creerTacheDans } from "@/modules/taches/creation";
-import { classement, enregistrerEvaluationDans, etablirEvaluationDans, evaluationComplete, listeEvaluations, retirerEvaluationDans, tachesFixees } from "@/modules/taches/evaluations";
+import { classement, enregistrerEvaluationDans, etablirEvaluationDans, etablirToutesDans, evaluationComplete, evaluationsDePeriode, listeEvaluations, retirerEvaluationDans, tachesFixees } from "@/modules/taches/evaluations";
 import { taches } from "@/modules/taches/schema";
 
 import { ouvrirBaseDeTest, semerEntreprise } from "./base";
@@ -93,5 +93,17 @@ describe("évaluation des collaborateurs sur leurs tâches", () => {
     const ev = await db.transaction((tx) => etablirEvaluationDans(tx, org, { employeeId: agent.employeeId, debut: "2026-10-01", fin: "2026-10-31" }, pdg, "2026-12-18"));
     await db.transaction((tx) => retirerEvaluationDans(tx, org, ev.id, pdg));
     expect(await evaluationComplete(org, ev.id)).toBeNull();
+  });
+
+  it("établit d'un coup une fiche par collaborateur qui a des tâches fixées, sans doublon", async () => {
+    const direction = { userId: pdg, attribue: true };
+    const autre = await compte("Yao Serge");
+    await db.transaction((tx) => creerTacheDans(tx, org, { titre: "Relevé", priorite: "normale", echeance: "2026-09-10", executant: { employeId: agent.employeeId } }, direction));
+    await db.transaction((tx) => creerTacheDans(tx, org, { titre: "Devis", priorite: "haute", echeance: "2026-09-12", executant: { employeId: autre.employeeId } }, direction));
+    expect(await db.transaction((tx) => etablirToutesDans(tx, org, "2026-09-01", "2026-09-30", pdg, "2026-12-18"))).toBe(2);
+    expect(await db.transaction((tx) => etablirToutesDans(tx, org, "2026-09-01", "2026-09-30", pdg, "2026-12-18"))).toBe(0);
+    const fiches = await evaluationsDePeriode(org, "2026-09-01", "2026-09-30");
+    expect(fiches.map((f) => f.nom)).toEqual(["Konan Aya", "Yao Serge"]);
+    expect(fiches.every((f) => f.evaluation.tauxRealisation === 0 && f.evaluation.noteTaches === 0)).toBe(true);
   });
 });

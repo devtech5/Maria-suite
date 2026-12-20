@@ -94,7 +94,7 @@ export function ListeCommandes({
           return (
             <li key={c.id} className="px-4 py-3">
               <div className="flex flex-wrap items-start gap-3">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-60">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-sm font-semibold">{c.objet}</span>
                     <span className="chiffres text-sm font-bold">{fmt(c.total)} F</span>
@@ -108,7 +108,7 @@ export function ListeCommandes({
                   </p>
                   {c.motifRejet && <p className="mt-1 text-xs text-danger-600">Refusé — {c.motifRejet}</p>}
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                <div className="actions-ligne flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
                   <Link
                     href={`/tresorerie/caisse/commandes/${c.id}`}
                     className="rounded-lg border border-[var(--filet)] px-2.5 py-1.5 text-xs font-semibold hover:bg-[var(--surface-creuse)]"

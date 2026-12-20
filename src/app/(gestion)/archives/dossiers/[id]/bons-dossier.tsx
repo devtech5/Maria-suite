@@ -37,7 +37,7 @@ export function BonsDuDossier({ bons }: { bons: BonVue[] }) {
         const preuve = etatPreuve(b);
         return (
           <li key={b.id} className="flex flex-wrap items-start gap-3 px-4 py-3">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-60">
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="chiffres text-sm font-semibold">{b.numero}</span>
                 <span className="text-sm">{NATURES_BON[b.nature].libelle}</span>

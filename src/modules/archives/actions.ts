@@ -17,6 +17,7 @@ import {
   type Gestionnaire,
   modifierArchivePour,
   modifierDossierPour,
+  renommerDossierPour,
   reactiverArchivePour,
   supprimerArchivePour,
   supprimerDossierPour,
@@ -309,6 +310,30 @@ export async function modifierDossier(dossierId: string, donnees: FormData): Pro
     return { ok: true, message: `Dossier « ${analyse.data.nom} » mis à jour.` };
   } catch (erreur) {
     return { ok: false, message: lisible(erreur, "modification de dossier refusée") };
+  }
+}
+
+const schemaRenommage = z.object({
+  nom: z.string().trim().min(2, "Indiquez le nom du dossier.").max(80, "Nom trop long : 80 caractères au plus."),
+  description: z.string().max(500, "Description trop longue : 500 caractères au plus.").optional(),
+});
+
+/** Renomme un dossier ou un sous-dossier, sans toucher à qui le voit. */
+export async function renommerDossier(dossierId: string, donnees: FormData): Promise<Resultat> {
+  const session = await exigerEntreprise();
+  const refus = await refusDroit("archives.dossier.gerer");
+  if (refus) return { ok: false, message: refus.erreur };
+  if (!UUID.test(dossierId)) return { ok: false, message: "Dossier inconnu." };
+
+  const analyse = schemaRenommage.safeParse({ nom: donnees.get("nom") ?? "", description: texte(donnees, "description") });
+  if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
+
+  try {
+    const { avant, apres } = await renommerDossierPour(session.organizationId, session.userId, dossierId, analyse.data);
+    revalidatePath("/archives", "layout");
+    return { ok: true, message: avant === apres ? `Dossier « ${apres} » mis à jour.` : `« ${avant} » renommé en « ${apres} ».` };
+  } catch (erreur) {
+    return { ok: false, message: lisible(erreur, "renommage de dossier refusé") };
   }
 }
 

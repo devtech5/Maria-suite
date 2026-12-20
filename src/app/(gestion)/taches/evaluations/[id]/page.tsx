@@ -39,12 +39,20 @@ export default async function PageEvaluation({ params }: PageProps<"/taches/eval
         titre={`${ligne.nom} · ${libellePeriode(e.periodeDebut, e.periodeFin)}`}
         sousTitre={[ligne.poste, ligne.service, ligne.matricule && `Matricule ${ligne.matricule}`].filter(Boolean).join(" · ")}
         actions={
+          <>
+          <Link
+            href={`/imprimer/evaluation/${e.id}`}
+            className="inline-flex h-cible items-center rounded-lg border border-[var(--filet)] px-3.5 text-sm font-semibold hover:bg-[var(--surface-creuse)]"
+          >
+            Imprimer la fiche
+          </Link>
           <Link
             href={evaluer ? `/taches/evaluations?debut=${e.periodeDebut}&fin=${e.periodeFin}` : "/taches/evaluations"}
             className="inline-flex h-cible items-center rounded-lg border border-[var(--filet)] px-3.5 text-sm font-semibold hover:bg-[var(--surface-creuse)]"
           >
             Retour
           </Link>
+          </>
         }
       />
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-[var(--encre-douce)]">

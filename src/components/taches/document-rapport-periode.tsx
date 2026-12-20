@@ -2,7 +2,7 @@ import { PapierEnTete, PiedDocument, TitreDocument } from "@/components/impressi
 import { FeuilleA4 } from "@/components/impression/feuille-a4";
 import type { IdentiteEntreprise } from "@/lib/identite";
 import type { TacheEnRetard } from "@/modules/taches/rapports";
-import { formatDuree, heuresArrondies, moisLisible, pourcent, type ActiviteNotee, type Attendu, type LigneService, type Periode } from "@/modules/taches/rapports-regles";
+import { formatDuree, heuresArrondies, pourcent, type ActiviteNotee, type Attendu, type LigneService, type Periode } from "@/modules/taches/rapports-regles";
 
 const court = (iso: string) => iso.split("-").reverse().join("/").slice(0, 5);
 const fmt = (n: number) => new Intl.NumberFormat("fr-FR").format(n).replace(/\u202f/g, " ");
@@ -16,8 +16,6 @@ export interface DonneesRapportPeriode {
   terminees: ActiviteNotee[];
   bloquees: ActiviteNotee[];
   retards: TacheEnRetard[];
-  /** Semestre : le récap mois par mois. */
-  mois?: { mois: string; rendus: number; terminees: number; minutes: number }[];
   /** Jour : qui n'a pas rendu son rapport. */
   sansRapport?: Attendu[];
   /** Lundi qui suit : la réunion de direction où le rapport se présente. */
@@ -26,13 +24,12 @@ export interface DonneesRapportPeriode {
 
 const TITRES: Record<Periode["genre"], string> = {
   jour: "Récapitulatif journalier des tâches",
-  semaine: "Rapport hebdomadaire des tâches",
-  semestre: "Rapport semestriel des tâches",
+  semaine: "Rapport global des tâches de la semaine",
 };
 
 /**
  * Le récap des tâches d'une période sur papier à en-tête, pour la réunion de
- * direction : chiffres, détail par service (et par mois pour un semestre),
+ * direction : chiffres, détail par service,
  * principales tâches terminées, ce qui bloque ou est en retard, puis une case
  * pour les décisions et les visas.
  */
@@ -81,7 +78,7 @@ export function DocumentRapportPeriode({ identite, d }: { identite: IdentiteEntr
         </tbody>
       </table>
       <p className="mt-[1mm] text-[7.5pt] text-black/60">
-        Rapports attendus : collaborateurs en poste ayant un compte × {d.joursOuvres} jour(s) ouvré(s), du lundi au samedi.
+        Rapports attendus : collaborateurs en poste ayant un compte × {d.joursOuvres} jour(s) ouvré(s), du lundi au vendredi.
       </p>
 
       <p className={titre} style={{ color: identite.couleur }}>
@@ -113,34 +110,6 @@ export function DocumentRapportPeriode({ identite, d }: { identite: IdentiteEntr
           ))}
         </tbody>
       </table>
-
-      {d.mois && (
-        <div className="[break-inside:avoid]">
-          <p className={titre} style={{ color: identite.couleur }}>
-            Mois par mois
-          </p>
-          <table className="w-full table-fixed border-collapse text-[8.5pt]">
-            <thead>
-              <tr>
-                <th className={`${entete} text-left`}>Mois</th>
-                <th className={`${entete} text-center`}>Rapports rendus</th>
-                <th className={`${entete} text-center`}>Lignes terminées</th>
-                <th className={`${entete} text-center`}>Temps déclaré</th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.mois.map((m) => (
-                <tr key={m.mois}>
-                  <td className={cellule}>{moisLisible(m.mois)}</td>
-                  <td className={`${cellule} text-center`}>{fmt(m.rendus)}</td>
-                  <td className={`${cellule} text-center`}>{fmt(m.terminees)}</td>
-                  <td className={`${cellule} text-center`}>{fmt(heuresArrondies(m.minutes))} h</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
 
       <p className={titre} style={{ color: identite.couleur }}>
         Principales tâches terminées

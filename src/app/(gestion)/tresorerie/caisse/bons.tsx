@@ -116,7 +116,7 @@ export function ListeBons({
           return (
             <li key={b.id} className="px-4 py-3">
               <div className="flex flex-wrap items-start gap-3">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-60">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-sm font-semibold">{NATURES_BON[b.nature].libelle}</span>
                     <span className="chiffres text-sm font-bold">{fmt(b.montant)} F</span>
@@ -146,7 +146,7 @@ export function ListeBons({
                     <p className="mt-1 text-xs text-[var(--encre-faible)]">Votre demande attend la décision d&apos;un autre membre.</p>
                   )}
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                <div className="actions-ligne flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
                   <Link
                     href={`/tresorerie/caisse/bons/${b.id}`}
                     className="rounded-lg border border-[var(--filet)] px-2.5 py-1.5 text-xs font-semibold hover:bg-[var(--surface-creuse)]"

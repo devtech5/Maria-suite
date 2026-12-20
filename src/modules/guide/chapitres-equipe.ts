@@ -90,7 +90,7 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         chemin: "/taches/rapports",
         texte: [
           "« Suivi des rapports » montre, jour par jour et service par service, qui a rendu son rapport, qui manque, ce qui est terminé et ce qui bloque. Un supérieur y voit son équipe directe et valide ses rapports ; avec le droit « Suivre les rapports journaliers », on voit toute l'entreprise.",
-          "Les boutons du haut impriment le récap du jour, le rapport de la semaine (du lundi au samedi, prêt le vendredi soir pour la réunion de direction du lundi) et le rapport du semestre, sur papier à en-tête.",
+          "Les boutons du haut impriment le récap du jour, et le rapport global de la semaine (tout ce qui a été renseigné du lundi au vendredi, prêt le vendredi après le travail pour la réunion de direction du lundi), sur papier à en-tête.",
         ],
       },
     ],
