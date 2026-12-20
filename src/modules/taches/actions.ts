@@ -15,9 +15,10 @@ import { creerColonneDans, definirValeurDans, deplacerColonneDans, modifierColon
 import { appliquerGesteDans, creerTacheDans, modifierTacheDans, type Executant } from "./creation";
 import { ajouterIntervenantDans, retirerIntervenantDans } from "./intervenants";
 import { lireRef, lireRefs } from "./intervenants-regles";
-import { texteSimple } from "./mise-en-forme";
+import { DESCRIPTION_MAX, texteSimple } from "./mise-en-forme";
 import {
   ajouterSousTacheDans,
+  cocherDansDescriptionDans,
   cocherDansMessageDans,
   cocherSousTacheDans,
   joindreFichier,
@@ -65,7 +66,7 @@ const texte = (donnees: FormData, champ: string) => {
 
 const schemaTache = z.object({
   titre: z.string().trim().min(3, "Indiquez ce qu'il faut faire.").max(160, "Titre trop long : 160 caractères au plus."),
-  description: z.string().max(2000).optional(),
+  description: z.string().max(DESCRIPTION_MAX, `Précisions trop longues : ${DESCRIPTION_MAX} caractères au plus.`).optional(),
   priorite: z.enum(["basse", "normale", "haute", "urgente"]),
   echeance: z.string().regex(DATE_ISO).optional(),
   dateDebut: z.string().regex(DATE_ISO).optional(),
@@ -398,6 +399,14 @@ export async function cocherDansMessage(messageId: string, rang: number): Promis
   return enSuivi(
     (org, qui) => db.transaction((tx) => cocherDansMessageDans(tx, org, messageId, rang, qui)),
     () => "Case mise à jour.",
+  );
+}
+
+export async function cocherDansDescription(tacheId: string, rang: number): Promise<Resultat> {
+  if (!UUID.test(tacheId) || !Number.isInteger(rang) || rang < 0 || rang > 500) return { ok: false, message: "Point invalide." };
+  return enSuivi(
+    (org, qui) => db.transaction((tx) => cocherDansDescriptionDans(tx, org, tacheId, rang, qui)),
+    (r) => `Point de ${r.numero} mis à jour.`,
   );
 }
 

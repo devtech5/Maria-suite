@@ -12,7 +12,7 @@ import { employees, workers } from "@/modules/personnes/schema";
 import type { Acteur } from "./calcul";
 import { estIntervenant } from "./intervenants";
 import type { RefIntervenant } from "./intervenants-regles";
-import { basculerCoche, mentionsDe } from "./mise-en-forme";
+import { basculerCoche, mentionsDe, pointsDeListe } from "./mise-en-forme";
 import { taches, tachesFichiers, tachesIntervenants, tachesMessages, tachesSousTaches } from "./schema";
 import {
   normaliserMessage,
@@ -245,6 +245,25 @@ export async function cocherDansMessageDans(tx: Transaction, organizationId: str
   if (corps === null) throw new Error("Case introuvable.");
   await tx.update(tachesMessages).set({ corps, updatedAt: new Date(), version: sql`${tachesMessages.version} + 1` }).where(eq(tachesMessages.id, messageId));
   await tracer(tx, organizationId, acteur.userId, "tache.message.cocher", m.tacheId, { numero: tache.numero, message: messageId, rang });
+}
+
+/**
+ * Coche un point des précisions de la tâche (sa liste de points, ou une case
+ * posée dans son texte) : toute partie de la tâche, tâche ouverte.
+ */
+export async function cocherDansDescriptionDans(tx: Transaction, organizationId: string, tacheId: string, rang: number, acteur: Acteur): Promise<{ numero: string }> {
+  const tache = await tacheDePartie(tx, organizationId, tacheId, acteur, true);
+  const [ligne] = await tx
+    .select({ description: taches.description })
+    .from(taches)
+    .where(and(eq(taches.id, tacheId), eq(taches.organizationId, organizationId)))
+    .for("update");
+  const description = basculerCoche(ligne?.description ?? "", rang);
+  if (description === null) throw new Error("Point introuvable.");
+  await tx.update(taches).set({ description, updatedAt: new Date(), version: sql`${taches.version} + 1` }).where(eq(taches.id, tacheId));
+  const point = pointsDeListe(description)[rang];
+  await tracer(tx, organizationId, acteur.userId, "tache.description.cocher", tacheId, { numero: tache.numero, rang, titre: point?.texte ?? null, faite: point?.fait ?? null });
+  return { numero: tache.numero };
 }
 
 /** Retire une mise à jour : son auteur seulement. */

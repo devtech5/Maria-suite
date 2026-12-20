@@ -2,11 +2,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { db as Db } from "@/db";
 import { memberships, roles, users } from "@/db/schema";
+import { taches } from "@/modules/taches/schema";
+import { eq } from "drizzle-orm";
 import { newId } from "@/lib/ids";
 import { creerIntervenantPour } from "@/modules/personnes/creation";
 import { appliquerGesteDans, creerTacheDans } from "@/modules/taches/creation";
 import {
   ajouterSousTacheDans,
+  cocherDansDescriptionDans,
   cocherDansMessageDans,
   cocherSousTacheDans,
   modifierSousTacheDans,
@@ -102,5 +105,29 @@ describe("mises à jour et activités", () => {
     expect(suivi.activites.map((a) => a.phrase)).toEqual(expect.arrayContaining(["a créé la tâche", "a publié une mise à jour"]));
 
     await expect(suiviDe(org, tache, { userId: tiers, attribue: false })).rejects.toThrow("n'est pas la vôtre");
+  });
+});
+
+describe("précisions en liste de points", () => {
+  it("se cochent par les parties de la tâche, tâche ouverte", async () => {
+    const liste = "[ ] Commander le ciment\n[ ] Prévenir le chef de chantier\n[ ] Photos de la dalle";
+    const { id: tache } = await db.transaction((tx) =>
+      creerTacheDans(tx, org, { titre: "Préparer le coulage", description: liste, priorite: "normale", executant: { userId: agent } }, chefActeur()),
+    );
+    await db.transaction((tx) => cocherDansDescriptionDans(tx, org, tache, 1, agentActeur()));
+    let [ligne] = await db.select({ description: taches.description, version: taches.version }).from(taches).where(eq(taches.id, tache));
+    expect(ligne.description).toBe("[ ] Commander le ciment\n[x] Prévenir le chef de chantier\n[ ] Photos de la dalle");
+    expect(ligne.version).toBeGreaterThan(1);
+
+    // Décocher, puis une case qui n'existe pas.
+    await db.transaction((tx) => cocherDansDescriptionDans(tx, org, tache, 1, chefActeur()));
+    [ligne] = await db.select({ description: taches.description, version: taches.version }).from(taches).where(eq(taches.id, tache));
+    expect(ligne.description).toBe(liste);
+    await expect(db.transaction((tx) => cocherDansDescriptionDans(tx, org, tache, 3, agentActeur()))).rejects.toThrow("Point introuvable");
+
+    // Un tiers ne coche pas ; une tâche close non plus.
+    await expect(db.transaction((tx) => cocherDansDescriptionDans(tx, org, tache, 0, { userId: tiers, attribue: false }))).rejects.toThrow("n'est pas la vôtre");
+    await db.transaction((tx) => appliquerGesteDans(tx, org, tache, "terminer", agentActeur()));
+    await expect(db.transaction((tx) => cocherDansDescriptionDans(tx, org, tache, 0, agentActeur()))).rejects.toThrow("close");
   });
 });

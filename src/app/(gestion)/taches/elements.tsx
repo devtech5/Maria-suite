@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 
 import { joursAvantEcheance, LIBELLE_PRIORITE, LIBELLE_STATUT, type Geste, type Priorite, type Statut } from "@/modules/taches/calcul";
 import { COULEUR_PRIORITE, COULEUR_STATUT, couleurPersonne, estClose, gesteVers, initiales } from "@/modules/taches/vues";
+import { texteSimple } from "@/modules/taches/mise-en-forme";
 
 import { valeurExecutant } from "./champs-tache";
 import { CelluleChamp } from "./colonnes-ui";
@@ -413,8 +414,8 @@ export function CorpsCarte({ t, compacte = false }: { t: TacheAffichee; compacte
         <CellulePriorite t={t} />
       </LigneFiche>
       <LigneFiche icone="texte" libelle="Remarques">
-        <span className="truncate px-2 text-[var(--encre-douce)]" title={t.description ?? undefined}>
-          {t.description || "—"}
+        <span className="truncate px-2 text-[var(--encre-douce)]" title={t.description ? texteSimple(t.description, 600) : undefined}>
+          {t.description ? texteSimple(t.description) : "—"}
         </span>
       </LigneFiche>
       {colonnes.map((c) => (

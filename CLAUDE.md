@@ -1179,6 +1179,20 @@ pointage inverse. `pointages.projet_id` et `bons_paiement.projet_id` /
 avances, reste dû (négatif : avance non couverte). Le formulaire de
 pointage du Personnel propose aussi le projet.
 
+## Précisions d'une tâche : texte ou liste de points
+
+Demande de la direction (18 décembre 2026). `taches.description` (texte,
+20 000 caractères au plus, `DESCRIPTION_MAX`) prend deux formes au choix
+dans le formulaire (`ChampDescription`) : un texte explicatif, mis en forme
+comme les mises à jour (`mise-en-forme.ts` : puces, cases, gras), ou une
+liste de points, écrite une case par ligne (`[ ] point`, `listeEnTexte`,
+100 points au plus). `estListe` relit la forme. La fiche l'affiche par
+`CorpsMessage` avec l'avancement des cases (`avancementCases`) ; les parties
+de la tâche cochent un point tant qu'elle est ouverte
+(`cocherDansDescriptionDans` : `basculerCoche`, version + 1, tracé
+`tache.description.cocher`). Aucune migration. Les sous-tâches restent à
+part : un point de liste n'a ni responsable ni échéance.
+
 ## Rapport journalier des tâches
 
 `src/modules/taches/rapports*.ts` (règles pures dans `rapports-regles.ts`,

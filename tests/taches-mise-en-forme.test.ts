@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { analyserMessage, basculerCoche, mentionsDe, segmentsDe, texteSimple } from "@/modules/taches/mise-en-forme";
+import { analyserMessage, avancementCases, basculerCoche, estListe, listeEnTexte, mentionsDe, pointsDeListe, segmentsDe, texteSimple } from "@/modules/taches/mise-en-forme";
 import { avancement, normaliserMessage, phraseActivite, tailleLisible, verifierFichier } from "@/modules/taches/suivi-regles";
 
 const COMPTE = "01a1d607-8a7c-76cc-b48a-fea2e68679d7";
@@ -90,5 +90,24 @@ describe("suivi d'une tâche", () => {
       "a modifié la priorité (Haute), l'échéance (retirée)",
     );
     expect(phraseActivite("tache.inconnue", null, null)).toBe("inconnue");
+  });
+
+  it("lit et réécrit les précisions en liste de points", () => {
+    const liste = "[ ] Commander le ciment\n[x] Prévenir le chef\n\n[ ] Photos";
+    expect(estListe(liste)).toBe(true);
+    expect(estListe("Expliquer le contexte\n[ ] une case")).toBe(false);
+    expect(estListe("")).toBe(false);
+    expect(estListe(null)).toBe(false);
+    expect(pointsDeListe(liste)).toEqual([
+      { texte: "Commander le ciment", fait: false },
+      { texte: "Prévenir le chef", fait: true },
+      { texte: "Photos", fait: false },
+    ]);
+    // Points vides retirés, retour à la ligne aplati : un point reste une ligne.
+    expect(listeEnTexte([{ texte: " Coffrage ", fait: false }, { texte: "", fait: false }, { texte: "Fer\nde 10", fait: true }])).toBe("[ ] Coffrage\n[x] Fer de 10");
+    expect(listeEnTexte(pointsDeListe(liste))).toBe("[ ] Commander le ciment\n[x] Prévenir le chef\n[ ] Photos");
+    expect(avancementCases(liste)).toEqual({ faites: 1, total: 3 });
+    expect(avancementCases("Un long texte sans case")).toEqual({ faites: 0, total: 0 });
+    expect(phraseActivite("tache.description.cocher", { titre: "Photos", faite: true }, null)).toBe("a coché le point « Photos »");
   });
 });
