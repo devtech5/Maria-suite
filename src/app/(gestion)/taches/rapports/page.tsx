@@ -19,7 +19,7 @@ const LIEN = "inline-flex h-cible items-center rounded-lg border border-[var(--f
  * Suivi des rapports journaliers, jour par jour : qui a rendu son rapport,
  * qui manque, ce qui est terminé et ce qui bloque, service par service. Qui
  * suit les rapports voit toute l'entreprise ; un supérieur, son équipe
- * directe. Les récaps de la semaine et du semestre s'impriment d'ici.
+ * directe. Le récap du jour et le rapport global de la semaine s'impriment d'ici.
  */
 export default async function PageSuiviRapports({ searchParams }: PageProps<"/taches/rapports">) {
   const session = await exigerEntreprise();
@@ -56,9 +56,6 @@ export default async function PageSuiviRapports({ searchParams }: PageProps<"/ta
                 </Link>
                 <Link href={`/imprimer/rapport-taches?periode=semaine&jour=${jour}`} className={LIEN}>
                   Rapport de la semaine
-                </Link>
-                <Link href={`/imprimer/rapport-taches?periode=semestre&jour=${jour}`} className={LIEN}>
-                  Rapport du semestre
                 </Link>
               </>
             )}

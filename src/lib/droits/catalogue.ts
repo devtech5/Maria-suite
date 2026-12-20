@@ -677,7 +677,7 @@ export const DROITS = [
     libelle: "Suivre les rapports journaliers",
     description:
       "Voir les rapports journaliers de tous les collaborateurs, service par service, les " +
-      "valider ou les renvoyer, imprimer le récap de la semaine et celui du semestre. Le " +
+      "valider ou les renvoyer, imprimer le récap du jour et le rapport global de la semaine. Le " +
       "supérieur hiérarchique valide déjà ceux de son équipe sans ce droit.",
   },
   {

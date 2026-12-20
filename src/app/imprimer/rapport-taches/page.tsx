@@ -19,19 +19,16 @@ import {
   jourSeul,
   lignesDeStatut,
   manquants,
-  moisDe,
-  recapParMois,
   recapParService,
   semaineDe,
-  semestreDe,
 } from "@/modules/taches/rapports-regles";
 
 export const metadata: Metadata = { title: "Rapport des tâches" };
 
 /**
- * Le récap des tâches d'un jour, d'une semaine (lundi à samedi, imprimé le
- * vendredi pour la réunion de direction du lundi) ou d'un semestre, sur
- * papier à en-tête. `?periode=jour|semaine|semestre&jour=AAAA-MM-JJ`.
+ * Le récap des tâches d'un jour, ou le rapport global de la semaine (lundi
+ * au vendredi, imprimé le vendredi après le travail pour la réunion de
+ * direction du lundi), sur papier à en-tête. `?periode=jour|semaine&jour=AAAA-MM-JJ`.
  * Réservé à qui suit les rapports.
  */
 export default async function RapportTachesImprime({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -44,8 +41,8 @@ export default async function RapportTachesImprime({ searchParams }: { searchPar
   const p = await searchParams;
   const { jour: aujourdhui } = await maintenantPour(org);
   const jour = typeof p.jour === "string" && estJour(p.jour) && p.jour <= aujourdhui ? p.jour : aujourdhui;
-  const genre = p.periode === "jour" || p.periode === "semestre" ? p.periode : "semaine";
-  const periode = genre === "jour" ? jourSeul(jour) : genre === "semestre" ? semestreDe(jour) : semaineDe(jour);
+  const genre = p.periode === "jour" ? "jour" : "semaine";
+  const periode = genre === "jour" ? jourSeul(jour) : semaineDe(jour);
   const fin = periode.au < aujourdhui ? periode.au : aujourdhui;
 
   const [qui, rapports, retards, creees, identite] = await Promise.all([
@@ -57,8 +54,7 @@ export default async function RapportTachesImprime({ searchParams }: { searchPar
   ]);
   const jours = joursOuvres(periode.du, periode.au, aujourdhui);
   const { services, total } = recapParService(rapports, qui, jours);
-  const limite = genre === "semestre" ? 40 : 25;
-  const lundi = ajouterJours(periode.au, 2);
+  const lundi = ajouterJours(periode.au, 3);
 
   const d: DonneesRapportPeriode = {
     periode,
@@ -66,10 +62,9 @@ export default async function RapportTachesImprime({ searchParams }: { searchPar
     services,
     total,
     creees,
-    terminees: lignesDeStatut(rapports, "terminee", limite),
+    terminees: lignesDeStatut(rapports, "terminee", 30),
     bloquees: lignesDeStatut(rapports, "bloquee", 20),
     retards,
-    mois: genre === "semestre" ? recapParMois(rapports, moisDe(periode.du, periode.au)) : undefined,
     sansRapport: genre === "jour" ? manquants(qui, rapports, jour) : undefined,
     reunion: genre === "semaine" ? jourLisible(lundi) : null,
   };

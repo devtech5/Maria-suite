@@ -1200,12 +1200,13 @@ les droits) ; jamais l'auteur. Écrans : `/taches/rapport` (le sien),
 `/taches/rapports` (suivi du jour par service ; un supérieur voit son équipe
 directe), `/taches/rapports/[id]`. Impressions : `/imprimer/rapport-journalier/[id]`,
 fiche vierge `/imprimer/rapport-journalier`, récap
-`/imprimer/rapport-taches?periode=jour|semaine|semestre&jour=` (semaine du
-lundi au samedi, semestre civil ; réservé à `taches.rapport.suivre`).
+`/imprimer/rapport-taches?periode=jour|semaine&jour=` (semaine du lundi au
+vendredi ; pas de rapport semestriel, retiré à la demande du propriétaire ;
+réservé à `taches.rapport.suivre`).
 Attendus : collaborateurs en poste avec un compte actif × jours ouvrés
-(lundi à samedi) écoulés. Rappels (`rappelerRapportsApresReponse`, coque de
+(lundi à vendredi) écoulés. Rappels (`rappelerRapportsApresReponse`, coque de
 gestion, une vérification par quart d'heure) : à 17 h 30 à qui n'a rien
-soumis, le vendredi à 18 h à qui suit les rapports ; une fois chacun
+soumis (lundi à vendredi), le vendredi à 18 h à qui suit les rapports ; une fois chacun
 (`rapports_journaliers_rappels`).
 
 ## Évaluation des collaborateurs
