@@ -623,7 +623,7 @@ export function ListeArchives({
                   disabled={enCours}
                   aria-label={`Ouvrir ${a.titre}`}
                   title={`Ouvrir ${a.nomFichier}`}
-                  className={`relative flex aspect-[4/3] items-center justify-center overflow-hidden ${vignette ? "bg-[var(--surface-creuse)]" : FOND_FAMILLE[f]}`}
+                  className={`relative flex aspect-[4/3] items-center justify-center overflow-hidden ${vignette ? "bg-nuit" : FOND_FAMILLE[f]}`}
                 >
                   {vignette ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -638,14 +638,33 @@ export function ListeArchives({
                   <span className="absolute top-1.5 left-1.5 rounded bg-nuit/85 px-1 py-px text-[9px] font-bold tracking-wide text-white uppercase backdrop-blur-sm">
                     {libelleFormat(a.typeMime)}
                   </span>
-                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/55 to-transparent px-2 pt-6 pb-1.5 text-left">
-                    <span
-                      className={`line-clamp-2 text-xs leading-snug font-semibold text-white drop-shadow ${retiree ? "line-through decoration-1" : ""}`}
-                      title={a.titre}
-                    >
-                      {a.titre}
+                  {vignette ? (
+                    // Image déposée : une affiche. Dégradé bleu nuit, titre blanc
+                    // centré et pastille « Aperçu → », sur le modèle de la direction.
+                    <span className="absolute inset-0 flex flex-col items-center justify-end gap-1.5 bg-gradient-to-t from-nuit-profond via-nuit/45 via-40% to-transparent px-2 pb-3 text-center">
+                      <span
+                        className={`line-clamp-2 text-[13px] leading-tight font-extrabold text-white drop-shadow-md sm:text-sm ${retiree ? "line-through decoration-1" : ""}`}
+                        title={a.titre}
+                      >
+                        {a.titre}
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[10px] font-extrabold tracking-widest text-nuit uppercase shadow-md transition group-hover:gap-2">
+                        Aperçu
+                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="size-3" aria-hidden>
+                          <path d="M4 10h12M11 5l5 5-5 5" />
+                        </svg>
+                      </span>
                     </span>
-                  </span>
+                  ) : (
+                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/55 to-transparent px-2 pt-6 pb-1.5 text-left">
+                      <span
+                        className={`line-clamp-2 text-xs leading-snug font-semibold text-white drop-shadow ${retiree ? "line-through decoration-1" : ""}`}
+                        title={a.titre}
+                      >
+                        {a.titre}
+                      </span>
+                    </span>
+                  )}
                 </button>
                 <div className="flex min-w-0 flex-1 flex-col gap-1 px-2 py-1.5">
                   <p className="chiffres truncate text-[10px] text-[var(--encre-faible)]" title={`${a.nomFichier} · ${JOUR.format(new Date(a.deposeLeIso))}${mode !== "personnel" ? ` · ${a.auteur}` : ""}${a.dossier ? ` · ${a.dossier}` : ""}`}>
