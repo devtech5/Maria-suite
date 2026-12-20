@@ -667,7 +667,7 @@ export function ListeArchives({
             const { retiree } = etatDe(a);
             return (
               <li key={a.id} className={`px-4 py-3 transition-colors hover:bg-[var(--surface-creuse)]/40 ${retiree ? "bg-[var(--surface-creuse)]/50" : ""}`}>
-                <div className="flex items-start gap-3">
+                <div className="flex flex-wrap items-start gap-3">
                   <button
                     type="button"
                     onClick={() => ouvrir(a)}
@@ -679,7 +679,7 @@ export function ListeArchives({
                     <IconeFichier famille={f} extension={extensionDe(a.nomFichier)} className="h-12 w-auto" />
                   </button>
 
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-60">
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className={`truncate text-sm font-semibold ${retiree ? "line-through decoration-1" : ""}`}>{a.titre}</span>
                       {pastilleEtat(a)}
@@ -702,7 +702,7 @@ export function ListeArchives({
                     </p>
                   </div>
 
-                  <div className="flex shrink-0 flex-wrap items-start justify-end gap-1.5">{boutons(a)}</div>
+                  <div className="actions-ligne flex max-w-full shrink-0 flex-wrap items-start justify-end gap-1.5">{boutons(a)}</div>
                 </div>
                 {formulaireGeste(a)}
               </li>
