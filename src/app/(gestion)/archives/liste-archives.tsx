@@ -608,59 +608,6 @@ export function ListeArchives({
             const f = familleDe(a.typeMime);
             const { retiree } = etatDe(a);
             const vignette = vignettes[a.id];
-            if (vignette) {
-              // Image déposée : elle occupe toute la carte, le texte se pose
-              // dessus sur un dégradé bleu nuit, comme une affiche.
-              return (
-                <li
-                  key={a.id}
-                  className={`group flex flex-col overflow-hidden rounded-2xl border border-[var(--filet)] bg-[var(--surface)] shadow-sm transition hover:-translate-y-0.5 hover:border-or hover:shadow-md ${
-                    retiree ? "opacity-70" : ""
-                  } ${geste?.id === a.id ? "col-span-2" : ""}`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => ouvrir(a)}
-                    disabled={enCours}
-                    aria-label={`Ouvrir ${a.titre}`}
-                    title={`Ouvrir ${a.nomFichier}`}
-                    className="relative block aspect-[3/4] w-full overflow-hidden bg-nuit text-center"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={vignette} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105" />
-                    <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-nuit-profond via-nuit/50 via-45% to-transparent" />
-                    <span className="absolute top-2 left-2 rounded-md bg-nuit/85 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase backdrop-blur-sm">
-                      {libelleFormat(a.typeMime)}
-                    </span>
-                    <span className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-1 px-3 pb-4 text-white">
-                      <span className={`line-clamp-2 text-base leading-tight font-extrabold drop-shadow-md sm:text-lg ${retiree ? "line-through decoration-1" : ""}`}>
-                        {a.titre}
-                      </span>
-                      <span className="chiffres line-clamp-2 text-[11px] leading-snug text-white/80">
-                        {a.numero} · {JOUR.format(new Date(a.deposeLeIso))}
-                        {mode !== "personnel" && ` · ${a.auteur}`}
-                        {a.dossier && ` · ${a.dossier}`}
-                      </span>
-                      <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[11px] font-extrabold tracking-widest text-nuit uppercase shadow-md transition group-hover:gap-2.5">
-                        Aperçu
-                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-3.5" aria-hidden>
-                          <path d="M4 10h12M11 5l5 5-5 5" />
-                        </svg>
-                      </span>
-                    </span>
-                  </button>
-                  <div className="flex min-w-0 flex-col gap-1.5 p-3">
-                    <div className="flex flex-wrap gap-1">
-                      {pastilleEtat(a)}
-                      {pastillesSuivi(a)}
-                    </div>
-                    {(etatDe(a).gerable || mode === "supervision") && <div className="flex flex-wrap justify-end gap-1">{boutons(a)}</div>}
-                    {retiree && <p className="text-[11px] text-danger-600">Motif : {a.motifRetrait}</p>}
-                    {formulaireGeste(a)}
-                  </div>
-                </li>
-              );
-            }
             return (
               <li
                 key={a.id}
