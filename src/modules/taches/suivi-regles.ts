@@ -130,6 +130,8 @@ export function phraseActivite(action: string, apres: Trace, avant: Trace): stri
       return "a publié une mise à jour";
     case "tache.message.cocher":
       return "a coché une case d'une mise à jour";
+    case "tache.description.cocher":
+      return `${apres?.faite ? "a coché" : "a décoché"} le point « ${chaine(apres?.titre) ?? "…"} »`;
     case "tache.fichier.ajouter":
       return `a joint « ${chaine(apres?.nom) ?? "un fichier"} »`;
     case "tache.fichier.supprimer":

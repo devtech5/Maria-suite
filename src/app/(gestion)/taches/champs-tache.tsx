@@ -1,6 +1,7 @@
 import { CLASSE_CHAMP } from "@/components/ui/primitives";
 import { LIBELLE_PRIORITE, type Priorite } from "@/modules/taches/calcul";
 
+import { ChampDescription } from "./champ-description";
 import type { PersonnePossible } from "./types";
 
 /** Un collaborateur du Personnel, avec sa fonction. */
@@ -70,16 +71,7 @@ export function ChampsTache({
           className={CLASSE_CHAMP}
         />
       </label>
-      <label className="block">
-        <span className={libelle}>Précisions</span>
-        <textarea
-          name="description"
-          maxLength={2000}
-          rows={2}
-          defaultValue={initial?.description ?? ""}
-          className={`${CLASSE_CHAMP} h-auto py-2`}
-        />
-      </label>
+      <ChampDescription initial={initial?.description} libelle={libelle} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className="block">
           <span className={libelle}>Priorité</span>

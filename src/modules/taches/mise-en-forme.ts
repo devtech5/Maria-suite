@@ -136,3 +136,63 @@ export function texteSimple(corps: string, max = 140): string {
     .trim();
   return brut.length > max ? `${brut.slice(0, max - 1)}…` : brut;
 }
+
+// ------------------------------------------------------------------ précisions d'une tâche
+
+/** Longueur maximale des précisions d'une tâche : un long texte explicatif y tient. */
+export const DESCRIPTION_MAX = 20_000;
+/** Nombre maximal de points dans la liste d'une tâche. */
+export const POINTS_MAX = 100;
+
+export interface PointListe {
+  texte: string;
+  fait: boolean;
+}
+
+/**
+ * Les précisions d'une tâche sont-elles une liste de points ? Oui quand chaque
+ * ligne non vide est une case, à cocher ou cochée, et qu'il y en a au moins une.
+ * Sinon c'est un texte, qui peut lui-même porter puces et cases.
+ */
+export function estListe(corps: string | null | undefined): boolean {
+  if (!corps) return false;
+  const lignes = corps.split("\n").filter((l) => l.trim() !== "");
+  return lignes.length > 0 && lignes.every((l) => COCHE.test(l));
+}
+
+/** Les points d'une liste, dans l'ordre ; les lignes qui ne sont pas des cases sont ignorées. */
+export function pointsDeListe(corps: string | null | undefined): PointListe[] {
+  if (!corps) return [];
+  const points: PointListe[] = [];
+  for (const ligne of corps.split("\n")) {
+    const coche = COCHE.exec(ligne);
+    if (coche) points.push({ texte: coche[2].trim(), fait: coche[1] !== " " });
+  }
+  return points;
+}
+
+/**
+ * La liste remise en texte, une case par ligne. Les points vides sont retirés,
+ * un retour à la ligne saisi dans un point devient une espace (un point tient
+ * sur une ligne, sinon il deviendrait deux points).
+ */
+export function listeEnTexte(points: PointListe[]): string {
+  return points
+    .map((p) => ({ texte: p.texte.replace(/\s*\n\s*/g, " ").trim(), fait: p.fait }))
+    .filter((p) => p.texte !== "")
+    .map((p) => `${p.fait ? "[x]" : "[ ]"} ${p.texte}`)
+    .join("\n");
+}
+
+/** Avancement des cases d'un texte : cochées sur total (total 0 : aucune case). */
+export function avancementCases(corps: string | null | undefined): { faites: number; total: number } {
+  let faites = 0;
+  let total = 0;
+  for (const ligne of (corps ?? "").split("\n")) {
+    const coche = COCHE.exec(ligne);
+    if (!coche) continue;
+    total++;
+    if (coche[1] !== " ") faites++;
+  }
+  return { faites, total };
+}

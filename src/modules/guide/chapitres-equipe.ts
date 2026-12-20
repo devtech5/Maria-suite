@@ -35,6 +35,15 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         ],
       },
       {
+        ancre: "precisions",
+        titre: "Précisions : texte explicatif ou liste de points",
+        texte: [
+          "En créant ou en modifiant une tâche, le champ « Précisions » prend l'une de deux formes. « Texte explicatif » : un long texte, jusqu'à 20 000 caractères, pour le contexte, les consignes et les étapes ; « - » en début de ligne fait une puce, « [ ] » une case à cocher, **gras** met en gras.",
+          "« Liste de points » : un point par ligne, Entrée passe au suivant, × retire un point. La fiche de la tâche affiche la liste avec ses cases et son avancement (3 / 5 faits) ; le responsable, les intervenants, le créateur et qui attribue cochent les points tant que la tâche est ouverte, et chaque coche entre dans les activités.",
+        ],
+        etapes: ["Cliquez « Nouvelle tâche » ou « Modifier ».", "Choisissez « Texte explicatif » ou « Liste de points ».", "Cochez les points dans la fiche quand ils sont faits."],
+      },
+      {
         ancre: "colonnes",
         titre: "Colonnes personnalisées",
         texte: [
@@ -120,6 +129,13 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         choix: ["Elle est arrondie à 3", "Elle est refusée : un nombre entier, sans virgule", "Elle est enregistrée telle quelle"],
         bonne: 1,
         explication: "Comme tout montant de Maria Suite, un nombre est entier : la somme au pied du groupe reste exacte.",
+      },
+      {
+        cle: "taches-precisions-liste",
+        question: "Comment écrire une tâche faite de plusieurs points à cocher ?",
+        choix: ["En créant une tâche par point", "Dans « Précisions », forme « Liste de points » : chaque point se coche ensuite dans la fiche", "En séparant les points par des virgules dans le titre"],
+        bonne: 1,
+        explication: "La liste de points garde les points dans la tâche elle-même ; chacun se coche, et l'avancement s'affiche.",
       },
       {
         cle: "taches-sous-taches",

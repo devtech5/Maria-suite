@@ -2,8 +2,10 @@
 
 import { useState, type ReactNode } from "react";
 
-import { modifierTache } from "@/modules/taches/actions";
+import { CorpsMessage } from "@/components/ui/texte-mis-en-forme";
+import { cocherDansDescription, modifierTache } from "@/modules/taches/actions";
 import { LIBELLE_PRIORITE, LIBELLE_STATUT } from "@/modules/taches/calcul";
+import { avancementCases, estListe } from "@/modules/taches/mise-en-forme";
 import { COULEUR_PRIORITE, COULEUR_STATUT } from "@/modules/taches/vues";
 
 import { ChampsTache, valeurExecutant } from "./champs-tache";
@@ -113,7 +115,7 @@ export function FicheTache({ tache: t, sansEnTete = false }: { tache: TacheAffic
         </span>
       </div>
 
-      {t.description && <p className="whitespace-pre-line rounded-lg bg-[var(--surface-creuse)] p-3 text-sm">{t.description}</p>}
+      {t.description && <Precisions t={t} />}
 
       <dl>
         {ligne(
@@ -178,6 +180,36 @@ export function FicheTache({ tache: t, sansEnTete = false }: { tache: TacheAffic
           ),
         )}
       </dl>
+    </div>
+  );
+}
+
+/**
+ * Les précisions de la tâche : texte explicatif ou liste de points, mis en
+ * forme comme les mises à jour. Les parties de la tâche cochent les points
+ * tant qu'elle est ouverte.
+ */
+function Precisions({ t }: { t: TacheAffichee }) {
+  const { peutRemplir, lancer, enCours } = useTaches();
+  const description = t.description ?? "";
+  const ouverte = t.statut !== "terminee" && t.statut !== "annulee";
+  const cochable = peutRemplir(t) && ouverte;
+  const { faites, total } = avancementCases(description);
+  const liste = estListe(description);
+  return (
+    <div className="rounded-lg bg-[var(--surface-creuse)] p-3">
+      {total > 0 && (
+        <div className="mb-2 flex items-center gap-2 text-xs text-[var(--encre-douce)]">
+          <span className="font-semibold">{liste ? "Liste de points" : "Points à cocher"}</span>
+          <span className="chiffres">
+            {faites} / {total} fait{faites > 1 ? "s" : ""}
+          </span>
+          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--filet)]">
+            <span className="block h-full rounded-full bg-[#00c875]" style={{ width: `${Math.round((faites * 100) / total)}%` }} />
+          </span>
+        </div>
+      )}
+      <CorpsMessage corps={description} cocher={cochable ? (rang) => lancer(() => cocherDansDescription(t.id, rang)) : undefined} desactive={enCours} />
     </div>
   );
 }
