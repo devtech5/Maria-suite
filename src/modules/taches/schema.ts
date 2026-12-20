@@ -6,6 +6,7 @@ import { organizations } from "@/db/schema/tenancy";
 import { employees, workers } from "@/modules/personnes/schema";
 
 import type { OptionsColonne } from "./colonnes";
+import type { TacheEvaluee } from "./evaluations-regles";
 import type { LigneRapport } from "./rapports-regles";
 
 /**
@@ -334,3 +335,63 @@ export const rapportsJournaliersRappels = pgTable(
     check("rapports_journaliers_rappels_genre", sql`${t.genre} in ('rappel', 'semaine')`),
   ],
 );
+
+/**
+ * Évaluation d'un collaborateur sur ses tâches, pour une période. Ses chiffres
+ * sont FIGÉS à chaque calcul (`taches_detail`, compteurs, taux, note) : une
+ * tâche rouverte plus tard ne change pas une évaluation publiée. Brouillon
+ * tant que la direction la travaille ; publiée, le collaborateur la voit et
+ * elle ne bouge plus. Numéro `EVA-AAAA-NNNNN`. Notes en DIXIÈMES sur 20,
+ * pourcentages entiers. Règles dans `./evaluations-regles.ts`.
+ */
+export const evaluationsCollaborateurs = pgTable(
+  "evaluations_collaborateurs",
+  {
+    id: primaryId(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    numero: text("numero").notNull(),
+    employeeId: uuid("employee_id")
+      .notNull()
+      .references(() => employees.id, { onDelete: "cascade" }),
+    /** Le compte du collaborateur au moment de l'évaluation : c'est lui qui la lit. */
+    userId: uuid("user_id"),
+    periodeDebut: date("periode_debut").notNull(),
+    periodeFin: date("periode_fin").notNull(),
+    /** `brouillon`, `publiee`. */
+    statut: text("statut").notNull().default("brouillon"),
+    /** Jour du dernier calcul : les tâches pas encore échues à ce jour ne comptent pas. */
+    calculeAu: date("calcule_au").notNull(),
+    tachesDetail: jsonb("taches_detail").$type<TacheEvaluee[]>().notNull().default(sql`'[]'::jsonb`),
+    tachesComptees: integer("taches_comptees").notNull().default(0),
+    tachesTerminees: integer("taches_terminees").notNull().default(0),
+    tachesATemps: integer("taches_a_temps").notNull().default(0),
+    tauxRealisation: integer("taux_realisation").notNull().default(0),
+    tauxPonctualite: integer("taux_ponctualite"),
+    noteTaches: integer("note_taches"),
+    /** Appréciation de la direction, sur 20 en dixièmes. Facultative. */
+    noteAppreciation: integer("note_appreciation"),
+    noteFinale: integer("note_finale"),
+    commentaire: text("commentaire"),
+    evalueParUserId: uuid("evalue_par_user_id").notNull(),
+    publieeLe: timestamp("publiee_le", { withTimezone: true }),
+    ...timestamps,
+    ...rowVersion,
+  },
+  (t) => [
+    unique("evaluations_collaborateurs_numero_unique").on(t.organizationId, t.numero),
+    index("evaluations_collaborateurs_employe_idx").on(t.organizationId, t.employeeId, t.periodeDebut),
+    index("evaluations_collaborateurs_compte_idx").on(t.organizationId, t.userId),
+    check("evaluations_collaborateurs_statut", sql`${t.statut} in ('brouillon', 'publiee')`),
+    check("evaluations_collaborateurs_periode", sql`${t.periodeDebut} <= ${t.periodeFin}`),
+    check("evaluations_collaborateurs_taux", sql`${t.tauxRealisation} BETWEEN 0 AND 100 AND (${t.tauxPonctualite} IS NULL OR ${t.tauxPonctualite} BETWEEN 0 AND 100)`),
+    check(
+      "evaluations_collaborateurs_notes",
+      sql`(${t.noteTaches} IS NULL OR ${t.noteTaches} BETWEEN 0 AND 200) AND (${t.noteAppreciation} IS NULL OR ${t.noteAppreciation} BETWEEN 0 AND 200) AND (${t.noteFinale} IS NULL OR ${t.noteFinale} BETWEEN 0 AND 200)`,
+    ),
+    check("evaluations_collaborateurs_publiee_datee", sql`${t.statut} <> 'publiee' OR ${t.publieeLe} IS NOT NULL`),
+  ],
+);
+
+export type EvaluationCollaborateur = typeof evaluationsCollaborateurs.$inferSelect;
