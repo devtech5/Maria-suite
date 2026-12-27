@@ -2,6 +2,7 @@
   "name": "maria-suite",
   "version": "0.1.0",
   "private": true,
+  "license": "UNLICENSED",
   "scripts": {
     "dev": "next dev",
     "dev:local": "dotenv -v DATABASE_URL=pglite:./.pglite -v STOCKAGE_LOCAL=./.pglite/fichiers -- next dev",
