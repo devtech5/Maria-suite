@@ -107,3 +107,9 @@ Trois frontières, parce que la question posée n'est pas la même selon l'écra
 Pour vérifier la chaîne de bout en bout, il faut un build de production —
 `digest` n'existe pas en développement, et l'overlay de Next masque la
 frontière.
+
+## Licence
+
+Logiciel propriétaire, tous droits réservés. © 2026 Kadio Pierre Michael.
+Toute copie, modification, réutilisation ou exploitation demande son accord
+écrit préalable : voir [LICENSE](LICENSE).
