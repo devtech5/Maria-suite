@@ -4,11 +4,12 @@ const ONGLETS = [
   { cle: "fiche", libelle: "Fiche", suffixe: "" },
   { cle: "dqe", libelle: "DQE", suffixe: "/dqe" },
   { cle: "budget", libelle: "Budget", suffixe: "/budget" },
-  { cle: "journal", libelle: "Journal", suffixe: "/journal" },
+  { cle: "suivi", libelle: "Suivi des travaux", suffixe: "/suivi" },
+  { cle: "journal", libelle: "Journal de chantier", suffixe: "/journal" },
   { cle: "pointage", libelle: "Pointage", suffixe: "/pointage" },
 ] as const;
 
-/** Onglets de la fiche chantier : la fiche, le DQE, le budget par poste, le journal quotidien, le pointage des intervenants. */
+/** Onglets de la fiche chantier : la fiche, le DQE, le budget par poste, le suivi quotidien des travaux, le journal, le pointage des intervenants. */
 export function OngletsChantier({ projetId, actif }: { projetId: string; actif: (typeof ONGLETS)[number]["cle"] }) {
   return (
     <nav aria-label="Chantier" className="mb-5 flex gap-1 overflow-x-auto border-b border-[var(--filet)] print:hidden">

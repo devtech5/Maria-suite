@@ -62,7 +62,7 @@ async function executer(s: Session, m: Mutation): Promise<Resultat | { conflit: 
         .select({ version: journauxChantier.version, redacteur: users.fullName })
         .from(journauxChantier)
         .leftJoin(users, eq(users.id, journauxChantier.redigeParUserId))
-        .where(and(eq(journauxChantier.organizationId, s.organizationId), eq(journauxChantier.projetId, d.projetId), eq(journauxChantier.jour, d.jour), isNull(journauxChantier.deletedAt)));
+        .where(and(eq(journauxChantier.organizationId, s.organizationId), eq(journauxChantier.projetId, d.projetId), eq(journauxChantier.jour, d.jour), eq(journauxChantier.modele, "journal"), isNull(journauxChantier.deletedAt)));
       if (conflitJournal(m.baseVersion, courante?.version ?? null, d.forcer === true)) {
         return {
           conflit: `La page du ${d.jour.split("-").reverse().join("/")} a été modifiée en ligne${courante?.redacteur ? ` par ${courante.redacteur}` : ""} pendant que vous étiez hors ligne.`,
