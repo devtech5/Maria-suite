@@ -1035,6 +1035,15 @@ dossier demande `comptabilite.ecriture.consulter`, plus le droit de préparer
 la paie pour la section 7 (`sectionOuverte`). Relance dès le 5 du mois suivant, puis
 chaque semaine, à partir de janvier 2027 (`PREMIER_MOIS_RAPPELE`).
 
+## Pouvoirs de dépense
+
+`plafonds_approbation` : montant le plus élevé qu'un rôle approuve seul, fixé
+par le propriétaire dans `/membres/roles` ; pas de ligne, pas de plafond.
+`refusPlafond` (`src/modules/tresorerie/plafonds.ts`) se vérifie dans la
+transaction de chaque approbation (dépense, bon de caisse, bon de commande
+interne) et à chaque correction qui augmente un montant. Tout nouveau circuit
+qui engage de l'argent doit l'appeler.
+
 ## Calculs chantier
 
 `src/modules/calculs/` (règles pures dans `regles.ts`). Béton et fer,

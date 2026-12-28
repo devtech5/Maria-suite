@@ -34,6 +34,7 @@ import {
   type NatureBon,
   type NatureCompte,
 } from "./calcul";
+import { refusPlafond } from "./plafonds";
 import {
   arretesCaisse,
   avancesTresorerie,
@@ -503,6 +504,8 @@ export async function deciderBonDans(
   if (b.demandeParUserId === acteur.userId && !acteur.estProprietaire) {
     throw new Error("Vous ne pouvez pas décider de votre propre demande : un autre doit l'approuver.");
   }
+  const refus = decision.approuve ? await refusPlafond(tx, organizationId, acteur, b.montant) : null;
+  if (refus) throw new Error(refus);
   await tx
     .update(bonsCaisse)
     .set({

@@ -12,6 +12,7 @@ import { tiers } from "@/modules/tiers/schema";
 
 import { categorieConnue, depasseBudget, ecritureDepense, refusApprobation, suiviBudget, transitionDepense } from "./calcul";
 import { compteTresorerieDe } from "@/modules/tresorerie/creation";
+import { refusPlafond } from "@/modules/tresorerie/plafonds";
 import {
   depenses,
   piecesProjet,
@@ -222,6 +223,8 @@ export async function approuverDepenseDans(
   if (!transitionDepense(depense.statut, "approuvee")) throw new Error(`${depense.numero} n'est plus à approuver.`);
   const refus = refusApprobation(depense.demandeeParUserId, approbateur.userId, approbateur.estProprietaire);
   if (refus) throw new Error(refus);
+  const auDela = await refusPlafond(tx, organizationId, approbateur, depense.montant);
+  if (auDela) throw new Error(auDela);
 
   if (depense.projetId && budget !== null && !accepterDepassement) {
     // Verrouille le projet : deux approbations simultanées ne passent pas

@@ -9,6 +9,7 @@ import { prochainNumero, type Transaction } from "@/lib/sequences";
 import { estNomComplet, MESSAGE_NOM_COMPLET } from "./beneficiaire";
 import { resoudreBeneficiaire, type FicheBeneficiaire } from "./creation";
 import { lireLignes, lireRemiseCommande, totalCommande, type LigneCommandeInterne, type RemiseCommande } from "./commandes-internes";
+import { refusPlafond } from "./plafonds";
 import { bonsCommandeInterne } from "./schema";
 
 /**
@@ -173,6 +174,8 @@ export async function deciderCommandeInterneDans(
   if (c.demandeParUserId === acteur.userId && !acteur.estProprietaire) {
     throw new Error("Vous ne pouvez pas décider de votre propre demande : un autre doit l'approuver.");
   }
+  const refus = decision.approuve ? await refusPlafond(tx, organizationId, acteur, c.total) : null;
+  if (refus) throw new Error(refus);
   await tx
     .update(bonsCommandeInterne)
     .set({
