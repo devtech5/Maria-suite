@@ -997,6 +997,31 @@ l'avoir d'une telle facture ne s'annule pas. Une situation facturée ne
 s'annule qu'après sa facture. L'avoir reprend compte et taux exacts des
 lignes de la facture (`alignerLignesAvoir`).
 
+## Rentabilité des chantiers
+
+`src/modules/comptabilite/chantiers*.ts` (règles pures dans
+`chantiers-regles.ts`), écrans `/comptabilite/chantiers`, `[id]` et
+`imputer`. Née du programme comptable 2027 de la direction. Marge réelle =
+travaux exécutés (cumul de la dernière situation, ou facturé HT s'il est plus
+élevé) − coût réel HT ; jamais encaissé − payé, qui est la « trésorerie du
+chantier » (TTC). Coût réel = dépenses approuvées ou payées + pointages +
+prestations réalisées (qui portent déjà `projet_id`) + pièces imputées.
+
+`imputations_chantier` rattache une pièce à UN chantier et une nature de coût
+(`facture_fournisseur`, `bon_caisse`, `avance_justifiee`, `sortie_stock`,
+`encaissement`) sans toucher à son circuit : le montant se relit sur la
+pièce, corrigée ou annulée le chantier suit. Une facture dont la commande est
+entrée en stock est refusée (`parStock`) : ses sorties coûtent au chantier.
+Un bon de paiement d'intervenant n'est pas un coût (le pointage l'est déjà),
+il ne compte que dans le payé. La nature proposée vient du compte de charge
+(`posteDuCompte`, préfixe le plus long).
+
+Coût prévu : `budgets_chantier` (par nature, HT), sinon déboursé du DQE,
+sinon `projets.budget`. Un chantier en cours sans aucun des trois est signalé
+(`manqueBudget`), sans blocage. Écrire demande
+`comptabilite.ecriture.enregistrer`. `chantiersRentabilite(org, { au })`
+arrête la lecture à une date.
+
 ## Calculs chantier
 
 `src/modules/calculs/` (règles pures dans `regles.ts`). Béton et fer,
