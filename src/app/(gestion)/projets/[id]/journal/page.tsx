@@ -5,9 +5,13 @@ import { notFound } from "next/navigation";
 import { AjoutPhotosJournal, ChoixJour, DecisionJournal, FormulaireJournal, RetraitPhotoJournal, type ValeursJournal } from "@/components/projets/journal-chantier";
 import { Visionneuse } from "@/components/ui/fichiers";
 import { EnTetePage, Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
+import { identiteEntreprise } from "@/lib/identite";
+import { dqeDe } from "@/modules/projets/dqe";
+import { UNITES, estUnite } from "@/modules/projets/dqe-regles";
 import { accesChantier } from "@/modules/projets/journal-acces";
 import { signerPhotosJournal } from "@/modules/projets/journal-actions";
-import { aujourdhuiLocal, chantierOuvert, effectifPointe, journauxDuProjet, pageDuJour } from "@/modules/projets/journal";
+import { aujourdhuiLocal, chantierOuvert, effectifPointe, fichePreparee, journauxDuProjet, pageDuJour } from "@/modules/projets/journal";
+import { avancementTravaux, effectifFiche, type FicheJournal } from "@/modules/projets/journal-fiche";
 import { LIBELLE_METEO, LIBELLE_SENS_MATERIEL, LIBELLE_STATUT_JOURNAL, afficherQuantite, estMeteo, journalModifiable, type StatutJournal } from "@/modules/projets/journal-regles";
 import { ajouterJours } from "@/modules/presences/calcul";
 
@@ -35,7 +39,131 @@ const VIDE: ValeursJournal = {
   incidents: null,
   decisions: null,
   observations: null,
+  fiche: null,
 };
+
+/** La fiche du jour en lecture : seulement ce qui a été rempli. */
+function LectureFiche({ fiche }: { fiche: FicheJournal }) {
+  const quantite = (v: number | null) => (v === null ? "—" : afficherQuantite(v));
+  const entete = [
+    ["Tronçon / site", fiche.site],
+    ["Centre d'exploitation", fiche.centreExploitation],
+    ["Entreprise / exécutant", fiche.executant],
+    ["Bailleur de fonds", fiche.bailleur],
+    ["Température", fiche.temperature],
+    ["Vent", fiche.vent],
+    ["Pluie", fiche.pluie],
+  ].filter(([, v]) => v);
+  const titre = "mb-1 text-xs font-semibold text-[var(--encre-faible)]";
+  return (
+    <>
+      {entete.length > 0 && (
+        <dl className="grid gap-3 text-sm sm:grid-cols-4">
+          {entete.map(([l, v]) => (
+            <div key={l}>
+              <dt className="text-xs text-[var(--encre-faible)]">{l}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {fiche.personnel.length > 0 && (
+        <div>
+          <h3 className={titre}>Personnel</h3>
+          <Tableau>
+            <thead>
+              <tr>
+                <Th>Fonction</Th>
+                <Th aligne="droite">Hommes</Th>
+                <Th aligne="droite">Femmes</Th>
+                <Th aligne="droite">Total</Th>
+                <Th>Observation</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {fiche.personnel.map((l, i) => (
+                <tr key={i}>
+                  <Td>{l.fonction}</Td>
+                  <Td aligne="droite" chiffres>{l.hommes}</Td>
+                  <Td aligne="droite" chiffres>{l.femmes}</Td>
+                  <Td aligne="droite" chiffres>{l.hommes + l.femmes}</Td>
+                  <Td>{l.observation ?? "—"}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </Tableau>
+        </div>
+      )}
+      {fiche.equipements.length > 0 && (
+        <div>
+          <h3 className={titre}>Matériels</h3>
+          <Tableau>
+            <thead>
+              <tr>
+                <Th>Désignation</Th>
+                <Th aligne="droite">Q. stock</Th>
+                <Th aligne="droite">Q. approvisionnée</Th>
+                <Th>Affectation</Th>
+                <Th>Observation</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {fiche.equipements.map((l, i) => (
+                <tr key={i}>
+                  <Td>{l.designation}</Td>
+                  <Td aligne="droite" chiffres>{quantite(l.stock)}</Td>
+                  <Td aligne="droite" chiffres>{quantite(l.approvisionnee)}</Td>
+                  <Td>{l.affectation ?? "—"}</Td>
+                  <Td>{l.observation ?? "—"}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </Tableau>
+        </div>
+      )}
+      <Bloc titre="Contrôle interne" texte={fiche.controleInterne} />
+      <Bloc titre="Contrôle extérieur" texte={fiche.controleExterieur} />
+      <Bloc titre="Observations faites à l'entreprise" texte={fiche.observationsEntreprise} />
+    </>
+  );
+}
+
+/** Avancement de chaque ouvrage au soir : cumul des fiches sur la quantité prévue. */
+function AvancementOuvrages({ travaux }: { travaux: FicheJournal["travaux"] }) {
+  return (
+    <div>
+      <h3 className="mb-1 text-xs font-semibold text-[var(--encre-faible)]">Travaux exécutés</h3>
+      <Tableau>
+        <thead>
+          <tr>
+            <Th>Désignation</Th>
+            <Th aligne="droite">Q. prévue</Th>
+            <Th aligne="droite">Q. exécutée</Th>
+            <Th aligne="droite">Cumul</Th>
+            <Th aligne="droite">Avancement</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {travaux.map((l, i) => {
+            const avancement = avancementTravaux(l.cumul ?? 0, l.prevue);
+            return (
+              <tr key={i}>
+                <Td>
+                  {l.designation}
+                  {l.unite ? ` (${l.unite})` : ""}
+                </Td>
+                <Td aligne="droite" chiffres>{l.prevue === null ? "—" : afficherQuantite(l.prevue)}</Td>
+                <Td aligne="droite" chiffres>{afficherQuantite(l.executee)}</Td>
+                <Td aligne="droite" chiffres>{afficherQuantite(l.cumul ?? 0)}</Td>
+                <Td aligne="droite" chiffres>{avancement === null ? "—" : `${avancement} %`}</Td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </Tableau>
+    </div>
+  );
+}
 
 function Bloc({ titre, texte }: { titre: string; texte: string | null }) {
   if (!texte) return null;
@@ -68,6 +196,13 @@ export default async function PageJournalChantier({ params, searchParams }: { pa
   const ouvert = chantierOuvert(projet.statut);
   const statut: StatutJournal = page?.statut ?? "brouillon";
   const saisie = ouvert && acces.rediger && journalModifiable(statut);
+  // La fiche déjà tenue, sinon une fiche reprise de la précédente ; et les postes du DQE à proposer.
+  const [fiche, ouvrages] = saisie
+    ? await Promise.all([
+        page?.fiche ?? identiteEntreprise(session.organizationId).then((i) => fichePreparee(session.organizationId, id, jour, i.nom)),
+        dqeDe(session.organizationId, id).then((d) => d.postes.map((p) => ({ designation: p.designation, unite: estUnite(p.unite) ? UNITES[p.unite] : p.unite, prevue: p.quantiteMilliemes }))),
+      ])
+    : [null, []];
   const chemin = `/projets/${id}/journal`;
   const suivant = ajouterJours(jour, 1);
 
@@ -93,6 +228,16 @@ export default async function PageJournalChantier({ params, searchParams }: { pa
         )}
         <span className="ml-1 text-sm font-semibold first-letter:uppercase">{DATE.format(new Date(`${jour}T00:00:00Z`))}</span>
         {page && <Pastille ton={TON[statut]}>{LIBELLE_STATUT_JOURNAL[statut]}</Pastille>}
+        <span className="flex flex-wrap gap-2 sm:ml-auto">
+          {page && (
+            <Link href={`/imprimer/journal-chantier/${id}?jour=${jour}`} className="h-cible inline-flex items-center rounded-lg border border-[var(--filet)] px-3 text-sm font-semibold hover:bg-[var(--surface-creuse)]">
+              Imprimer la fiche
+            </Link>
+          )}
+          <Link href={`/imprimer/journal-chantier/${id}`} className="h-cible inline-flex items-center rounded-lg border border-[var(--filet)] px-3 text-sm hover:bg-[var(--surface-creuse)]">
+            Fiche vierge
+          </Link>
+        </span>
       </div>
 
       {page?.statut === "a_reprendre" && page.commentaire && (
@@ -111,8 +256,8 @@ export default async function PageJournalChantier({ params, searchParams }: { pa
         </div>
       )}
 
-      {saisie ? (
-        <FormulaireJournal key={`${jour}-${page?.id ?? "neuf"}-${statut}`} projetId={id} jour={jour} valeurs={page ?? VIDE} effectifPointe={pointes} />
+      {saisie && fiche ? (
+        <FormulaireJournal key={`${jour}-${page?.id ?? "neuf"}-${statut}`} projetId={id} jour={jour} valeurs={page ?? VIDE} fiche={fiche} ouvrages={ouvrages} effectifPointe={pointes} />
       ) : page ? (
         <section className="space-y-4 rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-4">
           <dl className="grid gap-3 text-sm sm:grid-cols-4">
@@ -126,7 +271,9 @@ export default async function PageJournalChantier({ params, searchParams }: { pa
             <div>
               <dt className="text-xs text-[var(--encre-faible)]">Effectifs</dt>
               <dd className="chiffres">
-                {page.effectifOuvriers} ouvriers · {page.effectifEncadrement} encadrement · {page.effectifSousTraitants} sous-traitants
+                {page.fiche?.personnel.length
+                  ? `${effectifFiche(page.fiche.personnel).total} présents`
+                  : `${page.effectifOuvriers} ouvriers · ${page.effectifEncadrement} encadrement · ${page.effectifSousTraitants} sous-traitants`}
               </dd>
             </div>
             <div>
@@ -138,6 +285,8 @@ export default async function PageJournalChantier({ params, searchParams }: { pa
               <dd>{page.epiConformes === null ? "Non contrôlé" : page.epiConformes ? "Portés par tous" : "Manquements"}</dd>
             </div>
           </dl>
+          {page.fiche && <LectureFiche fiche={page.fiche} />}
+          {page.fiche && page.fiche.travaux.length > 0 && <AvancementOuvrages travaux={page.fiche.travaux} />}
           <Bloc titre="Travaux réalisés" texte={page.travauxRealises} />
           <Bloc titre="Sécurité" texte={page.securite} />
           {page.materiels.length > 0 && (
@@ -156,7 +305,10 @@ export default async function PageJournalChantier({ params, searchParams }: { pa
                   {page.materiels.map((m, i) => (
                     <tr key={i}>
                       <Td>{LIBELLE_SENS_MATERIEL[m.sens]}</Td>
-                      <Td>{m.designation}</Td>
+                      <Td>
+                        {m.designation}
+                        {[m.etat, m.affectation, m.observation].some(Boolean) && <span className="block text-xs text-[var(--encre-faible)]">{[m.etat, m.affectation, m.observation].filter(Boolean).join(" · ")}</span>}
+                      </Td>
                       <Td aligne="droite" chiffres>
                         {afficherQuantite(m.quantite)} {m.unite}
                       </Td>
@@ -180,6 +332,12 @@ export default async function PageJournalChantier({ params, searchParams }: { pa
         <p className="rounded-xl border border-[var(--filet)] bg-[var(--surface)] px-4 py-6 text-sm text-[var(--encre-faible)]">
           Aucune page pour ce jour.{!ouvert ? " Le chantier est clos." : !acces.rediger ? " Seule l'équipe du chantier tient le journal." : ""}
         </p>
+      )}
+
+      {saisie && page?.fiche && page.fiche.travaux.length > 0 && (
+        <section className="mt-6">
+          <AvancementOuvrages travaux={page.fiche.travaux} />
+        </section>
       )}
 
       <section className="mt-6">

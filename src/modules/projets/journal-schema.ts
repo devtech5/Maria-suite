@@ -6,6 +6,7 @@ import { users } from "@/db/schema/auth";
 import { organizations } from "@/db/schema/tenancy";
 import { pointages, workers } from "@/modules/personnes/schema";
 
+import type { FicheJournal } from "./journal-fiche";
 import type { LigneMateriel } from "./journal-regles";
 import { projets } from "./schema";
 
@@ -53,6 +54,13 @@ export const journauxChantier = pgTable(
     incidents: text("incidents"),
     decisions: text("decisions"),
     observations: text("observations"),
+
+    /**
+     * Fiche journalière de suivi des travaux (modèle papier du pôle BTP) :
+     * site, exécutant, bailleur, personnel par fonction, matériels, travaux
+     * exécutés, contrôles. Nulle : page tenue sans la fiche, ou hors ligne.
+     */
+    fiche: jsonb("fiche").$type<FicheJournal>(),
 
     /** `brouillon`, `soumis`, `valide`, `a_reprendre`. */
     statut: text("statut").notNull().default("brouillon"),

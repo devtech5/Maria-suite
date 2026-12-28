@@ -1170,6 +1170,17 @@ se valide ou se renvoie avec motif par le conducteur de travaux (le
 superviseur du projet), le chef de projet ou `projet.gerer`
 (`peutExaminer`). Validée, elle ne bouge plus.
 
+Fiche journalière (les deux modèles papier du pôle BTP réunis, décembre
+2026) : colonne JSON `journaux_chantier.fiche`, règles pures dans
+`journal-fiche.ts` : site, exécutant, bailleur, personnel par fonction,
+matériels, travaux exécutés, contrôles. Les matériaux restent dans
+`materiels`, avec état, affectation et observation. Le cumul par ouvrage
+(même désignation, même unité) se calcule sur les pages antérieures et se
+FIGE à la validation. Une saisie hors ligne n'envoie pas la fiche : `fiche`
+absente laisse celle de la base (`conserverDetails` pour les matériaux).
+Entrée `/projets/journal` (choix du chantier) ; impression
+`/imprimer/journal-chantier/[projet]?jour=`, vierge sans `jour`.
+
 Pointage : `presences_chantier` (arrivée, départ, un passage par jour et par
 intervenant). Au départ d'un intervenant payé À LA JOURNÉE, un pointage
 immuable (`pointages`, `projet_id`) est écrit pour la fraction retenue

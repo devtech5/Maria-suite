@@ -52,6 +52,10 @@ export interface LigneMateriel {
   unite: string;
   /** Bon de livraison, fournisseur : facultatif. */
   reference?: string | null;
+  /** État à la réception, ouvrage ou zone servis, observation : colonnes de la fiche papier. */
+  etat?: string | null;
+  affectation?: string | null;
+  observation?: string | null;
 }
 
 export const MATERIELS_MAX = 40;
@@ -79,7 +83,8 @@ export function afficherQuantite(milliemes: number): string {
 /**
  * Lit les lignes de matériel d'un formulaire : des tableaux parallèles
  * `materielSens`, `materielDesignation`, `materielQuantite`, `materielUnite`,
- * `materielReference`. Une ligne sans désignation est ignorée ; une ligne
+ * `materielReference`, et les détails facultatifs de la fiche (état,
+ * affectation, observation). Une ligne sans désignation est ignorée ; une ligne
  * avec désignation mais sans quantité lisible est refusée.
  */
 export function lireMateriels(champs: {
@@ -88,6 +93,9 @@ export function lireMateriels(champs: {
   quantite: string[];
   unite: string[];
   reference: string[];
+  etat?: string[];
+  affectation?: string[];
+  observation?: string[];
 }): LigneMateriel[] | { erreur: string } {
   const lignes: LigneMateriel[] = [];
   for (let i = 0; i < champs.designation.length; i++) {
@@ -99,7 +107,12 @@ export function lireMateriels(champs: {
     if (quantite === null) return { erreur: `« ${designation} » : quantité illisible.` };
     const unite = (champs.unite[i] ?? "").trim().slice(0, 20) || "u";
     const reference = (champs.reference[i] ?? "").trim().slice(0, 60) || null;
-    lignes.push({ sens, designation, quantite, unite, reference });
+    const details = {
+      etat: (champs.etat?.[i] ?? "").trim().slice(0, 60) || null,
+      affectation: (champs.affectation?.[i] ?? "").trim().slice(0, 120) || null,
+      observation: (champs.observation?.[i] ?? "").trim().slice(0, 200) || null,
+    };
+    lignes.push({ sens, designation, quantite, unite, reference, ...(champs.etat ? details : {}) });
   }
   if (lignes.length > MATERIELS_MAX) return { erreur: `${MATERIELS_MAX} lignes de matériel au plus par journée.` };
   return lignes;

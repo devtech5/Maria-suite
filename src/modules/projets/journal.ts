@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { users } from "@/db/schema";
@@ -12,6 +12,7 @@ import { enregistrerBonPaiementDans, enregistrerPointageDans } from "@/modules/p
 import { bonsPaiement, pointages, workers } from "@/modules/personnes/schema";
 import { instantLocal, jourLocal } from "@/modules/presences/calcul";
 
+import { avecCumuls, conserverDetails, effectifFiche, executeParOuvrage, ficheDeDepart, type FicheJournal } from "./journal-fiche";
 import {
   bilanChantier,
   estFraction,
@@ -66,7 +67,8 @@ export async function journauxDuProjet(organizationId: string, projetId: string,
     statut: j.statut as StatutJournal,
     meteo: j.meteo,
     arretIntemperies: j.arretIntemperies,
-    effectif: j.effectifOuvriers + j.effectifEncadrement + j.effectifSousTraitants,
+    // Le tableau du personnel, quand il est tenu, remplace les trois totaux.
+    effectif: j.fiche?.personnel.length ? effectifFiche(j.fiche.personnel).total : j.effectifOuvriers + j.effectifEncadrement + j.effectifSousTraitants,
     avancement: j.avancement,
     incidents: Boolean(j.incidents),
     redacteur,
@@ -90,6 +92,8 @@ export interface PageJournal {
   incidents: string | null;
   decisions: string | null;
   observations: string | null;
+  /** Fiche journalière, cumuls des travaux posés. */
+  fiche: FicheJournal | null;
   redigeParUserId: string | null;
   redacteur: string | null;
   soumisLe: Date | null;
@@ -97,6 +101,60 @@ export interface PageJournal {
   valideLe: Date | null;
   commentaire: string | null;
   photos: { id: string; nomFichier: string; typeMime: string; legende: string | null; depose: Date }[];
+}
+
+/** Quantités exécutées par ouvrage sur les pages d'avant ce jour. */
+export async function executeAvant(organizationId: string, projetId: string, jour: string): Promise<Map<string, number>> {
+  const lignes = await db
+    .select({ fiche: journauxChantier.fiche })
+    .from(journauxChantier)
+    .where(and(eq(journauxChantier.organizationId, organizationId), eq(journauxChantier.projetId, projetId), lt(journauxChantier.jour, jour), isNotNull(journauxChantier.fiche), isNull(journauxChantier.deletedAt)));
+  return executeParOuvrage(lignes.flatMap((l) => l.fiche?.travaux ?? []));
+}
+
+/** La fiche proposée pour un jour sans fiche : reprise de la dernière tenue avant lui. */
+export async function fichePreparee(organizationId: string, projetId: string, jour: string, executantParDefaut: string | null): Promise<FicheJournal> {
+  const [derniere] = await db
+    .select({ fiche: journauxChantier.fiche })
+    .from(journauxChantier)
+    .where(and(eq(journauxChantier.organizationId, organizationId), eq(journauxChantier.projetId, projetId), lt(journauxChantier.jour, jour), isNotNull(journauxChantier.fiche), isNull(journauxChantier.deletedAt)))
+    .orderBy(desc(journauxChantier.jour))
+    .limit(1);
+  if (!derniere?.fiche) return ficheDeDepart(null, executantParDefaut);
+  const execute = await executeAvant(organizationId, projetId, jour);
+  // Le cumul à jour, pas celui figé ce jour-là : une page plus ancienne a pu être complétée depuis.
+  const travaux = avecCumuls(derniere.fiche.travaux.map((l) => ({ ...l, executee: 0, cumul: undefined })), execute);
+  return ficheDeDepart({ ...derniere.fiche, travaux }, executantParDefaut);
+}
+
+export interface ChantierJournal {
+  id: string;
+  code: string;
+  nom: string;
+  /** Dernière page tenue. */
+  dernierJour: string | null;
+  statutDernier: StatutJournal | null;
+  aValider: number;
+}
+
+/** Les chantiers dont le journal se tient, avec leur dernière page. */
+export async function chantiersAvecJournal(organizationId: string): Promise<ChantierJournal[]> {
+  const [chantiers, pages] = await Promise.all([
+    db
+      .select({ id: projets.id, code: projets.code, nom: projets.nom })
+      .from(projets)
+      .where(and(eq(projets.organizationId, organizationId), inArray(projets.statut, ["preparation", "en_cours", "suspendu"]), isNull(projets.deletedAt)))
+      .orderBy(asc(projets.code)),
+    db
+      .select({ projetId: journauxChantier.projetId, jour: journauxChantier.jour, statut: journauxChantier.statut })
+      .from(journauxChantier)
+      .where(and(eq(journauxChantier.organizationId, organizationId), isNull(journauxChantier.deletedAt)))
+      .orderBy(desc(journauxChantier.jour)),
+  ]);
+  return chantiers.map((c) => {
+    const siennes = pages.filter((p) => p.projetId === c.id);
+    return { ...c, dernierJour: siennes[0]?.jour ?? null, statutDernier: (siennes[0]?.statut as StatutJournal | undefined) ?? null, aValider: siennes.filter((p) => p.statut === "soumis").length };
+  });
 }
 
 /** La page d'un jour, ou `null` si personne ne l'a encore ouverte. */
@@ -110,6 +168,7 @@ export async function pageDuJour(organizationId: string, projetId: string, jour:
   const ids = [j.redigeParUserId, j.valideParUserId].filter((u): u is string => Boolean(u));
   const noms = ids.length ? await db.select({ id: users.id, nom: users.fullName }).from(users).where(inArray(users.id, ids)) : [];
   const nom = (id: string | null) => (id ? (noms.find((n) => n.id === id)?.nom ?? null) : null);
+  const fiche = j.fiche && { ...j.fiche, travaux: avecCumuls(j.fiche.travaux, await executeAvant(organizationId, projetId, jour)) };
   const photos = await db
     .select()
     .from(photosJournalChantier)
@@ -132,6 +191,7 @@ export async function pageDuJour(organizationId: string, projetId: string, jour:
     incidents: j.incidents,
     decisions: j.decisions,
     observations: j.observations,
+    fiche,
     redigeParUserId: j.redigeParUserId,
     redacteur: nom(j.redigeParUserId),
     soumisLe: j.soumisLe,
@@ -156,6 +216,8 @@ export interface SaisieJournal {
   incidents: string | null;
   decisions: string | null;
   observations: string | null;
+  /** Absente (saisie hors ligne) : la fiche en base reste telle quelle. */
+  fiche?: FicheJournal;
 }
 
 /**
@@ -179,7 +241,7 @@ export async function enregistrerJournalPour(
   if (jour > aujourdhuiLocal()) throw new Error("On ne tient pas le journal d'un jour à venir.");
   if (s.meteo !== null && !estMeteo(s.meteo)) throw new Error("Météo inconnue.");
   if (s.avancement !== null && (!Number.isInteger(s.avancement) || s.avancement < 0 || s.avancement > 100)) throw new Error("L'avancement est un pourcentage entier, de 0 à 100.");
-  if (soumettre && !s.travauxRealises) throw new Error("Décrivez les travaux réalisés avant de soumettre la page.");
+  if (soumettre && !s.travauxRealises && !s.fiche?.travaux.length) throw new Error("Décrivez les travaux réalisés avant de soumettre la page.");
 
   const valeurs = {
     meteo: s.meteo,
@@ -195,11 +257,12 @@ export async function enregistrerJournalPour(
     incidents: propre(s.incidents, 2000),
     decisions: propre(s.decisions, 2000),
     observations: propre(s.observations, 2000),
+    ...(s.fiche ? { fiche: s.fiche } : {}),
   };
 
   const id = await db.transaction(async (tx) => {
     const [existant] = await tx
-      .select({ id: journauxChantier.id, statut: journauxChantier.statut })
+      .select({ id: journauxChantier.id, statut: journauxChantier.statut, materiels: journauxChantier.materiels })
       .from(journauxChantier)
       .where(and(eq(journauxChantier.organizationId, organizationId), eq(journauxChantier.projetId, projetId), eq(journauxChantier.jour, jour), isNull(journauxChantier.deletedAt)))
       .for("update");
@@ -210,6 +273,7 @@ export async function enregistrerJournalPour(
         .update(journauxChantier)
         .set({
           ...valeurs,
+          ...(s.fiche ? {} : { materiels: conserverDetails(s.materiels, existant.materiels) }),
           ...(statut ? { statut, soumisLe: new Date(), commentaire: null } : {}),
           redigeParUserId: userId,
           updatedAt: new Date(),
@@ -237,7 +301,7 @@ export async function enregistrerJournalPour(
     await notifier(
       organizationId,
       aPrevenir.filter((u) => u !== userId),
-      { categorie: "projet", titre: `${projet.code} · Journal du ${jour.split("-").reverse().join("/")} à valider`, corps: valeurs.travauxRealises ?? undefined, lien: `/projets/${projetId}/journal?jour=${jour}` },
+      { categorie: "projet", titre: `${projet.code} · Journal du ${jour.split("-").reverse().join("/")} à valider`, corps: valeurs.travauxRealises ?? s.fiche?.travaux.map((l) => l.designation).join(", ").slice(0, 300), lien: `/projets/${projetId}/journal?jour=${jour}` },
     );
   }
   return { id };
@@ -246,18 +310,20 @@ export async function enregistrerJournalPour(
 /** Valide la page, ou la renvoie au rédacteur avec ce qu'il faut reprendre. */
 export async function deciderJournalPour(organizationId: string, userId: string, projetId: string, journalId: string, decision: string, commentaire: string): Promise<void> {
   const [j] = await db
-    .select({ id: journauxChantier.id, statut: journauxChantier.statut, jour: journauxChantier.jour, redigeParUserId: journauxChantier.redigeParUserId })
+    .select({ id: journauxChantier.id, statut: journauxChantier.statut, jour: journauxChantier.jour, redigeParUserId: journauxChantier.redigeParUserId, fiche: journauxChantier.fiche })
     .from(journauxChantier)
     .where(and(eq(journauxChantier.organizationId, organizationId), eq(journauxChantier.projetId, projetId), eq(journauxChantier.id, journalId), isNull(journauxChantier.deletedAt)));
   if (!j) throw new Error("Page introuvable.");
   const refus = refusDecisionJournal(j.statut as StatutJournal, decision, commentaire);
   if (refus) throw new Error(refus);
   const mot = propre(commentaire, 1000);
+  // La page validée est une pièce : ses cumuls se figent, même si une page plus ancienne change ensuite.
+  const fiche = decision === "valide" && j.fiche ? { ...j.fiche, travaux: avecCumuls(j.fiche.travaux, await executeAvant(organizationId, projetId, j.jour)) } : null;
   await db
     .update(journauxChantier)
     .set(
       decision === "valide"
-        ? { statut: "valide", valideParUserId: userId, valideLe: new Date(), commentaire: mot, updatedAt: new Date(), version: sql`${journauxChantier.version} + 1` }
+        ? { statut: "valide", valideParUserId: userId, valideLe: new Date(), commentaire: mot, ...(fiche ? { fiche } : {}), updatedAt: new Date(), version: sql`${journauxChantier.version} + 1` }
         : { statut: "a_reprendre", commentaire: mot, updatedAt: new Date(), version: sql`${journauxChantier.version} + 1` },
     )
     .where(and(eq(journauxChantier.id, journalId), eq(journauxChantier.statut, j.statut)));

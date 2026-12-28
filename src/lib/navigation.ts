@@ -111,11 +111,12 @@ export const GROUPES_MODULES: GroupeModules[] = [
   },
   {
     cle: "terrain",
-    titre: "Terrain",
-    court: "Terrain",
+    titre: "Terrain / BTP",
+    court: "Terrain / BTP",
     icone: "projets",
     modules: [
       { href: "/projets", racine: "/projets", icone: "projets", libelle: "Projets", description: "Projets, budgets, dépenses, photos et preuves.", droit: "projet.consulter" },
+      { href: "/projets/journal", racine: "/projets/journal", icone: "documents", libelle: "Journal de chantier", description: "La fiche journalière de chaque chantier : personnel, matériaux, matériels, travaux exécutés, contrôles.", droit: "projet.consulter" },
       { href: "/calculs", racine: "/calculs", icone: "calculs", libelle: "Calculs chantier", description: "Béton et fer, agglos, carrelage, pente, escalier : les quantités d'un ouvrage.", droit: "calculs.utiliser" },
       { href: "/missions", racine: "/missions", icone: "missions", libelle: "Missions", description: "Missions assignées, étapes et preuves de terrain.", droit: "missions.consulter" },
       { href: "/prestataires", racine: "/prestataires", icone: "prestataires", libelle: "Prestataires", description: "Plombiers, photographes, monteurs : annuaire et prestations.", droit: "prestataires.consulter" },

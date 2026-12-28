@@ -392,6 +392,17 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         ],
       },
       {
+        ancre: "journal-chantier",
+        titre: "Journal de chantier : la fiche journalière",
+        chemin: "/projets/journal",
+        texte: [
+          "« Journal de chantier », dans Terrain / BTP, liste les chantiers ouverts : choisissez le vôtre, puis remplissez la fiche du jour. Elle reprend la fiche papier : site, exécutant, bailleur de fonds, conditions climatiques, personnel par fonction, matériaux, matériels, travaux exécutés, contrôles, incidents et observations.",
+          "Le site, l'exécutant, le bailleur, les fonctions et les travaux non achevés sont repris de la fiche précédente. Le cumul et l'avancement de chaque ouvrage se calculent seuls : gardez la même désignation et la même unité d'un jour à l'autre.",
+          "Une fois soumise puis validée par le conducteur de travaux, la fiche ne se modifie plus. « Imprimer la fiche » la sort en A4 pour signature ; « Fiche vierge » sert à la remplir à la main.",
+        ],
+        etapes: ["Ouvrir Journal de chantier et choisir le chantier.", "Remplir la fiche, enregistrer en cours de journée.", "Soumettre le soir, puis imprimer pour signature."],
+      },
+      {
         ancre: "generateur",
         titre: "Générateur de devis",
         chemin: "/projets/generateur",

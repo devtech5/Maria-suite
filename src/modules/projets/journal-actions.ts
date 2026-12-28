@@ -20,6 +20,7 @@ import {
   type FichierPhoto,
 } from "./journal";
 import { accesChantier } from "./journal-acces";
+import { lireFiche } from "./journal-fiche";
 import { estMeteo, lireEffectif, lireMateriels } from "./journal-regles";
 
 export type Resultat = { ok: true; message: string } | { ok: false; message: string };
@@ -66,8 +67,12 @@ export async function enregistrerJournal(projetId: string, jour: string, d: Form
     quantite: tous(d, "materielQuantite"),
     unite: tous(d, "materielUnite"),
     reference: tous(d, "materielReference"),
+    ...(d.has("fiche") ? { etat: tous(d, "materielEtat"), affectation: tous(d, "materielAffectation"), observation: tous(d, "materielObservation") } : {}),
   });
   if ("erreur" in materiels) return { ok: false, message: materiels.erreur };
+  // Une saisie hors ligne n'envoie pas la fiche : celle de la base est gardée.
+  const fiche = d.has("fiche") ? lireFiche(texte(d, "fiche")) : undefined;
+  if (fiche && "erreur" in fiche) return { ok: false, message: fiche.erreur };
   const soumettre = texte(d, "soumettre") === "1";
 
   try {
@@ -90,6 +95,7 @@ export async function enregistrerJournal(projetId: string, jour: string, d: Form
         incidents: texte(d, "incidents") || null,
         decisions: texte(d, "decisions") || null,
         observations: texte(d, "observations") || null,
+        fiche,
       },
       soumettre,
       acces.valideurs,
