@@ -20,7 +20,8 @@ import {
   type FichierPhoto,
 } from "./journal";
 import { accesChantier } from "./journal-acces";
-import { estMeteo, lireEffectif, lireMateriels } from "./journal-regles";
+import { lireFiche } from "./journal-fiche";
+import { estMeteo, estModeleFiche, lireEffectif, lireMateriels } from "./journal-regles";
 
 export type Resultat = { ok: true; message: string } | { ok: false; message: string };
 
@@ -52,6 +53,9 @@ export async function enregistrerJournal(projetId: string, jour: string, d: Form
   if (!acces.rediger) return { ok: false, message: "Seule l'équipe du chantier tient son journal." };
   if (!JOUR.test(jour)) return { ok: false, message: "Jour illisible." };
 
+  // Une saisie hors ligne ne dit pas le modèle : c'est toujours le journal.
+  const modele = texte(d, "modele") || "journal";
+  if (!estModeleFiche(modele)) return { ok: false, message: "Fiche inconnue." };
   const meteo = texte(d, "meteo");
   if (meteo && !estMeteo(meteo)) return { ok: false, message: "Météo inconnue." };
   const effectifs = ["effectifOuvriers", "effectifEncadrement", "effectifSousTraitants"].map((c) => lireEffectif(texte(d, c)));
@@ -66,8 +70,12 @@ export async function enregistrerJournal(projetId: string, jour: string, d: Form
     quantite: tous(d, "materielQuantite"),
     unite: tous(d, "materielUnite"),
     reference: tous(d, "materielReference"),
+    ...(modele === "suivi" ? { etat: tous(d, "materielEtat"), affectation: tous(d, "materielAffectation"), observation: tous(d, "materielObservation") } : {}),
   });
   if ("erreur" in materiels) return { ok: false, message: materiels.erreur };
+  // Une saisie hors ligne n'envoie pas la fiche : celle de la base est gardée.
+  const fiche = d.has("fiche") ? lireFiche(texte(d, "fiche")) : undefined;
+  if (fiche && "erreur" in fiche) return { ok: false, message: fiche.erreur };
   const soumettre = texte(d, "soumettre") === "1";
 
   try {
@@ -90,12 +98,14 @@ export async function enregistrerJournal(projetId: string, jour: string, d: Form
         incidents: texte(d, "incidents") || null,
         decisions: texte(d, "decisions") || null,
         observations: texte(d, "observations") || null,
+        fiche,
       },
       soumettre,
       acces.valideurs,
+      modele,
     );
     rafraichir(projetId);
-    return { ok: true, message: soumettre ? "Page soumise au conducteur de travaux." : "Page enregistrée." };
+    return { ok: true, message: soumettre ? "Fiche soumise au conducteur de travaux." : "Fiche enregistrée." };
   } catch (erreur) {
     return { ok: false, message: lisible(erreur) };
   }

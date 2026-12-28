@@ -14,6 +14,21 @@ export const LIBELLE_METEO: Record<Meteo, string> = {
 };
 export const estMeteo = (v: unknown): v is Meteo => typeof v === "string" && (METEOS as readonly string[]).includes(v);
 
+/**
+ * Les deux fiches papier du pôle BTP, tenues à part, chacune une fois par
+ * chantier et par jour : la fiche journalière de suivi des travaux
+ * (tableaux : personnel, matériaux, matériels, quantités exécutées) et le
+ * journal de chantier (rubriques : moyens, travaux, contrôles, incidents).
+ */
+export const MODELES_FICHE = ["suivi", "journal"] as const;
+export type ModeleFiche = (typeof MODELES_FICHE)[number];
+/** `segment` : la fin de l'adresse, `/projets/<id>/<segment>` et `/projets/<segment>`. */
+export const FICHES: Record<ModeleFiche, { titre: string; nom: string; segment: string }> = {
+  suivi: { titre: "Suivi des travaux", nom: "fiche de suivi", segment: "suivi" },
+  journal: { titre: "Journal de chantier", nom: "journal", segment: "journal" },
+};
+export const estModeleFiche = (v: unknown): v is ModeleFiche => typeof v === "string" && (MODELES_FICHE as readonly string[]).includes(v);
+
 export const STATUTS_JOURNAL = ["brouillon", "soumis", "valide", "a_reprendre"] as const;
 export type StatutJournal = (typeof STATUTS_JOURNAL)[number];
 export const LIBELLE_STATUT_JOURNAL: Record<StatutJournal, string> = {
@@ -52,6 +67,10 @@ export interface LigneMateriel {
   unite: string;
   /** Bon de livraison, fournisseur : facultatif. */
   reference?: string | null;
+  /** État à la réception, ouvrage ou zone servis, observation : colonnes de la fiche papier. */
+  etat?: string | null;
+  affectation?: string | null;
+  observation?: string | null;
 }
 
 export const MATERIELS_MAX = 40;
@@ -79,7 +98,8 @@ export function afficherQuantite(milliemes: number): string {
 /**
  * Lit les lignes de matériel d'un formulaire : des tableaux parallèles
  * `materielSens`, `materielDesignation`, `materielQuantite`, `materielUnite`,
- * `materielReference`. Une ligne sans désignation est ignorée ; une ligne
+ * `materielReference`, et les détails facultatifs de la fiche (état,
+ * affectation, observation). Une ligne sans désignation est ignorée ; une ligne
  * avec désignation mais sans quantité lisible est refusée.
  */
 export function lireMateriels(champs: {
@@ -88,6 +108,9 @@ export function lireMateriels(champs: {
   quantite: string[];
   unite: string[];
   reference: string[];
+  etat?: string[];
+  affectation?: string[];
+  observation?: string[];
 }): LigneMateriel[] | { erreur: string } {
   const lignes: LigneMateriel[] = [];
   for (let i = 0; i < champs.designation.length; i++) {
@@ -99,7 +122,12 @@ export function lireMateriels(champs: {
     if (quantite === null) return { erreur: `« ${designation} » : quantité illisible.` };
     const unite = (champs.unite[i] ?? "").trim().slice(0, 20) || "u";
     const reference = (champs.reference[i] ?? "").trim().slice(0, 60) || null;
-    lignes.push({ sens, designation, quantite, unite, reference });
+    const details = {
+      etat: (champs.etat?.[i] ?? "").trim().slice(0, 60) || null,
+      affectation: (champs.affectation?.[i] ?? "").trim().slice(0, 120) || null,
+      observation: (champs.observation?.[i] ?? "").trim().slice(0, 200) || null,
+    };
+    lignes.push({ sens, designation, quantite, unite, reference, ...(champs.etat ? details : {}) });
   }
   if (lignes.length > MATERIELS_MAX) return { erreur: `${MATERIELS_MAX} lignes de matériel au plus par journée.` };
   return lignes;
