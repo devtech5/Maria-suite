@@ -348,6 +348,9 @@ const LIBELLES: Record<string, string> = {
   "immobilisation.plan": "a établi un plan d'amortissement",
   "immobilisation.doter": "a passé les dotations aux amortissements",
   "immobilisation.annuler_dotation": "a annulé les dotations aux amortissements",
+  "obligation.ajouter": "a ajouté une obligation au calendrier",
+  "obligation.honorer": "a honoré une obligation du calendrier",
+  "obligation.retirer": "a retiré une obligation du calendrier",
   "plafond.fixer": "a fixé les pouvoirs de dépense",
   "dossier.note": "a rédigé la note du dossier mensuel",
   "dossier.transmettre": "a transmis le dossier mensuel à la direction",
@@ -537,6 +540,7 @@ const MODULES: Record<string, string> = {
   chantier: "Comptabilité",
   dossier: "Comptabilité",
   plafond: "Rôles",
+  obligation: "Fiscalité",
   immobilisation: "Comptabilité",
 };
 

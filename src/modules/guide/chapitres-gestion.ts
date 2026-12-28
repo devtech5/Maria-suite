@@ -672,6 +672,18 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         etapes: ["Établir le plan de chaque équipement.", "En fin d'exercice, vérifier l'écart avec la comptabilité.", "Passer les dotations, puis constater l'impôt et clôturer."],
       },
       {
+        ancre: "programme",
+        titre: "Programme et échéances",
+        chemin: "/comptabilite/programme",
+        texte: [
+          "La semaine du service comptable, telle que la direction l'a fixée : lundi les besoins des chantiers, mardi les achats, mercredi les encaissements, jeudi le personnel, vendredi la caisse et la banque, et la fin de mois. Chaque tâche mène à ses écrans et se coche ; les cases se vident d'elles-mêmes à la période suivante.",
+          "Les échéances rassemblent ce qui reste à déclarer ou à payer : TVA, CNPS, impôt sur salaires, impôt sur les bénéfices, avec leur montant. Elles disparaissent une fois réglées sur leur écran.",
+          "Les autres obligations (patente, DISA, déclaration de résultat) s'ajoutent à la main, avec leur date et leur périodicité. « Fait » passe à l'échéance suivante. Confirmez les dates proposées avec le comptable ou le centre des impôts.",
+          "La cloche prévient sept jours avant chaque échéance, puis une fois si elle est dépassée.",
+        ],
+        etapes: ["Ajouter les obligations propres à l'entreprise.", "Chaque jour, ouvrir le programme et cocher ce qui est fait.", "Régler les échéances avant leur date."],
+      },
+      {
         ancre: "dossiers",
         titre: "Dossier mensuel de la direction",
         chemin: "/comptabilite/dossiers",

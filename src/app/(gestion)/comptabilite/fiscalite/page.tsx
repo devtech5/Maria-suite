@@ -92,7 +92,15 @@ export default async function PageFiscalite() {
 
   return (
     <>
-      <EnTetePage titre="Fiscalité" sousTitre="TVA, charges sociales et clôture · DGI et CNPS" />
+      <EnTetePage
+        titre="Fiscalité"
+        sousTitre="TVA, charges sociales et clôture · DGI et CNPS"
+        actions={
+          <Link href="/comptabilite/programme" className="h-cible inline-flex items-center rounded-lg border border-[var(--filet)] px-3.5 text-sm font-semibold hover:bg-[var(--surface-creuse)]">
+            Programme et échéances
+          </Link>
+        }
+      />
 
       <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <CarteIndicateur
