@@ -35,7 +35,7 @@ async function journaliser(tx: Transaction, organizationId: string, userId: stri
   await tx.insert(auditLogs).values({ id: newId(), organizationId, userId, action, entityType: action.split(".")[0], entityId: entiteId, after: apres });
 }
 
-const exerciceTermine = (exercice: string, aujourdhui: string) => `${exercice}-12-31` < aujourdhui;
+export const exerciceTermine = (exercice: string, aujourdhui: string) => `${exercice}-12-31` < aujourdhui;
 
 // ------------------------------------------------------------ pièces
 
@@ -59,7 +59,7 @@ export async function pieceLibre(tx: Lecteur, organizationId: string, origine: O
  * Contrepasse une écriture par son numéro : l'écriture inverse est passée à
  * la date donnée, sous la pièce d'origine suffixée `-ANN`.
  */
-async function contrepasserDans(
+export async function contrepasserDans(
   tx: Transaction,
   organizationId: string,
   numero: string,
@@ -123,7 +123,7 @@ export async function elementsImpotDe(lecteur: Lecteur, organizationId: string, 
   return { resultatComptable: Number(r?.resultat ?? 0), chiffreAffaires: Number(r?.ca ?? 0) };
 }
 
-async function exerciceClos(tx: Lecteur, organizationId: string, exercice: string): Promise<boolean> {
+export async function exerciceClos(tx: Lecteur, organizationId: string, exercice: string): Promise<boolean> {
   const [c] = await tx.select({ id: exercicesClotures.id }).from(exercicesClotures).where(and(eq(exercicesClotures.organizationId, organizationId), eq(exercicesClotures.exercice, exercice)));
   return Boolean(c);
 }

@@ -1037,6 +1037,13 @@
       "when": 1798481958899,
       "tag": "0147_plafonds_approbation",
       "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1798482339093,
+      "tag": "0148_immobilisations",
+      "breakpoints": true
     }
   ]
 }

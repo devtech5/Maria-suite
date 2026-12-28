@@ -641,6 +641,18 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         etapes: ["Ouvrir le chantier et établir son budget.", "Chaque semaine, imputer les nouvelles pièces.", "Lire l'écart entre le prévu et le réel, nature par nature."],
       },
       {
+        ancre: "immobilisations",
+        titre: "Immobilisations et amortissements",
+        chemin: "/comptabilite/immobilisations",
+        texte: [
+          "Un équipement qui sert plusieurs années ne se compte pas en charge d'un coup : son usure se répartit sur sa durée. Chaque actif de l'entreprise reçoit ici un plan : catégorie, valeur, date de mise en service et durée. La durée proposée suit l'usage ; le comptable la confirme. Les annuités s'affichent pendant la saisie.",
+          "L'amortissement est linéaire, au prorata du temps la première année. Un bien déjà amorti dans une autre comptabilité se reprend avec le premier exercice tenu ici et les amortissements déjà pratiqués.",
+          "Une fois l'exercice terminé, « Passer les dotations » écrit une seule opération diverse au 31 décembre. Elle se passe avant de constater l'impôt et de clôturer, et s'annule tant que l'exercice reste ouvert.",
+          "Un avertissement compare les plans aux comptes d'immobilisation : un achat passé en charge se corrige avant de l'amortir. La vente ou la mise au rebut arrête l'amortissement ; son écriture de sortie se passe à part.",
+        ],
+        etapes: ["Établir le plan de chaque équipement.", "En fin d'exercice, vérifier l'écart avec la comptabilité.", "Passer les dotations, puis constater l'impôt et clôturer."],
+      },
+      {
         ancre: "dossiers",
         titre: "Dossier mensuel de la direction",
         chemin: "/comptabilite/dossiers",

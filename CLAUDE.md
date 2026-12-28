@@ -1044,6 +1044,18 @@ transaction de chaque approbation (dépense, bon de caisse, bon de commande
 interne) et à chaque correction qui augmente un montant. Tout nouveau circuit
 qui engage de l'argent doit l'appeler.
 
+## Immobilisations
+
+`src/modules/comptabilite/amortissements*.ts`, écran
+`/comptabilite/immobilisations`. Un plan (`plans_amortissement`) par actif de
+l'entreprise, valeur recopiée. Linéaire, année de 360 jours ; la dotation est
+la différence de deux cumuls arrondis, la somme retombe donc sur la base.
+`passerDotationsDans` écrit une OD par exercice terminé (origine
+`amortissement`, pièce `AMO-AAAA`), refusée après l'impôt constaté ou la
+clôture ; une dotation passée fige le plan, sauf une sortie postérieure.
+Comptes et durées par catégorie dans `amortissements-regles.ts`. L'écriture de
+cession (81/82) reste manuelle.
+
 ## Calculs chantier
 
 `src/modules/calculs/` (règles pures dans `regles.ts`). Béton et fer,
