@@ -1,5 +1,5 @@
 {
-  "id": "07a03d06-770e-4e90-b11b-77d9351e7d5d",
+  "id": "531cec9b-b0ed-40fe-aaf6-d9fa7274000a",
   "prevId": "d510adcb-5cc3-494a-9b94-c526742d1f46",
   "version": "7",
   "dialect": "postgresql",
@@ -27801,6 +27801,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "modele": {
+          "name": "modele",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'journal'"
+        },
         "meteo": {
           "name": "meteo",
           "type": "text",
@@ -27884,6 +27891,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "fiche": {
+          "name": "fiche",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "statut": {
           "name": "statut",
           "type": "text",
@@ -27961,6 +27974,12 @@
             },
             {
               "expression": "jour",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "modele",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -28058,6 +28077,10 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "journaux_chantier_modele": {
+          "name": "journaux_chantier_modele",
+          "value": "\"journaux_chantier\".\"modele\" in ('journal', 'suivi')"
+        },
         "journaux_chantier_statut": {
           "name": "journaux_chantier_statut",
           "value": "\"journaux_chantier\".\"statut\" in ('brouillon', 'soumis', 'valide', 'a_reprendre')"
@@ -28806,147 +28829,6 @@
         "imputations_chantier_poste_requis": {
           "name": "imputations_chantier_poste_requis",
           "value": "(\"imputations_chantier\".\"source\" = 'encaissement') = (\"imputations_chantier\".\"poste\" IS NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.dossiers_mensuels": {
-      "name": "dossiers_mensuels",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mois": {
-          "name": "mois",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "contenu": {
-          "name": "contenu",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "transmis_le": {
-          "name": "transmis_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "transmis_par_user_id": {
-          "name": "transmis_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "transmis_par_nom": {
-          "name": "transmis_par_nom",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "rappele_le": {
-          "name": "rappele_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "dossiers_mensuels_mois": {
-          "name": "dossiers_mensuels_mois",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "mois",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "dossiers_mensuels_organization_id_organizations_id_fk": {
-          "name": "dossiers_mensuels_organization_id_organizations_id_fk",
-          "tableFrom": "dossiers_mensuels",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "dossiers_mensuels_mois_valide": {
-          "name": "dossiers_mensuels_mois_valide",
-          "value": "\"dossiers_mensuels\".\"mois\" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'"
-        },
-        "dossiers_mensuels_fige": {
-          "name": "dossiers_mensuels_fige",
-          "value": "\"dossiers_mensuels\".\"transmis_le\" IS NULL OR \"dossiers_mensuels\".\"contenu\" IS NOT NULL"
         }
       },
       "isRLSEnabled": false
