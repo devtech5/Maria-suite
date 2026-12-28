@@ -648,6 +648,18 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         texte: ["La plupart des écritures naissent seules : une facture, une paie, un règlement passent la leur. Une écriture saisie à la main doit être équilibrée — débit égal au crédit — sinon elle est refusée."],
       },
       {
+        ancre: "chantiers",
+        titre: "Rentabilité des chantiers",
+        chemin: "/comptabilite/chantiers",
+        texte: [
+          "« Chantiers » dit quels chantiers rapportent réellement de l'argent. La marge compare les travaux exécutés (la dernière situation, ou le facturé s'il est plus élevé) à tous les coûts, hors taxes ; ce n'est pas l'encaissé moins le décaissé, qui se lit à part dans la trésorerie du chantier.",
+          "Les dépenses de projet, les pointages et les prestations portent déjà leur chantier. Les factures fournisseurs, bons de caisse, avances justifiées, sorties de stock et versements de clients se rattachent dans « Imputer les pièces ». Une pièce laissée sans chantier reste en frais généraux.",
+          "Une facture dont la marchandise est entrée en stock ne s'impute pas : ce sont ses sorties de stock qui coûtent au chantier, sinon il la paierait deux fois.",
+          "Avant le démarrage, établissez le budget prévisionnel par nature de coût. Un chantier en cours sans budget est signalé en rouge.",
+        ],
+        etapes: ["Ouvrir le chantier et établir son budget.", "Chaque semaine, imputer les nouvelles pièces.", "Lire l'écart entre le prévu et le réel, nature par nature."],
+      },
+      {
         ancre: "fiscalite",
         titre: "Fiscalité",
         chemin: "/comptabilite/fiscalite",

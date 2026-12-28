@@ -6,6 +6,8 @@ import { db } from "@/db";
 import { estCompteDeBilan } from "@/lib/comptabilite/etats";
 import { jourIso, type DefinitionRapport } from "@/lib/rapports/types";
 
+import { chantiersRentabilite } from "./chantiers";
+import { LIBELLE_ETAT_CHANTIER } from "./chantiers-regles";
 import { soldesAuJour } from "./requetes";
 
 export const RAPPORTS_COMPTABILITE: DefinitionRapport[] = [
@@ -131,6 +133,51 @@ export const RAPPORTS_COMPTABILITE: DefinitionRapport[] = [
           debit: Number(l.debit) || null,
           credit: Number(l.credit) || null,
         })),
+      };
+    },
+  },
+  {
+    cle: "rentabilite-par-chantier",
+    module: "comptabilite",
+    rubrique: "Comptabilité",
+    titre: "Rentabilité et marchés par chantier",
+    description: "Pour chaque chantier : marché, budget, travaux exécutés, coût réel, marge, encaissé et reste à encaisser.",
+    droit: "comptabilite.ecriture.consulter",
+    periode: "situation",
+    async executer(organizationId, { au }) {
+      const chantiers = await chantiersRentabilite(organizationId, { au });
+      return {
+        colonnes: [
+          { cle: "code", libelle: "Code", type: "texte" },
+          { cle: "nom", libelle: "Chantier", type: "texte" },
+          { cle: "marche", libelle: "Marché HT", type: "montant" },
+          { cle: "budget", libelle: "Coût prévu", type: "montant" },
+          { cle: "execute", libelle: "Travaux exécutés HT", type: "montant" },
+          { cle: "cout", libelle: "Coût réel HT", type: "montant" },
+          { cle: "marge", libelle: "Marge réelle", type: "montant" },
+          { cle: "taux", libelle: "Taux", type: "taux_bp" },
+          { cle: "nonFacture", libelle: "Non facturé HT", type: "montant" },
+          { cle: "retenue", libelle: "Retenue de garantie", type: "montant" },
+          { cle: "encaisse", libelle: "Encaissé", type: "montant" },
+          { cle: "reste", libelle: "Reste à encaisser TTC", type: "montant" },
+          { cle: "etat", libelle: "État", type: "texte" },
+        ],
+        lignes: chantiers.map(({ code, nom, rentabilite: r }) => ({
+          code,
+          nom,
+          marche: r.marche.marcheHt,
+          budget: r.budget,
+          execute: r.chiffreReconnu,
+          cout: r.coutReel,
+          marge: r.margeReelle,
+          taux: r.margeReelleBp,
+          nonFacture: r.marche.nonFacture,
+          retenue: r.marche.retenueGarantie,
+          encaisse: r.marche.encaisse,
+          reste: r.marche.resteAEncaisser,
+          etat: LIBELLE_ETAT_CHANTIER[r.etat],
+        })),
+        note: "La marge compare les travaux exécutés à tous les coûts du chantier, hors taxes : dépenses, pointages, prestations et pièces imputées.",
       };
     },
   },
