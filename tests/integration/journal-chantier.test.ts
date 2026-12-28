@@ -9,6 +9,8 @@ import {
   bilanDuProjet,
   deciderJournalPour,
   enregistrerJournalPour,
+  fichePreparee,
+  journauxDuProjet,
   pageDuJour,
   pointerArriveePour,
   pointerDepartPour,
@@ -16,6 +18,7 @@ import {
   verserPourChantier,
   type SaisieJournal,
 } from "@/modules/projets/journal";
+import { FICHE_VIDE, type FicheJournal } from "@/modules/projets/journal-fiche";
 import { projets } from "@/modules/projets/schema";
 
 import { ouvrirBaseDeTest, semerEntreprise } from "./base";
@@ -72,6 +75,44 @@ describe("journal de chantier", () => {
 
   it("refuse un jour à venir", async () => {
     await expect(enregistrerJournalPour(org, user, projet, "2999-01-01", saisie(), false, [])).rejects.toThrow(/à venir/);
+  });
+});
+
+describe("fiche de suivi des travaux", () => {
+  const fiche = (executee: number): FicheJournal => ({
+    ...FICHE_VIDE,
+    site: "Lot 12",
+    bailleur: "BOAD",
+    personnel: [{ fonction: "Maçon", hommes: 4, femmes: 1, observation: null }],
+    travaux: [{ designation: "Béton de fondation", unite: "m³", prevue: 40_000, executee }],
+  });
+
+  it("vit à côté du journal, cumule les travaux d'un jour à l'autre, et se fige à la validation", async () => {
+    const chantier = newId();
+    await db.insert(projets).values({ id: chantier, organizationId: org, code: "PRJ-002", nom: "Immeuble Bingerville", statut: "en_cours" });
+    const suivi = (jour: string, executee: number, soumettre = false) => enregistrerJournalPour(org, user, chantier, jour, saisie({ fiche: fiche(executee) }), soumettre, [], "suivi");
+    await suivi("2026-04-01", 10_000);
+    await suivi("2026-04-02", 5_500, true);
+    await expect(enregistrerJournalPour(org, user, chantier, "2026-04-03", saisie(), true, [], "suivi")).rejects.toThrow(/travaux exécutés/);
+
+    // Le journal du même jour est une autre page, avec son propre statut.
+    expect(await pageDuJour(org, chantier, "2026-04-02")).toBeNull();
+    await enregistrerJournalPour(org, user, chantier, "2026-04-02", saisie({ travauxRealises: "Semelles", fiche: { ...FICHE_VIDE, moyensHumains: "Deux équipes" } }), false, []);
+    // Réécrit hors ligne, sans fiche : ses rubriques restent.
+    await enregistrerJournalPour(org, user, chantier, "2026-04-02", saisie({ travauxRealises: "Semelles nord" }), false, []);
+    expect(await pageDuJour(org, chantier, "2026-04-02")).toMatchObject({ statut: "brouillon", travauxRealises: "Semelles nord", fiche: { moyensHumains: "Deux équipes" } });
+
+    const lendemain = (await pageDuJour(org, chantier, "2026-04-02", "suivi"))!;
+    expect(lendemain).toMatchObject({ statut: "soumis", fiche: { travaux: [{ cumul: 15_500 }] } });
+    expect((await journauxDuProjet(org, chantier, 60, "suivi")).map((p) => p.effectif)).toEqual([5, 5]);
+    expect(await journauxDuProjet(org, chantier)).toHaveLength(1);
+
+    await deciderJournalPour(org, user, chantier, lendemain.id, "valide", "");
+    await suivi("2026-04-01", 20_000);
+    expect((await pageDuJour(org, chantier, "2026-04-02", "suivi"))?.fiche?.travaux[0].cumul).toBe(15_500);
+
+    const preparee = await fichePreparee(org, chantier, "2026-04-03", "MARIA GROUP", "suivi");
+    expect(preparee).toMatchObject({ site: "Lot 12", bailleur: "BOAD", personnel: [{ fonction: "Maçon", hommes: 0 }], travaux: [{ prevue: 40_000, executee: 0 }] });
   });
 });
 

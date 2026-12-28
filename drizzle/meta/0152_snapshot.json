@@ -1,6 +1,6 @@
 {
-  "id": "3a555846-b41a-41b7-954e-81e676b0a19f",
-  "prevId": "07a03d06-770e-4e90-b11b-77d9351e7d5d",
+  "id": "ad44a9a8-e10f-42d1-828b-013f176152e3",
+  "prevId": "82a7e175-cefd-4a63-9bf0-00492571124a",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -27926,6 +27926,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "modele": {
+          "name": "modele",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'journal'"
+        },
         "meteo": {
           "name": "meteo",
           "type": "text",
@@ -28009,6 +28016,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "fiche": {
+          "name": "fiche",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "statut": {
           "name": "statut",
           "type": "text",
@@ -28086,6 +28099,12 @@
             },
             {
               "expression": "jour",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "modele",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -28183,6 +28202,10 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "journaux_chantier_modele": {
+          "name": "journaux_chantier_modele",
+          "value": "\"journaux_chantier\".\"modele\" in ('journal', 'suivi')"
+        },
         "journaux_chantier_statut": {
           "name": "journaux_chantier_statut",
           "value": "\"journaux_chantier\".\"statut\" in ('brouillon', 'soumis', 'valide', 'a_reprendre')"

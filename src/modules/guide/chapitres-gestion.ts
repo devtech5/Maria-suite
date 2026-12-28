@@ -392,6 +392,25 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         ],
       },
       {
+        ancre: "suivi-travaux",
+        titre: "Suivi des travaux : la fiche journalière",
+        chemin: "/projets/suivi",
+        texte: [
+          "« Suivi des travaux », dans Terrain / BTP, liste les chantiers ouverts : choisissez le vôtre, puis remplissez la fiche du jour. Elle suit la fiche papier : site, exécutant, bailleur de fonds, conditions climatiques, personnel par fonction, matériaux, matériels, travaux exécutés et observations.",
+          "Le site, l'exécutant, le bailleur, les fonctions et les travaux non achevés sont repris de la fiche précédente. Le cumul et l'avancement de chaque ouvrage se calculent seuls : gardez la même désignation et la même unité d'un jour à l'autre.",
+        ],
+        etapes: ["Ouvrir Suivi des travaux et choisir le chantier.", "Remplir la fiche, enregistrer en cours de journée.", "Soumettre le soir, puis imprimer pour signature."],
+      },
+      {
+        ancre: "journal-chantier",
+        titre: "Journal de chantier",
+        chemin: "/projets/journal",
+        texte: [
+          "Le journal est une fiche à part de la fiche de suivi : site, centre d'exploitation, entreprise, conditions atmosphériques, moyens matériels et humains, travaux réalisés, contrôles, incidents et arrêts, observations. Il se tient lui aussi une fois par jour et par chantier, avec ses photos.",
+          "Suivi et journal se soumettent et se valident séparément. Validés par le conducteur de travaux, ils ne se modifient plus. « Imprimer » les sort en A4 pour signature ; « Fiche vierge » sert à les remplir à la main.",
+        ],
+      },
+      {
         ancre: "generateur",
         titre: "Générateur de devis",
         chemin: "/projets/generateur",

@@ -1,6 +1,6 @@
 {
-  "id": "07a03d06-770e-4e90-b11b-77d9351e7d5d",
-  "prevId": "d510adcb-5cc3-494a-9b94-c526742d1f46",
+  "id": "671e76e4-569c-45b6-9c4d-f9eb5c8bcb5c",
+  "prevId": "ad44a9a8-e10f-42d1-828b-013f176152e3",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -21075,6 +21075,131 @@
       },
       "isRLSEnabled": false
     },
+    "public.plafonds_approbation": {
+      "name": "plafonds_approbation",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role_id": {
+          "name": "role_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "montant": {
+          "name": "montant",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "modifie_par_user_id": {
+          "name": "modifie_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "plafonds_approbation_role": {
+          "name": "plafonds_approbation_role",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "role_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "plafonds_approbation_organization_id_organizations_id_fk": {
+          "name": "plafonds_approbation_organization_id_organizations_id_fk",
+          "tableFrom": "plafonds_approbation",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "plafonds_approbation_role_id_roles_id_fk": {
+          "name": "plafonds_approbation_role_id_roles_id_fk",
+          "tableFrom": "plafonds_approbation",
+          "tableTo": "roles",
+          "columnsFrom": [
+            "role_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "plafonds_approbation_montant": {
+          "name": "plafonds_approbation_montant",
+          "value": "\"plafonds_approbation\".\"montant\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.commandes_achat": {
       "name": "commandes_achat",
       "schema": "",
@@ -27801,6 +27926,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "modele": {
+          "name": "modele",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'journal'"
+        },
         "meteo": {
           "name": "meteo",
           "type": "text",
@@ -27884,6 +28016,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "fiche": {
+          "name": "fiche",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "statut": {
           "name": "statut",
           "type": "text",
@@ -27961,6 +28099,12 @@
             },
             {
               "expression": "jour",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "modele",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -28058,6 +28202,10 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "journaux_chantier_modele": {
+          "name": "journaux_chantier_modele",
+          "value": "\"journaux_chantier\".\"modele\" in ('journal', 'suivi')"
+        },
         "journaux_chantier_statut": {
           "name": "journaux_chantier_statut",
           "value": "\"journaux_chantier\".\"statut\" in ('brouillon', 'soumis', 'valide', 'a_reprendre')"
@@ -28947,6 +29095,338 @@
         "dossiers_mensuels_fige": {
           "name": "dossiers_mensuels_fige",
           "value": "\"dossiers_mensuels\".\"transmis_le\" IS NULL OR \"dossiers_mensuels\".\"contenu\" IS NOT NULL"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dotations_amortissement": {
+      "name": "dotations_amortissement",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "plan_id": {
+          "name": "plan_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "exercice": {
+          "name": "exercice",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "montant": {
+          "name": "montant",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ecriture": {
+          "name": "ecriture",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "dotations_amortissement_exercice": {
+          "name": "dotations_amortissement_exercice",
+          "columns": [
+            {
+              "expression": "plan_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "exercice",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "dotations_amortissement_org_idx": {
+          "name": "dotations_amortissement_org_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "exercice",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "dotations_amortissement_organization_id_organizations_id_fk": {
+          "name": "dotations_amortissement_organization_id_organizations_id_fk",
+          "tableFrom": "dotations_amortissement",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "dotations_amortissement_plan_id_plans_amortissement_id_fk": {
+          "name": "dotations_amortissement_plan_id_plans_amortissement_id_fk",
+          "tableFrom": "dotations_amortissement",
+          "tableTo": "plans_amortissement",
+          "columnsFrom": [
+            "plan_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "dotations_amortissement_montant": {
+          "name": "dotations_amortissement_montant",
+          "value": "\"dotations_amortissement\".\"montant\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.plans_amortissement": {
+      "name": "plans_amortissement",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actif_id": {
+          "name": "actif_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "categorie": {
+          "name": "categorie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valeur": {
+          "name": "valeur",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valeur_residuelle": {
+          "name": "valeur_residuelle",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "mise_en_service": {
+          "name": "mise_en_service",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "duree_mois": {
+          "name": "duree_mois",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reprise_exercice": {
+          "name": "reprise_exercice",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cumul_anterieur": {
+          "name": "cumul_anterieur",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "sortie_le": {
+          "name": "sortie_le",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "plans_amortissement_actif": {
+          "name": "plans_amortissement_actif",
+          "columns": [
+            {
+              "expression": "actif_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "plans_amortissement_org_idx": {
+          "name": "plans_amortissement_org_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "plans_amortissement_organization_id_organizations_id_fk": {
+          "name": "plans_amortissement_organization_id_organizations_id_fk",
+          "tableFrom": "plans_amortissement",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "plans_amortissement_actif_id_actifs_id_fk": {
+          "name": "plans_amortissement_actif_id_actifs_id_fk",
+          "tableFrom": "plans_amortissement",
+          "tableTo": "actifs",
+          "columnsFrom": [
+            "actif_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "plans_amortissement_categorie": {
+          "name": "plans_amortissement_categorie",
+          "value": "\"plans_amortissement\".\"categorie\" IN ('transport', 'materiel', 'informatique', 'bureau', 'mobilier', 'batiment', 'logiciel')"
+        },
+        "plans_amortissement_valeurs": {
+          "name": "plans_amortissement_valeurs",
+          "value": "\"plans_amortissement\".\"valeur\" > 0 AND \"plans_amortissement\".\"valeur_residuelle\" >= 0 AND \"plans_amortissement\".\"valeur_residuelle\" < \"plans_amortissement\".\"valeur\" AND \"plans_amortissement\".\"cumul_anterieur\" >= 0"
+        },
+        "plans_amortissement_duree": {
+          "name": "plans_amortissement_duree",
+          "value": "\"plans_amortissement\".\"duree_mois\" BETWEEN 12 AND 600"
         }
       },
       "isRLSEnabled": false
@@ -36096,7 +36576,8 @@
         "prestation",
         "mouvement",
         "impot",
-        "affectation"
+        "affectation",
+        "amortissement"
       ]
     },
     "public.statut_ecriture": {
