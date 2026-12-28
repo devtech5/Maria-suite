@@ -31,6 +31,7 @@ const FAMILLES: Record<string, Famille> = {
   projet: { libelle: "Projets", icone: "projets" },
   reglement: { libelle: "Règlement intérieur", icone: "reglement" },
   visiteur: { libelle: "Visiteurs", icone: "visiteurs" },
+  comptabilite: { libelle: "Comptabilité", icone: "comptabilite" },
   crm: { libelle: "Relation client", icone: "commercial" },
 };
 

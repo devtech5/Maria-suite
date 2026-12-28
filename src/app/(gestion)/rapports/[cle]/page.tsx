@@ -4,12 +4,13 @@ import { notFound } from "next/navigation";
 
 import { AccesRefuse } from "@/components/coque/acces-refuse";
 import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
-import { CLASSE_CHAMP_COMPACT, EtatVide, Tableau, Td, Th } from "@/components/ui/primitives";
+import { TableauRapport } from "@/components/rapports/tableau-rapport";
+import { CLASSE_CHAMP_COMPACT, EtatVide } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { droitsActifs } from "@/lib/droits/garde";
 import { identiteEntreprise } from "@/lib/identite";
 import { rapport } from "@/lib/rapports/registre";
-import { formaterValeur, lirePeriode, periodesRapides, totaux, type ResultatRapport, type TypeColonne } from "@/lib/rapports/types";
+import { lirePeriode, periodesRapides, type ResultatRapport } from "@/lib/rapports/types";
 import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
 
 export async function generateMetadata({ params }: { params: Promise<{ cle: string }> }): Promise<Metadata> {
@@ -17,7 +18,6 @@ export async function generateMetadata({ params }: { params: Promise<{ cle: stri
   return { title: rapport(cle)?.titre ?? "Rapport" };
 }
 
-const A_DROITE: readonly TypeColonne[] = ["montant", "entier", "quantite", "taux_bp"];
 const dateFr = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 /**
@@ -58,8 +58,6 @@ export default async function PageRapport({
     if (erreur !== message) console.error(`Rapport ${cle}`, e);
   }
   const identite = await identiteEntreprise(session.organizationId);
-  const sommes = resultat ? totaux(resultat) : {};
-  const avecTotaux = resultat !== null && resultat.lignes.length > 0 && Object.keys(sommes).length > 0;
   const requete = situation ? `au=${periode.au}` : `du=${periode.du}&au=${periode.au}`;
 
   return (
@@ -138,37 +136,7 @@ export default async function PageRapport({
       ) : !resultat || resultat.lignes.length === 0 ? (
         <EtatVide titre="Rien sur cette période" message="Aucune donnée ne correspond. Élargissez la période, ou vérifiez que les opérations ont bien été saisies." />
       ) : (
-        <Tableau>
-          <thead>
-            <tr>
-              {resultat.colonnes.map((c) => (
-                <Th key={c.cle} aligne={A_DROITE.includes(c.type) ? "droite" : "gauche"}>
-                  {c.libelle}
-                </Th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {resultat.lignes.map((l, i) => (
-              <tr key={i}>
-                {resultat.colonnes.map((c) => (
-                  <Td key={c.cle} aligne={A_DROITE.includes(c.type) ? "droite" : "gauche"} chiffres={c.type !== "texte"}>
-                    {formaterValeur(l[c.cle] ?? null, c.type)}
-                  </Td>
-                ))}
-              </tr>
-            ))}
-            {avecTotaux && (
-              <tr className="bg-[var(--surface-creuse)]">
-                {resultat.colonnes.map((c, i) => (
-                  <Td key={c.cle} aligne={A_DROITE.includes(c.type) ? "droite" : "gauche"} chiffres={c.type !== "texte"} fort>
-                    {c.cle in sommes ? formaterValeur(sommes[c.cle], c.type) : i === 0 ? `Total · ${resultat.lignes.length} ligne${resultat.lignes.length > 1 ? "s" : ""}` : ""}
-                  </Td>
-                ))}
-              </tr>
-            )}
-          </tbody>
-        </Tableau>
+        <TableauRapport resultat={resultat} avecNote={false} />
       )}
       <PiedImpression identite={identite} />
     </div>

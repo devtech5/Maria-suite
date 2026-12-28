@@ -1022,6 +1022,19 @@ sinon `projets.budget`. Un chantier en cours sans aucun des trois est signalé
 `comptabilite.ecriture.enregistrer`. `chantiersRentabilite(org, { au })`
 arrête la lecture à une date.
 
+## Dossier mensuel de la direction
+
+`src/modules/comptabilite/dossier*.ts` (règles pures dans
+`dossier-regles.ts`), écrans `/comptabilite/dossiers` et `[mois]`, impression
+`/imprimer/dossier-mensuel/[mois]`. Huit états + la note du comptable, liste
+fixée par le programme 2027 : `SECTIONS_DOSSIER` ne nomme que des clés de
+rapports du registre, un état se corrige donc dans son rapport. Non transmis,
+tout se calcule à l'ouverture ; `transmettrePour` fige les états dans
+`dossiers_mensuels.contenu` et prévient la direction. Lire le
+dossier demande `comptabilite.ecriture.consulter`, plus le droit de préparer
+la paie pour la section 7 (`sectionOuverte`). Relance dès le 5 du mois suivant, puis
+chaque semaine, à partir de janvier 2027 (`PREMIER_MOIS_RAPPELE`).
+
 ## Calculs chantier
 
 `src/modules/calculs/` (règles pures dans `regles.ts`). Béton et fer,

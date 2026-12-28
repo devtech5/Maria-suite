@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import {
   CarteIndicateur,
@@ -72,6 +73,11 @@ export default async function PageComptabilite() {
       <EnTetePage
         titre="Comptabilité"
         sousTitre={`Exercice ${exercice} · ${fmtEntier(ecrituresTotal)} écriture${ecrituresTotal > 1 ? "s" : ""}`}
+        actions={
+          <Link href="/comptabilite/dossiers" className="h-cible inline-flex items-center rounded-lg bg-marque-600 px-3.5 text-sm font-semibold text-white hover:bg-marque-700">
+            Dossier mensuel de la direction
+          </Link>
+        }
       />
 
       <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

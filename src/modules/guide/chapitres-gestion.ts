@@ -660,6 +660,17 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         etapes: ["Ouvrir le chantier et établir son budget.", "Chaque semaine, imputer les nouvelles pièces.", "Lire l'écart entre le prévu et le réel, nature par nature."],
       },
       {
+        ancre: "dossiers",
+        titre: "Dossier mensuel de la direction",
+        chemin: "/comptabilite/dossiers",
+        texte: [
+          "Chaque mois, la direction reçoit neuf pièces : recettes et dépenses, trésorerie, créances clients, dettes fournisseurs, état par chantier, achats et consommations de matériaux, paie et charges sociales, obligations fiscales, et la note de recommandations du comptable. Les huit premières se calculent seules ; seule la note se rédige.",
+          "« Transmettre à la direction » fige les états tels qu'ils sont et prévient la direction dans la cloche. Une écriture passée ensuite ne change pas ce qu'elle a reçu. Pour corriger, « Reprendre le dossier », puis le transmettre de nouveau.",
+          "Le dossier est attendu avant le 10 du mois suivant. À partir du 5, la cloche le rappelle à qui tient la comptabilité, puis chaque semaine.",
+        ],
+        etapes: ["Terminer les saisies du mois et imputer les pièces aux chantiers.", "Relire les huit états.", "Rédiger la note, puis transmettre.", "Imprimer le dossier pour signature."],
+      },
+      {
         ancre: "fiscalite",
         titre: "Fiscalité",
         chemin: "/comptabilite/fiscalite",
