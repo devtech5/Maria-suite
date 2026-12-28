@@ -4,11 +4,27 @@ import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { estCompteDeBilan } from "@/lib/comptabilite/etats";
+import { fmt } from "@/lib/format";
 import { jourIso, type DefinitionRapport } from "@/lib/rapports/types";
+import type { StatutTva } from "@/modules/fiscalite/calcul";
+import { calendrierTva } from "@/modules/fiscalite/creation";
+import { echeanceDeclarations, libelleMois } from "@/modules/paie/calcul";
+import { listerPeriodes } from "@/modules/paie/requetes";
+import { FAMILLES_CHARGE, familleDuCompte } from "@/modules/tresorerie/charges";
 
 import { chantiersRentabilite } from "./chantiers";
 import { LIBELLE_ETAT_CHANTIER } from "./chantiers-regles";
 import { soldesAuJour } from "./requetes";
+
+const LIBELLE_TVA: Record<StatutTva, string> = {
+  en_cours: "Mois en cours",
+  a_declarer: "À déclarer",
+  en_retard: "Non déclarée, en retard",
+  a_payer: "À payer",
+  payee: "Payée",
+  credit: "Crédit reporté",
+  neant: "Néant",
+};
 
 export const RAPPORTS_COMPTABILITE: DefinitionRapport[] = [
   {
@@ -178,6 +194,95 @@ export const RAPPORTS_COMPTABILITE: DefinitionRapport[] = [
           etat: LIBELLE_ETAT_CHANTIER[r.etat],
         })),
         note: "La marge compare les travaux exécutés à tous les coûts du chantier, hors taxes : dépenses, pointages, prestations et pièces imputées.",
+      };
+    },
+  },
+  {
+    cle: "recettes-et-depenses",
+    module: "comptabilite",
+    rubrique: "Comptabilité",
+    titre: "Recettes et dépenses",
+    description: "Produits et charges enregistrés sur la période, regroupés par nature, et le résultat qui en ressort.",
+    droit: "comptabilite.ecriture.consulter",
+    periode: "intervalle",
+    async executer(organizationId, { du, au }) {
+      const soldes = await db.execute<{ compte: string; libelle: string; solde: string }>(sql`
+        select l.compte, min(l.libelle_compte) as libelle, sum(l.credit) - sum(l.debit) as solde
+        from lignes_ecriture l join ecritures e on e.id = l.ecriture_id
+        where l.organization_id = ${organizationId} and l.compte ~ '^[678]' and e.origine <> 'cloture'
+          and e.date_ecriture between ${du}::date and ${au}::date
+        group by l.compte order by l.compte
+      `);
+      const recettes: { nature: string; recettes: number; depenses: null }[] = [];
+      const depenses = new Map<string, number>();
+      for (const s of soldes) {
+        const solde = Number(s.solde);
+        if (solde === 0) continue;
+        // Classe 8 du SYSCOHADA : pairs les produits (82, 84…), impairs les charges (81, 83, 89…).
+        const produit = s.compte.startsWith("7") || (s.compte.startsWith("8") && Number(s.compte[1]) % 2 === 0);
+        if (produit) recettes.push({ nature: s.libelle, recettes: solde, depenses: null });
+        else {
+          const famille = familleDuCompte(s.compte);
+          const nature = famille ? FAMILLES_CHARGE[famille].libelle : s.libelle;
+          depenses.set(nature, (depenses.get(nature) ?? 0) - solde);
+        }
+      }
+      const totalRecettes = recettes.reduce((t, r) => t + r.recettes, 0);
+      const totalDepenses = [...depenses.values()].reduce((t, v) => t + v, 0);
+      const resultat = totalRecettes - totalDepenses;
+      return {
+        colonnes: [
+          { cle: "nature", libelle: "Nature", type: "texte" },
+          { cle: "recettes", libelle: "Recettes", type: "montant" },
+          { cle: "depenses", libelle: "Dépenses", type: "montant" },
+        ],
+        lignes: [...recettes, ...[...depenses].sort((a, b) => b[1] - a[1]).map(([nature, montant]) => ({ nature, recettes: null, depenses: montant }))],
+        note:
+          `Résultat de la période : ${resultat === 0 ? "nul" : `${resultat < 0 ? "perte" : "bénéfice"} de ${fmt(Math.abs(resultat))} F`}. ` +
+          "Produits et charges enregistrés en comptabilité, hors taxes, payés ou non. L'argent entré et sorti se lit dans la trésorerie.",
+      };
+    },
+  },
+  {
+    cle: "obligations-fiscales",
+    module: "comptabilite",
+    rubrique: "Comptabilité",
+    titre: "Obligations fiscales et sociales",
+    description: "TVA, CNPS et impôt sur salaires du mois, et tout ce qui reste à déclarer ou à verser des mois précédents.",
+    droit: "comptabilite.ecriture.consulter",
+    periode: "situation",
+    async executer(organizationId, { au }) {
+      const aujourdhui = new Date().toISOString().slice(0, 10);
+      const mois = au.slice(0, 7);
+      const [calendrier, periodes] = await Promise.all([calendrierTva(db, organizationId, aujourdhui), listerPeriodes(organizationId)]);
+      const lignes: { mois: string; obligation: string; montant: number; echeance: string; etat: string }[] = [];
+      for (const o of calendrier) {
+        const reglee = o.statut === "payee" || o.statut === "credit" || o.statut === "neant";
+        if (o.mois > mois || (reglee && o.mois !== mois)) continue;
+        lignes.push({ mois: o.mois, obligation: "TVA (DGI)", montant: o.liquidation.aPayer, echeance: o.echeance, etat: LIBELLE_TVA[o.statut] + (o.statut === "a_payer" && o.enRetard ? ", en retard" : "") });
+      }
+      for (const p of periodes) {
+        if (p.statut !== "validee" || p.mois > mois) continue;
+        const echeance = echeanceDeclarations(p.mois);
+        for (const [obligation, montant, verseLe] of [
+          ["Cotisations sociales (CNPS)", p.totalCnps, p.cnpsVerseeLe],
+          ["Impôt sur salaires (DGI)", p.totalImpot, p.impotVerseLe],
+        ] as const) {
+          if (montant === 0 || (verseLe && p.mois !== mois)) continue;
+          const etat = verseLe ? `Versé le ${jourIso(verseLe).split("-").reverse().join("/")}` : echeance < aujourdhui ? "À verser, en retard" : "À verser";
+          lignes.push({ mois: p.mois, obligation, montant, echeance, etat });
+        }
+      }
+      return {
+        colonnes: [
+          { cle: "mois", libelle: "Mois", type: "texte" },
+          { cle: "obligation", libelle: "Obligation", type: "texte" },
+          { cle: "montant", libelle: "Montant", type: "montant" },
+          { cle: "echeance", libelle: "Échéance", type: "date" },
+          { cle: "etat", libelle: "État", type: "texte" },
+        ],
+        lignes: lignes.sort((a, b) => b.mois.localeCompare(a.mois)).map((l) => ({ ...l, mois: libelleMois(l.mois) })),
+        note: "État au jour de l'édition. Une TVA non déclarée est estimée d'après les écritures. La paie n'y figure qu'une fois validée.",
       };
     },
   },

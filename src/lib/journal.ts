@@ -343,6 +343,11 @@ const LIBELLES: Record<string, string> = {
   "declaration_tva.deposer": "a déclaré la TVA du mois",
   "declaration_tva.payer": "a payé la TVA",
   "exercice.cloturer": "a clôturé l'exercice",
+  "chantier.imputer": "a imputé une pièce à un chantier",
+  "chantier.budget": "a établi le budget d'un chantier",
+  "dossier.note": "a rédigé la note du dossier mensuel",
+  "dossier.transmettre": "a transmis le dossier mensuel à la direction",
+  "dossier.reprendre": "a repris un dossier mensuel transmis",
 };
 
 /** Gestes dont la famille ne se déduit pas du verbe seul. */
@@ -525,6 +530,8 @@ const MODULES: Record<string, string> = {
   contact: "Commercial",
   commission: "Commercial",
   exercice: "Fiscalité",
+  chantier: "Comptabilité",
+  dossier: "Comptabilité",
 };
 
 /** Module d'un geste, d'après son préfixe. */
