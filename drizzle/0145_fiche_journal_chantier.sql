@@ -1,1 +1,0 @@
-ALTER TABLE "journaux_chantier" ADD COLUMN "fiche" jsonb;

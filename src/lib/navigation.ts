@@ -116,7 +116,8 @@ export const GROUPES_MODULES: GroupeModules[] = [
     icone: "projets",
     modules: [
       { href: "/projets", racine: "/projets", icone: "projets", libelle: "Projets", description: "Projets, budgets, dépenses, photos et preuves.", droit: "projet.consulter" },
-      { href: "/projets/journal", racine: "/projets/journal", icone: "documents", libelle: "Journal de chantier", description: "La fiche journalière de chaque chantier : personnel, matériaux, matériels, travaux exécutés, contrôles.", droit: "projet.consulter" },
+      { href: "/projets/suivi", racine: "/projets/suivi", icone: "validations", libelle: "Suivi des travaux", description: "La fiche journalière de chaque chantier : personnel, matériaux, matériels, quantités exécutées et avancement.", droit: "projet.consulter" },
+      { href: "/projets/journal", racine: "/projets/journal", icone: "documents", libelle: "Journal de chantier", description: "Le journal de chaque chantier : météo, moyens, travaux réalisés, contrôles, incidents et observations.", droit: "projet.consulter" },
       { href: "/calculs", racine: "/calculs", icone: "calculs", libelle: "Calculs chantier", description: "Béton et fer, agglos, carrelage, pente, escalier : les quantités d'un ouvrage.", droit: "calculs.utiliser" },
       { href: "/missions", racine: "/missions", icone: "missions", libelle: "Missions", description: "Missions assignées, étapes et preuves de terrain.", droit: "missions.consulter" },
       { href: "/prestataires", racine: "/prestataires", icone: "prestataires", libelle: "Prestataires", description: "Plombiers, photographes, monteurs : annuaire et prestations.", droit: "prestataires.consulter" },

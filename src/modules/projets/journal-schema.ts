@@ -11,7 +11,8 @@ import type { LigneMateriel } from "./journal-regles";
 import { projets } from "./schema";
 
 /**
- * Journal de chantier : UNE page par chantier et par jour. Le chef de
+ * Journal de chantier et fiche de suivi des travaux (`modele`) : UNE page de
+ * chaque par chantier et par jour. Le chef de
  * chantier (un membre de l'équipe) la rédige, le conducteur de travaux (le
  * superviseur du projet) ou le chef de projet la valide. Validée, elle ne
  * bouge plus : c'est la pièce qu'on ressort en cas de litige sur un délai,
@@ -29,6 +30,9 @@ export const journauxChantier = pgTable(
       .references(() => projets.id, { onDelete: "cascade" }),
     /** Jour du chantier, dans le fuseau de l'entreprise. */
     jour: date("jour").notNull(),
+
+    /** `journal` ou `suivi` : deux fiches distinctes, chacune avec son circuit de validation. */
+    modele: text("modele").notNull().default("journal"),
 
     /** `ensoleille`, `nuageux`, `pluie`, `orage`, `vent`. */
     meteo: text("meteo"),
@@ -56,9 +60,8 @@ export const journauxChantier = pgTable(
     observations: text("observations"),
 
     /**
-     * Fiche journalière de suivi des travaux (modèle papier du pôle BTP) :
-     * site, exécutant, bailleur, personnel par fonction, matériels, travaux
-     * exécutés, contrôles. Nulle : page tenue sans la fiche, ou hors ligne.
+     * Les rubriques du modèle papier que les colonnes ci-dessus ne portent
+     * pas (`journal-fiche.ts`). Nulle : page tenue hors ligne, ou d'avant.
      */
     fiche: jsonb("fiche").$type<FicheJournal>(),
 
@@ -75,8 +78,9 @@ export const journauxChantier = pgTable(
     ...rowVersion,
   },
   (t) => [
-    uniqueIndex("journaux_chantier_jour_unique").on(t.projetId, t.jour).where(sql`${t.deletedAt} IS NULL`),
+    uniqueIndex("journaux_chantier_jour_unique").on(t.projetId, t.jour, t.modele).where(sql`${t.deletedAt} IS NULL`),
     index("journaux_chantier_projet_idx").on(t.organizationId, t.projetId, t.jour),
+    check("journaux_chantier_modele", sql`${t.modele} in ('journal', 'suivi')`),
     check("journaux_chantier_statut", sql`${t.statut} in ('brouillon', 'soumis', 'valide', 'a_reprendre')`),
     check("journaux_chantier_meteo", sql`${t.meteo} IS NULL OR ${t.meteo} in ('ensoleille', 'nuageux', 'pluie', 'orage', 'vent')`),
     check("journaux_chantier_avancement", sql`${t.avancement} IS NULL OR ${t.avancement} BETWEEN 0 AND 100`),

@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 
 import { CLASSE_CHAMP, Champ } from "@/components/ui/primitives";
 import type { FicheJournal } from "@/modules/projets/journal-fiche";
-import { afficherQuantite } from "@/modules/projets/journal-regles";
+import { afficherQuantite, type ModeleFiche } from "@/modules/projets/journal-regles";
 
 /** Un poste du DQE proposé dans « Travaux exécutés » : sa désignation remplit l'unité et la quantité prévue. */
 export interface OuvrageChantier {
@@ -130,14 +130,16 @@ export function ZoneFiche({ etat, champ, libelle, precision }: { etat: EtatFiche
   );
 }
 
-export function EnTeteFiche({ etat }: { etat: EtatFiche }) {
+/** L'en-tête de chaque modèle papier : le bailleur sur la fiche de suivi, le centre d'exploitation sur le journal. */
+export function EnTeteFiche({ etat, modele }: { etat: EtatFiche; modele: ModeleFiche }) {
+  const suivi = modele === "suivi";
   return (
-    <fieldset className="grid gap-4 sm:grid-cols-2">
+    <fieldset className="grid gap-4 sm:grid-cols-3">
       <legend className="mb-2 text-sm font-semibold">Le chantier</legend>
-      <Texte etat={etat} champ="site" libelle="Tronçon / site" />
-      <Texte etat={etat} champ="centreExploitation" libelle="Centre d'exploitation" />
-      <Texte etat={etat} champ="executant" libelle="Entreprise / exécutant" />
-      <Texte etat={etat} champ="bailleur" libelle="Bailleur de fonds" />
+      <Texte etat={etat} champ="site" libelle={suivi ? "Tronçon / site" : "Site"} />
+      {!suivi && <Texte etat={etat} champ="centreExploitation" libelle="Centre d'exploitation" />}
+      <Texte etat={etat} champ="executant" libelle={suivi ? "Exécutant" : "Entreprise"} />
+      {suivi && <Texte etat={etat} champ="bailleur" libelle="Bailleur de fonds" />}
     </fieldset>
   );
 }

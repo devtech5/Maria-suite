@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { FICHE_VIDE, avancementTravaux, avecCumuls, conserverDetails, effectifFiche, executeParOuvrage, ficheDeDepart, lireFiche } from "@/modules/projets/journal-fiche";
+import { FICHE_VIDE, avancementTravaux, avecCumuls, effectifFiche, executeParOuvrage, ficheDeDepart, lireFiche } from "@/modules/projets/journal-fiche";
 
 describe("fiche journalière de chantier", () => {
   it("lit les nombres saisis, ignore les lignes vides, refuse l'illisible", () => {
@@ -61,10 +61,5 @@ describe("fiche journalière de chantier", () => {
     expect(d).toMatchObject({ site: "Lot 12", vent: null, personnel: [{ fonction: "Maçon", hommes: 0, femmes: 0, observation: null }] });
     expect(d.travaux).toEqual([{ designation: "Béton", unite: "m³", prevue: 40_000, executee: 0 }]);
     expect(ficheDeDepart(null, "MARIA GROUP").executant).toBe("MARIA GROUP");
-  });
-
-  it("garde les détails des matériaux qu'une saisie hors ligne ignore", () => {
-    const ancien = { sens: "livre" as const, designation: "Ciment", quantite: 1_000, unite: "sacs", etat: "Bon", affectation: "Dalle", observation: null };
-    expect(conserverDetails([{ sens: "livre", designation: "Ciment", quantite: 2_000, unite: "sacs" }], [ancien])[0]).toMatchObject({ quantite: 2_000, etat: "Bon", affectation: "Dalle" });
   });
 });

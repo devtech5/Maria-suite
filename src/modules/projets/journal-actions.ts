@@ -21,7 +21,7 @@ import {
 } from "./journal";
 import { accesChantier } from "./journal-acces";
 import { lireFiche } from "./journal-fiche";
-import { estMeteo, lireEffectif, lireMateriels } from "./journal-regles";
+import { estMeteo, estModeleFiche, lireEffectif, lireMateriels } from "./journal-regles";
 
 export type Resultat = { ok: true; message: string } | { ok: false; message: string };
 
@@ -53,6 +53,9 @@ export async function enregistrerJournal(projetId: string, jour: string, d: Form
   if (!acces.rediger) return { ok: false, message: "Seule l'équipe du chantier tient son journal." };
   if (!JOUR.test(jour)) return { ok: false, message: "Jour illisible." };
 
+  // Une saisie hors ligne ne dit pas le modèle : c'est toujours le journal.
+  const modele = texte(d, "modele") || "journal";
+  if (!estModeleFiche(modele)) return { ok: false, message: "Fiche inconnue." };
   const meteo = texte(d, "meteo");
   if (meteo && !estMeteo(meteo)) return { ok: false, message: "Météo inconnue." };
   const effectifs = ["effectifOuvriers", "effectifEncadrement", "effectifSousTraitants"].map((c) => lireEffectif(texte(d, c)));
@@ -67,7 +70,7 @@ export async function enregistrerJournal(projetId: string, jour: string, d: Form
     quantite: tous(d, "materielQuantite"),
     unite: tous(d, "materielUnite"),
     reference: tous(d, "materielReference"),
-    ...(d.has("fiche") ? { etat: tous(d, "materielEtat"), affectation: tous(d, "materielAffectation"), observation: tous(d, "materielObservation") } : {}),
+    ...(modele === "suivi" ? { etat: tous(d, "materielEtat"), affectation: tous(d, "materielAffectation"), observation: tous(d, "materielObservation") } : {}),
   });
   if ("erreur" in materiels) return { ok: false, message: materiels.erreur };
   // Une saisie hors ligne n'envoie pas la fiche : celle de la base est gardée.
@@ -99,9 +102,10 @@ export async function enregistrerJournal(projetId: string, jour: string, d: Form
       },
       soumettre,
       acces.valideurs,
+      modele,
     );
     rafraichir(projetId);
-    return { ok: true, message: soumettre ? "Page soumise au conducteur de travaux." : "Page enregistrée." };
+    return { ok: true, message: soumettre ? "Fiche soumise au conducteur de travaux." : "Fiche enregistrée." };
   } catch (erreur) {
     return { ok: false, message: lisible(erreur) };
   }

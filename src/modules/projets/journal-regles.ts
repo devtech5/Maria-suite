@@ -14,6 +14,21 @@ export const LIBELLE_METEO: Record<Meteo, string> = {
 };
 export const estMeteo = (v: unknown): v is Meteo => typeof v === "string" && (METEOS as readonly string[]).includes(v);
 
+/**
+ * Les deux fiches papier du pôle BTP, tenues à part, chacune une fois par
+ * chantier et par jour : la fiche journalière de suivi des travaux
+ * (tableaux : personnel, matériaux, matériels, quantités exécutées) et le
+ * journal de chantier (rubriques : moyens, travaux, contrôles, incidents).
+ */
+export const MODELES_FICHE = ["suivi", "journal"] as const;
+export type ModeleFiche = (typeof MODELES_FICHE)[number];
+/** `segment` : la fin de l'adresse, `/projets/<id>/<segment>` et `/projets/<segment>`. */
+export const FICHES: Record<ModeleFiche, { titre: string; nom: string; segment: string }> = {
+  suivi: { titre: "Suivi des travaux", nom: "fiche de suivi", segment: "suivi" },
+  journal: { titre: "Journal de chantier", nom: "journal", segment: "journal" },
+};
+export const estModeleFiche = (v: unknown): v is ModeleFiche => typeof v === "string" && (MODELES_FICHE as readonly string[]).includes(v);
+
 export const STATUTS_JOURNAL = ["brouillon", "soumis", "valide", "a_reprendre"] as const;
 export type StatutJournal = (typeof STATUTS_JOURNAL)[number];
 export const LIBELLE_STATUT_JOURNAL: Record<StatutJournal, string> = {

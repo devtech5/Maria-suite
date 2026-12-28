@@ -78,7 +78,7 @@ describe("journal de chantier", () => {
   });
 });
 
-describe("fiche journalière", () => {
+describe("fiche de suivi des travaux", () => {
   const fiche = (executee: number): FicheJournal => ({
     ...FICHE_VIDE,
     site: "Lot 12",
@@ -87,26 +87,31 @@ describe("fiche journalière", () => {
     travaux: [{ designation: "Béton de fondation", unite: "m³", prevue: 40_000, executee }],
   });
 
-  it("cumule les travaux d'un jour à l'autre, survit à une saisie hors ligne, et se fige à la validation", async () => {
+  it("vit à côté du journal, cumule les travaux d'un jour à l'autre, et se fige à la validation", async () => {
     const chantier = newId();
     await db.insert(projets).values({ id: chantier, organizationId: org, code: "PRJ-002", nom: "Immeuble Bingerville", statut: "en_cours" });
-    const materiels = [{ sens: "livre" as const, designation: "Ciment", quantite: 40_000, unite: "sacs", etat: "Bon", affectation: "Fondations", observation: null }];
-    await enregistrerJournalPour(org, user, chantier, "2026-04-01", saisie({ fiche: fiche(10_000), materiels }), false, []);
-    // Sans texte libre, le tableau des travaux suffit à soumettre.
-    await enregistrerJournalPour(org, user, chantier, "2026-04-02", saisie({ fiche: fiche(5_500) }), true, []);
-    const lendemain = (await pageDuJour(org, chantier, "2026-04-02"))!;
-    expect(lendemain.fiche?.travaux[0].cumul).toBe(15_500);
-    expect((await journauxDuProjet(org, chantier))[0].effectif).toBe(5);
+    const suivi = (jour: string, executee: number, soumettre = false) => enregistrerJournalPour(org, user, chantier, jour, saisie({ fiche: fiche(executee) }), soumettre, [], "suivi");
+    await suivi("2026-04-01", 10_000);
+    await suivi("2026-04-02", 5_500, true);
+    await expect(enregistrerJournalPour(org, user, chantier, "2026-04-03", saisie(), true, [], "suivi")).rejects.toThrow(/travaux exécutés/);
 
-    // Hors ligne : ni fiche, ni détails des matériaux.
-    await enregistrerJournalPour(org, user, chantier, "2026-04-01", saisie({ materiels: [{ sens: "livre", designation: "Ciment", quantite: 50_000, unite: "sacs" }] }), false, []);
-    expect(await pageDuJour(org, chantier, "2026-04-01")).toMatchObject({ fiche: { site: "Lot 12" }, materiels: [{ quantite: 50_000, etat: "Bon", affectation: "Fondations" }] });
+    // Le journal du même jour est une autre page, avec son propre statut.
+    expect(await pageDuJour(org, chantier, "2026-04-02")).toBeNull();
+    await enregistrerJournalPour(org, user, chantier, "2026-04-02", saisie({ travauxRealises: "Semelles", fiche: { ...FICHE_VIDE, moyensHumains: "Deux équipes" } }), false, []);
+    // Réécrit hors ligne, sans fiche : ses rubriques restent.
+    await enregistrerJournalPour(org, user, chantier, "2026-04-02", saisie({ travauxRealises: "Semelles nord" }), false, []);
+    expect(await pageDuJour(org, chantier, "2026-04-02")).toMatchObject({ statut: "brouillon", travauxRealises: "Semelles nord", fiche: { moyensHumains: "Deux équipes" } });
+
+    const lendemain = (await pageDuJour(org, chantier, "2026-04-02", "suivi"))!;
+    expect(lendemain).toMatchObject({ statut: "soumis", fiche: { travaux: [{ cumul: 15_500 }] } });
+    expect((await journauxDuProjet(org, chantier, 60, "suivi")).map((p) => p.effectif)).toEqual([5, 5]);
+    expect(await journauxDuProjet(org, chantier)).toHaveLength(1);
 
     await deciderJournalPour(org, user, chantier, lendemain.id, "valide", "");
-    await enregistrerJournalPour(org, user, chantier, "2026-04-01", saisie({ fiche: fiche(20_000) }), false, []);
-    expect((await pageDuJour(org, chantier, "2026-04-02"))?.fiche?.travaux[0].cumul).toBe(15_500);
+    await suivi("2026-04-01", 20_000);
+    expect((await pageDuJour(org, chantier, "2026-04-02", "suivi"))?.fiche?.travaux[0].cumul).toBe(15_500);
 
-    const preparee = await fichePreparee(org, chantier, "2026-04-03", "MARIA GROUP");
+    const preparee = await fichePreparee(org, chantier, "2026-04-03", "MARIA GROUP", "suivi");
     expect(preparee).toMatchObject({ site: "Lot 12", bailleur: "BOAD", personnel: [{ fonction: "Maçon", hommes: 0 }], travaux: [{ prevue: 40_000, executee: 0 }] });
   });
 });

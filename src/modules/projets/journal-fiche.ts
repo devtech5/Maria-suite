@@ -1,11 +1,12 @@
 /**
- * Fiche journalière de suivi des travaux : ce que la fiche papier du pôle BTP
- * et immobilier porte en plus de la page du journal. Règles pures, sans base
- * ni React : le navigateur les lit aussi, et les tests les couvrent.
+ * Ce que les deux fiches papier du pôle BTP et immobilier portent en plus des
+ * colonnes de la page : tableaux de la fiche de suivi des travaux, rubriques
+ * du journal de chantier. Chaque modèle ne remplit que les siennes. Règles
+ * pures, sans base ni React.
  *
  * Les quantités sont en MILLIÈMES (`lireQuantiteSaisie`), jamais en flottant.
  */
-import { lireQuantiteSaisie, type LigneMateriel } from "./journal-regles";
+import { lireQuantiteSaisie } from "./journal-regles";
 
 export interface LignePersonnel {
   fonction: string;
@@ -34,7 +35,7 @@ export interface LigneTravaux {
 
 export const ENTETE_FICHE = ["site", "centreExploitation", "executant", "bailleur"] as const;
 export const TEXTES_COURTS_FICHE = [...ENTETE_FICHE, "temperature", "vent", "pluie"] as const;
-export const TEXTES_LONGS_FICHE = ["controleInterne", "controleExterieur", "observationsEntreprise"] as const;
+export const TEXTES_LONGS_FICHE = ["moyensMateriels", "moyensHumains", "controles", "controleInterne", "controleExterieur", "observationsEntreprise"] as const;
 type ChampTexte = (typeof TEXTES_COURTS_FICHE)[number] | (typeof TEXTES_LONGS_FICHE)[number];
 
 export type FicheJournal = Record<ChampTexte, string | null> & {
@@ -51,6 +52,9 @@ export const FICHE_VIDE: FicheJournal = {
   temperature: null,
   vent: null,
   pluie: null,
+  moyensMateriels: null,
+  moyensHumains: null,
+  controles: null,
   controleInterne: null,
   controleExterieur: null,
   observationsEntreprise: null,
@@ -157,18 +161,6 @@ export function avecCumuls(jour: readonly LigneTravaux[], anterieurs: ReadonlyMa
 /** Avancement en % entier, arrondi vers le bas : 100 % ne s'affiche qu'une fois la quantité prévue atteinte. */
 export function avancementTravaux(cumul: number, prevue: number | null): number | null {
   return prevue ? Math.floor((cumul * 100) / prevue) : null;
-}
-
-/**
- * Une page réécrite hors ligne ne connaît ni l'état, ni l'affectation, ni
- * l'observation des matériaux : on les reprend de la page en base, pour la
- * même désignation et le même mouvement.
- */
-export function conserverDetails(nouveaux: readonly LigneMateriel[], anciens: readonly LigneMateriel[]): LigneMateriel[] {
-  return nouveaux.map((n) => {
-    const a = anciens.find((x) => x.sens === n.sens && x.designation === n.designation);
-    return a ? { ...n, etat: a.etat ?? null, affectation: a.affectation ?? null, observation: a.observation ?? null } : n;
-  });
 }
 
 /**

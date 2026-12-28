@@ -12,8 +12,9 @@ import { enregistrerBonPaiementDans, enregistrerPointageDans } from "@/modules/p
 import { bonsPaiement, pointages, workers } from "@/modules/personnes/schema";
 import { instantLocal, jourLocal } from "@/modules/presences/calcul";
 
-import { avecCumuls, conserverDetails, effectifFiche, executeParOuvrage, ficheDeDepart, type FicheJournal } from "./journal-fiche";
+import { avecCumuls, effectifFiche, executeParOuvrage, ficheDeDepart, type FicheJournal } from "./journal-fiche";
 import {
+  FICHES,
   bilanChantier,
   estFraction,
   estMeteo,
@@ -21,6 +22,7 @@ import {
   refusDecisionJournal,
   type BilanIntervenant,
   type LigneMateriel,
+  type ModeleFiche,
   type MouvementIntervenant,
   type StatutJournal,
 } from "./journal-regles";
@@ -53,12 +55,12 @@ export interface ResumeJournal {
 }
 
 /** Les pages du journal d'un chantier, la plus récente d'abord. */
-export async function journauxDuProjet(organizationId: string, projetId: string, limite = 60): Promise<ResumeJournal[]> {
+export async function journauxDuProjet(organizationId: string, projetId: string, limite = 60, modele: ModeleFiche = "journal"): Promise<ResumeJournal[]> {
   const lignes = await db
     .select({ j: journauxChantier, redacteur: users.fullName })
     .from(journauxChantier)
     .leftJoin(users, eq(users.id, journauxChantier.redigeParUserId))
-    .where(and(eq(journauxChantier.organizationId, organizationId), eq(journauxChantier.projetId, projetId), isNull(journauxChantier.deletedAt)))
+    .where(and(eq(journauxChantier.organizationId, organizationId), eq(journauxChantier.projetId, projetId), eq(journauxChantier.modele, modele), isNull(journauxChantier.deletedAt)))
     .orderBy(desc(journauxChantier.jour))
     .limit(limite);
   return lignes.map(({ j, redacteur }) => ({
@@ -103,21 +105,21 @@ export interface PageJournal {
   photos: { id: string; nomFichier: string; typeMime: string; legende: string | null; depose: Date }[];
 }
 
-/** Quantités exécutées par ouvrage sur les pages d'avant ce jour. */
+/** Quantités exécutées par ouvrage sur les fiches de suivi d'avant ce jour. */
 export async function executeAvant(organizationId: string, projetId: string, jour: string): Promise<Map<string, number>> {
   const lignes = await db
     .select({ fiche: journauxChantier.fiche })
     .from(journauxChantier)
-    .where(and(eq(journauxChantier.organizationId, organizationId), eq(journauxChantier.projetId, projetId), lt(journauxChantier.jour, jour), isNotNull(journauxChantier.fiche), isNull(journauxChantier.deletedAt)));
+    .where(and(eq(journauxChantier.organizationId, organizationId), eq(journauxChantier.projetId, projetId), eq(journauxChantier.modele, "suivi"), lt(journauxChantier.jour, jour), isNotNull(journauxChantier.fiche), isNull(journauxChantier.deletedAt)));
   return executeParOuvrage(lignes.flatMap((l) => l.fiche?.travaux ?? []));
 }
 
 /** La fiche proposée pour un jour sans fiche : reprise de la dernière tenue avant lui. */
-export async function fichePreparee(organizationId: string, projetId: string, jour: string, executantParDefaut: string | null): Promise<FicheJournal> {
+export async function fichePreparee(organizationId: string, projetId: string, jour: string, executantParDefaut: string | null, modele: ModeleFiche): Promise<FicheJournal> {
   const [derniere] = await db
     .select({ fiche: journauxChantier.fiche })
     .from(journauxChantier)
-    .where(and(eq(journauxChantier.organizationId, organizationId), eq(journauxChantier.projetId, projetId), lt(journauxChantier.jour, jour), isNotNull(journauxChantier.fiche), isNull(journauxChantier.deletedAt)))
+    .where(and(eq(journauxChantier.organizationId, organizationId), eq(journauxChantier.projetId, projetId), eq(journauxChantier.modele, modele), lt(journauxChantier.jour, jour), isNotNull(journauxChantier.fiche), isNull(journauxChantier.deletedAt)))
     .orderBy(desc(journauxChantier.jour))
     .limit(1);
   if (!derniere?.fiche) return ficheDeDepart(null, executantParDefaut);
@@ -137,8 +139,8 @@ export interface ChantierJournal {
   aValider: number;
 }
 
-/** Les chantiers dont le journal se tient, avec leur dernière page. */
-export async function chantiersAvecJournal(organizationId: string): Promise<ChantierJournal[]> {
+/** Les chantiers ouverts, avec leur dernière page du modèle demandé. */
+export async function chantiersAvecFiche(organizationId: string, modele: ModeleFiche): Promise<ChantierJournal[]> {
   const [chantiers, pages] = await Promise.all([
     db
       .select({ id: projets.id, code: projets.code, nom: projets.nom })
@@ -148,7 +150,7 @@ export async function chantiersAvecJournal(organizationId: string): Promise<Chan
     db
       .select({ projetId: journauxChantier.projetId, jour: journauxChantier.jour, statut: journauxChantier.statut })
       .from(journauxChantier)
-      .where(and(eq(journauxChantier.organizationId, organizationId), isNull(journauxChantier.deletedAt)))
+      .where(and(eq(journauxChantier.organizationId, organizationId), eq(journauxChantier.modele, modele), isNull(journauxChantier.deletedAt)))
       .orderBy(desc(journauxChantier.jour)),
   ]);
   return chantiers.map((c) => {
@@ -158,11 +160,11 @@ export async function chantiersAvecJournal(organizationId: string): Promise<Chan
 }
 
 /** La page d'un jour, ou `null` si personne ne l'a encore ouverte. */
-export async function pageDuJour(organizationId: string, projetId: string, jour: string): Promise<PageJournal | null> {
+export async function pageDuJour(organizationId: string, projetId: string, jour: string, modele: ModeleFiche = "journal"): Promise<PageJournal | null> {
   const [l] = await db
     .select({ j: journauxChantier })
     .from(journauxChantier)
-    .where(and(eq(journauxChantier.organizationId, organizationId), eq(journauxChantier.projetId, projetId), eq(journauxChantier.jour, jour), isNull(journauxChantier.deletedAt)));
+    .where(and(eq(journauxChantier.organizationId, organizationId), eq(journauxChantier.projetId, projetId), eq(journauxChantier.jour, jour), eq(journauxChantier.modele, modele), isNull(journauxChantier.deletedAt)));
   if (!l) return null;
   const j = l.j;
   const ids = [j.redigeParUserId, j.valideParUserId].filter((u): u is string => Boolean(u));
@@ -233,6 +235,7 @@ export async function enregistrerJournalPour(
   s: SaisieJournal,
   soumettre: boolean,
   aPrevenir: readonly string[],
+  modele: ModeleFiche = "journal",
 ): Promise<{ id: string }> {
   const projet = await projetDuTerrain(organizationId, projetId);
   if (!projet) throw new Error("Projet introuvable.");
@@ -241,7 +244,8 @@ export async function enregistrerJournalPour(
   if (jour > aujourdhuiLocal()) throw new Error("On ne tient pas le journal d'un jour à venir.");
   if (s.meteo !== null && !estMeteo(s.meteo)) throw new Error("Météo inconnue.");
   if (s.avancement !== null && (!Number.isInteger(s.avancement) || s.avancement < 0 || s.avancement > 100)) throw new Error("L'avancement est un pourcentage entier, de 0 à 100.");
-  if (soumettre && !s.travauxRealises && !s.fiche?.travaux.length) throw new Error("Décrivez les travaux réalisés avant de soumettre la page.");
+  if (soumettre && modele === "suivi" && !s.fiche?.travaux.length) throw new Error("Remplissez au moins une ligne de travaux exécutés avant de soumettre la fiche.");
+  if (soumettre && modele === "journal" && !s.travauxRealises) throw new Error("Décrivez les travaux réalisés avant de soumettre la page.");
 
   const valeurs = {
     meteo: s.meteo,
@@ -262,9 +266,9 @@ export async function enregistrerJournalPour(
 
   const id = await db.transaction(async (tx) => {
     const [existant] = await tx
-      .select({ id: journauxChantier.id, statut: journauxChantier.statut, materiels: journauxChantier.materiels })
+      .select({ id: journauxChantier.id, statut: journauxChantier.statut })
       .from(journauxChantier)
-      .where(and(eq(journauxChantier.organizationId, organizationId), eq(journauxChantier.projetId, projetId), eq(journauxChantier.jour, jour), isNull(journauxChantier.deletedAt)))
+      .where(and(eq(journauxChantier.organizationId, organizationId), eq(journauxChantier.projetId, projetId), eq(journauxChantier.jour, jour), eq(journauxChantier.modele, modele), isNull(journauxChantier.deletedAt)))
       .for("update");
     const statut = soumettre ? "soumis" : undefined;
     if (existant) {
@@ -273,7 +277,6 @@ export async function enregistrerJournalPour(
         .update(journauxChantier)
         .set({
           ...valeurs,
-          ...(s.fiche ? {} : { materiels: conserverDetails(s.materiels, existant.materiels) }),
           ...(statut ? { statut, soumisLe: new Date(), commentaire: null } : {}),
           redigeParUserId: userId,
           updatedAt: new Date(),
@@ -288,6 +291,7 @@ export async function enregistrerJournalPour(
       organizationId,
       projetId,
       jour,
+      modele,
       ...valeurs,
       statut: statut ?? "brouillon",
       soumisLe: statut ? new Date() : null,
@@ -296,12 +300,12 @@ export async function enregistrerJournalPour(
     return nouveau;
   });
 
-  await tracerPour(organizationId, userId, { action: soumettre ? "projet.journal.soumettre" : "projet.journal.enregistrer", entite: "projet", entiteId: projetId, apres: { journal: id, jour } });
+  await tracerPour(organizationId, userId, { action: soumettre ? "projet.journal.soumettre" : "projet.journal.enregistrer", entite: "projet", entiteId: projetId, apres: { journal: id, jour, modele } });
   if (soumettre) {
     await notifier(
       organizationId,
       aPrevenir.filter((u) => u !== userId),
-      { categorie: "projet", titre: `${projet.code} · Journal du ${jour.split("-").reverse().join("/")} à valider`, corps: valeurs.travauxRealises ?? s.fiche?.travaux.map((l) => l.designation).join(", ").slice(0, 300), lien: `/projets/${projetId}/journal?jour=${jour}` },
+      { categorie: "projet", titre: `${projet.code} · ${FICHES[modele].titre} du ${jour.split("-").reverse().join("/")} à valider`, corps: valeurs.travauxRealises ?? s.fiche?.travaux.map((l) => l.designation).join(", ").slice(0, 300), lien: `/projets/${projetId}/${FICHES[modele].segment}?jour=${jour}` },
     );
   }
   return { id };
@@ -310,10 +314,11 @@ export async function enregistrerJournalPour(
 /** Valide la page, ou la renvoie au rédacteur avec ce qu'il faut reprendre. */
 export async function deciderJournalPour(organizationId: string, userId: string, projetId: string, journalId: string, decision: string, commentaire: string): Promise<void> {
   const [j] = await db
-    .select({ id: journauxChantier.id, statut: journauxChantier.statut, jour: journauxChantier.jour, redigeParUserId: journauxChantier.redigeParUserId, fiche: journauxChantier.fiche })
+    .select({ id: journauxChantier.id, statut: journauxChantier.statut, jour: journauxChantier.jour, redigeParUserId: journauxChantier.redigeParUserId, modele: journauxChantier.modele, fiche: journauxChantier.fiche })
     .from(journauxChantier)
     .where(and(eq(journauxChantier.organizationId, organizationId), eq(journauxChantier.projetId, projetId), eq(journauxChantier.id, journalId), isNull(journauxChantier.deletedAt)));
   if (!j) throw new Error("Page introuvable.");
+  const { titre, segment } = FICHES[j.modele as ModeleFiche];
   const refus = refusDecisionJournal(j.statut as StatutJournal, decision, commentaire);
   if (refus) throw new Error(refus);
   const mot = propre(commentaire, 1000);
@@ -331,9 +336,9 @@ export async function deciderJournalPour(organizationId: string, userId: string,
   if (j.redigeParUserId && j.redigeParUserId !== userId) {
     await notifier(organizationId, [j.redigeParUserId], {
       categorie: "projet",
-      titre: decision === "valide" ? `Journal du ${j.jour.split("-").reverse().join("/")} validé` : `Journal du ${j.jour.split("-").reverse().join("/")} à reprendre`,
+      titre: decision === "valide" ? `${titre} du ${j.jour.split("-").reverse().join("/")} : validé` : `${titre} du ${j.jour.split("-").reverse().join("/")} : à reprendre`,
       corps: mot ?? undefined,
-      lien: `/projets/${projetId}/journal?jour=${j.jour}`,
+      lien: `/projets/${projetId}/${segment}?jour=${j.jour}`,
     });
   }
 }

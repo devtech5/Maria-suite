@@ -1170,16 +1170,20 @@ se valide ou se renvoie avec motif par le conducteur de travaux (le
 superviseur du projet), le chef de projet ou `projet.gerer`
 (`peutExaminer`). Validée, elle ne bouge plus.
 
-Fiche journalière (les deux modèles papier du pôle BTP réunis, décembre
-2026) : colonne JSON `journaux_chantier.fiche`, règles pures dans
-`journal-fiche.ts` : site, exécutant, bailleur, personnel par fonction,
-matériels, travaux exécutés, contrôles. Les matériaux restent dans
-`materiels`, avec état, affectation et observation. Le cumul par ouvrage
-(même désignation, même unité) se calcule sur les pages antérieures et se
-FIGE à la validation. Une saisie hors ligne n'envoie pas la fiche : `fiche`
-absente laisse celle de la base (`conserverDetails` pour les matériaux).
-Entrée `/projets/journal` (choix du chantier) ; impression
-`/imprimer/journal-chantier/[projet]?jour=`, vierge sans `jour`.
+Deux fiches DISTINCTES par chantier et par jour, d'après les deux modèles
+papier du pôle BTP (`journaux_chantier.modele`, demande du propriétaire du
+28 décembre 2026) : `suivi` (fiche journalière de suivi des travaux :
+personnel, matériaux, matériels, quantités exécutées) et `journal` (moyens,
+travaux, contrôles, incidents, observations). Chacune a son onglet
+(`/projets/[id]/suivi`, `/projets/[id]/journal`), son entrée de menu
+(`/projets/suivi`, `/projets/journal`), sa validation et son impression
+(`/imprimer/suivi-chantier/[projet]?jour=`,
+`/imprimer/journal-chantier/[projet]?jour=`, vierges sans `jour`) ; toute
+requête sur la table filtre `modele`. Leurs rubriques propres sont dans la
+colonne JSON `fiche` (règles pures : `journal-fiche.ts`). Le cumul par
+ouvrage (même désignation, même unité) se calcule sur les fiches de suivi
+antérieures et se FIGE à la validation. Le hors-ligne ne tient que le
+journal et n'envoie pas `fiche`, qui reste alors telle quelle en base.
 
 Pointage : `presences_chantier` (arrivée, départ, un passage par jour et par
 intervenant). Au départ d'un intervenant payé À LA JOURNÉE, un pointage
