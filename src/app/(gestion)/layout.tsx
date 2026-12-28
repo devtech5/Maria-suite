@@ -27,6 +27,7 @@ import { relancerApresReponse } from "@/modules/courrier/requetes";
 import { relancerApresReponse as relancerTransmissions } from "@/modules/transmissions/requetes";
 import { rappelerApresReponse as rappelerSuivisClients } from "@/modules/crm/rappels";
 import { relancerDossierApresReponse } from "@/modules/comptabilite/dossier";
+import { rappelerEcheancesApresReponse } from "@/modules/comptabilite/programme";
 import { relancerPreuvesApresReponse } from "@/modules/tresorerie/rappels-preuves";
 
 /**
@@ -64,6 +65,8 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
   rappelerRapportsApresReponse(session.organizationId);
   // Dossier financier du mois précédent pas encore remis à la direction : rappelé au comptable.
   relancerDossierApresReponse(session.organizationId);
+  // Échéance fiscale à moins de sept jours, ou dépassée : rappelée à qui déclare.
+  rappelerEcheancesApresReponse(session.organizationId);
   // Bon de caisse décaissé sans facture ni reçu : son demandeur est relancé.
   relancerPreuvesApresReponse(session.organizationId);
   const droits = [...(await droitsActifs())];

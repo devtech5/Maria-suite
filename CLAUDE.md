@@ -1056,6 +1056,16 @@ clôture ; une dotation passée fige le plan, sauf une sortie postérieure.
 Comptes et durées par catégorie dans `amortissements-regles.ts`. L'écriture de
 cession (81/82) reste manuelle.
 
+## Programme comptable et échéances
+
+`src/modules/comptabilite/programme*.ts`, écran `/comptabilite/programme`.
+`echeancesFiscales` réunit TVA, CNPS, impôt sur salaires et fractions d'impôt
+(calculées, jamais recopiées) et les `obligations_fiscales` saisies, dont
+« Fait » avance la date. `rappelerEcheancesPour` regroupe les rappels en une
+notification, une fois à J-7 et une fois en retard (`rappels_fiscaux`). Les
+tâches de la semaine sont dans `programme-regles.ts`, cochées par période dans
+`programme_comptable`.
+
 ## Calculs chantier
 
 `src/modules/calculs/` (règles pures dans `regles.ts`). Béton et fer,

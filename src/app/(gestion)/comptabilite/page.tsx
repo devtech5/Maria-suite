@@ -75,6 +75,9 @@ export default async function PageComptabilite() {
         sousTitre={`Exercice ${exercice} · ${fmtEntier(ecrituresTotal)} écriture${ecrituresTotal > 1 ? "s" : ""}`}
         actions={
           <div className="flex flex-wrap gap-2">
+          <Link href="/comptabilite/programme" className="h-cible inline-flex items-center rounded-lg border border-[var(--filet)] px-3.5 text-sm font-semibold hover:bg-[var(--surface-creuse)]">
+            Programme et échéances
+          </Link>
           <Link href="/comptabilite/immobilisations" className="h-cible inline-flex items-center rounded-lg border border-[var(--filet)] px-3.5 text-sm font-semibold hover:bg-[var(--surface-creuse)]">
             Immobilisations
           </Link>
