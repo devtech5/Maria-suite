@@ -10,8 +10,10 @@ import { iconeDuModule, modulesParGroupe } from "@/lib/modules/icones";
 import { modulesOuverts } from "@/lib/modules/garde";
 import { droitsActifs, droitsDuRoleCourant } from "@/lib/droits/garde";
 import { getModule } from "@/modules/registry";
+import { DROITS_PLAFONNES, plafondsParRole } from "@/modules/tresorerie/plafonds";
 import { GrilleModulesRoles } from "./grille-modules-roles";
 import { ListeRoles } from "./liste-roles";
+import { Plafonds } from "./plafonds";
 import type { GroupeDroits } from "./formulaire-role";
 
 export const metadata: Metadata = { title: "Rôles" };
@@ -26,12 +28,13 @@ const LIBELLE_TRANSVERSE = "Entreprise";
 export default async function PageRoles() {
   const session = await exigerEntreprise();
 
-  const [roles, detenus, duRole, desactives, coupes] = await Promise.all([
+  const [roles, detenus, duRole, desactives, coupes, plafonds] = await Promise.all([
     rolesDeLEntreprise(session.organizationId),
     droitsActifs(),
     droitsDuRoleCourant(),
     modulesDesactivesParRole(session.organizationId),
     modulesCoupes(session.organizationId),
+    session.estProprietaire ? plafondsParRole(session.organizationId) : Promise.resolve(new Map<string, number>()),
   ]);
 
   // La grille « Modules par rôle » : modules en service, rôles hors propriétaire.
@@ -63,6 +66,10 @@ export default async function PageRoles() {
   }))
     .filter((groupe) => groupe.droits.length > 0);
 
+  const approbateurs = roles
+    .filter((r) => r.cle !== "proprietaire" && r.droits.some((d) => DROITS_PLAFONNES.includes(d)))
+    .map((r) => ({ id: r.id, nom: r.nom, plafond: plafonds.get(r.id) ?? null }));
+
   const visibles = new Set(groupes.flatMap((g) => g.droits.map((d) => d.cle)));
   const composes = roles.filter((role) => !role.systeme).length;
 
@@ -84,6 +91,8 @@ export default async function PageRoles() {
         totalDroits={visibles.size}
         administreFournis={administreRolesFournis(duRole)}
       />
+
+      {session.estProprietaire && approbateurs.length > 0 && <Plafonds roles={approbateurs} />}
 
       {session.estProprietaire && (
         <GrilleModulesRoles

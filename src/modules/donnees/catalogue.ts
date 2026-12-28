@@ -55,6 +55,7 @@ import * as stock from "@/modules/stock/schema";
 import * as taches from "@/modules/taches/schema";
 import * as tiers from "@/modules/tiers/schema";
 import * as transmissions from "@/modules/transmissions/schema";
+import * as plafonds from "@/modules/tresorerie/plafonds-schema";
 import * as tresorerie from "@/modules/tresorerie/schema";
 import * as ventes from "@/modules/ventes/schema";
 import * as ventesSession from "@/modules/ventes/schema-session";
@@ -86,7 +87,7 @@ const GROUPES: { libelle: string; schemas: Record<string, unknown>[] }[] = [
   { libelle: "Prestataires", schemas: [prestataires] },
   { libelle: "Marchés et conventions", schemas: [marches] },
   { libelle: "Comptabilité", schemas: [comptabilite, chantiers, dossiers] },
-  { libelle: "Trésorerie", schemas: [tresorerie] },
+  { libelle: "Trésorerie", schemas: [tresorerie, plafonds] },
   { libelle: "Fiscalité", schemas: [fiscalite] },
   { libelle: "Personnel", schemas: [personnes] },
   { libelle: "Paie", schemas: [paie] },

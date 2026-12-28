@@ -12,6 +12,7 @@ import { ecritures, lignesEcriture } from "@/modules/comptabilite/schema";
 import { estNomComplet, MESSAGE_NOM_COMPLET } from "./beneficiaire";
 import { ecritureBon } from "./calcul";
 import { bonVerrouille, compteDe, exigerProvision, resoudreBeneficiaire, type NouveauBon } from "./creation";
+import { refusPlafond } from "./plafonds";
 import { bonsCaisse } from "./schema";
 
 /**
@@ -147,6 +148,9 @@ export async function modifierBonDans(tx: Transaction, organizationId: string, i
   const qui = await resoudreBeneficiaire(tx, organizationId, b.fiche, b.beneficiaire);
 
   const decaisse = avant.statut === "decaisse";
+  // Un montant augmenté se décide de nouveau : au-delà de son plafond, on ne le peut pas.
+  const auDela = b.montant > avant.montant ? await refusPlafond(tx, organizationId, acteur, b.montant) : null;
+  if (decaisse && auDela) throw new Error(auDela);
   const argentChange =
     decaisse && (avant.caisseId !== caisse.id || avant.nature !== b.nature || avant.montant !== b.montant || avant.beneficiaire !== qui.nom);
   let correction: BonModifie["correction"] = null;
@@ -168,7 +172,7 @@ export async function modifierBonDans(tx: Transaction, organizationId: string, i
     correction = { contrepassee, nouvelle };
   }
 
-  const peutApprouver = acteur.approuve && (avant.demandeParUserId !== acteur.userId || acteur.estProprietaire);
+  const peutApprouver = acteur.approuve && !auDela && (avant.demandeParUserId !== acteur.userId || acteur.estProprietaire);
   const statut: Statut = decaisse ? "decaisse" : avant.statut === "approuve" && peutApprouver ? "approuve" : "demande";
   const apres = {
     caisseId: caisse.id,

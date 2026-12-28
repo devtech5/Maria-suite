@@ -11,6 +11,7 @@ import { ecritures, lignesEcriture } from "@/modules/comptabilite/schema";
 import { tiers } from "@/modules/tiers/schema";
 
 import { categorieConnue, depenseToucheEcriture, ecritureDepense } from "./calcul";
+import { refusPlafond } from "@/modules/tresorerie/plafonds";
 import { depenses, projets } from "./schema";
 
 /**
@@ -135,6 +136,9 @@ export async function modifierDepenseDans(
     const [f] = await tx.select({ id: tiers.id }).from(tiers).where(and(eq(tiers.id, c.fournisseurId), eq(tiers.organizationId, organizationId), isNull(tiers.deletedAt)));
     if (!f) throw new Error("Fournisseur introuvable.");
   }
+  // Un montant augmenté se décide de nouveau : au-delà de son plafond, on ne le peut pas.
+  const auDela = c.montant > avant.montant ? await refusPlafond(tx, organizationId, acteur, c.montant) : null;
+  if (avant.statut === "payee" && auDela) throw new Error(auDela);
   let projetNom: string | null = null;
   if (c.projetId) {
     const [p] = await tx.select({ nom: projets.nom, statut: projets.statut }).from(projets).where(and(eq(projets.id, c.projetId), eq(projets.organizationId, organizationId), isNull(projets.deletedAt)));
@@ -167,7 +171,7 @@ export async function modifierDepenseDans(
     correction = { contrepassee, nouvelle };
   }
 
-  const peutApprouver = acteur.approuve && (!sienne || acteur.estProprietaire);
+  const peutApprouver = acteur.approuve && !auDela && (!sienne || acteur.estProprietaire);
   const approbationRetiree = avant.statut === "approuvee" && !peutApprouver;
   const statut = approbationRetiree ? "demandee" : avant.statut;
   const apres = {

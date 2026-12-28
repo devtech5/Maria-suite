@@ -1152,6 +1152,7 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         texte: [
           "Un rôle préréglé (gérant, comptable, secrétaire…) vient de Maria Suite ; un rôle composé choisit ses droits case par case. On n'accorde que les droits que l'on détient soi-même.",
           "Chaque poste du personnel (architecte, gardien, PDG…) est aussi un rôle, rangé sous « Postes » dans la liste : un rôle composé à son nom, avec les droits du compte de base et ceux de son métier, qui se modifient ici. Un poste qui est déjà un rôle préréglé (comptable, commercial…) y renvoie sans doublon.",
+          "« Pouvoirs de dépense », au bas de l'écran, fixe jusqu'à quel montant chaque rôle approuve seul une dépense de projet, un bon de caisse ou un bon de commande interne. Au-delà, l'approbation est refusée et la demande attend le propriétaire ou un rôle au plafond plus élevé. Seul le propriétaire fixe ces plafonds, et il n'en a pas lui-même.",
           "L'onglet Modules ouvre ou coupe un module pour toute l'entreprise : coupé, il disparaît du menu et du guide.",
         ],
       },
