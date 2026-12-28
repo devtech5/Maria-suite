@@ -35,7 +35,8 @@ export type OrigineEcriture =
   | "prestation"
   | "mouvement"
   | "impot"
-  | "affectation";
+  | "affectation"
+  | "amortissement";
 
 /** Refus d'une période fermée : un message pour l'utilisateur, pas une panne. */
 export class PeriodeVerrouillee extends Error {}

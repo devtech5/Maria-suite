@@ -12,6 +12,8 @@ import { echeanceDeclarations, libelleMois } from "@/modules/paie/calcul";
 import { listerPeriodes } from "@/modules/paie/requetes";
 import { FAMILLES_CHARGE, familleDuCompte } from "@/modules/tresorerie/charges";
 
+import { immobilisationsDe } from "./amortissements";
+import { CATEGORIES_IMMOBILISATION } from "./amortissements-regles";
 import { chantiersRentabilite } from "./chantiers";
 import { LIBELLE_ETAT_CHANTIER } from "./chantiers-regles";
 import { soldesAuJour } from "./requetes";
@@ -283,6 +285,48 @@ export const RAPPORTS_COMPTABILITE: DefinitionRapport[] = [
         ],
         lignes: lignes.sort((a, b) => b.mois.localeCompare(a.mois)).map((l) => ({ ...l, mois: libelleMois(l.mois) })),
         note: "État au jour de l'édition. Une TVA non déclarée est estimée d'après les écritures. La paie n'y figure qu'une fois validée.",
+      };
+    },
+  },
+  {
+    cle: "tableau-immobilisations",
+    module: "comptabilite",
+    rubrique: "Comptabilité",
+    titre: "Tableau des immobilisations et amortissements",
+    description: "Pour chaque bien : valeur, durée, dotation de l'exercice, amortissements cumulés et valeur nette.",
+    droit: "comptabilite.ecriture.consulter",
+    periode: "situation",
+    async executer(organizationId, { au }) {
+      const exercice = au.slice(0, 4);
+      const biens = await immobilisationsDe(organizationId, exercice);
+      return {
+        colonnes: [
+          { cle: "code", libelle: "Code", type: "texte" },
+          { cle: "designation", libelle: "Désignation", type: "texte" },
+          { cle: "categorie", libelle: "Catégorie", type: "texte" },
+          { cle: "service", libelle: "Mise en service", type: "date" },
+          { cle: "sortie", libelle: "Sortie", type: "date" },
+          { cle: "duree", libelle: "Durée (mois)", type: "entier" },
+          { cle: "valeur", libelle: "Valeur d'acquisition", type: "montant" },
+          { cle: "dotation", libelle: `Dotation ${exercice}`, type: "montant" },
+          { cle: "cumul", libelle: "Amortissements cumulés", type: "montant" },
+          { cle: "nette", libelle: "Valeur nette", type: "montant" },
+        ],
+        lignes: biens
+          .filter((b) => b.plan.miseEnService <= `${exercice}-12-31`)
+          .map((b) => ({
+            code: b.code,
+            designation: b.designation,
+            categorie: CATEGORIES_IMMOBILISATION[b.categorie].libelle,
+            service: b.plan.miseEnService,
+            sortie: b.plan.sortieLe,
+            duree: b.plan.dureeMois,
+            valeur: b.plan.valeur,
+            dotation: b.dotation,
+            cumul: b.cumul,
+            nette: b.valeurNette,
+          })),
+        note: `Situation au 31/12/${exercice}, amortissement linéaire au prorata du temps, d'après les plans.`,
       };
     },
   },

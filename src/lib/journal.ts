@@ -345,6 +345,9 @@ const LIBELLES: Record<string, string> = {
   "exercice.cloturer": "a clôturé l'exercice",
   "chantier.imputer": "a imputé une pièce à un chantier",
   "chantier.budget": "a établi le budget d'un chantier",
+  "immobilisation.plan": "a établi un plan d'amortissement",
+  "immobilisation.doter": "a passé les dotations aux amortissements",
+  "immobilisation.annuler_dotation": "a annulé les dotations aux amortissements",
   "plafond.fixer": "a fixé les pouvoirs de dépense",
   "dossier.note": "a rédigé la note du dossier mensuel",
   "dossier.transmettre": "a transmis le dossier mensuel à la direction",
@@ -534,6 +537,7 @@ const MODULES: Record<string, string> = {
   chantier: "Comptabilité",
   dossier: "Comptabilité",
   plafond: "Rôles",
+  immobilisation: "Comptabilité",
 };
 
 /** Module d'un geste, d'après son préfixe. */

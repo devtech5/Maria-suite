@@ -47,6 +47,7 @@ export const originePiece = pgEnum("origine_piece", [
   "mouvement",
   "impot",
   "affectation",
+  "amortissement",
 ]);
 
 /**
