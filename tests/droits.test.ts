@@ -46,10 +46,10 @@ describe("rôles préréglés", () => {
     expect(presetRole("proprietaire")?.droits).toEqual(TOUS_LES_DROITS);
   });
 
-  it("retient l'abonnement, l'agenda de la Présidente et les caméras au gérant, et rien d'autre", () => {
+  it("retient l'abonnement, l'agenda de la Présidente, le bilan et les caméras au gérant, et rien d'autre", () => {
     const gerant = presetRole("gerant")!;
     const manquants = TOUS_LES_DROITS.filter((cle) => !gerant.droits.includes(cle));
-    expect([...manquants].sort()).toEqual(["budgets.direction.valider", "organisation.parametres.gerer", "planning.direction.gerer", ...DROITS_CAMERAS].sort());
+    expect([...manquants].sort()).toEqual(["bilan.consulter", "budgets.direction.valider", "organisation.parametres.gerer", "planning.direction.gerer", ...DROITS_CAMERAS].sort());
   });
 
   it("fournit toujours un rôle de propriétaire", () => {
