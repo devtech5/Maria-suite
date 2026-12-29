@@ -28,6 +28,7 @@ import { relancerApresReponse as relancerTransmissions } from "@/modules/transmi
 import { rappelerApresReponse as rappelerSuivisClients } from "@/modules/crm/rappels";
 import { relancerDossierApresReponse } from "@/modules/comptabilite/dossier";
 import { rappelerEcheancesApresReponse } from "@/modules/comptabilite/programme";
+import { relancerSignaturesApresReponse } from "@/modules/documents/signatures/relances";
 import { relancerPreuvesApresReponse } from "@/modules/tresorerie/rappels-preuves";
 
 /**
@@ -69,6 +70,8 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
   rappelerEcheancesApresReponse(session.organizationId);
   // Bon de caisse décaissé sans facture ni reçu : son demandeur est relancé.
   relancerPreuvesApresReponse(session.organizationId);
+  // Demandes de signature : date limite passée, signataire à relancer.
+  relancerSignaturesApresReponse(session.organizationId);
   const droits = [...(await droitsActifs())];
   const ouverts = modulesOuverts();
   // Le « ? » de chaque écran : les sections du guide que cette session peut lire.

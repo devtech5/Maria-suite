@@ -604,8 +604,8 @@ export const DROITS = [
     moduleKey: "documents",
     libelle: "Signer",
     description:
-      "Apposer sa signature sur une demande. Distinct du droit de la demander : " +
-      "celui qui prépare le contrat n'est pas forcément celui qui l'engage.",
+      "Apposer SA signature sur un document qu'on nous demande de signer, depuis son " +
+      "compte. Personne ne signe à la place d'un autre.",
   },
   {
     cle: "documents.courrier.rediger",
@@ -1241,6 +1241,8 @@ export const DROITS_DE_TOUS: readonly Droit[] = [
   "pv.rediger",
   "boite_mail.utiliser",
   "tresorerie.bon.demander",
+  // Être désigné signataire suffit : on ne signe que ce qu'on vous a adressé.
+  "documents.signature.signer",
 ];
 
 /** Les droits d'un rôle, augmentés de ceux de tout compte. */

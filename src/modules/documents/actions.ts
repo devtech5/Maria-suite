@@ -3,20 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { db } from "@/db";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { refusDroit } from "@/lib/droits/garde";
 import { stockageConfigure } from "@/lib/stockage";
-import { tracer } from "@/lib/audit";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
 import { resoudreTeleversements } from "@/lib/televersements";
 
-import {
-  creerDemandeSignatureDans,
-  creerDocumentPour,
-  signerDans,
-  supprimerDocumentPour,
-} from "./creation";
+import { creerDocumentPour, supprimerDocumentPour } from "./creation";
 import { urlDocument } from "./requetes";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -199,99 +192,4 @@ export async function ouvrirDocument(documentId: string): Promise<string | null>
   if (!UUID.test(documentId)) return null;
 
   return urlDocument(session.organizationId, documentId);
-}
-
-// ----------------------------------------------------------------- signatures
-
-export interface EtatSignature {
-  erreur?: string;
-  reference?: string;
-}
-
-const schemaSignature = z.object({
-  documentId: z.string().regex(UUID, "Choisissez le document à faire signer."),
-  validiteJours: z.coerce.number().int().min(1).max(90).default(7),
-  codeSecurite: z.boolean(),
-  signataires: z
-    .array(
-      z.object({
-        nom: z.string().trim().min(2),
-        interne: z.boolean(),
-      }),
-    )
-    .min(1, "Une demande sans signataire n'attend personne."),
-});
-
-export async function demanderSignature(
-  _precedent: EtatSignature,
-  donnees: FormData,
-): Promise<EtatSignature> {
-  const session = await exigerEntreprise();
-
-  const refus = await refusDroit("documents.signature.demander");
-  if (refus) return refus;
-
-  // Les signataires arrivent en lignes parallèles : un nom par ligne, et une
-  // case « interne » qui porte le RANG de sa ligne. Un formulaire n'envoie que
-  // les cases COCHÉES : sans ce rang, la troisième case cochée seule
-  // arriverait en première position et rendrait « interne » le mauvais nom.
-  const noms = donnees.getAll("signataireNom");
-  const internes = new Set(
-    donnees.getAll("signataireInterne").map((valeur) => String(valeur)),
-  );
-
-  const equipe = noms
-    .map((nom, index) => ({
-      nom: String(nom).trim(),
-      interne: internes.has(String(index)),
-    }))
-    .filter((signataire) => signataire.nom.length >= 2);
-
-  const analyse = schemaSignature.safeParse({
-    documentId: texte(donnees, "documentId") ?? "",
-    validiteJours: texte(donnees, "validiteJours") ?? 7,
-    codeSecurite: donnees.get("codeSecurite") === "on",
-    signataires: equipe,
-  });
-
-  if (!analyse.success) return { erreur: analyse.error.issues[0].message };
-
-  try {
-    const { reference: numero } = await db.transaction((tx) =>
-      creerDemandeSignatureDans(
-        tx,
-        session.organizationId,
-        analyse.data,
-        session.userId,
-      ),
-    );
-
-    revalidatePath("/documents", "layout");
-    return { reference: numero };
-  } catch (erreur) {
-    if (erreur instanceof Error) return { erreur: erreur.message };
-    throw erreur;
-  }
-}
-
-/**
- * Enregistre la signature d'un signataire interne.
- *
- * Interne SEULEMENT : un tiers extérieur signera depuis un lien reçu, ce qui
- * demande une page publique et un jeton — ce n'est pas encore construit, et
- * prétendre le contraire ferait signer quelqu'un d'autre à sa place depuis un
- * compte de l'entreprise.
- */
-export async function signer(donnees: FormData): Promise<void> {
-  const session = await exigerEntreprise();
-
-  const refus = await refusDroit("documents.signature.signer");
-  if (refus) return;
-
-  const id = texte(donnees, "signataireId");
-  if (!id || !UUID.test(id)) return;
-
-  await db.transaction((tx) => signerDans(tx, session.organizationId, id));
-  await tracer({ action: "signature.signer", entite: "signataire", entiteId: id });
-  revalidatePath("/documents", "layout");
 }

@@ -119,10 +119,8 @@ export const MODULES: ModuleDefinition[] = [
     layer: "socle",
     // En base : bibliothèque, rattachement polymorphe, échéances de validité,
     // demandes de signature et signataires. Le fichier vit dans un dépôt privé,
-    // lu par URL signée. Le module SUIT une signature, il ne la CERTIFIE pas :
-    // restent la page publique de signature pour les tiers extérieurs, le code
-    // à six chiffres réellement transmis, et tout ce qui ferait une signature
-    // qualifiée au sens réglementaire.
+    // lu par URL signée. Signature à l'écran, interne ou par lien personnel,
+    // PDF signé et certificat de preuve : signature SIMPLE, pas qualifiée.
     status: "en_cours",
     requires: [],
     description:

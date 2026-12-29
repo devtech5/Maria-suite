@@ -958,6 +958,35 @@ suit) ; la première part de l'équipe du projet. La fiche du projet liste
 ses réunions. Le texte des points suit la mise en forme des
 tâches (`src/modules/taches/mise-en-forme.ts`), rendue en éléments React.
 
+## Signatures : faire signer un document
+
+`src/modules/documents/signatures/` : `regles.ts` (pur, testé), `donnees.ts`
+(toute la logique en base), `pdf.ts` (copie figée, tampons, certificat),
+`envoi.ts`, `relances.ts`, `actions.ts` (demandeur), `actions-signataire.ts`
+(signataire, compte ou lien). Écrans : `/documents/signatures`,
+`/documents/signatures/[id]` (préparation puis suivi), `/a-signer` (compte),
+`/signer/[jeton]` (public, extérieur).
+
+- **On ne signe que sa propre place** : un collaborateur par son compte
+  (`signataires.user_id`), un extérieur par son lien signé, plus un code à six
+  chiffres si le demandeur l'exige (cinq erreurs le bloquent). Personne ne
+  signe pour un autre, administrateur compris.
+- **Le PDF est figé** à la préparation, avec son empreinte SHA-256 : c'est
+  cette copie que tous voient et signent. PDF, JPEG et PNG seulement.
+- Les zones se comptent en dix-millièmes de la page AFFICHÉE (rotation
+  comprise), jamais en points PDF : écran et serveur posent au même endroit.
+- `evenements_signature` est la piste d'audit : on y ajoute, on ne corrige pas.
+- Le dernier signé, `produireFinal` compose le PDF et son certificat, puis
+  l'archive chez le demandeur (rubrique « Documents signés »). Un échec ne
+  perd aucune signature : la production se rejoue à l'ouverture suivante.
+- `signatures_enregistrees` : la signature qu'un compte choisit de garder, lue
+  et proposée à lui seul. Rien de tel par un lien : qui le détient ne doit pas
+  pouvoir reposer une signature déjà faite.
+- `public/pdfjs/` est une copie des fichiers de `pdfjs-dist` : à recopier à
+  chaque montée de version (`tests/pdfjs-public.test.ts` le vérifie).
+- Signature électronique SIMPLE, non qualifiée : l'écran et le certificat le
+  disent, ne pas l'effacer.
+
 ## Situations de travaux
 
 `src/modules/projets/situations*.ts` (règles pures dans
