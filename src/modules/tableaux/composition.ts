@@ -403,6 +403,11 @@ export function composer(categorie: string | null, a: Acces): TableauCompose {
   };
 }
 
+/** Rien à montrer à ce compte : ni chiffre, ni carte, ni raccourci. La connexion mène alors à l'accueil. */
+export function tableauVide(t: TableauCompose): boolean {
+  return t.indicateurs.length === 0 && t.cartes.length === 0 && t.raccourcis.length === 0;
+}
+
 /**
  * Largeurs réelles sur six colonnes : la dernière carte d'une rangée
  * s'étire, pour qu'aucun trou ne reste quand un droit retire une carte.

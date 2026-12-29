@@ -25,7 +25,8 @@ import { categoriesVisibles } from "@/modules/validations/regles";
 export const metadata: Metadata = { title: "Accueil" };
 
 /**
- * Écran d'arrivée après connexion : tous les modules que CETTE session peut
+ * Accueil, ouvert depuis le logo ou le menu (la connexion mène au tableau de
+ * bord, voir `/bienvenue`) : tous les modules que CETTE session peut
  * ouvrir, rangés par secteur — une carte par domaine, la finance d'abord
  * (`ordonnerSecteurs`), les icônes du secteur à l'intérieur.
  *
