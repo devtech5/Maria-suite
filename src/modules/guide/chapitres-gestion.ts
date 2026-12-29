@@ -1348,7 +1348,7 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         chemin: "/visiteurs/presents",
         texte: [
           "« Présents » liste qui est sur place, accueil par accueil, avec une case à cocher : c'est la liste d'appel en cas d'évacuation, à imprimer d'un geste.",
-          "Le registre se consulte par période et se fouille par nom, numéro ou pièce. Les photos des pièces s'effacent d'elles-mêmes trois mois après la visite (loi 2013-450) ; le registre reste.",
+          "Le registre se consulte par période et se fouille par nom, numéro ou pièce. « Imprimer ou enregistrer en PDF » le sort sur papier à en-tête, avec la période et la recherche affichées. Les photos des pièces s'effacent d'elles-mêmes trois mois après la visite (loi 2013-450) ; le registre reste.",
         ],
       },
     ],

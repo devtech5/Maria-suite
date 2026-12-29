@@ -4,19 +4,18 @@ import { redirect } from "next/navigation";
 
 import { ChampsVisite } from "@/components/visiteurs/champs-visite";
 import { TON_STATUT } from "@/components/visiteurs/liste-visites";
-import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { FormulaireRepliable } from "@/components/ui/operations";
 import { CLASSE_CHAMP, CLASSE_CHAMP_COMPACT, Champ, EnTetePage, Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
-import { ajouterJours, instantLocal } from "@/modules/presences/calcul";
+import { ajouterJours } from "@/modules/presences/calcul";
 import { accesVisiteurs } from "@/modules/visiteurs/acces";
 import { enregistrerArrivee } from "@/modules/visiteurs/actions";
-import { LIBELLE_STATUT, STATUTS_VISITE, type StatutVisite } from "@/modules/visiteurs/regles";
-import { accueilsDe, journeeDe, personnesVisitables, visitesDe } from "@/modules/visiteurs/requetes";
+import { LIBELLE_STATUT, STATUTS_VISITE } from "@/modules/visiteurs/regles";
+import { lireRegistreVisites } from "@/modules/visiteurs/registre";
+import { personnesVisitables } from "@/modules/visiteurs/requetes";
 
 export const metadata: Metadata = { title: "Registre des visiteurs" };
 
 const QUAND = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Abidjan" });
-const JOUR = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Le registre : chaque accueil le sien, la supervision tous. Le registre
@@ -25,34 +24,20 @@ const JOUR = /^\d{4}-\d{2}-\d{2}$/;
 export default async function PageRegistre({ searchParams }: PageProps<"/visiteurs/registre">) {
   const acces = await accesVisiteurs();
   if (!acces.accueillir) redirect("/visiteurs/rendez-vous");
-  const org = acces.session.organizationId;
-  const p = await searchParams;
-  const valeur = (c: string) => (typeof p[c] === "string" ? (p[c] as string) : "");
-  const [{ jour, fuseau }, accueils, personnes] = await Promise.all([journeeDe(org), accueilsDe(org), personnesVisitables(org)]);
-  const lisibles = accueils.filter((a) => acces.accueilPermis(a.id));
+  const [r, personnes] = await Promise.all([lireRegistreVisites(acces, await searchParams), personnesVisitables(acces.session.organizationId)]);
+  const { lignes, lisibles, jour, du, au, accueil, statut } = r;
   const ouverts = lisibles.filter((a) => a.actif);
-  const du = JOUR.test(valeur("du")) ? valeur("du") : ajouterJours(jour, -6);
-  const au = JOUR.test(valeur("au")) ? valeur("au") : jour;
-  const accueil = lisibles.find((a) => a.id === valeur("accueil"));
-  const statut = (STATUTS_VISITE as readonly string[]).includes(valeur("statut")) ? (valeur("statut") as StatutVisite) : null;
-
-  const lignes = await visitesDe(org, {
-    accueilIds: accueil ? [accueil.id] : acces.permis,
-    statuts: statut ? [statut] : undefined,
-    du: instantLocal(du, "00:00", fuseau),
-    au: instantLocal(ajouterJours(au, 1), "00:00", fuseau),
-    recherche: valeur("q"),
-    limite: 1000,
-  });
 
   return (
     <>
       <EnTetePage
         titre="Registre des visiteurs"
-        sousTitre={`${lignes.length} visite${lignes.length > 1 ? "s" : ""}${lignes.length === 1000 ? " (les 1 000 plus récentes)" : ""} · du ${du.split("-").reverse().join("/")} au ${au.split("-").reverse().join("/")}`}
+        sousTitre={`${lignes.length} visite${lignes.length > 1 ? "s" : ""}${r.tronque ? " (les 1 000 plus récentes)" : ""} · du ${du.split("-").reverse().join("/")} au ${au.split("-").reverse().join("/")}`}
         actions={
           <div className="flex flex-wrap items-start gap-2 print:hidden">
-            <BoutonImprimer />
+            <Link href={`/imprimer/registre-visiteurs?${r.adresse}`} className="inline-flex h-cible items-center rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white hover:bg-marque-700">
+              Imprimer ou enregistrer en PDF
+            </Link>
             {ouverts.length > 0 && (
               <FormulaireRepliable libelle="Ajouter une visite" titre="Ajouter une visite au registre" action={enregistrerArrivee} presentation="ample">
                 {ouverts.length > 1 ? (
@@ -77,7 +62,7 @@ export default async function PageRegistre({ searchParams }: PageProps<"/visiteu
         }
       />
       <form className="mb-4 flex print:hidden flex-wrap items-end gap-2">
-        <input name="q" defaultValue={valeur("q")} placeholder="Nom, numéro, société, pièce…" className={`${CLASSE_CHAMP_COMPACT} min-w-56 flex-1`} />
+        <input name="q" defaultValue={r.q} placeholder="Nom, numéro, société, pièce…" className={`${CLASSE_CHAMP_COMPACT} min-w-56 flex-1`} />
         {lisibles.length > 1 && (
           <select name="accueil" defaultValue={accueil?.id ?? ""} className={CLASSE_CHAMP_COMPACT}>
             <option value="">Tous mes accueils</option>
