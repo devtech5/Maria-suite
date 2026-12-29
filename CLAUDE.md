@@ -1433,6 +1433,33 @@ pointage inverse. `pointages.projet_id` et `bons_paiement.projet_id` /
 avances, reste dû (négatif : avance non couverte). Le formulaire de
 pointage du Personnel propose aussi le projet.
 
+## Planificateur de projet, façon MS Project
+
+`src/modules/projets/planificateur*.ts` : calcul pur dans
+`planificateur-regles.ts`, format MS Project dans `planificateur-mspdi.ts`,
+base dans `planificateur.ts`, accès dans `planificateur-acces.ts`. Onglet
+« Planning » de la fiche projet (`/projets/[id]/planning`,
+`?vue=courbe|charge`). À ne pas confondre avec `modules/planning`, l'agenda
+des personnes, ni avec le Gantt des tâches, qui n'est relié à aucun projet.
+
+**Les dates prévues ne sont pas en base**, elles se calculent (CPM, en rangs
+de jours ouvrés, fin exclue) des durées, des liens (`fd`, `dd`, `ff`, `df`
+et décalage) et du « pas avant le ». Seules y sont les dates RÉELLES et la
+référence figée. Une ligne qui en contient d'autres est une phase : ses
+dates, son avancement et son montant viennent de ses tâches, et aucun lien
+ni affectation ne la vise. Fériés : ceux des Présences. L'avancement global
+pèse par montant quand toutes les tâches en ont un, sinon par durée ; il
+s'historise un relevé par jour (`releves_planning`), qui fait la courbe
+réelle.
+
+Toute écriture passe par `modifier()` : la ligne `planificateurs` du projet
+est verrouillée, si bien que deux gestes simultanés ne ferment pas une
+boucle. Ce qui lit par `db` (fériés, équipe) se charge AVANT la transaction.
+
+Bâtir : chef de projet ou `projet.gerer`. Relever l'avancement : l'équipe en
+poste. Échange avec MS Project : XML (MSPDI) dans les deux sens ; le `.mpp`
+est refusé avec la marche à suivre, une DTD aussi.
+
 ## Précisions d'une tâche : texte ou liste de points
 
 Demande de la direction (18 décembre 2026). `taches.description` (texte,

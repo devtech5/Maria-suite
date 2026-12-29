@@ -102,8 +102,12 @@ ALTER TABLE "reserves_chantier" ADD CONSTRAINT "reserves_chantier_projet_id_proj
 ALTER TABLE "reserves_chantier" ADD CONSTRAINT "reserves_chantier_controle_id_controles_chantier_id_fk" FOREIGN KEY ("controle_id") REFERENCES "public"."controles_chantier"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "reserves_chantier" ADD CONSTRAINT "reserves_chantier_levee_par_user_id_users_id_fk" FOREIGN KEY ("levee_par_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "controles_chantier_projet_idx" ON "controles_chantier" USING btree ("projet_id","jour");--> statement-breakpoint
-CREATE INDEX "reserves_chantier_projet_idx" ON "reserves_chantier" USING btree ("organization_id","projet_id","levee_le");--> statement-breakpoint
-ALTER TABLE "controles_chantier" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
-ALTER TABLE "plans_travail" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
-ALTER TABLE "rapports_hebdo_chantier" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+CREATE INDEX "reserves_chantier_projet_idx" ON "reserves_chantier" USING btree ("organization_id","projet_id","levee_le");
+--> statement-breakpoint
+ALTER TABLE "controles_chantier" ENABLE ROW LEVEL SECURITY;
+--> statement-breakpoint
+ALTER TABLE "plans_travail" ENABLE ROW LEVEL SECURITY;
+--> statement-breakpoint
+ALTER TABLE "rapports_hebdo_chantier" ENABLE ROW LEVEL SECURITY;
+--> statement-breakpoint
 ALTER TABLE "reserves_chantier" ENABLE ROW LEVEL SECURITY;
