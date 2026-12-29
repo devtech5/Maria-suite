@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { avecDroitsDeTous, definitionDroit, presetRole, resoudreDroits } from "@/lib/droits/catalogue";
 import {
   cheminMasque,
-  destinationApresConnexion,
+  bienvenueApresConnexion, destinationApresConnexion,
   domaineDe,
   entreeCourante,
   entreeMasquable,
@@ -83,9 +83,9 @@ describe("domaineDe", () => {
 });
 
 describe("destinationApresConnexion", () => {
-  it("mène à l'accueil par défaut", () => {
-    expect(destinationApresConnexion(null)).toBe("/accueil");
-    expect(destinationApresConnexion("")).toBe("/accueil");
+  it("mène au tableau de bord par défaut", () => {
+    expect(destinationApresConnexion(null)).toBe("/");
+    expect(destinationApresConnexion("")).toBe("/");
   });
 
   it("revient à la page demandée avant la connexion", () => {
@@ -94,12 +94,24 @@ describe("destinationApresConnexion", () => {
 
   it("refuse tout ce qui sort du site", () => {
     for (const s of ["https://exemple.com", "//exemple.com", "/\\exemple.com", "javascript:alert(1)", "commercial"]) {
-      expect(destinationApresConnexion(s)).toBe("/accueil");
+      expect(destinationApresConnexion(s)).toBe("/");
     }
   });
 
   it("ne renvoie pas vers la connexion elle-même", () => {
-    expect(destinationApresConnexion("/connexion")).toBe("/accueil");
+    expect(destinationApresConnexion("/connexion")).toBe("/");
+  });
+
+  it("ne tient ni l'accueil ni la bienvenue pour une page demandée", () => {
+    expect(destinationApresConnexion("/accueil")).toBe("/");
+    expect(destinationApresConnexion("/accueil?masque=1")).toBe("/");
+    expect(destinationApresConnexion("/bienvenue?suite=/paie")).toBe("/");
+  });
+
+  it("passe par la bienvenue, qui garde la page demandée", () => {
+    expect(bienvenueApresConnexion(null)).toBe("/bienvenue");
+    expect(bienvenueApresConnexion("//exemple.com")).toBe("/bienvenue");
+    expect(bienvenueApresConnexion("/stock?alerte=1&page=2")).toBe("/bienvenue?suite=%2Fstock%3Falerte%3D1%26page%3D2");
   });
 });
 

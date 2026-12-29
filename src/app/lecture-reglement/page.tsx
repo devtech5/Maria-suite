@@ -7,6 +7,7 @@ import { Acceptation } from "@/components/reglement/acceptation";
 import { TexteReglement } from "@/components/reglement/texte-reglement";
 import { FormulaireDeconnexion } from "@/components/coque/deconnexion";
 import { exigerEntreprise } from "@/lib/auth/dal";
+import { BIENVENUE } from "@/lib/navigation";
 import { pointerApresReponse } from "@/modules/presences/pointage";
 import { versionAAccepter } from "@/modules/reglement/garde";
 import { dateLongue } from "@/modules/reglement/regles";
@@ -58,7 +59,7 @@ export default async function PageLectureReglement() {
           </div>
 
           <TexteReglement version={version} />
-          <Acceptation versionId={version.id} numero={version.numero} suite="/accueil" />
+          <Acceptation versionId={version.id} numero={version.numero} suite={BIENVENUE} />
         </div>
         <footer className="py-6">
           <SignatureMaria />

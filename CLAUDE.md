@@ -468,6 +468,18 @@ cache la réunion. Elle vit hors de la coque de gestion, avec
 `VerrouInactivite mode="presence"` : seul un verrou demandé à la main la
 voile. Nulle part ailleurs.
 
+## Bienvenue après la connexion
+
+Une connexion réussie mène à `/bienvenue` (hors coque) : « Bonjour » de 4 h à
+midi, « Bonsoir » ensuite, heure d'Abidjan, avec un message selon que c'est la
+toute première connexion, la première du jour ou un retour (déduit de
+`sessions.created_at`, `connexionPrecedente`). Textes et durée :
+`src/lib/bienvenue.ts`. L'écran s'efface seul (`DUREE_BIENVENUE_MS`) vers la
+page demandée avant la connexion (`suite`), sinon le tableau de bord ;
+`/accueil` n'est pas une page demandée. Tableau vide pour le compte
+(`tableauVide`) : accueil. Le mot de passe provisoire et le règlement
+ramènent aussi à `/bienvenue`.
+
 ## Présences : pointage automatique
 
 Tout compte qui ouvre un écran est pointé présent : `pointerApresReponse`
