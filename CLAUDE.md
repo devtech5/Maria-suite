@@ -1483,6 +1483,16 @@ Bâtir : chef de projet ou `projet.gerer`. Relever l'avancement : l'équipe en
 poste. Échange avec MS Project : XML (MSPDI) dans les deux sens ; le `.mpp`
 est refusé avec la marche à suivre, une DTD aussi.
 
+## Avancement d'un projet
+
+Un seul pourcentage par projet, le même partout (liste, fiche, tableaux de
+bord) : `avancementsProjets` (`src/modules/projets/avancement.ts`), règle pure
+dans `avancement-regles.ts`. Terminé : 100 ; sinon le dernier relevé du
+planning, sinon la dernière situation active, sinon le journal de chantier.
+`taux` nul = « Non renseigné », jamais affiché 0 %. Ne pas relire
+`journaux_chantier.avancement` ou une situation à la main pour dire où en est
+un projet.
+
 ## Précisions d'une tâche : texte ou liste de points
 
 Demande de la direction (18 décembre 2026). `taches.description` (texte,

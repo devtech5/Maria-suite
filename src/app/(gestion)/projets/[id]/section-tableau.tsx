@@ -83,7 +83,7 @@ export async function SectionTableauChantier({
           precision={b.situation ? `Situé ${fmt(b.situation.cumulHt)} F (${b.situation.numero})` : "Aucune situation établie"}
         />
         <CarteIndicateur
-          libelle="Avancement"
+          libelle="Marché situé"
           valeur={b.situation ? fmtTauxBp(b.situation.avancementBp) : "—"}
           precision={t.consommationBp === null ? "Budget DQE non chiffré" : `Budget consommé ${fmtTauxBp(t.consommationBp)}`}
           ton={t.consommationBp !== null && b.situation && t.consommationBp - b.situation.avancementBp > 1_500 ? "alerte" : "neutre"}
