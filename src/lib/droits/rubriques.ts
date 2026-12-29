@@ -35,6 +35,7 @@ const POSTES_D_ACCUEIL = [
   "reception",
   "secretaire",
   "secretariat",
+  "assistance_direction",
   "accueil_securite",
   "securite",
   "protocole",

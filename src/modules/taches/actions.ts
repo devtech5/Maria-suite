@@ -36,6 +36,7 @@ import { notifier } from "@/modules/communication/notifications";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
+const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export type Resultat = { ok: true; message: string } | { ok: false; message: string };
 
@@ -70,6 +71,8 @@ const schemaTache = z.object({
   priorite: z.enum(["basse", "normale", "haute", "urgente"]),
   echeance: z.string().regex(DATE_ISO).optional(),
   dateDebut: z.string().regex(DATE_ISO).optional(),
+  heureDebut: z.string().regex(HEURE, "Heure de début illisible.").optional(),
+  heureFin: z.string().regex(HEURE, "Heure de fin illisible.").optional(),
   executant: z
     .string()
     .regex(/^(?:[eu]:[0-9a-f-]{36})?$/i, "Exécutant inconnu.")
@@ -89,6 +92,8 @@ function lireTache(donnees: FormData) {
     priorite: donnees.get("priorite") ?? "normale",
     echeance: texte(donnees, "echeance"),
     dateDebut: texte(donnees, "dateDebut"),
+    heureDebut: texte(donnees, "heureDebut"),
+    heureFin: texte(donnees, "heureFin"),
     executant: texte(donnees, "executant"),
   });
 }

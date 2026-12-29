@@ -180,7 +180,7 @@ export const MODULES: ModuleDefinition[] = [
     // dans la messagerie.
     status: "en_cours",
     requires: [],
-    description: "Disponibilités et statut de chacun — occupé, en mission, en courses, sur le terrain — et vue de l'équipe.",
+    description: "Planning commun de l'équipe, agenda de la Présidente, semaines types et plannings des départements.",
   },
 
   {

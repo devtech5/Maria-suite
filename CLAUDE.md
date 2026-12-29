@@ -759,6 +759,41 @@ tient la caisse, approuve ou administre ; motif) contrepasse l'écriture, rend
 l'argent à la caisse et remet le bon à « approuvé » ; redécaissé, sa pièce
 prend le rang suivant (`BC-…-N`).
 
+## Planning commun, agenda de la Présidente, plannings de département
+
+`src/modules/planning/`. Tous les comptes lisent `/planning` (droits
+`planning.utiliser` et `planning.equipe.consulter` dans `DROITS_DE_TOUS`) :
+qui fait quoi, qui est sorti, qui est disponible, heure par heure.
+
+- **On ne copie rien.** Congés, permissions, missions, perdiem, réunions,
+  tâches, visiteurs, prospection, fiches de chantier, agenda, plannings de
+  département validés et semaines types se LISENT dans leur module
+  (`periodesDeduites`, `requetes.ts` ; règles pures dans `deduites.ts`). Un
+  nouveau document daté s'y ajoute par une `periodeX`, une entrée de
+  `SOURCES` et sa requête ; jamais en écrivant dans `creneaux_planning`.
+- **Ce qui reste masqué** : nature d'un congé, motif d'une permission,
+  montant d'un perdiem, nom d'un visiteur ou d'un prospect, objet d'un
+  rendez-vous confidentiel. Titre et lieu d'une tâche ou d'une mission se
+  lisent de tous. Le masquage se fait au serveur, pas à l'affichage.
+- `sansHeure` (tâche sans heures) et `habituel` (semaine type au bureau)
+  informent sans rendre indisponible : `etatActuel` les ignore.
+- **Agenda** (`/planning/agenda`, droit `planning.direction.gerer` : PDG et
+  assistance de direction, pas le Gérant). Titulaire : `titulaireAgenda`
+  (réglage, sinon le compte PDG). Un rendez-vous ordinaire ne prend jamais
+  une place occupée ; un IMPRÉVU passe toujours, et ce qu'il heurte devient
+  « à replacer », se décale, ou s'écourte s'il est entamé (`effetUrgence`).
+  Tout passe par le verrou `verrouiller(tx)` ; dans la transaction, on ne lit
+  que par `tx`, sinon la connexion unique de PGlite se bloque.
+- **Programmes** (`programmes_agenda`) : portée `direction`, appliqués ils
+  posent de vrais rendez-vous (index unique `programme_id, cle_programme`) ;
+  portée `equipe`, ce sont les SEMAINES TYPES d'un métier, attribuées par
+  `semaines_types` et lues en direct, une à la fois par personne. Une absence
+  ou un jour férié les efface. Modèles de départ : `modeles.ts`.
+- **Départements** (`plannings_departement`, `PLD-AAAA-NNNNN`) : brouillon,
+  proposé, validé ou à corriger, sur des projets `en_cours`. Le département
+  propose, le droit `planning.departement.valider` décide, jamais sur sa
+  propre proposition sauf le propriétaire (`gestesDepartement`).
+
 ## Anniversaires des collaborateurs
 
 `src/modules/personnes/anniversaires.ts` (règles pures) et

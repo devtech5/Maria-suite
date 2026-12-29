@@ -74,16 +74,24 @@ export interface NouvelleTache {
   echeance?: string | null;
   /** Premier jour prévu, `AAAA-MM-JJ`. Jamais après l'échéance. */
   dateDebut?: string | null;
+  /** Heures prévues « HH:MM », ensemble ou pas du tout : la tâche prend alors ce créneau au planning. */
+  heureDebut?: string | null;
+  heureFin?: string | null;
   executant?: Executant | null;
   /** Ceux qui y travaillent en plus du responsable. */
   intervenants?: RefIntervenant[];
 }
 
 /** Le début prévu ne passe pas l'échéance : la base le refuserait, on le dit en clair. */
-function verifierPeriode(donnees: { dateDebut?: string | null; echeance?: string | null }) {
+function verifierPeriode(donnees: { dateDebut?: string | null; echeance?: string | null; heureDebut?: string | null; heureFin?: string | null }) {
   if (donnees.dateDebut && donnees.echeance && donnees.dateDebut > donnees.echeance) {
     throw new Error("Le début prévu doit précéder l'échéance.");
   }
+  const { heureDebut, heureFin } = donnees;
+  if (!heureDebut && !heureFin) return;
+  if (!heureDebut || !heureFin) throw new Error("Indiquez l'heure de début et l'heure de fin, ou aucune des deux.");
+  if (heureFin <= heureDebut) throw new Error("L'heure de fin doit venir après l'heure de début.");
+  if (!donnees.dateDebut && !donnees.echeance) throw new Error("Indiquez aussi le jour : des heures sans date ne se placent pas au planning.");
 }
 
 interface ExecutantResolu {
@@ -163,6 +171,8 @@ export async function creerTacheDans(
     priorite: donnees.priorite,
     echeance: donnees.echeance ?? null,
     dateDebut: donnees.dateDebut ?? null,
+    heureDebut: donnees.heureDebut || null,
+    heureFin: donnees.heureFin || null,
     creeParUserId: acteur.userId,
     assigneeUserId: assignee,
     assigneeEmployeId: executant.assigneeEmployeId,
@@ -173,6 +183,8 @@ export async function creerTacheDans(
     priorite: donnees.priorite,
     echeance: donnees.echeance ?? null,
     dateDebut: donnees.dateDebut ?? null,
+    heureDebut: donnees.heureDebut || null,
+    heureFin: donnees.heureFin || null,
     assigneeUserId: assignee,
     assigneeEmployeId: executant.assigneeEmployeId,
   });
@@ -261,6 +273,8 @@ export interface ModificationTache {
   priorite: Priorite;
   echeance?: string | null;
   dateDebut?: string | null;
+  heureDebut?: string | null;
+  heureFin?: string | null;
   executant?: Executant | null;
 }
 
@@ -301,6 +315,8 @@ export async function modifierTacheDans(
       priorite: donnees.priorite,
       echeance: donnees.echeance ?? null,
       dateDebut: donnees.dateDebut ?? null,
+    heureDebut: donnees.heureDebut || null,
+    heureFin: donnees.heureFin || null,
       assigneeUserId: executant.assigneeUserId,
       assigneeEmployeId: executant.assigneeEmployeId,
       ...(reattribuee ? { attribueeLe: maintenant, statut: "a_faire" as const, demarreeLe: null } : {}),
@@ -314,6 +330,8 @@ export async function modifierTacheDans(
     priorite: tache.priorite,
     echeance: tache.echeance,
     dateDebut: tache.dateDebut,
+    heureDebut: tache.heureDebut,
+    heureFin: tache.heureFin,
     assigneeUserId: tache.assigneeUserId,
     assigneeEmployeId: tache.assigneeEmployeId,
   };
@@ -323,6 +341,8 @@ export async function modifierTacheDans(
     priorite: donnees.priorite,
     echeance: donnees.echeance ?? null,
     dateDebut: donnees.dateDebut ?? null,
+    heureDebut: donnees.heureDebut || null,
+    heureFin: donnees.heureFin || null,
     assigneeUserId: executant.assigneeUserId,
     assigneeEmployeId: executant.assigneeEmployeId,
   };
