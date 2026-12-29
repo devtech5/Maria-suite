@@ -17,8 +17,8 @@ import { pointerApresReponse } from "@/modules/presences/pointage";
  */
 export default async function LayoutLanceur({ children }: { children: ReactNode }) {
   const session = await exigerSession();
-  // L'accueil est le premier écran après la connexion : c'est là que le
-  // pointage du jour se pose, le plus souvent.
+  // L'application installée s'ouvre ici quand la session est encore vivante :
+  // le pointage du jour peut donc partir de l'accueil.
   pointerApresReponse(session.organizationId, session.userId);
   // Les anniversaires du jour s'annoncent au premier passage, après la réponse.
   annoncerApresReponse(session.organizationId);

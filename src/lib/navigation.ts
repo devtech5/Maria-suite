@@ -377,13 +377,27 @@ export function entreeCourante(chemin: string, entrees: Pick<EntreeModule, "href
   return meilleure?.href ?? null;
 }
 
+export const TABLEAU_DE_BORD = "/";
+export const ACCUEIL = "/accueil";
+export const BIENVENUE = "/bienvenue";
+
 /**
  * Où aller après connexion : la page demandée avant d'être renvoyé à la
- * connexion, sinon l'accueil. Seul un chemin interne est suivi — une adresse
- * absolue ou `//hote` ferait de la connexion un tremplin vers un site tiers.
+ * connexion, sinon le tableau de bord. Seul un chemin interne est suivi — une
+ * adresse absolue ou `//hote` ferait de la connexion un tremplin vers un site
+ * tiers. `/accueil` ne compte pas comme une page demandée : c'est l'adresse
+ * d'ouverture de l'application installée (`manifest.ts`).
  */
 export function destinationApresConnexion(suite: unknown): string {
-  if (typeof suite !== "string") return "/accueil";
-  if (!/^\/(?![/\\])/.test(suite) || suite.startsWith("/connexion") || suite.length > 500) return "/accueil";
+  if (typeof suite !== "string") return TABLEAU_DE_BORD;
+  if (!/^\/(?![/\\])/.test(suite) || suite.length > 500) return TABLEAU_DE_BORD;
+  const chemin = suite.split(/[?#]/)[0];
+  if ([ACCUEIL, BIENVENUE, "/connexion"].some((racine) => relevDe(chemin, racine))) return TABLEAU_DE_BORD;
   return suite;
+}
+
+/** L'écran de bienvenue, qui mène ensuite à la page demandée ou au tableau de bord. */
+export function bienvenueApresConnexion(suite: unknown): string {
+  const destination = destinationApresConnexion(suite);
+  return destination === TABLEAU_DE_BORD ? BIENVENUE : `${BIENVENUE}?suite=${encodeURIComponent(destination)}`;
 }

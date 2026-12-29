@@ -9,6 +9,7 @@ import { PastilleModule } from "@/components/coque/icone-module";
 import { CARTES_RENDUES } from "@/components/tableaux/cartes";
 import { CHIFFRES } from "@/components/tableaux/chiffres";
 import { Attente, CARTE, CarteChiffre, Vide, type ChiffreCle } from "@/components/tableaux/socle";
+import { salutation } from "@/lib/bienvenue";
 import { categorieDuRole } from "@/lib/droits/rubriques";
 import { fmtEntier } from "@/lib/format";
 import { moduleOuvert, modulesOuverts } from "@/lib/modules/garde";
@@ -115,7 +116,7 @@ export default async function PageTableauDeBord() {
     <div className="-m-4 min-h-full space-y-4 bg-[var(--surface-creuse)] p-4 lg:-mx-8 lg:-my-6 lg:px-8 lg:py-6">
       <header>
         <p className="text-sm font-medium text-[var(--encre-douce)]">Tableau de bord · {tableau.titre}</p>
-        <h1 className="mt-0.5 text-2xl font-bold tracking-tight">Bonjour {session.nom}</h1>
+        <h1 className="mt-0.5 text-2xl font-bold tracking-tight">{salutation(new Date())} {session.nom}</h1>
         <p className="mt-0.5 text-sm text-[var(--encre-douce)]">
           {date} ·{" "}
           <Suspense fallback="…">
