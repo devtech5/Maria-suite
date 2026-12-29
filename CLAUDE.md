@@ -910,6 +910,33 @@ enregistré. Relance des imputés en retard : `relancerApresReponse` dans la
 coque de gestion, au plus une vérification par heure et une relance par jour
 et par pli (`derniere_relance_le`).
 
+## Courriers rédigés
+
+`src/modules/courriers/` (règles pures dans `regles.ts`), sur la table
+`courriers` du module Documents (numérotation, papier à en-tête, police :
+`src/modules/documents/courriers.ts`). Distinct des `plis`, le courrier
+physique reçu ou expédié. `courrier.rediger` est dans `DROITS_DE_TOUS` : tout
+compte écrit ou importe. `documents.courrier.rediger` tient les courriers des
+AUTRES. Un confidentiel ne se lit que par son auteur, son signataire, ses
+destinataires et le propriétaire (`voitCourrier`).
+
+Import : le texte se lit DANS le navigateur (`src/components/courriers/extraire.ts`) :
+Word par `texte-fichier.ts`, PDF par pdfjs, photo et PDF scanné par
+Tesseract servi depuis `public/ocr` — copie exacte des paquets npm, vérifiée
+par `tests/courriers-lecture.test.ts` : à recopier à chaque mise à jour.
+`lecture.ts` range ensuite le texte dans les champs ; ce qui n'entre nulle
+part se montre (`ecarte`), jamais ne se tait. Le fichier reste joint
+(`original_chemin`).
+
+Imputation : une ligne d'`imputations_courrier` par département
+(`services`), chacune avance seule : à recevoir → reçu → traité avec sa
+réponse, qui peut être un autre courrier (`en_reponse_a`, remis ensuite).
+L'auteur ne répond pas à son propre courrier. Département sans compte : qui
+tient `courrier.imputer` répond, sauf confidentiel. Imputé, envoyé ou remis,
+un courrier ne se modifie plus. Envoi à l'extérieur par lien signé de 60 jours
+(`/consulter/<jeton>`), consigné dans `envois_courrier`. Relance quotidienne
+des retards (`relancerCourriersApresReponse`, coque de gestion).
+
 ## Transmissions
 
 `src/modules/transmissions/` (règles pures dans `regles.ts`). Bordereau

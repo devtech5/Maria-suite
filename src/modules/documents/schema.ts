@@ -14,6 +14,7 @@ import {
   unique,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 import { primaryId, rowVersion, timestamps } from "@/db/schema/_shared";
@@ -552,12 +553,22 @@ export const courriers = pgTable(
 
     redigeParUserId: uuid("redige_par_user_id"),
 
+    /** Lu par son auteur, son signataire et ceux à qui il est imputé, personne d'autre. */
+    confidentiel: boolean("confidentiel").notNull().default(false),
+    /** Le fichier importé (photo, Word, PDF) dont le texte a été tiré. Vide : courrier saisi. */
+    originalChemin: text("original_chemin"),
+    originalNom: text("original_nom"),
+    originalType: text("original_type"),
+    /** Le courrier auquel celui-ci répond. */
+    enReponseA: uuid("en_reponse_a").references((): AnyPgColumn => courriers.id, { onDelete: "set null" }),
+
     ...timestamps,
     ...rowVersion,
   },
   (t) => [
     unique("courriers_numero_unique").on(t.organizationId, t.numero),
     index("courriers_date_idx").on(t.organizationId, t.dateCourrier),
+    index("courriers_auteur_idx").on(t.organizationId, t.redigeParUserId),
     check(
       "courriers_police",
       sql`${t.police} IN ('montserrat', 'arial', 'calibri', 'times', 'georgia', 'garamond')`,

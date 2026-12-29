@@ -632,10 +632,10 @@ export const DROITS = [
   {
     cle: "documents.courrier.rediger",
     moduleKey: "documents",
-    libelle: "Rédiger un courrier",
+    libelle: "Tenir les courriers de l'entreprise",
     description:
-      "Rédiger, corriger et retirer un courrier officiel sur le papier à en-tête. " +
-      "Le consulter et l'imprimer ne demande que l'accès aux documents.",
+      "Voir, corriger, envoyer et imputer les courriers rédigés par les autres, sauf les confidentiels. " +
+      "Rédiger les siens ne demande aucun droit : tout compte le peut.",
   },
 
   // ------------------------------------------------------------- archives
@@ -812,6 +812,12 @@ export const DROITS = [
     moduleKey: "courrier",
     libelle: "Recevoir son courrier",
     description: "Voir le courrier qui vous est imputé, en accuser réception et le traiter. Accordé à tous les comptes.",
+  },
+  {
+    cle: "courrier.rediger",
+    moduleKey: "courrier",
+    libelle: "Écrire un courrier",
+    description: "Écrire ou importer un courrier sur le papier à en-tête, l'imprimer, l'envoyer, l'imputer à un département, et répondre à ceux adressés au sien. Accordé à tous les comptes.",
   },
 
   // ---------------------------------------------------------- transmissions
@@ -1289,7 +1295,7 @@ const CLES = new Set<string>(TOUS_LES_DROITS);
  * personne : il s'impose à chacun, et chacun doit pouvoir le relire. Le
  * guide d'utilisation non plus : il n'explique que ce qu'on peut ouvrir.
  * Recevoir le courrier qu'on vous impute non plus : la direction impute à
- * qui elle veut. Sa boîte mail et la demande de bon de caisse non plus, à la
+ * qui elle veut. Écrire un courrier non plus. Sa boîte mail et la demande de bon de caisse non plus, à la
  * demande du propriétaire : tout compte consulte ses e-mails et demande une
  * dépense de caisse ; l'approbation et le décaissement restent à qui les tient.
  *
@@ -1301,6 +1307,7 @@ export const DROITS_DE_TOUS: readonly Droit[] = [
   "reglement.consulter",
   "guide.consulter",
   "courrier.recevoir",
+  "courrier.rediger",
   "transmissions.recevoir",
   "besoins.exprimer",
   "projet.terrain.collecter",

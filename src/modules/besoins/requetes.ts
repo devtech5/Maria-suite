@@ -45,7 +45,7 @@ export async function departementsDuCompte(organizationId: string, userId: strin
 }
 
 /** Les comptes actifs de chaque département, par identifiant de service. */
-async function comptesParDepartement(organizationId: string): Promise<Map<string, Set<string>>> {
+export async function comptesParDepartement(organizationId: string): Promise<Map<string, Set<string>>> {
   const lignes = await db
     .select({ serviceId: services.id, userId: users.id })
     .from(employees)

@@ -7,13 +7,14 @@ import { notifier } from "@/modules/communication/notifications";
 import { commandeDetail } from "@/modules/achats/requetes";
 import { attestationAImprimer } from "@/modules/personnes/attestations-donnees";
 import { contratAImprimer } from "@/modules/personnes/contrats-donnees";
+import { courrierDe } from "@/modules/documents/courriers";
 import { congeAImprimer, permissionAImprimer } from "@/modules/presences/requetes";
 import { evaluationComplete } from "@/modules/taches/evaluations";
 import { avanceTresorerie, bonCaisse } from "@/modules/tresorerie/requetes";
 import { commandeInterne } from "@/modules/tresorerie/requetes-commandes-internes";
 
 import { casesOuvertes, comptesDe, lireVisas, type FicheAViser } from "./donnees";
-import { ficheAttestation, ficheAvance, ficheBonCaisse, ficheCommandeAchat, ficheCommandeInterne, ficheConge, ficheContrat, ficheEvaluation, fichePermission } from "./fiches";
+import { ficheAttestation, ficheAvance, ficheBonCaisse, ficheCommandeAchat, ficheCommandeInterne, ficheConge, ficheContrat, ficheCourrier, ficheEvaluation, fichePermission } from "./fiches";
 import { titulairesVisas, type Titulaires } from "./postes";
 import { faconsDeSigner, type CaseVisa, type Signataire, type TypeFiche } from "./regles";
 
@@ -45,6 +46,16 @@ const RECLAMEES: Partial<Record<TypeFiche, { table: string; ouvertes: string; ch
   evaluation: { table: "evaluations_collaborateurs", ouvertes: "statut = 'publiee'", charger: async (org, t, id) => si(await evaluationComplete(org, id), (e) => ficheEvaluation(t, e)) },
   contrat_travail: { table: "contrats_travail", ouvertes: "annule_le is null", charger: async (org, t, id) => si(await contratAImprimer(org, id), (c) => ficheContrat(t, c)) },
   attestation_travail: { table: "attestations_travail", ouvertes: "annule_le is null", charger: async (org, t, id) => si(await attestationAImprimer(org, id), (a) => ficheAttestation(t, a)) },
+  courrier: {
+    table: "courriers",
+    ouvertes: "true",
+    // Un signataire sans compte signe sur papier ; qui signe sa propre lettre sait qu'elle l'attend.
+    charger: async (org, t, id) => {
+      const c = await courrierDe(org, id);
+      const f = c && ficheCourrier(t, c);
+      return f && f.cases.some((x) => comptesDe(x).length > 0 && !comptesDe(x).includes(c.redigeParUserId ?? "")) ? f : null;
+    },
+  },
 };
 
 export interface FicheEnAttente {
