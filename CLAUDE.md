@@ -849,8 +849,9 @@ Reprise du cahier papier (18 décembre 2026) : le formulaire d'arrivée porte
 jour, heure d'arrivée (vide : maintenant) et heure de départ
 (`horairesVisite`). Une date passée exige les deux heures ; avec un départ,
 la visite naît « sortie », sans pièce exigée ni personne prévenue, numérotée
-dans l'année de sa date (« Ajouter une visite » sur le registre, qui
-s'imprime). « Modifier » sur la fiche (`modifierVisitePour`) corrige
+dans l'année de sa date (« Ajouter une visite » sur le registre). Le registre
+s'imprime sur papier à en-tête (`/imprimer/registre-visiteurs`) : écran et
+feuille lisent les mêmes filtres par `lireRegistreVisites`. « Modifier » sur la fiche (`modifierVisitePour`) corrige
 identité, motif, pièce et heures, tracé avant/après. Photos recto, verso et visiteur prises par la
 caméra (`PrisePhoto` : `getUserMedia`, sinon choix de fichier), réduites à
 1 600 px dans le navigateur, déposées par `src/lib/stockage` et ouvertes par

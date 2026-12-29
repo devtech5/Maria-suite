@@ -47,7 +47,8 @@ export const montserrat = localFont({
  *
  * Les marges haute et basse vivent dans ces deux cellules, pas sur la
  * feuille : une marge de l'article ne s'appliquerait qu'à la première et à
- * la dernière page.
+ * la dernière page. Le fond de la page passe au blanc : sinon celui de
+ * l'écran teinte le bas de la dernière feuille, sous la fin du document.
  */
 export function FeuilleA4({ children, entete, pied, paysage = false }: { children: ReactNode; entete?: ReactNode; pied?: ReactNode; paysage?: boolean }) {
   const format = paysage
@@ -58,7 +59,7 @@ export function FeuilleA4({ children, entete, pied, paysage = false }: { childre
       id="document-imprimable"
       className={`${montserrat.className} relative isolate mx-auto flex ${format} flex-col overflow-hidden bg-white px-[17mm] pb-[10mm] pt-[13mm] text-[10pt] font-medium leading-snug text-black shadow-lg [print-color-adjust:exact] print:py-0 print:shadow-none`}
     >
-      <style>{`@page { size: A4 ${paysage ? "landscape" : "portrait"}; margin: 0; }`}</style>
+      <style>{`@page { size: A4 ${paysage ? "landscape" : "portrait"}; margin: 0; } @media print { html, body { background: #fff; } }`}</style>
       {entete && <Filigrane className="print:fixed" />}
       <table className="w-full border-collapse">
         <thead>
