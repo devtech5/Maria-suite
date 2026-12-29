@@ -2,6 +2,8 @@ import "server-only";
 
 import type { Droit } from "@/lib/droits/catalogue";
 import { fmt } from "@/lib/format";
+import type { RapportVu } from "@/modules/activite-commerciale/requetes";
+import { finSemaine } from "@/modules/activite-commerciale/regles";
 import type { DossierMensuel } from "@/modules/comptabilite/dossier";
 import type { AttestationTravail } from "@/modules/personnes/attestations-donnees";
 import type { ContratTravail } from "@/modules/personnes/contrats-donnees";
@@ -271,6 +273,22 @@ export function ficheEvaluation(t: Titulaires, { evaluation: e, nom }: Evaluatio
       collaborateur: { nom, comptes: [e.userId, ...(t.collaborateur(e.employeeId).comptes ?? [])], surPlace: ["taches.evaluer"] },
       responsable: { ...t.superieurDe({ employeeId: e.employeeId, userId: e.userId }), droits: ["taches.evaluer"] },
       pdg: pdg(t),
+    }),
+  };
+}
+
+export function ficheRapportCommercial(t: Titulaires, r: RapportVu): FicheAViser {
+  return {
+    type: "rapport_commercial",
+    cle: r.id,
+    numero: r.numero ?? "",
+    titre: `${r.commercial}, semaine ${periode(r.semaine, finSemaine(r.semaine))}`,
+    lien: `/imprimer/rapport-commercial/${r.id}`,
+    faits: [r.numero, r.commercial, r.semaine, r.chiffres, r.objectifs, r.faitsMarquants, r.difficultes, r.semaineProchaine],
+    fermee: r.statut === "brouillon",
+    cases: casesDe("rapport_commercial", {
+      commercial: { nom: r.commercial, comptes: [r.commercialUserId] },
+      gerant: { ...t.du("Gérant"), droits: ["commercial.prospection.superviser"] },
     }),
   };
 }

@@ -17,6 +17,7 @@ export const CHAPITRES_TOUS: Chapitre[] = [
         texte: [
           "Maria Suite s'ouvre avec votre adresse professionnelle @maria-groupe.com et votre mot de passe. Le mot de passe reçu à l'invitation est provisoire : le logiciel demande de le remplacer à la première connexion.",
           "Mot de passe oublié ? Le lien « Mot de passe oublié » de l'écran de connexion envoie un code à votre adresse.",
+          "Une fois connecté, un court message vous accueille par votre nom, puis votre tableau de bord s'ouvre de lui-même. « Continuer » passe le message.",
         ],
       },
       {
@@ -24,7 +25,7 @@ export const CHAPITRES_TOUS: Chapitre[] = [
         titre: "L'accueil et le menu",
         chemin: "/accueil",
         texte: [
-          "Après la connexion, l'accueil présente une tuile par module que votre rôle vous ouvre, rangées comme dans le menu. Ce que vous ne voyez pas ne vous est pas ouvert : adressez-vous à l'administrateur si un module vous manque.",
+          "L'accueil, que le logo ouvre à tout moment, présente une tuile par module que votre rôle vous ouvre, rangées comme dans le menu. Ce que vous ne voyez pas ne vous est pas ouvert : adressez-vous à l'administrateur si un module vous manque.",
           "Dans un module, le menu de gauche reste à l'écran ; le logo en haut ramène à l'accueil. Sur téléphone, le menu s'ouvre par le bouton ☰.",
         ],
         capture: {

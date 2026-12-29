@@ -1,5 +1,5 @@
 {
-  "id": "0b744199-b75b-4d5f-845a-fd41007403d2",
+  "id": "b1bf09d5-390c-4b3e-9877-aa8093412db4",
   "prevId": "7ec71876-40de-441f-b6fc-7a6945848303",
   "version": "7",
   "dialect": "postgresql",
@@ -12217,18 +12217,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "heure_debut": {
-          "name": "heure_debut",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "heure_fin": {
-          "name": "heure_fin",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "cree_par_user_id": {
           "name": "cree_par_user_id",
           "type": "uuid",
@@ -12416,10 +12404,6 @@
         "taches_annulation_motivee": {
           "name": "taches_annulation_motivee",
           "value": "\"taches\".\"statut\" <> 'annulee' OR \"taches\".\"motif_annulation\" IS NOT NULL"
-        },
-        "taches_heures": {
-          "name": "taches_heures",
-          "value": "(\"taches\".\"heure_debut\" IS NULL AND \"taches\".\"heure_fin\" IS NULL) OR (\"taches\".\"heure_debut\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' AND \"taches\".\"heure_fin\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' AND \"taches\".\"heure_fin\" > \"taches\".\"heure_debut\")"
         },
         "taches_debut_avant_echeance": {
           "name": "taches_debut_avant_echeance",
@@ -14532,293 +14516,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.evenements_agenda": {
-      "name": "evenements_agenda",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "titre": {
-          "name": "titre",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "genre": {
-          "name": "genre",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'rendez_vous'"
-        },
-        "mode": {
-          "name": "mode",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'sur_place'"
-        },
-        "debut": {
-          "name": "debut",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fin": {
-          "name": "fin",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "lieu": {
-          "name": "lieu",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "lien": {
-          "name": "lien",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "participants": {
-          "name": "participants",
-          "type": "uuid[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::uuid[]"
-        },
-        "invites": {
-          "name": "invites",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "projet_id": {
-          "name": "projet_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "confidentiel": {
-          "name": "confidentiel",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "urgent": {
-          "name": "urgent",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "statut": {
-          "name": "statut",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'prevu'"
-        },
-        "deplace_par_id": {
-          "name": "deplace_par_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "programme_id": {
-          "name": "programme_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cle_programme": {
-          "name": "cle_programme",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cree_par_user_id": {
-          "name": "cree_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "evenements_agenda_programme_unique": {
-          "name": "evenements_agenda_programme_unique",
-          "columns": [
-            {
-              "expression": "programme_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "cle_programme",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"evenements_agenda\".\"cle_programme\" IS NOT NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "evenements_agenda_periode_idx": {
-          "name": "evenements_agenda_periode_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "debut",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "fin",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "evenements_agenda_organization_id_organizations_id_fk": {
-          "name": "evenements_agenda_organization_id_organizations_id_fk",
-          "tableFrom": "evenements_agenda",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "evenements_agenda_projet_id_projets_id_fk": {
-          "name": "evenements_agenda_projet_id_projets_id_fk",
-          "tableFrom": "evenements_agenda",
-          "tableTo": "projets",
-          "columnsFrom": [
-            "projet_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "evenements_agenda_programme_id_programmes_agenda_id_fk": {
-          "name": "evenements_agenda_programme_id_programmes_agenda_id_fk",
-          "tableFrom": "evenements_agenda",
-          "tableTo": "programmes_agenda",
-          "columnsFrom": [
-            "programme_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "evenements_agenda_cree_par_user_id_users_id_fk": {
-          "name": "evenements_agenda_cree_par_user_id_users_id_fk",
-          "tableFrom": "evenements_agenda",
-          "tableTo": "users",
-          "columnsFrom": [
-            "cree_par_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "evenements_agenda_periode": {
-          "name": "evenements_agenda_periode",
-          "value": "\"evenements_agenda\".\"fin\" > \"evenements_agenda\".\"debut\" AND \"evenements_agenda\".\"fin\" - \"evenements_agenda\".\"debut\" <= interval '31 days'"
-        },
-        "evenements_agenda_genre": {
-          "name": "evenements_agenda_genre",
-          "value": "\"evenements_agenda\".\"genre\" in ('rendez_vous', 'reunion', 'visite', 'deplacement', 'appel', 'dossiers', 'autre')"
-        },
-        "evenements_agenda_mode": {
-          "name": "evenements_agenda_mode",
-          "value": "\"evenements_agenda\".\"mode\" in ('sur_place', 'a_distance', 'hybride')"
-        },
-        "evenements_agenda_statut": {
-          "name": "evenements_agenda_statut",
-          "value": "\"evenements_agenda\".\"statut\" in ('prevu', 'a_replacer', 'annule')"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.horaires_planning": {
       "name": "horaires_planning",
       "schema": "",
@@ -14943,630 +14640,6 @@
         "horaires_planning_plage": {
           "name": "horaires_planning_plage",
           "value": "\"horaires_planning\".\"debut_minutes\" >= 0 AND \"horaires_planning\".\"fin_minutes\" <= 1440 AND \"horaires_planning\".\"fin_minutes\" > \"horaires_planning\".\"debut_minutes\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.plannings_departement": {
-      "name": "plannings_departement",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "numero": {
-          "name": "numero",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "service_id": {
-          "name": "service_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "departement": {
-          "name": "departement",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "titre": {
-          "name": "titre",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "debut": {
-          "name": "debut",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fin": {
-          "name": "fin",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "projet_ids": {
-          "name": "projet_ids",
-          "type": "uuid[]",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "lignes": {
-          "name": "lignes",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "statut": {
-          "name": "statut",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'brouillon'"
-        },
-        "prepare_par_user_id": {
-          "name": "prepare_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "propose_par_user_id": {
-          "name": "propose_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "decide_par_user_id": {
-          "name": "decide_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "decide_le": {
-          "name": "decide_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "commentaire": {
-          "name": "commentaire",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "plannings_departement_periode_idx": {
-          "name": "plannings_departement_periode_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "statut",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "debut",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "fin",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "plannings_departement_organization_id_organizations_id_fk": {
-          "name": "plannings_departement_organization_id_organizations_id_fk",
-          "tableFrom": "plannings_departement",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "plannings_departement_service_id_services_id_fk": {
-          "name": "plannings_departement_service_id_services_id_fk",
-          "tableFrom": "plannings_departement",
-          "tableTo": "services",
-          "columnsFrom": [
-            "service_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "plannings_departement_numero_unique": {
-          "name": "plannings_departement_numero_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "organization_id",
-            "numero"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "plannings_departement_statut": {
-          "name": "plannings_departement_statut",
-          "value": "\"plannings_departement\".\"statut\" in ('brouillon', 'propose', 'valide', 'a_corriger')"
-        },
-        "plannings_departement_periode": {
-          "name": "plannings_departement_periode",
-          "value": "\"plannings_departement\".\"fin\" >= \"plannings_departement\".\"debut\""
-        },
-        "plannings_departement_projets": {
-          "name": "plannings_departement_projets",
-          "value": "cardinality(\"plannings_departement\".\"projet_ids\") > 0"
-        },
-        "plannings_departement_numerote": {
-          "name": "plannings_departement_numerote",
-          "value": "\"plannings_departement\".\"statut\" = 'brouillon' OR \"plannings_departement\".\"numero\" IS NOT NULL"
-        },
-        "plannings_departement_decision": {
-          "name": "plannings_departement_decision",
-          "value": "\"plannings_departement\".\"statut\" <> 'valide' OR (\"plannings_departement\".\"decide_par_user_id\" IS NOT NULL AND \"plannings_departement\".\"decide_le\" IS NOT NULL)"
-        },
-        "plannings_departement_renvoi_motive": {
-          "name": "plannings_departement_renvoi_motive",
-          "value": "\"plannings_departement\".\"statut\" <> 'a_corriger' OR \"plannings_departement\".\"commentaire\" IS NOT NULL"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.programmes_agenda": {
-      "name": "programmes_agenda",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nom": {
-          "name": "nom",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "portee": {
-          "name": "portee",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'direction'"
-        },
-        "lignes": {
-          "name": "lignes",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "cree_par_user_id": {
-          "name": "cree_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "programmes_agenda_org_idx": {
-          "name": "programmes_agenda_org_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "programmes_agenda_organization_id_organizations_id_fk": {
-          "name": "programmes_agenda_organization_id_organizations_id_fk",
-          "tableFrom": "programmes_agenda",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "programmes_agenda_cree_par_user_id_users_id_fk": {
-          "name": "programmes_agenda_cree_par_user_id_users_id_fk",
-          "tableFrom": "programmes_agenda",
-          "tableTo": "users",
-          "columnsFrom": [
-            "cree_par_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "programmes_agenda_portee": {
-          "name": "programmes_agenda_portee",
-          "value": "\"programmes_agenda\".\"portee\" in ('direction', 'equipe')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.reglages_agenda": {
-      "name": "reglages_agenda",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "titulaire_user_id": {
-          "name": "titulaire_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "reglages_agenda_organization_id_organizations_id_fk": {
-          "name": "reglages_agenda_organization_id_organizations_id_fk",
-          "tableFrom": "reglages_agenda",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "reglages_agenda_titulaire_user_id_users_id_fk": {
-          "name": "reglages_agenda_titulaire_user_id_users_id_fk",
-          "tableFrom": "reglages_agenda",
-          "tableTo": "users",
-          "columnsFrom": [
-            "titulaire_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "reglages_agenda_org": {
-          "name": "reglages_agenda_org",
-          "nullsNotDistinct": false,
-          "columns": [
-            "organization_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.semaines_types": {
-      "name": "semaines_types",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "programme_id": {
-          "name": "programme_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "debut": {
-          "name": "debut",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fin": {
-          "name": "fin",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "saisi_par_user_id": {
-          "name": "saisi_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "semaines_types_user_idx": {
-          "name": "semaines_types_user_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "debut",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "semaines_types_organization_id_organizations_id_fk": {
-          "name": "semaines_types_organization_id_organizations_id_fk",
-          "tableFrom": "semaines_types",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "semaines_types_user_id_users_id_fk": {
-          "name": "semaines_types_user_id_users_id_fk",
-          "tableFrom": "semaines_types",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "semaines_types_programme_id_programmes_agenda_id_fk": {
-          "name": "semaines_types_programme_id_programmes_agenda_id_fk",
-          "tableFrom": "semaines_types",
-          "tableTo": "programmes_agenda",
-          "columnsFrom": [
-            "programme_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "semaines_types_saisi_par_user_id_users_id_fk": {
-          "name": "semaines_types_saisi_par_user_id_users_id_fk",
-          "tableFrom": "semaines_types",
-          "tableTo": "users",
-          "columnsFrom": [
-            "saisi_par_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "semaines_types_periode": {
-          "name": "semaines_types_periode",
-          "value": "\"semaines_types\".\"fin\" IS NULL OR \"semaines_types\".\"fin\" >= \"semaines_types\".\"debut\""
         }
       },
       "isRLSEnabled": false
@@ -19268,7 +18341,7 @@
       "checkConstraints": {
         "actions_prospection_canal": {
           "name": "actions_prospection_canal",
-          "value": "\"actions_prospection\".\"canal\" in ('visite', 'appel', 'whatsapp', 'email', 'rendez_vous', 'demonstration')"
+          "value": "\"actions_prospection\".\"canal\" in ('visite', 'appel', 'whatsapp', 'email', 'rendez_vous', 'demonstration', 'visite_chantier', 'salon')"
         },
         "actions_prospection_statut": {
           "name": "actions_prospection_statut",
@@ -20066,7 +19139,31 @@
           "name": "tiers_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "repere_id": {
+          "name": "repere_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "projet_id": {
+          "name": "projet_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "interlocuteur": {
+          "name": "interlocuteur",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "metier_interlocuteur": {
+          "name": "metier_interlocuteur",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "affaire_id": {
           "name": "affaire_id",
@@ -20223,6 +19320,33 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "echanges_clients_fait_par_idx": {
+          "name": "echanges_clients_fait_par_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "realisee_par",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "date_echange",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -20245,6 +19369,19 @@
           "tableTo": "tiers",
           "columnsFrom": [
             "tiers_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "echanges_clients_projet_id_projets_id_fk": {
+          "name": "echanges_clients_projet_id_projets_id_fk",
+          "tableFrom": "echanges_clients",
+          "tableTo": "projets",
+          "columnsFrom": [
+            "projet_id"
           ],
           "columnsTo": [
             "id"
@@ -20309,9 +19446,13 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "echanges_clients_avec_qui": {
+          "name": "echanges_clients_avec_qui",
+          "value": "\"echanges_clients\".\"tiers_id\" IS NOT NULL OR \"echanges_clients\".\"repere_id\" IS NOT NULL OR \"echanges_clients\".\"projet_id\" IS NOT NULL OR \"echanges_clients\".\"interlocuteur\" IS NOT NULL"
+        },
         "echanges_clients_canal": {
           "name": "echanges_clients_canal",
-          "value": "\"echanges_clients\".\"canal\" in ('visite', 'appel', 'whatsapp', 'email', 'rendez_vous', 'demonstration')"
+          "value": "\"echanges_clients\".\"canal\" in ('visite', 'appel', 'whatsapp', 'email', 'rendez_vous', 'demonstration', 'visite_chantier', 'salon')"
         },
         "echanges_clients_statut": {
           "name": "echanges_clients_statut",
@@ -20324,6 +19465,1101 @@
         "echanges_clients_realisee": {
           "name": "echanges_clients_realisee",
           "value": "\"echanges_clients\".\"statut\" <> 'realisee' OR \"echanges_clients\".\"compte_rendu\" IS NOT NULL"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.chantiers_reperes": {
+      "name": "chantiers_reperes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "intitule": {
+          "name": "intitule",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lieu": {
+          "name": "lieu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stade": {
+          "name": "stade",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "maitre_ouvrage": {
+          "name": "maitre_ouvrage",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "telephone": {
+          "name": "telephone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prescripteur": {
+          "name": "prescripteur",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "montant_estime": {
+          "name": "montant_estime",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "date_limite": {
+          "name": "date_limite",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "repere_le": {
+          "name": "repere_le",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "commercial_id": {
+          "name": "commercial_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "statut": {
+          "name": "statut",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'a_qualifier'"
+        },
+        "motif_ecart": {
+          "name": "motif_ecart",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "affaire_id": {
+          "name": "affaire_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cree_par": {
+          "name": "cree_par",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "chantiers_reperes_statut_idx": {
+          "name": "chantiers_reperes_statut_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "statut",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "date_limite",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "chantiers_reperes_organization_id_organizations_id_fk": {
+          "name": "chantiers_reperes_organization_id_organizations_id_fk",
+          "tableFrom": "chantiers_reperes",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "chantiers_reperes_commercial_id_commerciaux_id_fk": {
+          "name": "chantiers_reperes_commercial_id_commerciaux_id_fk",
+          "tableFrom": "chantiers_reperes",
+          "tableTo": "commerciaux",
+          "columnsFrom": [
+            "commercial_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "chantiers_reperes_affaire_id_affaires_id_fk": {
+          "name": "chantiers_reperes_affaire_id_affaires_id_fk",
+          "tableFrom": "chantiers_reperes",
+          "tableTo": "affaires",
+          "columnsFrom": [
+            "affaire_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "chantiers_reperes_cree_par_users_id_fk": {
+          "name": "chantiers_reperes_cree_par_users_id_fk",
+          "tableFrom": "chantiers_reperes",
+          "tableTo": "users",
+          "columnsFrom": [
+            "cree_par"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "chantiers_reperes_numero_unique": {
+          "name": "chantiers_reperes_numero_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "numero"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "chantiers_reperes_source": {
+          "name": "chantiers_reperes_source",
+          "value": "\"chantiers_reperes\".\"source\" in ('permis_construire', 'appel_offres', 'tournee', 'recommandation', 'salon', 'autre')"
+        },
+        "chantiers_reperes_stade": {
+          "name": "chantiers_reperes_stade",
+          "value": "\"chantiers_reperes\".\"stade\" in ('etude', 'permis_obtenu', 'gros_oeuvre', 'second_oeuvre', 'finitions', 'renovation')"
+        },
+        "chantiers_reperes_statut": {
+          "name": "chantiers_reperes_statut",
+          "value": "\"chantiers_reperes\".\"statut\" in ('a_qualifier', 'qualifie', 'converti', 'ecarte')"
+        },
+        "chantiers_reperes_montant": {
+          "name": "chantiers_reperes_montant",
+          "value": "\"chantiers_reperes\".\"montant_estime\" >= 0"
+        },
+        "chantiers_reperes_ecart_motive": {
+          "name": "chantiers_reperes_ecart_motive",
+          "value": "\"chantiers_reperes\".\"statut\" <> 'ecarte' OR \"chantiers_reperes\".\"motif_ecart\" IS NOT NULL"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.objectifs_commerciaux": {
+      "name": "objectifs_commerciaux",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "commercial_id": {
+          "name": "commercial_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "a_partir_du": {
+          "name": "a_partir_du",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "objectifs": {
+          "name": "objectifs",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fixe_par_user_id": {
+          "name": "fixe_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "objectifs_commerciaux_organization_id_organizations_id_fk": {
+          "name": "objectifs_commerciaux_organization_id_organizations_id_fk",
+          "tableFrom": "objectifs_commerciaux",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "objectifs_commerciaux_commercial_id_commerciaux_id_fk": {
+          "name": "objectifs_commerciaux_commercial_id_commerciaux_id_fk",
+          "tableFrom": "objectifs_commerciaux",
+          "tableTo": "commerciaux",
+          "columnsFrom": [
+            "commercial_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "objectifs_commerciaux_fixe_par_user_id_users_id_fk": {
+          "name": "objectifs_commerciaux_fixe_par_user_id_users_id_fk",
+          "tableFrom": "objectifs_commerciaux",
+          "tableTo": "users",
+          "columnsFrom": [
+            "fixe_par_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "objectifs_commerciaux_unique": {
+          "name": "objectifs_commerciaux_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "commercial_id",
+            "a_partir_du"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.parcours_integration": {
+      "name": "parcours_integration",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "commercial_id": {
+          "name": "commercial_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "debut": {
+          "name": "debut",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "etapes": {
+          "name": "etapes",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bilan": {
+          "name": "bilan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "clos_le": {
+          "name": "clos_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cree_par": {
+          "name": "cree_par",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "parcours_integration_en_cours_unique": {
+          "name": "parcours_integration_en_cours_unique",
+          "columns": [
+            {
+              "expression": "commercial_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"parcours_integration\".\"clos_le\" IS NULL AND \"parcours_integration\".\"deleted_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "parcours_integration_organization_id_organizations_id_fk": {
+          "name": "parcours_integration_organization_id_organizations_id_fk",
+          "tableFrom": "parcours_integration",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "parcours_integration_commercial_id_commerciaux_id_fk": {
+          "name": "parcours_integration_commercial_id_commerciaux_id_fk",
+          "tableFrom": "parcours_integration",
+          "tableTo": "commerciaux",
+          "columnsFrom": [
+            "commercial_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "parcours_integration_cree_par_users_id_fk": {
+          "name": "parcours_integration_cree_par_users_id_fk",
+          "tableFrom": "parcours_integration",
+          "tableTo": "users",
+          "columnsFrom": [
+            "cree_par"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "parcours_integration_bilan": {
+          "name": "parcours_integration_bilan",
+          "value": "\"parcours_integration\".\"clos_le\" IS NULL OR \"parcours_integration\".\"bilan\" IS NOT NULL"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.passations_chantier": {
+      "name": "passations_chantier",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "affaire_id": {
+          "name": "affaire_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "projet_id": {
+          "name": "projet_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "destinataire_user_id": {
+          "name": "destinataire_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "perimetre": {
+          "name": "perimetre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "delais": {
+          "name": "delais",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "debut_prevu": {
+          "name": "debut_prevu",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fin_prevue": {
+          "name": "fin_prevue",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vigilance": {
+          "name": "vigilance",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "contact_client": {
+          "name": "contact_client",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pieces": {
+          "name": "pieces",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "statut": {
+          "name": "statut",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'transmise'"
+        },
+        "motif_renvoi": {
+          "name": "motif_renvoi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "transmise_par_user_id": {
+          "name": "transmise_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "transmise_le": {
+          "name": "transmise_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "traitee_par_user_id": {
+          "name": "traitee_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "traitee_le": {
+          "name": "traitee_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "passations_chantier_org_idx": {
+          "name": "passations_chantier_org_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "statut",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "passations_chantier_organization_id_organizations_id_fk": {
+          "name": "passations_chantier_organization_id_organizations_id_fk",
+          "tableFrom": "passations_chantier",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "passations_chantier_affaire_id_affaires_id_fk": {
+          "name": "passations_chantier_affaire_id_affaires_id_fk",
+          "tableFrom": "passations_chantier",
+          "tableTo": "affaires",
+          "columnsFrom": [
+            "affaire_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "passations_chantier_client_id_tiers_id_fk": {
+          "name": "passations_chantier_client_id_tiers_id_fk",
+          "tableFrom": "passations_chantier",
+          "tableTo": "tiers",
+          "columnsFrom": [
+            "client_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "passations_chantier_projet_id_projets_id_fk": {
+          "name": "passations_chantier_projet_id_projets_id_fk",
+          "tableFrom": "passations_chantier",
+          "tableTo": "projets",
+          "columnsFrom": [
+            "projet_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "passations_chantier_destinataire_user_id_users_id_fk": {
+          "name": "passations_chantier_destinataire_user_id_users_id_fk",
+          "tableFrom": "passations_chantier",
+          "tableTo": "users",
+          "columnsFrom": [
+            "destinataire_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "passations_chantier_transmise_par_user_id_users_id_fk": {
+          "name": "passations_chantier_transmise_par_user_id_users_id_fk",
+          "tableFrom": "passations_chantier",
+          "tableTo": "users",
+          "columnsFrom": [
+            "transmise_par_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "passations_chantier_traitee_par_user_id_users_id_fk": {
+          "name": "passations_chantier_traitee_par_user_id_users_id_fk",
+          "tableFrom": "passations_chantier",
+          "tableTo": "users",
+          "columnsFrom": [
+            "traitee_par_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "passations_chantier_numero_unique": {
+          "name": "passations_chantier_numero_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "numero"
+          ]
+        },
+        "passations_chantier_affaire_unique": {
+          "name": "passations_chantier_affaire_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "affaire_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "passations_chantier_statut": {
+          "name": "passations_chantier_statut",
+          "value": "\"passations_chantier\".\"statut\" in ('transmise', 'acceptee', 'renvoyee')"
+        },
+        "passations_chantier_renvoi_motive": {
+          "name": "passations_chantier_renvoi_motive",
+          "value": "\"passations_chantier\".\"statut\" <> 'renvoyee' OR \"passations_chantier\".\"motif_renvoi\" IS NOT NULL"
+        },
+        "passations_chantier_periode": {
+          "name": "passations_chantier_periode",
+          "value": "\"passations_chantier\".\"fin_prevue\" IS NULL OR \"passations_chantier\".\"debut_prevu\" IS NULL OR \"passations_chantier\".\"fin_prevue\" >= \"passations_chantier\".\"debut_prevu\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.rapports_commerciaux": {
+      "name": "rapports_commerciaux",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "commercial_id": {
+          "name": "commercial_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "semaine": {
+          "name": "semaine",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "statut": {
+          "name": "statut",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'brouillon'"
+        },
+        "chiffres": {
+          "name": "chiffres",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "objectifs": {
+          "name": "objectifs",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "faits_marquants": {
+          "name": "faits_marquants",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "difficultes": {
+          "name": "difficultes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "semaine_prochaine": {
+          "name": "semaine_prochaine",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "transmis_le": {
+          "name": "transmis_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "a_temps": {
+          "name": "a_temps",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vu_le": {
+          "name": "vu_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vu_par_user_id": {
+          "name": "vu_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "commentaire": {
+          "name": "commentaire",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rappele_le": {
+          "name": "rappele_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "retard_signale_le": {
+          "name": "retard_signale_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "rapports_commerciaux_org_idx": {
+          "name": "rapports_commerciaux_org_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "semaine",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "rapports_commerciaux_organization_id_organizations_id_fk": {
+          "name": "rapports_commerciaux_organization_id_organizations_id_fk",
+          "tableFrom": "rapports_commerciaux",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "rapports_commerciaux_commercial_id_commerciaux_id_fk": {
+          "name": "rapports_commerciaux_commercial_id_commerciaux_id_fk",
+          "tableFrom": "rapports_commerciaux",
+          "tableTo": "commerciaux",
+          "columnsFrom": [
+            "commercial_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "rapports_commerciaux_vu_par_user_id_users_id_fk": {
+          "name": "rapports_commerciaux_vu_par_user_id_users_id_fk",
+          "tableFrom": "rapports_commerciaux",
+          "tableTo": "users",
+          "columnsFrom": [
+            "vu_par_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "rapports_commerciaux_numero_unique": {
+          "name": "rapports_commerciaux_numero_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "numero"
+          ]
+        },
+        "rapports_commerciaux_semaine_unique": {
+          "name": "rapports_commerciaux_semaine_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "commercial_id",
+            "semaine"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "rapports_commerciaux_statut": {
+          "name": "rapports_commerciaux_statut",
+          "value": "\"rapports_commerciaux\".\"statut\" in ('brouillon', 'transmis', 'vu')"
+        },
+        "rapports_commerciaux_transmis": {
+          "name": "rapports_commerciaux_transmis",
+          "value": "\"rapports_commerciaux\".\"statut\" = 'brouillon' OR (\"rapports_commerciaux\".\"numero\" IS NOT NULL AND \"rapports_commerciaux\".\"chiffres\" IS NOT NULL AND \"rapports_commerciaux\".\"transmis_le\" IS NOT NULL)"
         }
       },
       "isRLSEnabled": false

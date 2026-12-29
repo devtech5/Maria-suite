@@ -23,7 +23,7 @@ import {
   ouvrirSession,
 } from "./session";
 import { tracerPartout } from "@/lib/audit";
-import { destinationApresConnexion } from "@/lib/navigation";
+import { BIENVENUE, bienvenueApresConnexion } from "@/lib/navigation";
 
 export interface EtatConnexion {
   erreur?: string;
@@ -118,7 +118,7 @@ export async function seConnecter(
 
   await ouvrirSessionAvecContexte(compte.id);
   await tracerPartout(compte.id, { action: "connexion.reussie", entite: "compte", entiteId: compte.id });
-  redirect(destinationApresConnexion(donnees.get("suite")));
+  redirect(bienvenueApresConnexion(donnees.get("suite")));
 }
 
 export interface EtatMotDePasse {
@@ -218,7 +218,7 @@ export async function changerMotDePasse(
     apres: { provisoireRemplace: active.doitChangerMotDePasse, autresSessionsFermees: true },
   });
 
-  if (active.doitChangerMotDePasse) redirect("/accueil");
+  if (active.doitChangerMotDePasse) redirect(BIENVENUE);
   return { change: true };
 }
 

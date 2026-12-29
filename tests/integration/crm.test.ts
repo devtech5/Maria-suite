@@ -121,7 +121,7 @@ describe("relation client sur une vraie base", () => {
     expect((await statutsProspects(org)).map((x) => [x.statut, x.commercial])).toEqual([["converti", "Awa Koné"]]);
   });
 
-  it("un devis envoyé il y a plus de 7 jours est à relancer et rappelé à son auteur", async () => {
+  it("un devis envoyé il y a plus de 5 jours ouvrés est à relancer et rappelé à son auteur", async () => {
     const id = newId();
     await db.insert(piecesCommerciales).values({
       id,

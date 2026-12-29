@@ -76,6 +76,9 @@ export const FICHES = {
     // Pour un collaborateur, ne plus être actif, c'est sortir des effectifs : date de
     // fin, solde de tout compte. Ce circuit-là appartient au module.
     actif: false,
+    // Le poste principal est affecté d'office à la création : il n'engage rien.
+    // Bulletins, présences, congés ou tâches, eux, bloquent la suppression.
+    filles: [{ table: "affectations_postes", colonne: "employee_id", cle: "id" }],
     chemins: ["/rh", "/presences", "/planning"],
   },
   intervenant: {

@@ -10,7 +10,10 @@ import { newId } from "@/lib/ids";
 import { actifs, echeances } from "@/modules/actifs/schema";
 import { creerVehiculePour, enregistrerPleinPour } from "@/modules/parc-auto/creation";
 import { vehicules } from "@/modules/parc-auto/schema";
+import { creerSalariePour } from "@/modules/personnes/creation";
+import { affectationsPostes, employees } from "@/modules/personnes/schema";
 import { creerPrestatairePour } from "@/modules/prestataires/creation";
+import { taches } from "@/modules/taches/schema";
 import { creerTiersPour } from "@/modules/tiers/creation";
 import { contactsTiers, tiers } from "@/modules/tiers/schema";
 
@@ -110,6 +113,25 @@ describe("mettre en off, réactiver, supprimer", () => {
 
     // Un actif garde son propre statut : pas de mise en off par ce circuit.
     expect((await appliquerGestePour(org, user, "actif", roule.id, "desactiver")).ok).toBe(false);
+  });
+
+  it("supprime un collaborateur saisi par erreur, avec son poste, mais pas celui qui a servi", async () => {
+    const fiche = { poste: "Commercial", debut: "2026-11-01", salaireBase: 300_000 };
+    const { id: essai } = await creerSalariePour(org, { nom: "Essai", ...fiche }, user);
+    expect(await appliquerGestePour(org, user, "salarie", essai, "supprimer")).toEqual({ ok: true, message: "Fiche supprimée." });
+    const [e] = await db.select({ supprime: employees.deletedAt }).from(employees).where(eq(employees.id, essai));
+    expect(e.supprime).not.toBeNull();
+    const affectations = await db.select({ supprime: affectationsPostes.deletedAt }).from(affectationsPostes).where(eq(affectationsPostes.employeeId, essai));
+    expect(affectations).toHaveLength(1);
+    expect(affectations[0].supprime).not.toBeNull();
+
+    const { id: occupe } = await creerSalariePour(org, { nom: "Occupé", ...fiche }, user);
+    await db.insert(taches).values({ id: newId(), organizationId: org, numero: "TAC-ESSAI-1", titre: "Relancer un client", creeParUserId: user, assigneeUserId: user, assigneeEmployeId: occupe });
+    const r = await appliquerGestePour(org, user, "salarie", occupe, "supprimer");
+    expect(r.ok).toBe(false);
+    expect(r.message).toContain("taches");
+    const restantes = await db.select().from(affectationsPostes).where(and(eq(affectationsPostes.employeeId, occupe), isNull(affectationsPostes.deletedAt)));
+    expect(restantes).toHaveLength(1);
   });
 
   it("ne touche jamais la fiche d'une autre entreprise", async () => {

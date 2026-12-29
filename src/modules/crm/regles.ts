@@ -12,7 +12,7 @@
  * suivi, posé dans la cloche de son responsable le jour venu.
  *
  * Un DEVIS envoyé et resté sans réponse se relance au bout de
- * `DELAI_RELANCE_DEVIS_JOURS` jours.
+ * `DELAI_RELANCE_DEVIS_JOURS` jours ouvrés (feuille de route commerciale).
  */
 
 import { percentOf } from "@/lib/money";
@@ -261,8 +261,21 @@ export const cleEtiquette = (e: string): string =>
 
 // ------------------------------------------------------------ devis
 
-/** Un devis envoyé reste sans réponse ce nombre de jours avant d'être signalé à relancer. */
-export const DELAI_RELANCE_DEVIS_JOURS = 7;
+/** Un devis envoyé reste sans réponse ce nombre de jours OUVRÉS (lundi à vendredi) avant d'être signalé à relancer. */
+export const DELAI_RELANCE_DEVIS_JOURS = 5;
+
+/** Le jour situé `n` jours ouvrés avant `jour` : 5 jours ouvrés avant un mardi, c'est le mardi d'avant. */
+export function reculerJoursOuvres(jour: string, n: number): string {
+  const d = new Date(`${jour}T00:00:00Z`);
+  for (let reste = n; reste > 0; ) {
+    d.setUTCDate(d.getUTCDate() - 1);
+    if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) reste--;
+  }
+  return d.toISOString().slice(0, 10);
+}
+
+/** Un devis envoyé ou relancé ce jour-là, ou avant, est à relancer aujourd'hui. */
+export const limiteRelanceDevis = (aujourdhui: string): string => reculerJoursOuvres(aujourdhui, DELAI_RELANCE_DEVIS_JOURS);
 
 export interface DevisRelance {
   nature: string;
@@ -275,10 +288,10 @@ export interface DevisRelance {
 
 /**
  * Un devis émis (ni accepté, ni refusé, ni facturé) depuis au moins
- * `DELAI_RELANCE_DEVIS_JOURS` jours, et pas relancé depuis autant.
+ * `DELAI_RELANCE_DEVIS_JOURS` jours ouvrés, et pas relancé depuis autant.
  */
 export function devisARelancer(d: DevisRelance, aujourdhui: string): boolean {
   if (d.nature !== "devis" || d.statut !== "emise") return false;
-  if (joursDepuis(d.datePiece, aujourdhui) < DELAI_RELANCE_DEVIS_JOURS) return false;
-  return d.derniereRelance === null || joursDepuis(d.derniereRelance, aujourdhui) >= DELAI_RELANCE_DEVIS_JOURS;
+  const limite = limiteRelanceDevis(aujourdhui);
+  return d.datePiece <= limite && (d.derniereRelance === null || d.derniereRelance <= limite);
 }

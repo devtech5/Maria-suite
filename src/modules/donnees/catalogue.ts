@@ -13,6 +13,7 @@ import * as socleTenancy from "@/db/schema/tenancy";
 import * as achats from "@/modules/achats/schema";
 import * as actifs from "@/modules/actifs/schema";
 import * as archives from "@/modules/archives/schema";
+import * as activiteCommerciale from "@/modules/activite-commerciale/schema";
 import * as besoins from "@/modules/besoins/schema";
 import * as courriersImputes from "@/modules/courriers/schema";
 import * as boiteMail from "@/modules/boite-mail/schema";
@@ -50,6 +51,7 @@ import * as projets from "@/modules/projets/schema";
 import * as projetsJournal from "@/modules/projets/journal-schema";
 import * as projetsSituations from "@/modules/projets/situations-schema";
 import * as projetsDqe from "@/modules/projets/dqe-schema";
+import * as projetsPlanificateur from "@/modules/projets/planificateur-schema";
 import * as projetsTerrain from "@/modules/projets/terrain-schema";
 import * as prospection from "@/modules/prospection/schema";
 import * as crm from "@/modules/crm/schema";
@@ -88,6 +90,7 @@ const GROUPES: { libelle: string; schemas: Record<string, unknown>[] }[] = [
   { libelle: "Commerciaux", schemas: [commerciaux] },
   { libelle: "Prospection", schemas: [prospection] },
   { libelle: "Affaires et échanges clients", schemas: [crm] },
+  { libelle: "Activité commerciale", schemas: [activiteCommerciale] },
   { libelle: "Achats", schemas: [achats] },
   { libelle: "Prestataires", schemas: [prestataires] },
   { libelle: "Marchés et conventions", schemas: [marches] },
@@ -101,7 +104,7 @@ const GROUPES: { libelle: string; schemas: Record<string, unknown>[] }[] = [
   { libelle: "Planning", schemas: [planning] },
   { libelle: "Per diem", schemas: [perdiem] },
   { libelle: "Missions", schemas: [missions] },
-  { libelle: "Projets", schemas: [projets, projetsTerrain, projetsSituations, projetsDqe, projetsJournal] },
+  { libelle: "Projets", schemas: [projets, projetsTerrain, projetsSituations, projetsDqe, projetsJournal, projetsPlanificateur] },
   { libelle: "Calculs chantier", schemas: [calculs] },
   { libelle: "Actifs", schemas: [actifs] },
   { libelle: "Parc auto", schemas: [parcAuto] },

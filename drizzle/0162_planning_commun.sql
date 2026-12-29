@@ -120,8 +120,7 @@ CREATE INDEX "evenements_agenda_periode_idx" ON "evenements_agenda" USING btree 
 CREATE INDEX "plannings_departement_periode_idx" ON "plannings_departement" USING btree ("organization_id","statut","debut","fin");--> statement-breakpoint
 CREATE INDEX "programmes_agenda_org_idx" ON "programmes_agenda" USING btree ("organization_id");--> statement-breakpoint
 CREATE INDEX "semaines_types_user_idx" ON "semaines_types" USING btree ("organization_id","user_id","debut");--> statement-breakpoint
-ALTER TABLE "taches" ADD CONSTRAINT "taches_heures" CHECK (("taches"."heure_debut" IS NULL AND "taches"."heure_fin" IS NULL) OR ("taches"."heure_debut" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' AND "taches"."heure_fin" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' AND "taches"."heure_fin" > "taches"."heure_debut"));
---> statement-breakpoint
+ALTER TABLE "taches" ADD CONSTRAINT "taches_heures" CHECK (("taches"."heure_debut" IS NULL AND "taches"."heure_fin" IS NULL) OR ("taches"."heure_debut" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' AND "taches"."heure_fin" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' AND "taches"."heure_fin" > "taches"."heure_debut"));--> statement-breakpoint
 ALTER TABLE "evenements_agenda" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "plannings_departement" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "programmes_agenda" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
