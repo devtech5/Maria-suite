@@ -468,6 +468,18 @@ cache la réunion. Elle vit hors de la coque de gestion, avec
 `VerrouInactivite mode="presence"` : seul un verrou demandé à la main la
 voile. Nulle part ailleurs.
 
+## Bienvenue après la connexion
+
+Une connexion réussie mène à `/bienvenue` (hors coque) : « Bonjour » de 4 h à
+midi, « Bonsoir » ensuite, heure d'Abidjan, avec un message selon que c'est la
+toute première connexion, la première du jour ou un retour (déduit de
+`sessions.created_at`, `connexionPrecedente`). Textes et durée :
+`src/lib/bienvenue.ts`. L'écran s'efface seul (`DUREE_BIENVENUE_MS`) vers la
+page demandée avant la connexion (`suite`), sinon le tableau de bord ;
+`/accueil` n'est pas une page demandée. Tableau vide pour le compte
+(`tableauVide`) : accueil. Le mot de passe provisoire et le règlement
+ramènent aussi à `/bienvenue`.
+
 ## Présences : pointage automatique
 
 Tout compte qui ouvre un écran est pointé présent : `pointerApresReponse`
@@ -1349,6 +1361,22 @@ RLS est la défense en profondeur — si un outil expose un jour le schéma
 `public` (API REST automatique, rôle de lecture), rien n'y fuit.
 `pnpm db:check` le vérifie.
 
+## Activité commerciale
+
+`src/modules/activite-commerciale`, écrans `/commercial/activite` (semaine, veille, rapports, intégration, passations)
+et `/projets/passations` côté travaux. Mêmes droits que la prospection : `commercial.prospection.planifier` pour son
+activité, `commercial.prospection.superviser` pour celle de tous.
+
+- **Aucun chiffre ne se saisit.** `chiffresPeriode` lit les échanges, les actions de prospection, les affaires et les
+  pièces. Un écran qui montre l'activité d'un commercial passe par lui, ou par `chiffresSemaine` et `objectifsDe`.
+- Le journal est `echanges_clients` : `tiers_id` y est facultatif, un échange peut porter sur un chantier repéré, un
+  projet ou une simple personne. Prescripteur : le métier de la personne (`PRESCRIPTEURS`, `tiers/informations.ts`).
+- Les objectifs valent à partir d'un lundi et jusqu'aux suivants ; sans ligne, `OBJECTIFS_DEPART`.
+- Un rapport par commercial et par semaine. Transmis : chiffres et objectifs figés. Vu par la Gérance : plus rien ne
+  bouge. Attendu vendredi 16 h 30 ; rappels dans `rappels.ts`, une fois chacun.
+- Une passation par affaire gagnée. L'acceptation par les travaux ouvre le projet ; le commercial n'en crée pas.
+- Un devis se relance après 5 jours **ouvrés** (`limiteRelanceDevis`, `crm/regles.ts`).
+
 ## Journal et pointage de chantier
 
 `src/modules/projets/journal*.ts` (règles pures dans `journal-regles.ts`,
@@ -1492,3 +1520,40 @@ collaborateur, la sienne publiée) et toutes celles d'une période, une page
 chacune, `/imprimer/evaluations?debut=&fin=` (qui évalue). « Établir toutes
 les fiches » (`etablirToutesDans`) crée celle de chaque collaborateur du
 classement.
+
+## Tableaux de bord par métier
+
+`/` montre à chaque compte le résumé de **ses** modules. Le code est dans
+`src/modules/tableaux/`, l'affichage dans `src/components/tableaux/`.
+
+**Le métier choisit l'ordre, le droit décide du contenu.** `composition.ts`
+associe chaque catégorie de rôle (`categorieDuRole`) à un profil : une liste
+d'indicateurs, de cartes et de raccourcis. `blocPermis` retire ensuite ce que le
+compte ne peut pas ouvrir : droit absent, module fermé ou rubrique masquée. Un
+rôle créé demain reçoit donc un tableau sans une ligne de code, et cocher un
+droit y fait apparaître le bloc. Un métier inconnu reçoit `collaborateur`.
+
+**Ajouter un bloc** : une entrée dans `INDICATEURS` ou `CARTES` (avec ses
+droits), son rendu sous la même clé dans `chiffres.ts` ou `cartes.tsx`, puis la
+clé dans les profils concernés. Les lectures vont dans `donnees.ts`, derrière
+`cache` : deux blocs qui lisent la même chose ne font qu'une requête.
+
+**Un bloc qui échoue ne ferme que sa carte.** Chacun a son `Suspense` ; une
+requête en erreur affiche « pas pu être lue » et le reste de la page tient.
+
+**Les objectifs du commercial et du technicien** (`objectifs.ts`) viennent des
+plans d'action de la direction : 8 à 10 visites, 10 à 12 rendez-vous, 20 appels
+et 3 à 5 devis par semaine, 25 % de transformation, offre sous 72 h, relance
+sous 5 jours ouvrés, étude sous 15 jours. Un objectif change là, nulle part
+ailleurs.
+
+**Projets de mes clients** : le commercial y lit le nom et l'avancement, jamais
+un montant, et le lien n'existe qu'avec `projet.consulter`.
+
+**Les entrées et sorties d'argent** se calculent sur le net de chaque écriture
+des comptes de trésorerie : un virement interne s'annule, reprise et clôture
+sont écartées.
+
+`tests/integration/tableaux.test.ts` rend chaque bloc sur une entreprise vide
+puis remplie (`semences-tableaux.ts`, données fictives) et vérifie qu'aucun rôle
+ne lit un chiffre hors de ses droits.

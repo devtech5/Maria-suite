@@ -106,6 +106,7 @@ export const GROUPES_MODULES: GroupeModules[] = [
       { href: "/commercial", racine: "/commercial", icone: "commercial", libelle: "Clients", description: "Clients, devis, factures et encaissements.", droit: "tiers.fiche.consulter" },
       { href: "/commercial/prospection", racine: "/commercial/prospection", icone: "commercial", libelle: "Prospection", description: "Plans de prospection : zone, objectifs, prospects par type, visites et appels jusqu'au client.", droit: "commercial.prospection.planifier" },
       { href: "/commercial/affaires", racine: "/commercial/affaires", icone: "commercial", libelle: "Affaires", description: "Pipeline des ventes en colonnes, prévisions, entonnoir de conversion, devis et suivis à relancer.", droit: "commercial.prospection.planifier" },
+      { href: "/commercial/activite", racine: "/commercial/activite", icone: "planning", libelle: "Activité commerciale", description: "Objectifs de la semaine, visites de chantier, rendez-vous, veille des chantiers et rapport du vendredi à la Gérance.", droit: "commercial.prospection.planifier" },
       { href: "/commercial/commerciaux", racine: "/commercial/commerciaux", icone: "commercial", libelle: "Commercial", description: "L'équipe commerciale : objectifs et commissions.", droit: "commercial.commission.gerer" },
       { href: "/commercial/fournisseurs", racine: "/commercial/fournisseurs", icone: "achats", libelle: "Fournisseurs", description: "Fiches fournisseurs, leurs factures et ce qui leur est dû.", droit: "tiers.fiche.consulter" },
       { href: "/commercial/factures", racine: "/commercial/factures", icone: "commercial", libelle: "Devis et factures", description: "Devis, factures et avoirs clients.", droit: "tiers.fiche.consulter" },
@@ -120,6 +121,7 @@ export const GROUPES_MODULES: GroupeModules[] = [
     icone: "projets",
     modules: [
       { href: "/projets", racine: "/projets", icone: "projets", libelle: "Projets", description: "Projets, budgets, dépenses, photos et preuves.", droit: "projet.consulter" },
+      { href: "/projets/passations", racine: "/projets/passations", icone: "transmissions", libelle: "Nouveaux chantiers", description: "Les affaires gagnées que les commerciaux confient aux travaux : accepter le dossier ouvre le chantier.", droit: "projet.consulter" },
       { href: "/projets/suivi", racine: "/projets/suivi", icone: "validations", libelle: "Suivi des travaux", description: "La fiche journalière de chaque chantier : personnel, matériaux, matériels, quantités exécutées et avancement.", droit: "projet.consulter" },
       { href: "/projets/journal", racine: "/projets/journal", icone: "documents", libelle: "Journal de chantier", description: "Le journal de chaque chantier : météo, moyens, travaux réalisés, contrôles, incidents et observations.", droit: "projet.consulter" },
       { href: "/calculs", racine: "/calculs", icone: "calculs", libelle: "Calculs chantier", description: "Béton et fer, agglos, carrelage, pente, escalier : les quantités d'un ouvrage.", droit: "calculs.utiliser" },
@@ -377,13 +379,27 @@ export function entreeCourante(chemin: string, entrees: Pick<EntreeModule, "href
   return meilleure?.href ?? null;
 }
 
+export const TABLEAU_DE_BORD = "/";
+export const ACCUEIL = "/accueil";
+export const BIENVENUE = "/bienvenue";
+
 /**
  * Où aller après connexion : la page demandée avant d'être renvoyé à la
- * connexion, sinon l'accueil. Seul un chemin interne est suivi — une adresse
- * absolue ou `//hote` ferait de la connexion un tremplin vers un site tiers.
+ * connexion, sinon le tableau de bord. Seul un chemin interne est suivi — une
+ * adresse absolue ou `//hote` ferait de la connexion un tremplin vers un site
+ * tiers. `/accueil` ne compte pas comme une page demandée : c'est l'adresse
+ * d'ouverture de l'application installée (`manifest.ts`).
  */
 export function destinationApresConnexion(suite: unknown): string {
-  if (typeof suite !== "string") return "/accueil";
-  if (!/^\/(?![/\\])/.test(suite) || suite.startsWith("/connexion") || suite.length > 500) return "/accueil";
+  if (typeof suite !== "string") return TABLEAU_DE_BORD;
+  if (!/^\/(?![/\\])/.test(suite) || suite.length > 500) return TABLEAU_DE_BORD;
+  const chemin = suite.split(/[?#]/)[0];
+  if ([ACCUEIL, BIENVENUE, "/connexion"].some((racine) => relevDe(chemin, racine))) return TABLEAU_DE_BORD;
   return suite;
+}
+
+/** L'écran de bienvenue, qui mène ensuite à la page demandée ou au tableau de bord. */
+export function bienvenueApresConnexion(suite: unknown): string {
+  const destination = destinationApresConnexion(suite);
+  return destination === TABLEAU_DE_BORD ? BIENVENUE : `${BIENVENUE}?suite=${encodeURIComponent(destination)}`;
 }

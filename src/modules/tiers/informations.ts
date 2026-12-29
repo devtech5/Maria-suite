@@ -41,6 +41,25 @@ const RECEPISSE: ChampInformation[] = [
   { cle: "dateRecepisse", libelle: "Date du récépissé", type: "date" },
 ];
 
+/**
+ * Métier dans la construction : c'est par lui que l'activité commerciale
+ * reconnaît un PRESCRIPTEUR (architecte, bureau d'études, économiste), celui
+ * qui fait inscrire nos solutions au projet sans être lui-même le client.
+ */
+export const METIERS_BTP = [
+  "Architecte",
+  "Bureau d'études (BET)",
+  "Économiste de la construction",
+  "Promoteur immobilier",
+  "Entreprise générale",
+  "Maître d'ouvrage",
+  "Artisan",
+] as const;
+export const PRESCRIPTEURS: readonly string[] = METIERS_BTP.slice(0, 3);
+export const estPrescripteur = (metier: string | null | undefined): boolean => Boolean(metier) && PRESCRIPTEURS.includes(metier as string);
+
+const METIER_BTP: ChampInformation = { cle: "metierBtp", libelle: "Métier dans le BTP", choix: METIERS_BTP, precision: "Architecte, bureau d'études et économiste comptent comme prescripteurs." };
+
 export const CHAMPS_PAR_NATURE: Record<NatureTiers, readonly ChampInformation[]> = {
   particulier: [
     {
@@ -51,6 +70,7 @@ export const CHAMPS_PAR_NATURE: Record<NatureTiers, readonly ChampInformation[]>
     { cle: "numeroPiece", libelle: "N° de la pièce", exemple: "CI000000000", chiffres: true },
     { cle: "dateNaissance", libelle: "Date de naissance", type: "date" },
     { cle: "profession", libelle: "Profession", exemple: "Commerçant" },
+    METIER_BTP,
   ],
   entreprise: [
     {
@@ -65,6 +85,7 @@ export const CHAMPS_PAR_NATURE: Record<NatureTiers, readonly ChampInformation[]>
       choix: ["Réel normal (RNI)", "Réel simplifié (RSI)", "Microentreprise", "Entreprenant"],
     },
     { cle: "dirigeant", libelle: "Dirigeant", exemple: "Gérant ou directeur général" },
+    METIER_BTP,
   ],
   entreprise_publique: [
     {
@@ -81,6 +102,7 @@ export const CHAMPS_PAR_NATURE: Record<NatureTiers, readonly ChampInformation[]>
     { cle: "tutelle", libelle: "Ministère de tutelle", exemple: "Ministère de l'Équipement et de l'Entretien routier" },
     RCCM,
     { cle: "dirigeant", libelle: "Directeur général", exemple: "Nom du DG ou du directeur" },
+    METIER_BTP,
   ],
   banque: [
     { cle: "codeBanque", libelle: "Code banque (BCEAO)", exemple: "CI042", chiffres: true },

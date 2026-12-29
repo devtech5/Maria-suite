@@ -119,7 +119,7 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         ancre: "relances",
         titre: "À relancer",
         texte: [
-          "Un devis envoyé, ni accepté ni refusé au bout de 7 jours, passe « À relancer » : son auteur en reçoit le rappel dans la cloche, et « Relancer le client » (Devis et factures) envoie un message de relance par e-mail ou WhatsApp. L'onglet « À relancer » liste ces devis, les suivis clients du jour ou en retard, et les affaires dont la date de signature est passée.",
+          "Un devis envoyé, ni accepté ni refusé au bout de 5 jours ouvrés, passe « À relancer » : son auteur en reçoit le rappel dans la cloche, et « Relancer le client » (Devis et factures) envoie un message de relance par e-mail ou WhatsApp. L'onglet « À relancer » liste ces devis, les suivis clients du jour ou en retard, et les affaires dont la date de signature est passée.",
         ],
       },
     ],
@@ -130,6 +130,68 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         choix: ["2 000 000 F", "1 500 000 F", "Rien tant qu'elle n'est pas gagnée"],
         bonne: 1,
         explication: "La prévision pondérée retient le montant multiplié par la probabilité : 2 000 000 × 75 % = 1 500 000 F.",
+      },
+    ],
+  },
+  {
+    cle: "activite-commerciale",
+    titre: "Activité commerciale",
+    entree: "/commercial/activite",
+    resume: "Tenir la semaine d'un commercial : objectifs, visites de chantier, veille, rapport du vendredi, intégration et passation aux travaux.",
+    sections: [
+      {
+        ancre: "semaine",
+        titre: "La semaine et ses objectifs",
+        chemin: "/commercial/activite",
+        texte: [
+          "Les objectifs de la semaine se lisent en tête : visites de chantier, rendez-vous, appels, rendez-vous avec des prescripteurs, opportunités et devis. La Gérance les fixe commercial par commercial avec « Fixer les objectifs » ; ils valent jusqu'à ce qu'elle les change.",
+          "« Noter une activité » inscrit un appel, un rendez-vous, une visite de chantier ou un salon. Avec un compte rendu, l'activité est faite et compte dans les objectifs. À une date à venir, elle est prévue et se rappelle dans la cloche. Un architecte, un bureau d'études ou un économiste compte comme prescripteur.",
+          "Les offres, les affaires gagnées, les ventes et les encaissements se calculent seuls d'après vos affaires, vos devis et vos factures.",
+        ],
+        etapes: ["Noter chaque visite, rendez-vous et appel.", "Suivre les jauges de la semaine.", "Changer de semaine pour comparer."],
+      },
+      {
+        ancre: "veille",
+        titre: "Veille chantiers",
+        chemin: "/commercial/activite/veille",
+        texte: [
+          "« Repérer un chantier » garde ce qui se voit en tournée ou se lit dans les avis : permis de construire, appel d'offres, recommandation. On note le lieu, le stade, le maître d'ouvrage, l'architecte, le montant estimé et la date limite de remise de l'offre, qui passe en rouge à sept jours.",
+          "« Créer l'affaire » envoie le chantier dans le pipeline, avec son client. Un chantier sans intérêt s'écarte avec son motif.",
+        ],
+      },
+      {
+        ancre: "rapport",
+        titre: "Le rapport hebdomadaire à la Gérance",
+        chemin: "/commercial/activite/rapports",
+        texte: [
+          "Le rapport est attendu avant le vendredi 16 h 30. Ses chiffres sont déjà remplis : ajoutez les faits marquants, les difficultés et la semaine suivante, puis « Transmettre à la Gérance ». Un rappel part à 15 h à qui n'a rien transmis, et la Gérance est prévenue des retards.",
+          "Les chiffres se figent à la transmission. La Gérance marque le rapport vu, avec un mot si elle le souhaite ; il ne se modifie plus ensuite. « Imprimer » le sort en A4 pour signature.",
+        ],
+        etapes: ["Relire les chiffres de la semaine.", "Écrire les faits marquants.", "Transmettre avant vendredi 16 h 30."],
+      },
+      {
+        ancre: "integration",
+        titre: "Intégration à 30, 60 et 90 jours",
+        chemin: "/commercial/activite/integration",
+        texte: ["À l'arrivée d'un commercial, la Gérance ouvre son parcours : actions prioritaires et livrables de chaque mois. Le commercial coche ses actions, la Gérance valide les livrables et clôt le parcours avec un bilan."],
+      },
+      {
+        ancre: "passation",
+        titre: "Passer un chantier aux travaux",
+        chemin: "/commercial/activite/passations",
+        texte: [
+          "Une affaire gagnée se confie au conducteur des travaux avec un dossier : travaux vendus, délais promis, points de vigilance, contact du client et pièces remises. Il la trouve dans Terrain / BTP, « Nouveaux chantiers ».",
+          "Il accepte, et le chantier s'ouvre avec son client ; ou il demande un complément, et le dossier revient au commercial avec ce qui manque.",
+        ],
+      },
+    ],
+    quiz: [
+      {
+        cle: "activite-prescripteur",
+        question: "Vous rencontrez l'architecte d'un futur immeuble. Comment ce rendez-vous compte-t-il comme rendez-vous prescripteur ?",
+        choix: ["En le notant avec le métier « Architecte »", "En l'écrivant dans le compte rendu", "Il ne compte jamais"],
+        bonne: 0,
+        explication: "C'est le métier de la personne rencontrée qui en fait un prescripteur : architecte, bureau d'études ou économiste.",
       },
     ],
   },
@@ -401,6 +463,12 @@ export const CHAPITRES_GESTION: Chapitre[] = [
           "En tête de la fiche d'un chantier : marché HT et travaux situés, avancement face au budget consommé, trésorerie du chantier (encaissé moins payé) et alertes.",
           "« Budget par poste » confronte le déboursé sec de chaque poste du DQE à ce qui est engagé : sous contrôle, à surveiller dès 80 %, dépassement au-delà. Chaque dépense se rattache à son poste dès la demande, ou après coup sur cet écran.",
         ],
+      },
+      {
+        ancre: "nouveaux-chantiers",
+        titre: "Nouveaux chantiers confiés par les commerciaux",
+        chemin: "/projets/passations",
+        texte: ["Quand un commercial gagne une affaire, il vous en confie le dossier : travaux vendus, délais promis, pièces remises et points de vigilance. « Accepter et ouvrir le chantier » crée le projet avec son client ; « Demander un complément » renvoie le dossier avec ce qui manque."],
       },
       {
         ancre: "suivi-travaux",

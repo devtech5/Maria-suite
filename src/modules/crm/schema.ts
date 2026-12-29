@@ -6,6 +6,7 @@ import { users } from "@/db/schema/auth";
 import { organizations } from "@/db/schema/tenancy";
 import { commerciaux } from "@/modules/commerciaux/schema";
 import { piecesCommerciales } from "@/modules/facturation/schema";
+import { projets } from "@/modules/projets/schema";
 import { prospects } from "@/modules/prospection/schema";
 import { tiers } from "@/modules/tiers/schema";
 
@@ -65,9 +66,15 @@ export const echangesClients = pgTable(
     organizationId: uuid("organization_id")
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
-    tiersId: uuid("tiers_id")
-      .notNull()
-      .references(() => tiers.id, { onDelete: "cascade" }),
+    /** Le client, ou l'architecte, le bureau d'études déjà au fichier. Nul : rencontre notée au journal d'activité, sans fiche. */
+    tiersId: uuid("tiers_id").references(() => tiers.id, { onDelete: "cascade" }),
+    /** Chantier repéré visité (`activite-commerciale/schema.ts`, sans clé étrangère : ce schéma importe celui-ci). */
+    repereId: uuid("repere_id"),
+    /** Chantier en cours de l'entreprise, visité pour la satisfaction du client et les besoins additionnels. */
+    projetId: uuid("projet_id").references(() => projets.id, { onDelete: "cascade" }),
+    /** Qui a été rencontré, et son métier (`METIERS_BTP`), quand il n'a pas de fiche ou pour préciser la personne. */
+    interlocuteur: text("interlocuteur"),
+    metierInterlocuteur: text("metier_interlocuteur"),
     affaireId: uuid("affaire_id").references(() => affaires.id, { onDelete: "set null" }),
     /** Jour de l'échange ; pour un suivi planifié, le jour où le faire. */
     dateEchange: date("date_echange").notNull(),
@@ -89,7 +96,9 @@ export const echangesClients = pgTable(
   (t) => [
     index("echanges_clients_tiers_idx").on(t.organizationId, t.tiersId, t.dateEchange),
     index("echanges_clients_statut_idx").on(t.organizationId, t.statut, t.dateEchange),
-    check("echanges_clients_canal", sql`${t.canal} in ('visite', 'appel', 'whatsapp', 'email', 'rendez_vous', 'demonstration')`),
+    check("echanges_clients_avec_qui", sql`${t.tiersId} IS NOT NULL OR ${t.repereId} IS NOT NULL OR ${t.projetId} IS NOT NULL OR ${t.interlocuteur} IS NOT NULL`),
+    index("echanges_clients_fait_par_idx").on(t.organizationId, t.realiseePar, t.dateEchange),
+    check("echanges_clients_canal", sql`${t.canal} in ('visite', 'appel', 'whatsapp', 'email', 'rendez_vous', 'demonstration', 'visite_chantier', 'salon')`),
     check("echanges_clients_statut", sql`${t.statut} in ('prevue', 'realisee', 'annulee')`),
     check("echanges_clients_heure", sql`${t.heure} IS NULL OR ${t.heure} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
     check("echanges_clients_realisee", sql`${t.statut} <> 'realisee' OR ${t.compteRendu} IS NOT NULL`),
