@@ -72,11 +72,11 @@ export async function semerActivite(db: typeof Db, org: string, agent: string) {
   const [p1, p2] = ids(2);
   await db.insert(t.prospects).values([{ ...o, id: p1, planId: plan, nom: "Prospect Delta", potentiel: 7_000_000 }, { ...o, id: p2, planId: plan, nom: "Prospect Écho", potentiel: 4_000_000 }]);
   await db.insert(t.actionsProspection).values([
-    ...["visite", "visite", "appel", "appel", "appel", "rendez_vous"].map((canal, i) => ({ ...o, prospectId: i % 2 ? p1 : p2, datePrevue: J, canal, objet: "Découverte", statut: "realisee", compteRendu: "Fait", realiseeLe: a(0), realiseePar: agent })),
+    ...["visite_chantier", "visite_chantier", "appel", "appel", "appel", "rendez_vous"].map((canal, i) => ({ ...o, prospectId: i % 2 ? p1 : p2, datePrevue: J, canal, objet: "Découverte", statut: "realisee", compteRendu: "Fait", realiseeLe: a(0), realiseePar: agent })),
     { ...o, prospectId: p1, datePrevue: le(2), canal: "visite", objet: "Relevé sur site" },
   ]);
   await db.insert(t.echangesClients).values([
-    { ...o, tiersId: cli1, dateEchange: J, canal: "rendez_vous", objet: "Négociation", compteRendu: "Accord de principe", creePar: agent },
+    { ...o, tiersId: cli1, dateEchange: J, canal: "rendez_vous", objet: "Négociation", compteRendu: "Accord de principe", realiseePar: agent, creePar: agent },
     { ...o, tiersId: cli2, dateEchange: le(1), canal: "appel", objet: "Relancer le devis", statut: "prevue", responsableUserId: agent, creePar: agent },
   ]);
 

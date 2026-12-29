@@ -1542,11 +1542,12 @@ clé dans les profils concernés. Les lectures vont dans `donnees.ts`, derrière
 **Un bloc qui échoue ne ferme que sa carte.** Chacun a son `Suspense` ; une
 requête en erreur affiche « pas pu être lue » et le reste de la page tient.
 
-**Les objectifs du commercial et du technicien** (`objectifs.ts`) viennent des
-plans d'action de la direction : 8 à 10 visites, 10 à 12 rendez-vous, 20 appels
-et 3 à 5 devis par semaine, 25 % de transformation, offre sous 72 h, relance
-sous 5 jours ouvrés, étude sous 15 jours. Un objectif change là, nulle part
-ailleurs.
+**Les objectifs du commercial** se lisent dans « Activité commerciale »
+(`chiffresSemaine`, `objectifsDe`) : ceux que la Gérance fixe, sinon ceux de la
+feuille de route. Le superviseur lit la somme de l'équipe. Transformation et
+délai d'offre reprennent les définitions de ce module : les deux écrans disent
+la même chose, et un test le vérifie. Restent dans `objectifs.ts` la semaine
+type, les étapes d'intégration et l'étude sous 15 jours du technicien.
 
 **Projets de mes clients** : le commercial y lit le nom et l'avancement, jamais
 un montant, et le lien n'existe qu'avec `projet.consulter`.
