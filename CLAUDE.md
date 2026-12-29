@@ -853,11 +853,12 @@ dans l'année de sa date (« Ajouter une visite » sur le registre). Le registre
 s'imprime sur papier à en-tête (`/imprimer/registre-visiteurs`) : écran et
 feuille lisent les mêmes filtres par `lireRegistreVisites`. « Modifier » sur la fiche (`modifierVisitePour`) corrige
 identité, motif, pièce et heures, tracé avant/après. Photos recto, verso et visiteur prises par la
-caméra (`PrisePhoto` : `getUserMedia`, sinon choix de fichier), réduites à
-1 600 px dans le navigateur, déposées par `src/lib/stockage` et ouvertes par
-URL signée de deux minutes, chaque ouverture tracée.
+caméra : RETIRÉES le 29 décembre 2026 à la demande du propriétaire, le numéro
+de la pièce suffit. Ne pas les remettre. Celles déjà prises restent sur la
+fiche, ouvertes par URL signée de deux minutes, chaque ouverture tracée,
+jusqu'à leur effacement.
 
-**Photos effacées trois mois après la visite** (loi 2013-450, ARTCI) :
+**Photos d'avant effacées trois mois après la visite** (loi 2013-450, ARTCI) :
 `purgerApresReponse` dans la coque de gestion (au plus une fois l'heure et
 par processus), fichiers d'abord, puis chemins à nul et
 `photos_effacees_le` ; le registre reste. Badge au format carte

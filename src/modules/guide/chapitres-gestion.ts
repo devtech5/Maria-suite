@@ -1316,7 +1316,7 @@ export const CHAPITRES_GESTION: Chapitre[] = [
     cle: "visiteurs",
     titre: "Visiteurs",
     entree: "/visiteurs",
-    resume: "Annoncer un rendez-vous ; à l'accueil, enregistrer arrivées et sorties, photographier la pièce d'identité, imprimer le badge.",
+    resume: "Annoncer un rendez-vous ; à l'accueil, enregistrer arrivées et sorties, relever la pièce d'identité, imprimer le badge.",
     sections: [
       {
         ancre: "annoncer",
@@ -1332,10 +1332,10 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         titre: "Enregistrer une arrivée",
         chemin: "/visiteurs",
         texte: [
-          "Chaque point d'accueil — siège, chantier, site minier — tient son registre. « Enregistrer une arrivée » demande le nom, le motif, la personne visitée et la pièce d'identité ; la caméra de la tablette ou du poste photographie le recto et le verso, et le visiteur s'il le veut bien.",
+          "Chaque point d'accueil — siège, chantier, site minier — tient son registre. « Enregistrer une arrivée » demande le nom, le motif, la personne visitée et la pièce d'identité : son type et son numéro. Aucune photo n'est prise, ni de la pièce, ni du visiteur.",
           "La personne visitée est prévenue dans la cloche. Le badge s'imprime avec un QR : à la sortie, le scan du QR ouvre la fiche, et un bouton enregistre la sortie.",
         ],
-        etapes: ["Enregistrer une arrivée : identité, motif, personne visitée.", "Photographier la pièce, recto et verso.", "Imprimer le badge, le remettre au visiteur.", "À la sortie : scanner le badge, « Sortie »."],
+        etapes: ["Enregistrer une arrivée : identité, motif, personne visitée.", "Relever le type et le numéro de la pièce.", "Imprimer le badge, le remettre au visiteur.", "À la sortie : scanner le badge, « Sortie »."],
       },
       {
         ancre: "attendus",
@@ -1355,10 +1355,10 @@ export const CHAPITRES_GESTION: Chapitre[] = [
     quiz: [
       {
         cle: "visiteurs-photos",
-        question: "Combien de temps les photos de la pièce d'identité d'un visiteur sont-elles conservées ?",
-        choix: ["Pour toujours", "Trois mois, puis elles s'effacent d'elles-mêmes", "Jusqu'à la sortie du visiteur"],
+        question: "Que relève-t-on de la pièce d'identité d'un visiteur ?",
+        choix: ["Une photo recto et verso", "Son type et son numéro, sans photo", "Rien du tout"],
         bonne: 1,
-        explication: "Données personnelles : les photos s'effacent trois mois après la visite ; le registre (nom, heures, motif) reste.",
+        explication: "Données personnelles : le numéro de la pièce suffit, aucune photo de la pièce ni du visiteur n'est prise.",
       },
       {
         cle: "visiteurs-evacuation",

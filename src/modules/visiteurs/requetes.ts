@@ -10,7 +10,7 @@ import { memberships, organizations, users } from "@/db/schema";
 import { tracerPour } from "@/lib/audit";
 import { newId } from "@/lib/ids";
 import { prochainNumero } from "@/lib/sequences";
-import { cheminDe, deposer, supprimer, urlSignee } from "@/lib/stockage";
+import { supprimer, urlSignee } from "@/lib/stockage";
 import { moduleOuvert } from "@/lib/modules/garde";
 import { notifier } from "@/modules/communication/notifications";
 import { ajouterJours, instantLocal, jourLocal } from "@/modules/presences/calcul";
@@ -428,31 +428,6 @@ export async function changerStatutPour(
 // --------------------------------------------------------------- photos
 
 const COLONNE: Record<CotePhoto, "photoRecto" | "photoVerso" | "photoVisiteur"> = { recto: "photoRecto", verso: "photoVerso", visiteur: "photoVisiteur" };
-
-/** Dépose (ou remplace) une photo d'une visite. */
-export async function deposerPhotoPour(
-  organizationId: string,
-  userId: string,
-  visiteId: string,
-  cote: CotePhoto,
-  fichier: { contenu: ArrayBuffer; typeMime: string },
-): Promise<void> {
-  const v = await visiteDe(organizationId, visiteId);
-  if (!v) throw new Error("Visite introuvable.");
-  if (v.photosEffaceesLe) throw new Error("Les photos de cette visite ont été effacées : la durée de conservation est passée.");
-  const extension = fichier.typeMime === "image/png" ? "png" : fichier.typeMime === "image/webp" ? "webp" : "jpg";
-  // Le dépôt n'accepte que `<entreprise>/<identifiant>.<ext>` : un nom neuf par photo, la visite le retient.
-  const chemin = cheminDe(organizationId, newId(), extension);
-  const depot = await deposer({ chemin, contenu: fichier.contenu, typeMime: fichier.typeMime });
-  if (!depot.ok) throw new Error(depot.raison);
-  const ancien = v.brute[COLONNE[cote]];
-  await db
-    .update(visites)
-    .set({ [COLONNE[cote]]: chemin, updatedAt: new Date(), version: sql`${visites.version} + 1` })
-    .where(and(eq(visites.organizationId, organizationId), eq(visites.id, visiteId)));
-  if (ancien) await supprimer(ancien);
-  await tracerPour(organizationId, userId, { action: "visite.photo", entite: "visite", entiteId: visiteId, apres: { cote } });
-}
 
 /** URL signée d'une photo, demandée au clic ; chaque ouverture est tracée. */
 export async function urlPhotoPour(organizationId: string, userId: string, visiteId: string, cote: CotePhoto): Promise<string | null> {
