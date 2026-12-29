@@ -1128,13 +1128,6 @@
       "when": 1798563531154,
       "tag": "0164_espace_technicien",
       "breakpoints": true
-    },
-    {
-      "idx": 165,
-      "version": "7",
-      "when": 1798586568015,
-      "tag": "0165_bilan_general",
-      "breakpoints": true
     }
   ]
 }
