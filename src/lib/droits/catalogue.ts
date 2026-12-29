@@ -858,6 +858,36 @@ export const DROITS = [
       "accès aux numéros personnels.",
   },
 
+  // --------------------------------------------------------------- budgets
+  {
+    cle: "budgets.consulter",
+    moduleKey: "budgets",
+    libelle: "Consulter le budget de son département",
+    description: "Voir le budget de son département, l'avancement de sa validation et ce qui en est déjà dépensé. Accordé à tous les comptes.",
+  },
+  {
+    cle: "budgets.preparer",
+    moduleKey: "budgets",
+    libelle: "Préparer le budget de son département",
+    description: "Saisir les lignes du budget de son département et le soumettre à la direction. Accordé à tous les comptes.",
+  },
+  {
+    cle: "budgets.direction.valider",
+    moduleKey: "budgets",
+    libelle: "Valider les budgets pour la direction",
+    description:
+      "Première validation : voir les budgets de tous les départements, les valider, les renvoyer pour correction ou les " +
+      "rejeter, et rouvrir un budget validé. Le geste de la PDG.",
+  },
+  {
+    cle: "budgets.comptabilite.valider",
+    moduleKey: "budgets",
+    libelle: "Valider les budgets pour la comptabilité",
+    description:
+      "Seconde validation, après la direction : voir les budgets de tous les départements, les valider, les renvoyer ou les " +
+      "rejeter, et corriger le département d'une dépense.",
+  },
+
   // ---------------------------------------------------------------- perdiem
   {
     cle: "perdiem.consulter",
@@ -1241,6 +1271,8 @@ export const DROITS_DE_TOUS: readonly Droit[] = [
   "pv.rediger",
   "boite_mail.utiliser",
   "tresorerie.bon.demander",
+  "budgets.consulter",
+  "budgets.preparer",
 ];
 
 /** Les droits d'un rôle, augmentés de ceux de tout compte. */
@@ -1426,6 +1458,7 @@ const FINANCE_COMPTABLE = [
   "personnes.paie.payer",
   "perdiem.consulter",
   "perdiem.gerer",
+  "budgets.comptabilite.valider",
 ] as const satisfies readonly Droit[];
 
 /** Chacun tient sa liste de tâches ; attribuer aux autres reste à l'encadrement. */
@@ -1472,7 +1505,8 @@ export const PRESETS_ROLES = [
       "financièrement l'entreprise.",
     // Sans les caméras : elles restent au propriétaire, à la PDG et au
     // responsable informatique et communication (`DROITS_CAMERAS`).
-    droits: TOUS_LES_DROITS.filter((cle) => cle !== "organisation.parametres.gerer" && !CAMERAS.has(cle)),
+    // Ni la validation des budgets pour la direction : c'est le geste de la PDG.
+    droits: TOUS_LES_DROITS.filter((cle) => cle !== "organisation.parametres.gerer" && cle !== "budgets.direction.valider" && !CAMERAS.has(cle)),
   },
   {
     cle: "responsable_informatique",

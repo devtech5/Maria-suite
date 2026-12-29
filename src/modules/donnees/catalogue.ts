@@ -14,6 +14,7 @@ import * as achats from "@/modules/achats/schema";
 import * as actifs from "@/modules/actifs/schema";
 import * as archives from "@/modules/archives/schema";
 import * as boiteMail from "@/modules/boite-mail/schema";
+import * as budgets from "@/modules/budgets/schema";
 import * as calculs from "@/modules/calculs/schema";
 import * as catalogueArticles from "@/modules/catalogue/schema";
 import * as commerciaux from "@/modules/commerciaux/schema";
@@ -90,6 +91,7 @@ const GROUPES: { libelle: string; schemas: Record<string, unknown>[] }[] = [
   { libelle: "Marchés et conventions", schemas: [marches] },
   { libelle: "Comptabilité", schemas: [comptabilite, chantiers, dossiers, amortissements, programme] },
   { libelle: "Trésorerie", schemas: [tresorerie, plafonds] },
+  { libelle: "Budgets des départements", schemas: [budgets] },
   { libelle: "Fiscalité", schemas: [fiscalite] },
   { libelle: "Personnel", schemas: [personnes] },
   { libelle: "Paie", schemas: [paie] },

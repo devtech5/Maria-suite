@@ -79,6 +79,12 @@ export const DROITS_RECEPTION: readonly Droit[] = [
   "documents.signature.demander",
 ];
 
+/**
+ * La direction : les droits du gérant, et la première validation des budgets
+ * des départements. La seconde reste à la comptabilité : deux regards.
+ */
+const DROITS_DIRECTION: readonly Droit[] = [...droitsDe("gerant").filter((d) => d !== "budgets.comptabilite.valider"), "budgets.direction.valider"];
+
 export interface FamillePoste {
   cle: string;
   /** Ce que la famille ouvre, en une phrase : la description du rôle. */
@@ -100,7 +106,7 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
     cle: "pdg",
     resume: "Direction générale : les droits du gérant et les caméras, tout sauf les paramètres de l'entreprise.",
     motif: /\bpdg\b/,
-    droits: [...droitsDe("gerant"), ...DROITS_CAMERAS],
+    droits: [...DROITS_DIRECTION, ...DROITS_CAMERAS],
   },
   {
     // Le responsable informatique et communication garde les caméras.
@@ -121,7 +127,7 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
     cle: "direction",
     resume: "Direction : les droits du gérant, tout sauf les paramètres de l'entreprise.",
     motif: /\bpdg\b|\bdg\b|directeur general|president/,
-    droits: droitsDe("gerant"),
+    droits: DROITS_DIRECTION,
   },
   {
     cle: "finance",
