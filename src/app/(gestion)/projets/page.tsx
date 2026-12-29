@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { BarreAvancement } from "@/components/projets/avancement";
 import { FormulaireRepliable } from "@/components/ui/operations";
 import {
   CarteIndicateur,
@@ -191,12 +192,18 @@ export default async function PageProjets({ searchParams }: PageProps<"/projets"
                         {p.depenses > 1 ? "s" : ""} · {p.photos} photo{p.photos > 1 ? "s" : ""}
                       </p>
 
+                      {p.statut !== "annule" && (
+                        <div className="mt-3">
+                          <BarreAvancement avancement={p.avancement} code={p.code} />
+                        </div>
+                      )}
+
                       <div className="mt-3">
                         <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
                           <span className="text-[var(--encre-faible)]">
                             {fmt(p.suivi.engage)} engagés{p.budget !== null ? ` sur ${fmt(p.budget)}` : ""} · {fmt(p.suivi.paye)} payés
                           </span>
-                          {p.suivi.taux !== null && <span className="chiffres font-semibold">{taux} %</span>}
+                          {p.suivi.taux !== null && <span className="chiffres text-[var(--encre-douce)]">{taux} % du budget</span>}
                         </div>
                         {p.budget !== null && (
                           <div

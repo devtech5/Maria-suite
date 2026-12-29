@@ -97,6 +97,8 @@ export function phraseActivite(action: string, apres: Trace, avant: Trace): stri
           changes.push(`la priorité (${LIBELLE_PRIORITE[apres.priorite as Priorite] ?? apres.priorite})`);
         if (avant.echeance !== apres.echeance) changes.push(apres.echeance ? `l'échéance (${apres.echeance})` : "l'échéance (retirée)");
         if ((avant.dateDebut ?? null) !== (apres.dateDebut ?? null)) changes.push("le début prévu");
+        if ((avant.heureDebut ?? null) !== (apres.heureDebut ?? null) || (avant.heureFin ?? null) !== (apres.heureFin ?? null))
+          changes.push(apres.heureDebut ? `les heures (${apres.heureDebut} à ${apres.heureFin})` : "les heures (retirées)");
       }
       return changes.length ? `a modifié ${changes.join(", ")}` : "a modifié la tâche";
     }

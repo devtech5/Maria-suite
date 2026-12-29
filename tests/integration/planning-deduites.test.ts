@@ -151,11 +151,13 @@ describe("périodes déduites, lues en base", () => {
     expect(pourAwa.every((p) => p.origine?.lien?.startsWith("/meeting/"))).toBe(true);
   });
 
-  it("l'accueil voit l'absence, pas la nature du congé ni la mission", async () => {
+  it("l'accueil voit l'absence et la mission, pas la nature du congé", async () => {
     const accueil = lecteur(newId(), "planning.equipe.consulter");
     const periodes = await periodesDeduites(org, DU, AU, [awa], accueil, ABIDJAN, MAINTENANT);
     expect(periodes.length).toBeGreaterThan(0);
-    expect(periodes.every((p) => p.origine?.titre === null && p.origine.lien === null)).toBe(true);
+    expect(periodes.every((p) => p.origine?.lien === null)).toBe(true);
+    expect(periodes.filter((p) => p.origine?.source === "conge").every((p) => p.origine?.titre === null && p.statut === "en_conge")).toBe(true);
+    expect(periodes.find((p) => p.origine?.source === "mission")?.origine?.titre).toMatch(/^Livraison/);
   });
 
   it("rien ne passe d'une entreprise à l'autre, même pour un même compte", async () => {

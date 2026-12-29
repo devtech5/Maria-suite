@@ -106,7 +106,7 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
     cle: "pdg",
     resume: "Direction générale : les droits du gérant et les caméras, tout sauf les paramètres de l'entreprise.",
     motif: /\bpdg\b/,
-    droits: [...DROITS_DIRECTION, ...DROITS_CAMERAS],
+    droits: [...DROITS_DIRECTION, "planning.direction.gerer", ...DROITS_CAMERAS],
   },
   {
     // Le responsable informatique et communication garde les caméras.
@@ -200,6 +200,15 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
       "(saisir, modifier, afficher, imprimer), les visiteurs de tous les accueils et le dépôt de fichiers à faire approuver.",
     motif: /receptionniste/,
     droits: [...droitsDe("secretaire"), ...DROITS_RECEPTION],
+  },
+  {
+    // Demande du propriétaire, 29 décembre 2026 : l'agenda de la Présidente
+    // se tient au niveau de son assistant(e). Un « Assistant(e) » tout court
+    // reste au secrétariat : l'agenda porte des rendez-vous confidentiels.
+    cle: "assistance_direction",
+    resume: "Assistance de direction : le secrétariat, plus l'agenda de la Présidente et ses imprévus.",
+    motif: /(assistant|secretaire)e? (de |a )?(la )?(direction|president|pdg)/,
+    droits: [...droitsDe("secretaire"), "planning.direction.gerer"],
   },
   {
     cle: "secretariat",

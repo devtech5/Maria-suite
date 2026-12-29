@@ -155,7 +155,11 @@ export function FournisseurTaches({
       donnees.set("description", t.description ?? "");
       donnees.set("priorite", r.priorite ?? t.priorite);
       donnees.set("echeance", (r.echeance !== undefined ? r.echeance : t.echeance) ?? "");
-      donnees.set("dateDebut", (r.dateDebut !== undefined ? r.dateDebut : t.dateDebut) ?? "");
+      const [dateDebut, echeance] = [r.dateDebut !== undefined ? r.dateDebut : t.dateDebut, r.echeance !== undefined ? r.echeance : t.echeance];
+      donnees.set("dateDebut", dateDebut ?? "");
+      // Sans plus aucune date, les heures n'ont plus de jour où se poser.
+      donnees.set("heureDebut", dateDebut || echeance ? (t.heureDebut ?? "") : "");
+      donnees.set("heureFin", dateDebut || echeance ? (t.heureFin ?? "") : "");
       donnees.set("executant", r.executant ?? valeurExecutant(t, moi));
       lancer(() => modifierTache(t.id, donnees));
     },
