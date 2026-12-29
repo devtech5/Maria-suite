@@ -44,6 +44,9 @@ export const TABLES_GARDEES = [
   "parametres_fiscaux",
   "jours_feries",
   "horaires_planning",
+  // À qui est l'agenda de direction, et les semaines réutilisables.
+  "reglages_agenda",
+  "programmes_agenda",
   "baremes_perdiem",
   "taches_colonnes",
   "comptes_courriel",

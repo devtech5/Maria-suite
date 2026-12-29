@@ -16,6 +16,8 @@ export interface TacheVue {
   echeance: string | null;
   /** Premier jour prévu, jour ISO. */
   dateDebut: string | null;
+  heureDebut: string | null;
+  heureFin: string | null;
   creeParUserId: string;
   createur: string;
   assigneeUserId: string;
@@ -45,6 +47,8 @@ type Ligne = {
   statut: Statut;
   echeance: string | Date | null;
   date_debut: string | Date | null;
+  heure_debut: string | null;
+  heure_fin: string | null;
   cree_par_user_id: string;
   createur: string | null;
   assignee_user_id: string;
@@ -89,7 +93,7 @@ export async function listerTaches(organizationId: string, userId: string, vue: 
         : sql`true`;
 
   const lignes = await db.execute<Ligne>(sql`
-    select t.id, t.numero, t.titre, t.description, t.priorite, t.statut, t.echeance, t.date_debut,
+    select t.id, t.numero, t.titre, t.description, t.priorite, t.statut, t.echeance, t.date_debut, t.heure_debut, t.heure_fin,
            t.cree_par_user_id, c.full_name as createur,
            t.assignee_user_id, t.assignee_employe_id, coalesce(e.nom, a.full_name) as assignee,
            (e.id is not null and e.user_id is distinct from t.assignee_user_id) as sans_compte,
@@ -117,6 +121,8 @@ export async function listerTaches(organizationId: string, userId: string, vue: 
     statut: l.statut,
     echeance: jour(l.echeance),
     dateDebut: jour(l.date_debut),
+    heureDebut: l.heure_debut,
+    heureFin: l.heure_fin,
     creeParUserId: l.cree_par_user_id,
     createur: l.createur ?? "Ancien membre",
     assigneeUserId: l.assignee_user_id,

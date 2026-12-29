@@ -76,6 +76,8 @@ export default async function PageTaches({ searchParams }: PageProps<"/taches">)
     statut: t.statut,
     echeance: t.echeance,
     dateDebut: t.dateDebut,
+    heureDebut: t.heureDebut,
+    heureFin: t.heureFin,
     creeParUserId: t.creeParUserId,
     createur: t.createur,
     assigneeUserId: t.assigneeUserId,

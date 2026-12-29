@@ -1,8 +1,14 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { primaryId, rowVersion, timestamps } from "@/db/schema/_shared";
+import { users } from "@/db/schema/auth";
 import { organizations } from "@/db/schema/tenancy";
+import { services } from "@/modules/personnes/schema";
+import { projets } from "@/modules/projets/schema";
+
+import type { LigneProgramme } from "./agenda-regles";
+import type { LignePlanning } from "./departement-regles";
 
 /**
  * Planning : où en est chacun, et quand il est joignable.
@@ -93,6 +99,175 @@ export const horairesPlanning = pgTable(
   ],
 );
 
+/**
+ * À qui est l'agenda que tient l'assistant(e) : une ligne par entreprise.
+ * Sans titulaire réglé, c'est le compte de la PDG.
+ */
+export const reglagesAgenda = pgTable(
+  "reglages_agenda",
+  {
+    id: primaryId(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    titulaireUserId: uuid("titulaire_user_id").references(() => users.id, { onDelete: "set null" }),
+    ...timestamps,
+    ...rowVersion,
+  },
+  (t) => [unique("reglages_agenda_org").on(t.organizationId)],
+);
+
+/**
+ * Programme de semaine réutilisable : des lignes par jour.
+ *
+ *   · portée « direction » : appliqué aux semaines choisies de l'agenda de la
+ *     Présidente, il y pose de vrais rendez-vous, qui se déplacent ensuite ;
+ *   · portée « equipe » : une SEMAINE TYPE de poste (« Commercial BTP »).
+ *     Attribuée à quelqu'un (`semaines_types`), elle se lit au planning sans
+ *     rien copier : corriger le modèle corrige toutes les semaines.
+ */
+export const programmesAgenda = pgTable(
+  "programmes_agenda",
+  {
+    id: primaryId(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    nom: text("nom").notNull(),
+    portee: text("portee").notNull().default("direction"),
+    lignes: jsonb("lignes").$type<LigneProgramme[]>().notNull().default(sql`'[]'::jsonb`),
+    creeParUserId: uuid("cree_par_user_id").references(() => users.id, { onDelete: "set null" }),
+    ...timestamps,
+    ...rowVersion,
+  },
+  (t) => [
+    check("programmes_agenda_portee", sql`${t.portee} in ('direction', 'equipe')`),
+    index("programmes_agenda_org_idx").on(t.organizationId),
+  ],
+);
+
+/** Qui suit quelle semaine type, et depuis quand. Une seule à la fois par personne. */
+export const semainesTypes = pgTable(
+  "semaines_types",
+  {
+    id: primaryId(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    programmeId: uuid("programme_id")
+      .notNull()
+      .references(() => programmesAgenda.id, { onDelete: "restrict" }),
+    debut: date("debut").notNull(),
+    /** Dernier jour ; nul tant qu'elle court. */
+    fin: date("fin"),
+    saisiParUserId: uuid("saisi_par_user_id").references(() => users.id, { onDelete: "set null" }),
+    ...timestamps,
+    ...rowVersion,
+  },
+  (t) => [
+    check("semaines_types_periode", sql`${t.fin} IS NULL OR ${t.fin} >= ${t.debut}`),
+    index("semaines_types_user_idx").on(t.organizationId, t.userId, t.debut),
+  ],
+);
+
+/**
+ * Les rendez-vous de la Présidente. Un imprévu (`urgent`) prend la place de
+ * ce qu'il heurte : le rendez-vous touché passe « à replacer » ou se décale,
+ * et garde l'imprévu qui l'a déplacé (`deplace_par_id`).
+ */
+export const evenementsAgenda = pgTable(
+  "evenements_agenda",
+  {
+    id: primaryId(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    titre: text("titre").notNull(),
+    genre: text("genre").notNull().default("rendez_vous"),
+    /** Sur place, à distance, ou hybride : une salle ET un lien. */
+    mode: text("mode").notNull().default("sur_place"),
+    debut: timestamp("debut", { withTimezone: true }).notNull(),
+    fin: timestamp("fin", { withTimezone: true }).notNull(),
+    lieu: text("lieu"),
+    lien: text("lien"),
+    /** Collaborateurs conviés : le créneau s'inscrit aussi à leur planning. */
+    participants: uuid("participants").array().notNull().default(sql`'{}'::uuid[]`),
+    /** Personnes extérieures, en clair. */
+    invites: text("invites"),
+    projetId: uuid("projet_id").references(() => projets.id, { onDelete: "set null" }),
+    note: text("note"),
+    /** L'équipe voit la Présidente occupée, jamais l'objet ni le lieu. */
+    confidentiel: boolean("confidentiel").notNull().default(false),
+    urgent: boolean("urgent").notNull().default(false),
+    statut: text("statut").notNull().default("prevu"),
+    deplaceParId: uuid("deplace_par_id"),
+    programmeId: uuid("programme_id").references(() => programmesAgenda.id, { onDelete: "set null" }),
+    /** Ligne et jour du programme : l'appliquer deux fois ne double rien. */
+    cleProgramme: text("cle_programme"),
+    creeParUserId: uuid("cree_par_user_id").references(() => users.id, { onDelete: "set null" }),
+    ...timestamps,
+    ...rowVersion,
+  },
+  (t) => [
+    check("evenements_agenda_periode", sql`${t.fin} > ${t.debut} AND ${t.fin} - ${t.debut} <= interval '31 days'`),
+    check("evenements_agenda_genre", sql`${t.genre} in ('rendez_vous', 'reunion', 'visite', 'deplacement', 'appel', 'dossiers', 'autre')`),
+    check("evenements_agenda_mode", sql`${t.mode} in ('sur_place', 'a_distance', 'hybride')`),
+    check("evenements_agenda_statut", sql`${t.statut} in ('prevu', 'a_replacer', 'annule')`),
+    uniqueIndex("evenements_agenda_programme_unique").on(t.programmeId, t.cleProgramme).where(sql`${t.cleProgramme} IS NOT NULL`),
+    index("evenements_agenda_periode_idx").on(t.organizationId, t.debut, t.fin),
+  ],
+);
+
+/**
+ * Le planning qu'un département propose pour un ou plusieurs projets.
+ * Validé par la direction, chacune de ses lignes s'inscrit au planning commun.
+ */
+export const planningsDepartement = pgTable(
+  "plannings_departement",
+  {
+    id: primaryId(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    /** PLD-2027-00001, attribué à la première proposition. */
+    numero: text("numero"),
+    serviceId: uuid("service_id")
+      .notNull()
+      .references(() => services.id, { onDelete: "restrict" }),
+    departement: text("departement").notNull(),
+    titre: text("titre").notNull(),
+    debut: date("debut").notNull(),
+    fin: date("fin").notNull(),
+    projetIds: uuid("projet_ids").array().notNull(),
+    lignes: jsonb("lignes").$type<LignePlanning[]>().notNull().default(sql`'[]'::jsonb`),
+    statut: text("statut").notNull().default("brouillon"),
+    prepareParUserId: uuid("prepare_par_user_id").notNull(),
+    proposeParUserId: uuid("propose_par_user_id"),
+    decideParUserId: uuid("decide_par_user_id"),
+    decideLe: timestamp("decide_le", { withTimezone: true }),
+    commentaire: text("commentaire"),
+    ...timestamps,
+    ...rowVersion,
+  },
+  (t) => [
+    unique("plannings_departement_numero_unique").on(t.organizationId, t.numero),
+    check("plannings_departement_statut", sql`${t.statut} in ('brouillon', 'propose', 'valide', 'a_corriger')`),
+    check("plannings_departement_periode", sql`${t.fin} >= ${t.debut}`),
+    check("plannings_departement_projets", sql`cardinality(${t.projetIds}) > 0`),
+    check("plannings_departement_numerote", sql`${t.statut} = 'brouillon' OR ${t.numero} IS NOT NULL`),
+    check("plannings_departement_decision", sql`${t.statut} <> 'valide' OR (${t.decideParUserId} IS NOT NULL AND ${t.decideLe} IS NOT NULL)`),
+    check("plannings_departement_renvoi_motive", sql`${t.statut} <> 'a_corriger' OR ${t.commentaire} IS NOT NULL`),
+    index("plannings_departement_periode_idx").on(t.organizationId, t.statut, t.debut, t.fin),
+  ],
+);
+
+export type EvenementAgenda = typeof evenementsAgenda.$inferSelect;
+export type ProgrammeAgenda = typeof programmesAgenda.$inferSelect;
+export type SemaineType = typeof semainesTypes.$inferSelect;
+export type PlanningDepartement = typeof planningsDepartement.$inferSelect;
 export type CreneauPlanning = typeof creneauxPlanning.$inferSelect;
 export type HorairePlanning = typeof horairesPlanning.$inferSelect;
 export type StatutPlanning = CreneauPlanning["statut"];

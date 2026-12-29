@@ -45,6 +45,8 @@ export function ChampsTache({
     priorite: Priorite;
     echeance: string | null;
     dateDebut: string | null;
+    heureDebut: string | null;
+    heureFin: string | null;
     executant: string;
     /** Nom de l'exécutant actuel, s'il n'est plus dans la liste. */
     executantNom: string;
@@ -107,6 +109,15 @@ export function ChampsTache({
         ) : (
           <input type="hidden" name="executant" value={initial?.executant ?? ""} />
         )}
+        <label className="block">
+          <span className={libelle}>De (facultatif)</span>
+          <input type="time" name="heureDebut" defaultValue={initial?.heureDebut ?? ""} className={CLASSE_CHAMP} />
+        </label>
+        <label className="block">
+          <span className={libelle}>À</span>
+          <input type="time" name="heureFin" defaultValue={initial?.heureFin ?? ""} className={CLASSE_CHAMP} />
+        </label>
+        <p className="self-end text-xs text-[var(--encre-faible)] sm:col-span-2">Avec des heures, la tâche prend ce créneau au planning commun. Sans heures, elle figure à la journée.</p>
       </div>
       {personnesPossibles && personnesPossibles.length > 0 && (
         <fieldset>
