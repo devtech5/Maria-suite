@@ -24,6 +24,7 @@
 import { newId } from "@/lib/ids";
 
 import { chiffrer, creerCoffre, dechiffrer, ouvrirCoffre, reenvelopper, type Chiffre, type Coffre } from "./chiffrement";
+import { compteursBrouillons, viderBrouillons } from "./depot-brouillons";
 import type { Instantane } from "./instantane";
 import { deverrouillageExige, horsLigneEchu, type Mutation } from "./regles";
 
@@ -128,7 +129,7 @@ async function vider(store: string): Promise<void> {
 
 /** Prévient les autres écrans ouverts (bandeau, écran hors ligne) qu'il y a du nouveau. */
 export const EVENEMENT = "maria-hors-ligne";
-function signaler() {
+export function signaler() {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(EVENEMENT));
 }
 
@@ -263,7 +264,7 @@ export async function toucher(): Promise<void> {
 /** Déconnexion, ou trop d'essais : plus rien du compte ne reste sur l'appareil. */
 export async function effacerTout(): Promise<void> {
   if (!disponible()) return;
-  await Promise.all([vider(META), vider(FILE)]);
+  await Promise.all([vider(META), vider(FILE), viderBrouillons()]);
   signaler();
 }
 
@@ -316,7 +317,7 @@ export async function deverrouiller(motDePasse: string): Promise<IssueDeverrouil
 }
 
 /** La clé de données, si elle est ouverte et que le compte n'est pas échu. */
-async function cleActive(): Promise<CryptoKey | null> {
+export async function cleActive(): Promise<CryptoKey | null> {
   if (!disponible()) return null;
   const [coffre, ouverte] = await Promise.all([lire<EnregCoffre>(META, "coffre"), lire<EnregOuverte>(META, "ouverte")]);
   const maintenant = Date.now();
@@ -390,8 +391,8 @@ export async function saisiesLocales(): Promise<SaisieLocale[]> {
 /** Compteurs du bandeau, sans déchiffrer. */
 export async function compteursFile(): Promise<{ aEnvoyer: number; aRevoir: number }> {
   if (!disponible()) return { aEnvoyer: 0, aRevoir: 0 };
-  const lignes = await tout<EnregSaisie>(FILE);
-  return { aEnvoyer: lignes.filter((l) => l.etat === "a_envoyer").length, aRevoir: lignes.filter((l) => l.etat !== "a_envoyer").length };
+  const [lignes, visites] = await Promise.all([tout<EnregSaisie>(FILE), compteursBrouillons()]);
+  return { aEnvoyer: lignes.filter((l) => l.etat === "a_envoyer").length + visites.aEnvoyer, aRevoir: lignes.filter((l) => l.etat !== "a_envoyer").length + visites.aRevoir };
 }
 
 export async function marquerSaisie(id: string, etat: EtatSaisie, message: string): Promise<void> {

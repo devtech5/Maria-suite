@@ -8,6 +8,7 @@ import { moduleOuvert } from "@/lib/modules/garde";
 const SECTIONS = [
   { href: "/projets", libelle: "Projets" },
   { href: "/projets/passations", libelle: "Nouveaux chantiers" },
+  { href: "/projets/visites", libelle: "Rapports de visite" },
   { href: "/projets/suivi", libelle: "Suivi des travaux" },
   { href: "/projets/journal", libelle: "Journal de chantier" },
   { href: "/projets/depenses", libelle: "Dépenses" },

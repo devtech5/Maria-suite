@@ -249,7 +249,7 @@ function resume(m: Mutation, donnees: DonneesEcran): string {
   }
 }
 
-export function OngletFile({ donnees }: { donnees: DonneesEcran }) {
+export function OngletFile({ donnees, visites }: { donnees: DonneesEcran; visites: number }) {
   const { saisies } = donnees;
 
   async function abandonner(s: SaisieLocale) {
@@ -267,7 +267,7 @@ export function OngletFile({ donnees }: { donnees: DonneesEcran }) {
   }
 
   if (saisies.length === 0) {
-    return <p className={`${CLASSE_CARTE} text-sm text-[var(--encre-douce)]`}>Rien en attente : tout ce qui a été saisi sur cet appareil est enregistré au serveur.</p>;
+    return <p className={`${CLASSE_CARTE} text-sm text-[var(--encre-douce)]`}>{visites > 0 ? `${visites > 1 ? `${visites} rapports de visite restent` : "1 rapport de visite reste"} à envoyer : voir « Visites ».` : "Rien en attente : tout ce qui a été saisi sur cet appareil est enregistré au serveur."}</p>;
   }
 
   return (

@@ -26,6 +26,7 @@ export const TYPES_FICHE = {
   bordereau: "Bordereau de transmission",
   courrier: "Courrier",
   rapport_commercial: "Rapport commercial",
+  rapport_visite: "Rapport de visite",
 } as const;
 
 export type TypeFiche = keyof typeof TYPES_FICHE;
@@ -186,6 +187,7 @@ export const CIRCUITS_DEPART: Record<TypeFiche, readonly Depart[]> = {
   bordereau: [{ place: "remis", qualite: "Remis par" }, { place: "recu", qualite: "Reçu par" }],
   courrier: [{ place: "signataire", qualite: "Le signataire" }],
   rapport_commercial: [{ place: "commercial", qualite: "Le commercial" }, { place: "gerant", qualite: "Le Gérant" }],
+  rapport_visite: [{ place: "redacteur", qualite: "Le rédacteur" }, { place: "responsable_projets", qualite: "Le responsable de projets" }],
 };
 
 /** Les cases de départ d'une fiche, chacune avec qui la signe. */

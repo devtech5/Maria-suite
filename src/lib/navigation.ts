@@ -122,6 +122,7 @@ export const GROUPES_MODULES: GroupeModules[] = [
     modules: [
       { href: "/projets", racine: "/projets", icone: "projets", libelle: "Projets", description: "Projets, budgets, dépenses, photos et preuves.", droit: "projet.consulter" },
       { href: "/projets/passations", racine: "/projets/passations", icone: "transmissions", libelle: "Nouveaux chantiers", description: "Les affaires gagnées que les commerciaux confient aux travaux : accepter le dossier ouvre le chantier.", droit: "projet.consulter" },
+      { href: "/projets/visites", racine: "/projets/visites", icone: "rapports", libelle: "Rapports de visite", description: "La visite d'un site ou d'un terrain, saisie sur place avec ses photos, relue puis imprimée.", droit: "projet.consulter" },
       { href: "/projets/suivi", racine: "/projets/suivi", icone: "validations", libelle: "Suivi des travaux", description: "La fiche journalière de chaque chantier : personnel, matériaux, matériels, quantités exécutées et avancement.", droit: "projet.consulter" },
       { href: "/projets/journal", racine: "/projets/journal", icone: "documents", libelle: "Journal de chantier", description: "Le journal de chaque chantier : météo, moyens, travaux réalisés, contrôles, incidents et observations.", droit: "projet.consulter" },
       { href: "/calculs", racine: "/calculs", icone: "calculs", libelle: "Calculs chantier", description: "Béton et fer, agglos, carrelage, pente, escalier : les quantités d'un ouvrage.", droit: "calculs.utiliser" },

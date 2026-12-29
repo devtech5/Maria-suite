@@ -480,6 +480,17 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         texte: ["Quand un commercial gagne une affaire, il vous en confie le dossier : travaux vendus, délais promis, pièces remises et points de vigilance. « Accepter et ouvrir le chantier » crée le projet avec son client ; « Demander un complément » renvoie le dossier avec ce qui manque."],
       },
       {
+        ancre: "rapports-visite",
+        titre: "Rapports de visite",
+        chemin: "/projets/visites",
+        texte: [
+          "La visite d'un site ou d'un terrain, avant ou pendant un projet. Deux modèles : la visite courte tient en général sur une page (photos, constats, à faire, avis) ; la visite complète range les constats par corps d'état et ajoute les chiffres et une couverture. On passe de l'une à l'autre sans rien perdre.",
+          "La saisie se fait sur place, au téléphone, étape par étape. Les photos se numérotent seules et chaque constat « À reprendre » devient un travail à faire. Sans réseau, tout se garde sur l'appareil et part au retour du réseau : « Visites », dans le mode hors ligne, permet aussi d'en commencer un.",
+          "Transmis, le rapport reçoit son numéro RV-AAAA-NNNNN et attend sa relecture : le responsable de projets le corrige, le valide ou le renvoie avec un motif. Le rédacteur puis le responsable le signent. Validé, il ne bouge plus et la direction est prévenue. Les pièces demandées restent suivies jusqu'à leur réception.",
+        ],
+        etapes: ["Ouvrir Rapports de visite, puis Nouveau rapport.", "Choisir le modèle, relever la position, noter les présents.", "Ajouter constats et photos, puis les suites et l'avis.", "Transmettre, puis signer.", "« Aperçu et PDF » l'imprime ou l'enregistre."],
+      },
+      {
         ancre: "suivi-travaux",
         titre: "Suivi des travaux : la fiche journalière",
         chemin: "/projets/suivi",
