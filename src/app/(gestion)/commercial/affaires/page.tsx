@@ -366,7 +366,7 @@ async function VueRelances({
       <section>
         <h2 className="mb-1 text-sm font-semibold">Devis sans réponse</h2>
         <p className="mb-2 text-xs text-[var(--encre-faible)]">
-          Envoyés depuis {DELAI_RELANCE_DEVIS_JOURS} jours au moins, ni acceptés, ni refusés, et pas relancés depuis. Leur auteur en reçoit le rappel dans la cloche.
+          Envoyés depuis {DELAI_RELANCE_DEVIS_JOURS} jours ouvrés au moins, ni acceptés, ni refusés, et pas relancés depuis. Leur auteur en reçoit le rappel dans la cloche.
         </p>
         {devis.length === 0 ? (
           <p className="text-sm text-[var(--encre-faible)]">Aucun devis à relancer.</p>

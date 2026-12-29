@@ -25,6 +25,7 @@ export const TYPES_FICHE = {
   dossier_mensuel: "Dossier mensuel",
   bordereau: "Bordereau de transmission",
   courrier: "Courrier",
+  rapport_commercial: "Rapport commercial",
 } as const;
 
 export type TypeFiche = keyof typeof TYPES_FICHE;
@@ -184,6 +185,7 @@ export const CIRCUITS_DEPART: Record<TypeFiche, readonly Depart[]> = {
   dossier_mensuel: [{ place: "comptable", qualite: "Le service comptable" }, { place: "pdg", qualite: "La direction" }],
   bordereau: [{ place: "remis", qualite: "Remis par" }, { place: "recu", qualite: "Reçu par" }],
   courrier: [{ place: "signataire", qualite: "Le signataire" }],
+  rapport_commercial: [{ place: "commercial", qualite: "Le commercial" }, { place: "gerant", qualite: "Le Gérant" }],
 };
 
 /** Les cases de départ d'une fiche, chacune avec qui la signe. */

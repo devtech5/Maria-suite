@@ -1093,6 +1093,13 @@
       "when": 1798546085596,
       "tag": "0159_courriers_imputes",
       "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1798547736269,
+      "tag": "0160_activite_commerciale",
+      "breakpoints": true
     }
   ]
 }

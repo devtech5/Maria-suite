@@ -206,6 +206,11 @@ function Carte({
             <ChampsAffaire options={options} valeurs={a} aujourdhui={aujourdhui} />
           </Geste>
         )}
+        {a.etape === "gagnee" && a.client && (
+          <Link href="/commercial/activite/passations" className="text-xs font-semibold text-marque-600 hover:underline">
+            Passer aux travaux
+          </Link>
+        )}
         {a.etape !== "gagnee" && (
           <button
             type="button"

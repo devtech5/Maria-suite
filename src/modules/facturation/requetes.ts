@@ -3,7 +3,8 @@ import "server-only";
 import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { DELAI_RELANCE_DEVIS_JOURS } from "@/modules/crm/regles";
+import { limiteRelanceDevis } from "@/modules/crm/regles";
+import { aujourdhuiPour } from "@/modules/reglement/requetes";
 
 import type { MoyenReglementPiece, NaturePiece, StatutPiece } from "./schema";
 
@@ -37,7 +38,7 @@ export interface PieceListee {
   regle: number;
   /** Facture émise, échéance passée, reste à payer : à relancer. */
   enRetard: boolean;
-  /** Devis envoyé, resté sans réponse depuis `DELAI_RELANCE_DEVIS_JOURS` jours et pas relancé depuis : à relancer. */
+  /** Devis envoyé, resté sans réponse depuis `DELAI_RELANCE_DEVIS_JOURS` jours ouvrés et pas relancé depuis : à relancer. */
   aRelancer: boolean;
   /** Devis : jour de la dernière relance envoyée, `AAAA-MM-JJ`. */
   derniereRelance: string | null;
@@ -59,6 +60,7 @@ export interface PieceListee {
  * d'affichage.
  */
 export async function listerPieces(organizationId: string): Promise<PieceListee[]> {
+  const limite = limiteRelanceDevis(await aujourdhuiPour(organizationId));
   const lignes = await db.execute<{
     id: string;
     nature: NaturePiece;
@@ -96,8 +98,8 @@ export async function listerPieces(organizationId: string): Promise<PieceListee[
       (p.nature = 'facture' and p.statut = 'emise' and p.echeance < current_date
         and coalesce(r.total, 0) < p.net_a_payer) as en_retard,
       (p.nature = 'devis' and p.statut = 'emise'
-        and p.date_piece <= current_date - ${DELAI_RELANCE_DEVIS_JOURS}::int
-        and (p.derniere_relance_le is null or p.derniere_relance_le < now() - make_interval(days => ${DELAI_RELANCE_DEVIS_JOURS}))) as a_relancer,
+        and p.date_piece <= ${limite}::date
+        and (p.derniere_relance_le is null or p.derniere_relance_le::date <= ${limite}::date)) as a_relancer,
       p.derniere_relance_le::date as derniere_relance,
       p.ecriture_numero,
       o.numero as origine_numero,
