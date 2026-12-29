@@ -106,6 +106,12 @@ export const INDICATEURS = {
   campagnes: { href: "/communication", droits: ["communication.consulter"] },
   marches: { href: "/marches", droits: ["marches.consulter"] },
   conventions: { href: "/marches/conventions", droits: ["marches.consulter"] },
+  bilan_chiffre_affaires: { href: "/bilan", droits: ["bilan.consulter"] },
+  bilan_resultat: { href: "/bilan", droits: ["bilan.consulter"] },
+  bilan_tresorerie: { href: "/bilan", droits: ["bilan.consulter"] },
+  bilan_projets_livres: { href: "/bilan", droits: ["bilan.consulter"] },
+  bilan_clients_factures: { href: "/bilan", droits: ["bilan.consulter"] },
+  bilan_effectif: { href: "/bilan", droits: ["bilan.consulter"] },
 } as const satisfies Record<string, DefinitionBloc>;
 
 export type CleIndicateur = keyof typeof INDICATEURS;
@@ -178,6 +184,11 @@ export const CARTES = {
   campagnes: { taille: 3, href: "/communication", droits: ["communication.consulter"] },
   marches: { taille: 3, href: "/marches", droits: ["marches.consulter"] },
   conventions: { taille: 3, href: "/marches/conventions", droits: ["marches.consulter"] },
+  bilan_chiffre_affaires: { taille: 4, href: "/bilan", droits: ["bilan.consulter"] },
+  bilan_tendance: { taille: 2, href: "/bilan", droits: ["bilan.consulter"] },
+  bilan_ameliore: { taille: 2, href: "/bilan", droits: ["bilan.consulter"] },
+  bilan_recule: { taille: 2, href: "/bilan", droits: ["bilan.consulter"] },
+  bilan_projets: { taille: 2, href: "/bilan", droits: ["bilan.consulter"] },
 } as const satisfies Record<string, DefinitionCarte>;
 
 export type CleCarte = keyof typeof CARTES;
@@ -224,6 +235,7 @@ const RACCOURCIS = {
   utilisateur: { href: "/membres", libelle: "Utilisateurs", droit: "organisation.membre.gerer" },
   message: { href: "/communication", libelle: "Messages groupés", droit: "communication.campagne.gerer" },
   rapports: { href: "/rapports", libelle: "Rapports", droit: "rapports.consulter" },
+  bilan: { href: "/bilan", libelle: "Bilan", droit: "bilan.consulter" },
   marche: { href: "/marches", libelle: "Appels d'offres", droit: "marches.consulter" },
   convention: { href: "/marches/conventions", libelle: "Conventions", droit: "marches.consulter" },
   budget: { href: "/budgets", libelle: "Budgets", droit: "budgets.consulter" },
@@ -248,9 +260,16 @@ export const PROFILS = {
   direction: {
     titre: "Direction",
     categories: ["proprietaire", "pdg", "direction", "gerant"],
-    raccourcis: ["rapports", "budget", "bon", "devis", "projet", "utilisateur"],
+    raccourcis: ["bilan", "rapports", "budget", "bon", "devis", "projet", "utilisateur"],
     indicateurs: ["tresorerie", "facture_mois", "a_declarer", "fournisseurs_echus", "impayes", "budget", "pipeline", "projets", "presents", "effectif", "demandes", "masse_salariale"],
     cartes: ["flux", "validations", "facture_encaisse", "budgets", "affaires", "projets", "echeances_fiscales", "equipe_jour", "taches_equipe", "encaissements", "depenses_nature", "rapports", "operations", "anciennete", "effectif_service", "echeances_rh"],
+  },
+  associes: {
+    titre: "Associés",
+    categories: ["associe"],
+    raccourcis: ["bilan"],
+    indicateurs: ["bilan_chiffre_affaires", "bilan_resultat", "bilan_tresorerie", "bilan_projets_livres", "bilan_clients_factures", "bilan_effectif"],
+    cartes: ["bilan_chiffre_affaires", "bilan_tendance", "bilan_ameliore", "bilan_recule", "bilan_projets", "reunions"],
   },
   comptable: {
     titre: "Comptabilité",

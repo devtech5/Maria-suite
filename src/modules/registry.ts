@@ -384,6 +384,18 @@ export const MODULES: ModuleDefinition[] = [
   },
 
   {
+    key: "bilan",
+    name: "Bilan général",
+    layer: "socle",
+    // Aucun chiffre ne se saisit : tout se lit dans les modules, à la date
+    // voulue. Seule exception, un exercice que l'application ne porte pas en
+    // entier : la direction en saisit les totaux pour s'y comparer.
+    status: "en_cours",
+    requires: [],
+    description: "Vue d'ensemble de l'entreprise pour la PDG et ses associés, par secteur et par pôle, comparée au point précédent.",
+  },
+
+  {
     key: "budgets",
     name: "Budgets des départements",
     layer: "socle",

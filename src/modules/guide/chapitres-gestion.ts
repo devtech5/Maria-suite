@@ -1486,6 +1486,38 @@ export const CHAPITRES_GESTION: Chapitre[] = [
     quiz: [],
   },
   {
+    cle: "bilan",
+    titre: "Bilan",
+    entree: "/bilan",
+    resume: "L'entreprise d'un seul regard, comparée au point précédent. Pour la PDG et ses associés.",
+    sections: [
+      {
+        ancre: "lire",
+        titre: "Lire le bilan général",
+        chemin: "/bilan",
+        texte: [
+          "Choisissez l'exercice, puis l'année entière, un semestre ou un trimestre. Chaque chiffre est comparé au point précédent : la même période un an avant, ou la période juste avant. Une période en cours se compare au même nombre de jours.",
+          "Une évolution en vert est une bonne nouvelle, en rouge une mauvaise : moins de créances est en vert. Un chiffre qui informe sans se juger, comme l'effectif, reste en gris.",
+          "« Point précédent incomplet » veut dire que l'application n'a pas toutes les données de cette période : aucun écart n'est alors calculé.",
+        ],
+      },
+      {
+        ancre: "reference",
+        titre: "Saisir les chiffres d'un exercice passé",
+        texte: [
+          "Quand l'application ne porte pas l'année précédente en entier, un lien permet d'en saisir les totaux. Laissez vide ce que vous ignorez. Ces chiffres sont marqués d'un astérisque et ne touchent à aucune écriture.",
+          "La saisie demande aussi le droit d'enregistrer des écritures comptables : un associé lit le bilan, il ne le modifie pas.",
+        ],
+      },
+      {
+        ancre: "imprimer",
+        titre: "Imprimer pour une réunion",
+        texte: ["« Imprimer ou enregistrer en PDF » donne le bilan sur papier à en-tête, montants au franc près. L'actif et le passif restent dans Comptabilité, États financiers."],
+      },
+    ],
+    quiz: [],
+  },
+  {
     cle: "entreprise",
     titre: "Entreprise",
     entree: "/entreprise",

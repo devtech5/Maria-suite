@@ -81,9 +81,10 @@ export const DROITS_RECEPTION: readonly Droit[] = [
 
 /**
  * La direction : les droits du gérant, et la première validation des budgets
- * des départements. La seconde reste à la comptabilité : deux regards.
+ * des départements. La seconde reste à la comptabilité : deux regards. Et le
+ * bilan général, que le gérant n'a pas.
  */
-const DROITS_DIRECTION: readonly Droit[] = [...droitsDe("gerant").filter((d) => d !== "budgets.comptabilite.valider"), "budgets.direction.valider"];
+const DROITS_DIRECTION: readonly Droit[] = [...droitsDe("gerant").filter((d) => d !== "budgets.comptabilite.valider"), "budgets.direction.valider", "bilan.consulter"];
 
 export interface FamillePoste {
   cle: string;

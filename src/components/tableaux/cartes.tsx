@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { libelleEcheance, LIBELLE_ECHEANCE } from "@/components/actifs/liste-echeances";
 import { STATUT_ACTIF } from "@/components/actifs/statut";
+import { CourbeChiffreAffaires, Evolutions, ProjetsEnCours, Tendance } from "@/components/bilan/blocs";
 import { Anneau, Barres, Courbes } from "@/components/ui/graphiques";
 import { Pastille, type TonPastille } from "@/components/ui/primitives";
 import { fmt, fmtCompact, fmtDateIso, fmtEntier } from "@/lib/format";
@@ -66,6 +67,35 @@ async function presenceSemaine() {
 }
 
 export const CARTES_RENDUES: Record<CleCarte, () => Promise<ReactNode>> = {
+  // ------------------------------------------------------------- bilan
+  bilan_chiffre_affaires: async () => {
+    const b = await d.bilan();
+    return (
+      <Contenu titre="Chiffre d'affaires, mois par mois" sousTitre={`Exercice ${b.periode.exercice}, hors taxes`} href="/bilan" lien="Bilan">
+        <CourbeChiffreAffaires bilan={b} />
+      </Contenu>
+    );
+  },
+  bilan_tendance: async () => (
+    <Contenu titre="Tendance générale" href="/bilan" lien="Bilan">
+      <Tendance bilan={await d.bilan()} empile />
+    </Contenu>
+  ),
+  bilan_ameliore: async () => (
+    <Contenu titre="Ce qui s'améliore" href="/bilan" lien="Bilan">
+      <Evolutions chiffres={(await d.bilan()).chiffres} sens="mieux" />
+    </Contenu>
+  ),
+  bilan_recule: async () => (
+    <Contenu titre="Ce qui recule" href="/bilan" lien="Bilan">
+      <Evolutions chiffres={(await d.bilan()).chiffres} sens="moins_bien" />
+    </Contenu>
+  ),
+  bilan_projets: async () => (
+    <Contenu titre="Projets en cours" href="/bilan" lien="Bilan">
+      <ProjetsEnCours projets={(await d.bilan()).enCours} max={5} />
+    </Contenu>
+  ),
   // ------------------------------------------------------------ finance
   flux: async () => {
     const f = await d.fluxMensuels();
