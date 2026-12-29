@@ -562,6 +562,14 @@
 .notification-entree {
   animation: notification-entree 0.25s ease-out;
 }
+/* Écran de bienvenue après la connexion : le message monte doucement. */
+@keyframes bienvenue-entree {
+  from { opacity: 0; transform: translateY(0.75rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.bienvenue-entree {
+  animation: bienvenue-entree 0.5s ease-out;
+}
 @keyframes notification-delai {
   from { transform: scaleX(1); }
   to { transform: scaleX(0); }
