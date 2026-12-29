@@ -32,6 +32,7 @@ export async function accesChantier(projetId: string) {
   const enPoste = equipe.some((m) => m.actif && m.userId === session.userId);
   return {
     session,
+    gestionnaire,
     projet,
     equipe,
     voir: consulter || enPoste || estChef(acteur, projet),
