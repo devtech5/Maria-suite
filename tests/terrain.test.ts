@@ -12,6 +12,7 @@ import {
   peutSaisirPour,
   PREUVES_MAX,
   projetOuvertAuTerrain,
+  titreDuChef,
   type MembreRole,
 } from "@/modules/projets/terrain-regles";
 
@@ -29,6 +30,15 @@ const equipe: MembreRole[] = [
   { userId: null, role: "agent", actif: true },
   { userId: "parti", role: "agent", actif: false },
 ];
+
+describe("titre de qui conduit le projet", () => {
+  it("suit le poste « Responsable projet », et garde « Chef de projet » sinon", () => {
+    expect(titreDuChef("Responsable projet")).toBe("Responsable projet");
+    expect(titreDuChef(" responsable  Projet ")).toBe("Responsable projet");
+    expect(titreDuChef("Architecte d'intérieur")).toBe("Chef de projet");
+    expect(titreDuChef(null)).toBe("Chef de projet");
+  });
+});
 
 describe("droits sur l'équipe", () => {
   it("laisse le chef de projet et l'encadrement confier du personnel, pas les autres", () => {

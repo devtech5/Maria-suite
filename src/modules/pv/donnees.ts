@@ -10,6 +10,7 @@ import { cheminDe, deposer, supprimer, urlSignee } from "@/lib/stockage";
 import { reunionParticipants, reunions } from "@/modules/meeting/schema";
 import { employees, services } from "@/modules/personnes/schema";
 import { projets } from "@/modules/projets/schema";
+import { titreDuChef } from "@/modules/projets/terrain-regles";
 import { membresProjet } from "@/modules/projets/terrain-schema";
 import { jourLocal } from "@/modules/presences/calcul";
 import { relancePermise } from "@/modules/reglement/regles";
@@ -125,9 +126,14 @@ async function equipeEnParticipants(tx: Executant, organizationId: string, proje
   const liste: Participant[] = [];
   const vus = new Set<string>();
   if (projet.responsableUserId) {
-    const [chef] = await tx.select({ nom: users.fullName }).from(users).where(eq(users.id, projet.responsableUserId));
+    const [chef] = await tx
+      .select({ nom: users.fullName, poste: employees.poste })
+      .from(users)
+      .leftJoin(employees, and(eq(employees.userId, users.id), eq(employees.organizationId, organizationId), eq(employees.actif, true), isNull(employees.deletedAt)))
+      .where(eq(users.id, projet.responsableUserId))
+      .limit(1);
     if (chef) {
-      liste.push({ nom: chef.nom, qualite: "Chef de projet", presence: "present", userId: projet.responsableUserId });
+      liste.push({ nom: chef.nom, qualite: titreDuChef(chef.poste), presence: "present", userId: projet.responsableUserId });
       vus.add(projet.responsableUserId);
     }
   }
