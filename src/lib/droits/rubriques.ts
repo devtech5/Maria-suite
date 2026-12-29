@@ -63,7 +63,7 @@ export interface RubriqueReservee {
 export const RUBRIQUES_RESERVEES: readonly RubriqueReservee[] = [
   {
     secteur: "finance",
-    ouvertes: ["/tresorerie/caisse"],
+    ouvertes: ["/tresorerie/caisse", "/budgets"],
     categories: ["comptable", "finance"],
   },
   {

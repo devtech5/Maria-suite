@@ -46,6 +46,7 @@ export * from "@/modules/perdiem/schema";
 export * from "@/modules/tresorerie/schema";
 export * from "@/modules/tresorerie/plafonds-schema";
 export * from "@/modules/achats/schema";
+export * from "@/modules/budgets/schema";
 export * from "@/modules/paie/schema";
 export * from "@/modules/fiscalite/schema";
 export * from "@/modules/missions/schema";
