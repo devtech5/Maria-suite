@@ -1219,6 +1219,8 @@ on ne valide que ce qu'on a lu. Chaque pas va dans `etapes_budget`.
 Droits : `budgets.consulter` et `budgets.preparer` à tous (`DROITS_DE_TOUS`,
 son département seulement), `budgets.direction.valider` (PDG, direction ;
 PAS le gérant), `budgets.comptabilite.valider` (comptable, finance, gérant).
+La réceptionniste n'établit aucun budget : l'entrée lui est retirée
+(`ENTREES_RETIREES`, `rubriques.ts`), menu, tableau de bord, page et actions.
 
 Un budget prévoit, il n'engage rien : il ne bloque aucune dépense et
 `refusPlafond` ne s'y applique pas. Réalisé (`depenses.ts`) : bons décaissés,
