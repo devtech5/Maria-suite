@@ -21,6 +21,7 @@ import {
   retirerSaisie,
   saisiesLocales,
 } from "./base-locale";
+import { envoyerBrouillonsEnAttente } from "./brouillons-visite";
 import type { Instantane } from "./instantane";
 import { EN_TETE_SYNCHRO, LOT_MAX, type ReponseMutation } from "./regles";
 
@@ -95,6 +96,11 @@ async function executer(): Promise<BilanSynchro> {
         }
       }
     }
+
+    const visites = await envoyerBrouillonsEnAttente();
+    bilan.envoyees += visites.envoyes;
+    bilan.refusees += visites.refuses;
+    bilan.conflits += visites.conflits;
 
     if (bilan.envoyees + bilan.refusees + bilan.conflits > 0) inst = await appeler<Instantane>("/api/sync/tirer");
     await enregistrerInstantane(inst);

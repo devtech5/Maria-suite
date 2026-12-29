@@ -1420,6 +1420,22 @@ activité, `commercial.prospection.superviser` pour celle de tous.
 - Une passation par affaire gagnée. L'acceptation par les travaux ouvre le projet ; le commercial n'en crée pas.
 - Un devis se relance après 5 jours **ouvrés** (`limiteRelanceDevis`, `crm/regles.ts`).
 
+## Rapports de visite
+
+`src/modules/projets/visites*.ts` (règles pures : `visites-regles.ts`), écrans `src/components/visites`, menu
+`/projets/visites`, onglet « Visites » du projet, impression `/imprimer/rapport-visite/[id]`. Une visite porte sur UN
+site ou un terrain et peut précéder le projet : ne pas la confondre avec les relevés, le suivi ou le journal.
+
+- Droits : `projet.consulter` rédige, `projet.gerer` relit. Un brouillon ne se lit que par son auteur.
+- Brouillon, transmis (le numéro `RV-AAAA-NNNNN` naît ici), à corriger, validé (figé, sauf la réception des pièces).
+- Deux modèles, une seule forme de données (`DonneesVisite`) : passer du complet au court ne perd rien.
+- **Un seul écran de saisie**, `EditeurVisite`, en ligne et dans `/hors-ligne`. Il passe par `/api/visites` et non par
+  des actions serveur : contenu, photos manquantes, puis transmission, chaque pas rejouable (ids nés sur l'appareil).
+- Brouillons et photos sur l'appareil : base IndexedDB `maria-visites`, chiffrée par la clé du compte
+  (`brouillons-visite.ts`), envoyée par `synchroniser`, effacée à la déconnexion.
+- Le numéro d'une photo se calcule (`numerosPhotos`), il ne se stocke ni ne se tape.
+- Les recommandations générales sont un texte unique : `visites-recommandations.ts`.
+
 ## Espace technicien BTP
 
 `src/modules/technicien` : préparation, rapport de la semaine et contrôles d'un chantier. Menu `/projets/technicien`,

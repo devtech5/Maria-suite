@@ -26,6 +26,7 @@ export const TYPES_FICHE = {
   bordereau: "Bordereau de transmission",
   courrier: "Courrier",
   rapport_commercial: "Rapport commercial",
+  rapport_visite: "Rapport de visite",
   plan_travail: "Plan de travail du technicien",
   hebdo_chantier: "Rapport hebdomadaire de chantier",
   controle_chantier: "Contrôle de chantier",
@@ -189,6 +190,7 @@ export const CIRCUITS_DEPART: Record<TypeFiche, readonly Depart[]> = {
   bordereau: [{ place: "remis", qualite: "Remis par" }, { place: "recu", qualite: "Reçu par" }],
   courrier: [{ place: "signataire", qualite: "Le signataire" }],
   rapport_commercial: [{ place: "commercial", qualite: "Le commercial" }, { place: "gerant", qualite: "Le Gérant" }],
+  rapport_visite: [{ place: "redacteur", qualite: "Le rédacteur" }, { place: "responsable_projets", qualite: "Le responsable de projets" }],
   plan_travail: [{ place: "technicien", qualite: "Le technicien" }, { place: "responsable_travaux", qualite: "Le responsable des travaux" }],
   hebdo_chantier: [{ place: "technicien", qualite: "Le technicien" }, { place: "responsable_travaux", qualite: "Le responsable des travaux" }],
   controle_chantier: [

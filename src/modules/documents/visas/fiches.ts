@@ -11,6 +11,7 @@ import type { AttestationTravail } from "@/modules/personnes/attestations-donnee
 import type { ContratTravail } from "@/modules/personnes/contrats-donnees";
 import type { CongeAImprimer, PermissionAImprimer } from "@/modules/presences/requetes";
 import type { PageJournal } from "@/modules/projets/journal";
+import type { VisiteVue } from "@/modules/projets/visites";
 import type { EvaluationComplete } from "@/modules/taches/evaluations";
 import type { RapportComplet } from "@/modules/taches/rapports";
 import type { LigneTransmission } from "@/modules/transmissions/requetes";
@@ -291,6 +292,23 @@ export function ficheRapportCommercial(t: Titulaires, r: RapportVu): FicheAViser
     cases: casesDe("rapport_commercial", {
       commercial: { nom: r.commercial, comptes: [r.commercialUserId] },
       gerant: { ...t.du("Gérant"), droits: ["commercial.prospection.superviser"] },
+    }),
+  };
+}
+
+export function ficheRapportVisite(t: Titulaires, r: VisiteVue): FicheAViser {
+  return {
+    type: "rapport_visite",
+    cle: r.id,
+    numero: r.numero ?? "",
+    titre: `${r.site}, ${jour(r.jour)}`,
+    lien: `/imprimer/rapport-visite/${r.id}`,
+    // La réception d'une pièce n'est pas le fond du rapport : `donnees` n'en porte que les noms.
+    faits: r.donnees,
+    fermee: r.statut === "brouillon" || r.statut === "a_corriger",
+    cases: casesDe("rapport_visite", {
+      redacteur: { nom: r.redacteur, comptes: [r.redigeParUserId], date: r.transmisLe },
+      responsable_projets: { ...t.du("Responsable projet"), droits: ["projet.gerer"], date: r.statut === "valide" ? r.reluLe : null },
     }),
   };
 }

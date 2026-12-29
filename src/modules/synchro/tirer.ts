@@ -14,6 +14,7 @@ import { chantiersOuverts, intervenantsActifs, journauxDuProjet, pageDuJour, pre
 import { accesChantier } from "@/modules/projets/journal-acces";
 import { FRACTIONS_JOURNEE, LIBELLE_METEO, LIBELLE_STATUT_JOURNAL, METEOS } from "@/modules/projets/journal-regles";
 import { journauxChantier } from "@/modules/projets/journal-schema";
+import { choixVisite } from "@/modules/projets/visites";
 import { jourLocal } from "@/modules/presences/calcul";
 import { listerTaches } from "@/modules/taches/requetes";
 import { NATURES_BON } from "@/modules/tresorerie/calcul";
@@ -144,6 +145,9 @@ export async function instantanePour(s: Session): Promise<Instantane> {
     }));
   }
 
+  // ----------------------------------------------------- rapports de visite
+  const visites = moduleOuvert("projet") && visible("/projets/visites") && (await peut("projet.consulter")) ? await choixVisite(org) : null;
+
   return {
     format: 1,
     genereLe: new Date().toISOString(),
@@ -161,5 +165,6 @@ export async function instantanePour(s: Session): Promise<Instantane> {
     taches,
     bons,
     annuaire,
+    visites,
   };
 }
