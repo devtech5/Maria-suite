@@ -136,6 +136,7 @@ const TABLES_ATTENDUES = [
   "sessions",
   "sessions_caisse",
   "signataires",
+  "suivi_direction",
   "zones_signature",
   "evenements_signature",
   "signatures_enregistrees",

@@ -268,6 +268,16 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         etapes: ["Cliquez « Imprévu / Urgent ».", "Indiquez l'objet et l'heure ; lisez les rendez-vous touchés.", "Cliquez « Placer en priorité ».", "Replacez ensuite les rendez-vous de la bande orange."],
       },
       {
+        ancre: "suivi",
+        titre: "Le suivi de la Présidente",
+        chemin: "/planning/agenda/suivi",
+        texte: [
+          "Trois tableaux pour l'assistant(e) de direction : les réunions, tirées de l'agenda, les décisions, et le plan d'action de la semaine en huit rubriques. Chacun s'imprime sur papier à en-tête.",
+          "Une action confiée à un collaborateur devient une tâche chez lui. Quand il la termine, la ligne passe à « Réalisée ». Ce qui n'est pas réalisé revient de lui-même la semaine suivante.",
+        ],
+        etapes: ["Dans l'agenda, cliquez « Suivi des décisions ».", "Cliquez « Décision ou action » et choisissez le responsable et l'échéance.", "En cas de retard, cliquez « Relancer »."],
+      },
+      {
         ancre: "departements",
         titre: "Le planning d'un département",
         chemin: "/planning/departements",

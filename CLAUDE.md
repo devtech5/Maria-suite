@@ -781,6 +781,14 @@ qui fait quoi, qui est sorti, qui est disponible, heure par heure.
   proposé, validé ou à corriger, sur des projets `en_cours`. Le département
   propose, le droit `planning.departement.valider` décide, jamais sur sa
   propre proposition sauf le propriétaire (`gestesDepartement`).
+- **Suivi de la Présidente** (`/planning/agenda/suivi`, à qui tient
+  l'agenda ; `suivi-regles.ts`, `suivi.ts`) : UN registre (`suivi_direction`),
+  trois lectures d'après les modèles de l'assistante : réunions (tirées de
+  l'agenda), décisions, plan d'action de la semaine en huit rubriques. Rien ne
+  se recopie d'une semaine à l'autre : une ligne figure au plan de sa première
+  semaine jusqu'à sa clôture (`auPlan`). Confiée à un collaborateur, elle
+  devient une tâche ; le statut se lit des deux côtés (`statutEffectif`).
+  Impression paysage `/imprimer/suivi-direction?vue=&semaine=`.
 
 ## Anniversaires des collaborateurs
 
