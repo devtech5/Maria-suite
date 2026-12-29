@@ -32,6 +32,7 @@ import { relancerDossierApresReponse } from "@/modules/comptabilite/dossier";
 import { rappelerEcheancesApresReponse } from "@/modules/comptabilite/programme";
 import { relancerSignaturesApresReponse } from "@/modules/documents/signatures/relances";
 import { relancerPreuvesApresReponse } from "@/modules/tresorerie/rappels-preuves";
+import { jourLocal } from "@/modules/presences/calcul";
 
 /**
  * Coque des écrans de gestion.
@@ -89,13 +90,14 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
     ? cheminsAide(chapitresPour(CHAPITRES, visibles.flatMap((g) => g.modules.map((m) => m.href))), RACINES)
     : null;
 
-  // L'exercice reste figé tant que le module comptable ne gère pas la clôture :
-  // proposer d'en changer avant de savoir le faire serait un leurre.
+  // L'exercice suit l'année civile et ne se choisit pas encore ici : proposer
+  // d'en changer avant de savoir le faire serait un leurre.
+  const annee = jourLocal(new Date()).slice(0, 4);
   const exerciceCourant: OptionSelecteur = {
-    id: "2026",
-    libelle: "Exercice 2026",
+    id: annee,
+    libelle: `Exercice ${annee}`,
     badge: "ouvert",
-    detail: "Du 01/01/2026 au 31/12/2026",
+    detail: `Du 01/01/${annee} au 31/12/${annee}`,
   };
 
   return (
