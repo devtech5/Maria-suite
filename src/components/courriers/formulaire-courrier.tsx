@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 
 import { CourrierDocument, type ContenuCourrier } from "@/components/impression/courrier-document";
 import { ApercuA4 } from "@/components/impression/feuille-a4";
 import { Champ, CLASSE_CHAMP, CLASSE_CHAMP_COMPACT } from "@/components/ui/primitives";
+import { versJeton } from "@/components/ui/televersements";
 import type { IdentiteEntreprise } from "@/lib/identite";
-import { enregistrerCourrier, type EtatCourrier } from "@/modules/documents/actions-courriers";
+import { enregistrerCourrier, type EtatCourrier } from "@/modules/courriers/actions";
 import {
   estPoliceCourrier,
   LONGUEUR_MAX_CORPS,
@@ -21,6 +23,8 @@ import {
   type PoliceCourrier,
 } from "@/modules/documents/courriers-calcul";
 
+import { ImporterCourrier, type Import } from "./importer-courrier";
+
 const CLASSE_ZONE =
   "w-full rounded-lg border border-[var(--filet)] bg-[var(--fond)] px-3.5 py-2.5 text-sm leading-relaxed outline-none focus:border-marque-500";
 
@@ -34,19 +38,32 @@ const CLASSE_ZONE =
  * Police et taille se règlent pour toute la lettre, au-dessus du corps :
  * l'aperçu suit à chaque clic. Changer de police propose sa taille conseillée,
  * sauf si la taille avait déjà été réglée à la main.
+ *
+ * `importer` : l'écran s'ouvre sur le choix du fichier ; son contenu, lu dans
+ * le navigateur, remplit ensuite ce même formulaire, à relire. Le fichier part
+ * avec l'enregistrement et reste joint au courrier.
  */
 export function FormulaireCourrier({
   id,
   initial,
   identite,
+  importer = false,
+  enReponseA,
 }: {
   /** Absent pour un nouveau courrier. */
   id?: string;
-  initial: ContenuCourrier;
+  initial: ContenuCourrier & { confidentiel?: boolean };
   identite: IdentiteEntreprise;
+  importer?: boolean;
+  /** Le courrier auquel celui-ci répond. */
+  enReponseA?: string;
 }) {
-  const [contenu, setContenu] = useState<ContenuCourrier>(initial);
-  const [etat, action, enCours] = useActionState<EtatCourrier, FormData>(enregistrerCourrier, {});
+  const [contenu, setContenu] = useState<ContenuCourrier & { confidentiel?: boolean }>(initial);
+  const [lu, setLu] = useState<Import | null>(null);
+  const [etat, action, enCours] = useActionState<EtatCourrier, FormData>(async (precedent, donnees) => {
+    if (lu) donnees.set("original", await versJeton(lu.fichier));
+    return enregistrerCourrier(precedent, donnees);
+  }, {});
   const police: PoliceCourrier = estPoliceCourrier(contenu.police) ? contenu.police : POLICE_PAR_DEFAUT;
   const taille = contenu.taillePolice ?? TAILLE_PAR_DEFAUT;
 
@@ -77,10 +94,51 @@ export function FormulaireCourrier({
     };
   }
 
+  if (importer && !lu) {
+    return (
+      <ImporterCourrier
+        onLu={(resultat) => {
+          const c = resultat.courrier;
+          setContenu((avant) => ({
+            ...avant,
+            lieu: c.lieu ?? avant.lieu,
+            dateCourrier: c.dateCourrier ?? avant.dateCourrier,
+            destinataire: c.destinataire,
+            objet: c.objet ?? "",
+            corps: c.corps,
+            // Le signataire et sa fonction vont ensemble : jamais le nom de l'un avec le titre de l'autre.
+            ...(c.signataire && { signataire: c.signataire, fonction: c.fonction }),
+          }));
+          setLu(resultat);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="grid gap-5 2xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
       <form action={action} className="space-y-4 rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-4 print:hidden">
         {id && <input type="hidden" name="id" value={id} />}
+        {enReponseA && <input type="hidden" name="enReponseA" value={enReponseA} />}
+
+        {lu && (
+          <div className="rounded-xl bg-valide-50 px-3.5 py-3 text-sm">
+            <p className="font-semibold text-valide-600">Contenu récupéré de « {lu.fichier.name} »</p>
+            <p className="mt-1 text-[var(--encre-douce)]">
+              {lu.optique ? "Le texte a été lu sur une image : relisez surtout les noms, les chiffres et les dates." : "Relisez avant d'enregistrer."} Le fichier restera joint au courrier.
+            </p>
+            {lu.avertissement && <p className="mt-1 font-medium text-alerte-600">{lu.avertissement}</p>}
+            {lu.courrier.ecarte.length > 0 && (
+              <details className="mt-2">
+                <summary className="cursor-pointer font-medium">Lignes laissées de côté ({lu.courrier.ecarte.length})</summary>
+                <p className="mt-1 whitespace-pre-line text-xs text-[var(--encre-douce)]">{lu.courrier.ecarte.join("\n")}</p>
+              </details>
+            )}
+            <button type="button" onClick={() => setLu(null)} className="mt-2 font-semibold text-marque-600 hover:underline">
+              Choisir un autre fichier
+            </button>
+          </div>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Champ libelle="Lieu">
@@ -197,6 +255,14 @@ export function FormulaireCourrier({
           </Champ>
         </div>
 
+        <label className="flex items-start gap-3 rounded-lg border border-[var(--filet)] p-3 text-sm">
+          <input type="checkbox" name="confidentiel" checked={contenu.confidentiel ?? false} onChange={(e) => setContenu((c) => ({ ...c, confidentiel: e.target.checked }))} className="mt-0.5 size-5 shrink-0" />
+          <span>
+            <span className="font-semibold">Confidentiel</span>
+            <span className="block text-xs text-[var(--encre-faible)]">Seuls vous, le signataire, les destinataires et le propriétaire de l&apos;entreprise le lisent.</span>
+          </span>
+        </label>
+
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="submit"
@@ -205,7 +271,12 @@ export function FormulaireCourrier({
           >
             {enCours ? "Enregistrement…" : id ? "Enregistrer les corrections" : "Enregistrer et numéroter"}
           </button>
-          {etat.erreur && <p className="text-sm text-danger-600">{etat.erreur}</p>}
+          {id && (
+            <Link href={`/courriers/${id}`} className="text-sm font-semibold text-[var(--encre-douce)] hover:underline">
+              Annuler
+            </Link>
+          )}
+          {etat.erreur && <p role="alert" className="text-sm text-danger-600">{etat.erreur}</p>}
           {etat.message && !etat.erreur && <p className="text-sm text-valide-600">{etat.message}</p>}
         </div>
       </form>
