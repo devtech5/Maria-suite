@@ -897,11 +897,9 @@ s'imprime sur papier à en-tête (`/imprimer/registre-visiteurs`) : écran et
 feuille lisent les mêmes filtres par `lireRegistreVisites`. « Modifier » sur la fiche (`modifierVisitePour`) corrige
 identité, motif, pièce et heures, tracé avant/après. Photos recto, verso et visiteur prises par la
 caméra : RETIRÉES le 29 décembre 2026 à la demande du propriétaire, le numéro
-de la pièce suffit. Ne pas les remettre. Celles déjà prises restent sur la
-fiche, ouvertes par URL signée de deux minutes, chaque ouverture tracée,
-jusqu'à leur effacement.
+de la pièce suffit (données personnelles, loi 2013-450, ARTCI). Ne pas les remettre.
 
-**Photos d'avant effacées trois mois après la visite** (loi 2013-450, ARTCI) :
+**Toutes les photos d'avant sont effacées**, sur sa décision du même jour :
 `purgerApresReponse` dans la coque de gestion (au plus une fois l'heure et
 par processus), fichiers d'abord, puis chemins à nul et
 `photos_effacees_le` ; le registre reste. Badge au format carte

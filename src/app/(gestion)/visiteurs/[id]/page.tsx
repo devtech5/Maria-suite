@@ -7,20 +7,18 @@ import { ArriveeAttendue } from "@/components/visiteurs/arrivee-attendue";
 import { CopierLienQr } from "@/components/visiteurs/copier-lien-qr";
 import { TON_STATUT } from "@/components/visiteurs/liste-visites";
 import { ChampsVisite } from "@/components/visiteurs/champs-visite";
-import { PhotosVisite } from "@/components/visiteurs/photos-visite";
 import { FormulaireRepliable } from "@/components/ui/operations";
 import { EnTetePage, Pastille } from "@/components/ui/primitives";
 import { heureLocale, jourLocal } from "@/modules/presences/calcul";
 import { accesVisiteurs } from "@/modules/visiteurs/acces";
 import { modifierVisite } from "@/modules/visiteurs/actions";
-import { LIBELLE_STATUT, PIECES_IDENTITE, dureeLisible, dureeMinutes, effacementDes, typePieceValide } from "@/modules/visiteurs/regles";
+import { LIBELLE_STATUT, PIECES_IDENTITE, dureeLisible, dureeMinutes, typePieceValide } from "@/modules/visiteurs/regles";
 import { accueilsDe, journeeDe, personnesVisitables, visiteDe } from "@/modules/visiteurs/requetes";
 
 export const metadata: Metadata = { title: "Visite" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const QUAND = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeStyle: "short", timeZone: "Africa/Abidjan" });
-const JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Abidjan" });
 
 /**
  * La fiche d'une visite. L'accueil y voit la pièce ; qui a
@@ -108,22 +106,6 @@ export default async function PageVisite({ params, searchParams }: PageProps<"/v
           </div>
         ))}
       </dl>
-
-      {accueil && (v.photosEffaceesLe || Object.values(v.photos).some(Boolean)) && (
-        <section className="rounded-2xl border border-[var(--filet)] bg-[var(--surface)] p-5 shadow-sm">
-          <h2 className="mb-1 font-bold">Photos</h2>
-          {v.photosEffaceesLe ? (
-            <p className="text-sm text-[var(--encre-douce)]">Photos effacées le {JOUR.format(v.photosEffaceesLe)}, trois mois après la visite. Le registre reste.</p>
-          ) : (
-            <>
-              <p className="mb-3 text-xs text-[var(--encre-faible)]">
-                Effacées d&apos;elles-mêmes le {JOUR.format(effacementDes(v.arriveeLe ?? maintenant))}. Chaque ouverture est inscrite au journal.
-              </p>
-              <PhotosVisite visiteId={v.id} presentes={v.photos} />
-            </>
-          )}
-        </section>
-      )}
 
       <p className="mt-6 text-sm">
         <Link href={accueil ? `/visiteurs?accueil=${v.accueilId}` : "/visiteurs/rendez-vous"} className="font-semibold text-marque-600 hover:underline">
