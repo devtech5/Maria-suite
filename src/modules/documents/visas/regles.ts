@@ -26,6 +26,9 @@ export const TYPES_FICHE = {
   bordereau: "Bordereau de transmission",
   courrier: "Courrier",
   rapport_commercial: "Rapport commercial",
+  plan_travail: "Plan de travail du technicien",
+  hebdo_chantier: "Rapport hebdomadaire de chantier",
+  controle_chantier: "Contrôle de chantier",
 } as const;
 
 export type TypeFiche = keyof typeof TYPES_FICHE;
@@ -186,6 +189,13 @@ export const CIRCUITS_DEPART: Record<TypeFiche, readonly Depart[]> = {
   bordereau: [{ place: "remis", qualite: "Remis par" }, { place: "recu", qualite: "Reçu par" }],
   courrier: [{ place: "signataire", qualite: "Le signataire" }],
   rapport_commercial: [{ place: "commercial", qualite: "Le commercial" }, { place: "gerant", qualite: "Le Gérant" }],
+  plan_travail: [{ place: "technicien", qualite: "Le technicien" }, { place: "responsable_travaux", qualite: "Le responsable des travaux" }],
+  hebdo_chantier: [{ place: "technicien", qualite: "Le technicien" }, { place: "responsable_travaux", qualite: "Le responsable des travaux" }],
+  controle_chantier: [
+    { place: "technicien", qualite: "Le technicien" },
+    { place: "responsable_travaux", qualite: "Le responsable des travaux" },
+    { place: "client", qualite: "Le client ou son représentant", mention: "Nom et qualité" },
+  ],
 };
 
 /** Les cases de départ d'une fiche, chacune avec qui la signe. */

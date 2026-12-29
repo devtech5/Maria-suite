@@ -1365,6 +1365,20 @@ activité, `commercial.prospection.superviser` pour celle de tous.
 - Une passation par affaire gagnée. L'acceptation par les travaux ouvre le projet ; le commercial n'en crée pas.
 - Un devis se relance après 5 jours **ouvrés** (`limiteRelanceDevis`, `crm/regles.ts`).
 
+## Espace technicien BTP
+
+`src/modules/technicien` : préparation, rapport de la semaine et contrôles d'un chantier. Menu `/projets/technicien`,
+onglets `/projets/[id]/preparation`, `/hebdo` et `/controles`, impressions `/imprimer/plan-travail`, `/hebdo-chantier` et
+`/controle-chantier`. L'accès est celui du journal (`accesChantier`) : `rediger` écrit, `valider` déclare prêt et vise.
+
+- Les étapes et le matériel du plan sont des listes du code (`ETAPES`, `MATERIEL`) ; la base garde leurs **clés**. On
+  change un libellé, jamais une clé.
+- Un chantier n'est « prêt » que si `manquesAuDemarrage` est vide. C'est une déclaration : elle ne bloque ni le projet
+  ni le journal.
+- Le rapport de la semaine ADDITIONNE les fiches journalières (`chiffresDesFiches`), il ne se saisit pas. Suivi et
+  journal du même jour : l'effectif le plus élevé, jamais la somme. Transmis, ses chiffres sont figés.
+- Un contrôle ne se modifie pas. Chaque point non conforme crée sa réserve ; la lever demande une note.
+
 ## Journal et pointage de chantier
 
 `src/modules/projets/journal*.ts` (règles pures dans `journal-regles.ts`,

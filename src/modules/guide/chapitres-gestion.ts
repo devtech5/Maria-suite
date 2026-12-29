@@ -460,6 +460,26 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         texte: ["Quand un commercial gagne une affaire, il vous en confie le dossier : travaux vendus, délais promis, pièces remises et points de vigilance. « Accepter et ouvrir le chantier » crée le projet avec son client ; « Demander un complément » renvoie le dossier avec ce qui manque."],
       },
       {
+        ancre: "technicien",
+        titre: "Espace technicien : préparer un chantier",
+        chemin: "/projets/technicien",
+        texte: [
+          "« Espace technicien » montre, pour chaque chantier ouvert, où en sont la préparation, le rapport de la semaine et les réserves à lever.",
+          "L'onglet « Préparation » d'un chantier porte le plan de travail : quinze jours d'études (plans, faisabilité, métré, DQE, déboursé sec), puis sept jours de planification (tâches, consultations, planning, commandes, installation, consignes). « Remplir la préparation » donne l'avis de faisabilité, les contraintes et le matériel réuni : protections et appareils de contrôle.",
+          "Quand tout est réuni, le conducteur de travaux déclare le chantier prêt à démarrer. Tant qu'il manque quelque chose, l'écran dit quoi.",
+        ],
+        etapes: ["Ouvrir le plan de travail.", "Cocher chaque étape faite et indiquer le matériel réuni.", "Faire déclarer le chantier prêt à démarrer."],
+      },
+      {
+        ancre: "controles-hebdo",
+        titre: "Contrôles, réserves et rapport de la semaine",
+        texte: [
+          "« Nouveau contrôle », dans l'onglet « Contrôles », sert à la qualité, à la sécurité et à la réception d'un ouvrage. Chaque point non conforme ouvre une réserve avec sa date limite ; « Lever » la ferme en disant ce qui a été corrigé. Un contrôle enregistré ne se réécrit pas : on en refait un.",
+          "L'onglet « Rapport hebdo » additionne les fiches journalières : jours tenus, journées d'ouvrier, quantités exécutées, livraisons, incidents, contrôles. Il reste à écrire le bilan, les difficultés, les besoins et la semaine suivante, puis à transmettre au conducteur de travaux. Les chiffres se figent alors.",
+          "Plan de travail, rapport et procès-verbal de contrôle s'impriment en A4 et se signent dans l'application.",
+        ],
+      },
+      {
         ancre: "suivi-travaux",
         titre: "Suivi des travaux : la fiche journalière",
         chemin: "/projets/suivi",
