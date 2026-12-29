@@ -445,6 +445,15 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         etapes: ["Remplir la bibliothèque d'ouvrages.", "Ajouter les postes et leurs quantités.", "Imprimer le DQE ou le bordereau, puis préparer le devis."],
       },
       {
+        ancre: "avancement-projet",
+        titre: "Avancement d'un projet",
+        chemin: "/projets",
+        texte: [
+          "Chaque projet porte une barre d'avancement, dans la liste et en tête de sa fiche. Le pourcentage vient de la source la plus précise : les tâches relevées dans l'onglet « Planning », sinon la dernière situation de travaux rapportée au marché, sinon le pourcentage écrit au journal de chantier. La source et sa date s'affichent dessous ; un projet terminé est à 100 %.",
+          "« Non renseigné » ne veut pas dire 0 % : aucune des trois sources n'a encore été remplie. L'avancement des travaux ne se confond pas avec la part du budget dépensée, affichée plus bas.",
+        ],
+      },
+      {
         ancre: "planning-projet",
         titre: "Planning du projet (Gantt et MS Project)",
         chemin: "/projets",

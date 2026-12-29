@@ -41,6 +41,7 @@ import { reglagesDe, salarieDuCompte } from "@/modules/presences/creation";
 import { listerConges, listerPermissions, registre, soldesConges } from "@/modules/presences/requetes";
 import type { FicheJournal } from "@/modules/projets/journal-fiche";
 import { effectifFiche } from "@/modules/projets/journal-fiche";
+import { avancementsProjets } from "@/modules/projets/avancement";
 import { listerProjets } from "@/modules/projets/requetes";
 import { accesProspection } from "@/modules/prospection/acces";
 import { bilanPlan } from "@/modules/prospection/regles";
@@ -318,6 +319,8 @@ export const semaineCommerciale = cache(async () => {
   };
 });
 
+const avancements = cache(async () => avancementsProjets((await contexte()).org));
+
 /**
  * Les projets des clients que le commercial suit : le nom et l'avancement,
  * jamais un montant. Un commercial n'a pas l'écran Projets ; il a besoin de
@@ -326,9 +329,8 @@ export const semaineCommerciale = cache(async () => {
 export const projetsClients = cache(async () => {
   const { org, userId } = await contexte();
   const { superviser, monCommercialId } = await accesCrm();
-  const lignes = await db.execute<{ id: string; nom: string; client: string; statut: string; fin: string | Date | null; avancement: number | null }>(sql`
-    select p.id, p.nom, t.nom as client, p.statut::text as statut, p.fin,
-      (select j.avancement from journaux_chantier j where j.projet_id = p.id and j.deleted_at is null and j.avancement is not null order by j.jour desc limit 1) as avancement
+  const lignes = await db.execute<{ id: string; nom: string; client: string; statut: string; fin: string | Date | null }>(sql`
+    select p.id, p.nom, t.nom as client, p.statut::text as statut, p.fin
     from projets p join tiers t on t.id = p.client_id
     where p.organization_id = ${org} and p.deleted_at is null and p.statut in ('preparation', 'en_cours', 'suspendu')
       and (${superviser} or p.client_id in (
@@ -336,7 +338,8 @@ export const projetsClients = cache(async () => {
           and (a.commercial_id = ${monCommercialId}::uuid or a.cree_par = ${userId}::uuid)
         union select c.client_id from pieces_commerciales c where c.organization_id = ${org} and c.deleted_at is null and c.commercial_id = ${monCommercialId}::uuid))
     order by p.fin nulls last, p.nom limit 6`);
-  return lignes.map((l) => ({ id: l.id, nom: l.nom, client: l.client, statut: l.statut, fin: l.fin ? jourDe(l.fin) : null, avancement: l.avancement === null ? null : Number(l.avancement) }));
+  const av = await avancements();
+  return lignes.map((l) => ({ id: l.id, nom: l.nom, client: l.client, statut: l.statut, fin: l.fin ? jourDe(l.fin) : null, avancement: av.get(l.id)?.taux ?? null }));
 });
 
 // ------------------------------------------------- présences et accueil
@@ -414,9 +417,8 @@ export const projets = cache(async () => listerProjets((await contexte()).org));
 /** Dernière page de journal ou de fiche de chaque chantier ouvert. */
 export const suiviChantiers = cache(async () => {
   const { org, jour } = await contexte();
-  const lignes = await db.execute<{ projet_id: string; nom: string; jour: string | Date | null; avancement: number | null; ouvriers: number | null; encadrement: number | null; sous_traitants: number | null; fiche: FicheJournal | string | null; statut: string | null }>(sql`
-    select p.id as projet_id, p.nom, j.jour, j.statut, j.effectif_ouvriers as ouvriers, j.effectif_encadrement as encadrement, j.effectif_sous_traitants as sous_traitants, j.fiche,
-      (select a.avancement from journaux_chantier a where a.projet_id = p.id and a.deleted_at is null and a.avancement is not null order by a.jour desc limit 1) as avancement
+  const lignes = await db.execute<{ projet_id: string; nom: string; jour: string | Date | null; ouvriers: number | null; encadrement: number | null; sous_traitants: number | null; fiche: FicheJournal | string | null; statut: string | null }>(sql`
+    select p.id as projet_id, p.nom, j.jour, j.statut, j.effectif_ouvriers as ouvriers, j.effectif_encadrement as encadrement, j.effectif_sous_traitants as sous_traitants, j.fiche
     from projets p
     left join lateral (
       select * from journaux_chantier x where x.projet_id = p.id and x.deleted_at is null and x.jour <= ${jour}
@@ -424,6 +426,7 @@ export const suiviChantiers = cache(async () => {
     ) j on true
     where p.organization_id = ${org} and p.deleted_at is null and p.statut = 'en_cours'
     order by j.jour nulls first, p.nom`);
+  const av = await avancements();
   return lignes.map((l) => {
     const fiche = typeof l.fiche === "string" ? (JSON.parse(l.fiche) as FicheJournal) : l.fiche;
     const dernier = l.jour ? jourDe(l.jour) : null;
@@ -433,7 +436,7 @@ export const suiviChantiers = cache(async () => {
       dernier,
       aJour: dernier === jour,
       statut: l.statut,
-      avancement: l.avancement === null ? null : Number(l.avancement),
+      avancement: av.get(l.projet_id)?.taux ?? null,
       effectif: fiche?.personnel?.length ? effectifFiche(fiche.personnel).total : Number(l.ouvriers ?? 0) + Number(l.encadrement ?? 0) + Number(l.sous_traitants ?? 0),
     };
   });
