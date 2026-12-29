@@ -47,6 +47,8 @@ export function FormulaireRepliable({
   presentation = "modale",
   variante = "principal",
   valider = "Enregistrer",
+  ouvertAuDepart = false,
+  cheminFermeture,
 }: {
   libelle: string;
   titre: string;
@@ -58,8 +60,12 @@ export function FormulaireRepliable({
   variante?: "principal" | "discret";
   /** Libellé du bouton qui soumet : « Envoyer » quand la saisie part chez quelqu'un. */
   valider?: string;
+  /** Formulaire préparé par l'adresse de la page : déjà ouvert à l'arrivée. */
+  ouvertAuDepart?: boolean;
+  /** Où aller une fois la fenêtre fermée, pour que l'adresse ne la rouvre pas. */
+  cheminFermeture?: string;
 }) {
-  const [ouvert, setOuvert] = useState(false);
+  const [ouvert, setOuvert] = useState(ouvertAuDepart);
   const [modifie, setModifie] = useState(false);
   const [resultat, setResultat] = useState<Resultat | null>(null);
   // Changer la clé remonte le formulaire : champs ET état des composants enfants (lignes ajoutées…) repartent à zéro.
@@ -72,11 +78,16 @@ export function FormulaireRepliable({
     setModifie(false);
   };
 
+  const fermer = () => {
+    setOuvert(false);
+    if (cheminFermeture) routeur.replace(cheminFermeture);
+  };
+
   const abandonner = async () => {
     if (modifie && !(await confirmer("Abandonner la saisie en cours ?"))) return;
     vider();
     setResultat(null);
-    setOuvert(false);
+    fermer();
   };
 
   return (
@@ -98,7 +109,7 @@ export function FormulaireRepliable({
       </button>
       {!ouvert && resultat?.ok && <Retour resultat={resultat} />}
 
-      <Fenetre ouverte={ouvert} titre={titre} presentation={presentation} retenir={modifie} onFermer={() => setOuvert(false)}>
+      <Fenetre ouverte={ouvert} titre={titre} presentation={presentation} retenir={modifie} onFermer={fermer}>
         <form
           key={generation}
           onInput={() => setModifie(true)}
@@ -110,7 +121,7 @@ export function FormulaireRepliable({
               setResultat(r);
               if (r.ok) {
                 vider();
-                setOuvert(false);
+                fermer();
                 routeur.refresh();
               }
             });
