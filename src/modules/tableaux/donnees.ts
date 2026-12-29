@@ -13,6 +13,8 @@ import { echeancesClients, seriesTableauDeBord } from "@/lib/series-tableau-de-b
 import { tresorerie } from "@/lib/tableau-de-bord";
 import { etatAchats, listerCommandes, listerFactures } from "@/modules/achats/requetes";
 import { listerEcheances } from "@/modules/actifs/requetes";
+import { CLES_OBJECTIF, finSemaine, lundiDe } from "@/modules/activite-commerciale/regles";
+import { chiffresSemaine, commerciauxSuivis, listerParcours, objectifsDe } from "@/modules/activite-commerciale/requetes";
 import { sansPreuve } from "@/modules/archives/requetes";
 import { accesBesoins } from "@/modules/besoins/acces";
 import { fileDe, mesBesoins } from "@/modules/besoins/requetes";
@@ -26,7 +28,7 @@ import { soldesParCompte } from "@/modules/comptabilite/requetes";
 import { accesCourrier, masquer } from "@/modules/courrier/acces";
 import { plisDe } from "@/modules/courrier/requetes";
 import { accesCrm } from "@/modules/crm/acces";
-import { bilanPipeline, pondere, type Etape } from "@/modules/crm/regles";
+import { bilanPipeline, limiteRelanceDevis, pondere, type Etape } from "@/modules/crm/regles";
 import { listerAffaires } from "@/modules/crm/requetes";
 import { listerPieces } from "@/modules/facturation/requetes";
 import { listerReunions } from "@/modules/meeting/requetes";
@@ -53,8 +55,6 @@ import { accesVisiteurs } from "@/modules/visiteurs/acces";
 import { journeeDe, visitesDe } from "@/modules/visiteurs/requetes";
 import { categoriesVisibles } from "@/modules/validations/regles";
 import { etatValidations } from "@/modules/validations/requetes";
-
-import { joursOuvresAvant, lundi, RELANCE_JOURS_OUVRES } from "./objectifs";
 
 /**
  * Les lectures des tableaux de bord par métier.
@@ -253,68 +253,69 @@ export const prospection = cache(async () => {
 });
 
 /**
- * La semaine et la performance d'un commercial, d'après sa feuille de route :
- * visites, rendez-vous, appels et devis depuis lundi, puis délai de remise
- * d'offre, transformation des devis, relances et marge. Ses propres chiffres ;
- * ceux de toute l'équipe pour qui la supervise.
+ * La semaine du commercial et ses indices : activité et objectifs fixés par la
+ * Gérance, délai d'offre, transformation des devis, relances et marge. Ses
+ * propres chiffres ; la somme de l'équipe pour qui la supervise.
+ *
+ * L'activité et les objectifs viennent d'« Activité commerciale », et les
+ * indices suivent ses définitions : les deux écrans disent la même chose.
  */
 export const semaineCommerciale = cache(async () => {
   const { org, userId, jour } = await contexte();
   const { superviser, monCommercialId } = await accesCrm();
-  const debut = lundi(jour);
-  const aRelancerAvant = joursOuvresAvant(jour, RELANCE_JOURS_OUVRES);
-  const [actes, [devis], [offre], commissions, [fiche]] = await Promise.all([
-    db.execute<{ canal: string; nombre: string }>(sql`
-      select canal, count(*) as nombre from (
-        select a.canal from actions_prospection a
-        where a.organization_id = ${org} and a.deleted_at is null and a.statut = 'realisee' and coalesce(a.realisee_le::date, a.date_prevue) >= ${debut}::date
-          and (${superviser} or a.realisee_par = ${userId}::uuid)
-        union all
-        select e.canal from echanges_clients e
-        where e.organization_id = ${org} and e.deleted_at is null and e.statut = 'realisee' and e.date_echange >= ${debut}::date and e.date_echange <= ${jour}::date
-          and (${superviser} or e.realisee_par = ${userId}::uuid or (e.realisee_par is null and e.cree_par = ${userId}::uuid))
-      ) t group by canal`),
-    db.execute<{ semaine: string; emis: string; gagnes: string; a_relancer: string; relances: string }>(sql`
-      select count(*) filter (where p.date_piece >= ${debut}::date) as semaine,
-        count(*) as emis, count(*) filter (where p.statut in ('acceptee', 'convertie')) as gagnes,
-        count(*) filter (where p.statut = 'emise' and p.date_piece <= ${aRelancerAvant}::date) as a_relancer,
-        count(*) filter (where p.statut = 'emise' and p.date_piece <= ${aRelancerAvant}::date and p.derniere_relance_le is not null) as relances
+  const debut = lundiDe(jour);
+  const fin = finSemaine(debut);
+  const relanceAvant = limiteRelanceDevis(jour);
+  // Sans fiche de commercial, seule l'activité notée par le compte se compte : aucun devis ne porte cet identifiant.
+  const suivis = superviser ? await commerciauxSuivis(org) : [{ id: monCommercialId ?? userId, userId }];
+  const [semaines, [devis], [offre], commissions, parcours, [fiche]] = await Promise.all([
+    Promise.all(suivis.map(async (c) => ({ chiffres: await chiffresSemaine(org, c, debut), vigueur: await objectifsDe(org, c.id, debut) }))),
+    db.execute<{ emis: string; gagnes: string; a_relancer: string; relances: string }>(sql`
+      select count(*) filter (where p.date_piece >= ${ajouterJours(fin, -89)}::date) as emis,
+        count(*) filter (where p.date_piece >= ${ajouterJours(fin, -89)}::date and p.statut in ('acceptee', 'convertie')) as gagnes,
+        count(*) filter (where p.statut = 'emise' and p.date_piece <= ${relanceAvant}::date) as a_relancer,
+        count(*) filter (where p.statut = 'emise' and p.date_piece <= ${relanceAvant}::date and p.derniere_relance_le is not null) as relances
       from pieces_commerciales p
-      where p.organization_id = ${org} and p.deleted_at is null and p.nature = 'devis' and p.statut in ('emise', 'acceptee', 'refusee', 'convertie')
-        and p.date_piece >= ${ajouterJours(jour, -180)}::date and (${superviser} or p.commercial_id = ${monCommercialId}::uuid)`),
+      where p.organization_id = ${org} and p.deleted_at is null and p.nature = 'devis' and p.statut not in ('brouillon', 'annulee')
+        and (${superviser} or p.commercial_id = ${monCommercialId}::uuid)`),
     db.execute<{ heures: string | null }>(sql`
-      select round(avg(greatest(0, extract(epoch from (p.emise_le - a.created_at)) / 3600))) as heures
-      from affaires a join pieces_commerciales p on p.id = a.devis_id
-      where a.organization_id = ${org} and a.deleted_at is null and p.deleted_at is null and p.emise_le is not null and p.emise_le >= ${ajouterJours(jour, -90)}::date
-        and (${superviser} or a.commercial_id = ${monCommercialId}::uuid or a.cree_par = ${userId}::uuid)`),
+      select floor(avg(extract(epoch from (p.emise_le - a.created_at)) / 3600)) as heures
+      from pieces_commerciales p join affaires a on a.devis_id = p.id
+      where p.organization_id = ${org} and p.deleted_at is null and p.nature = 'devis' and p.statut not in ('brouillon', 'annulee')
+        and a.deleted_at is null and p.emise_le >= a.created_at and p.date_piece >= ${ajouterJours(fin, -89)}::date
+        and (${superviser} or p.commercial_id = ${monCommercialId}::uuid)`),
     commissionsDuMois(),
+    superviser || !monCommercialId ? [] : listerParcours(org, monCommercialId),
     db.execute<{ debut: string | Date }>(sql`select debut from employees where organization_id = ${org} and user_id = ${userId}::uuid and deleted_at is null limit 1`),
   ]);
-  const parCanal = new Map(actes.map((l) => [l.canal, Number(l.nombre)]));
+  const activite = CLES_OBJECTIF.map((cle) => ({
+    cle,
+    fait: semaines.reduce((s, x) => s + x.chiffres[cle], 0),
+    objectif: semaines.reduce((s, x) => s + x.vigueur.objectifs[cle], 0),
+  }));
   const miennes = commissions.filter((c) => superviser || c.commercial.id === monCommercialId);
   const ca = miennes.reduce((s, c) => s + c.realisation.caHt, 0);
   const marge = miennes.reduce((s, c) => s + c.realisation.marge, 0);
   const objectif = miennes.reduce((s, c) => s + c.commercial.objectifMensuel, 0);
   const emis = Number(devis?.emis ?? 0);
   const aRelancer = Number(devis?.a_relancer ?? 0);
+  // Le parcours ouvert par la Gérance fait foi ; à défaut, la date d'embauche. Clos, il ne s'affiche plus.
+  const ouvert = parcours.find((p) => p.closLe === null);
   return {
     equipe: superviser,
     debut,
-    activite: {
-      visites: parCanal.get("visite") ?? 0,
-      rendez_vous: (parCanal.get("rendez_vous") ?? 0) + (parCanal.get("demonstration") ?? 0),
-      appels: parCanal.get("appel") ?? 0,
-      devis: Number(devis?.semaine ?? 0),
-    },
+    activite,
+    /** Les objectifs ont été fixés par la Gérance, et non repris de la feuille de route. */
+    fixes: semaines.length > 0 && semaines.every((x) => x.vigueur.depuis !== null),
     emis,
-    transformation: emis > 0 ? Math.round((Number(devis?.gagnes ?? 0) * 100) / emis) : null,
+    transformation: emis > 0 ? Math.floor((Number(devis?.gagnes ?? 0) * 100) / emis) : null,
     aRelancer,
     relances: aRelancer > 0 ? Math.round((Number(devis?.relances ?? 0) * 100) / aRelancer) : null,
     delaiHeures: offre?.heures == null ? null : Number(offre.heures),
     ca,
     objectif,
     tauxMarge: ca > 0 ? Math.round((marge * 100) / ca) : null,
-    debutContrat: fiche ? jourDe(fiche.debut) : null,
+    debutIntegration: ouvert ? jourDe(ouvert.debut) : parcours.length === 0 && fiche ? jourDe(fiche.debut) : null,
   };
 });
 
@@ -458,7 +459,7 @@ export const etudes = cache(async () => {
 /** Rapports, sécurité et arrêts des chantiers sur les trente derniers jours. */
 export const qualiteChantiers = cache(async () => {
   const { org, jour } = await contexte();
-  const debut = lundi(jour);
+  const debut = lundiDe(jour);
   const [pages, [q]] = await Promise.all([
     db.execute<{ projet_id: string; jour: string | Date }>(sql`
       select distinct j.projet_id, j.jour from journaux_chantier j join projets p on p.id = j.projet_id

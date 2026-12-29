@@ -9,6 +9,7 @@ import { Pastille, type TonPastille } from "@/components/ui/primitives";
 import { fmt, fmtCompact, fmtDateIso, fmtEntier } from "@/lib/format";
 import { libelleMois } from "@/lib/series-mensuelles";
 import { dernieresOperations } from "@/lib/series-tableau-de-bord";
+import { avancement as versObjectif, DELAI_OFFRE_HEURES, LIBELLE_OBJECTIF, TAUX_TRANSFORMATION_VISE } from "@/modules/activite-commerciale/regles";
 import { LIBELLE_AVANCEMENT, avancement } from "@/modules/besoins/regles";
 import { listerCampagnes } from "@/modules/communication/campagnes";
 import { ecartJours, delaiEnMots, etatEcheance, lundiDe, SEMAINE_COMPTABLE, TACHE_MENSUELLE, TACHE_QUOTIDIENNE } from "@/modules/comptabilite/programme-regles";
@@ -30,7 +31,7 @@ import { LIBELLE_STATUT_PROJET } from "@/modules/projets/calcul";
 import { depotsValorises, joursRestants, quantiteSuggeree } from "@/modules/stock/requetes";
 import { part, type CleCarte } from "@/modules/tableaux/composition";
 import * as d from "@/modules/tableaux/donnees";
-import { DELAI_OFFRE_HEURES, ETUDE_JOURS, integration, journeeCommerciale, SEMAINE_COMMERCIALE, TRANSFORMATION_CIBLE, type ActiviteCommerciale } from "@/modules/tableaux/objectifs";
+import { ETUDE_JOURS, integration, journeeCommerciale } from "@/modules/tableaux/objectifs";
 import { NATURES_BON, type NatureBon } from "@/modules/tresorerie/calcul";
 import { CATEGORIES_VALIDATION, ordonner, recapituler } from "@/modules/validations/regles";
 
@@ -254,16 +255,21 @@ export const CARTES_RENDUES: Record<CleCarte, () => Promise<ReactNode>> = {
   semaine_commerciale: async () => {
     const [{ jour }, x] = [await d.contexte(), await d.semaineCommerciale()];
     const journee = journeeCommerciale(jour);
-    const etape = !x.equipe && x.debutContrat ? integration(x.debutContrat, jour) : null;
+    const etape = !x.equipe && x.debutIntegration ? integration(x.debutIntegration, jour) : null;
     return (
-      <Contenu titre={x.equipe ? "La semaine de l'équipe commerciale" : "Ma semaine commerciale"} sousTitre={`Depuis le ${fmtDateIso(x.debut)}, d'après la prospection et les échanges notés`} href="/commercial/prospection" lien="Prospection">
+      <Contenu titre={x.equipe ? "La semaine de l'équipe commerciale" : "Ma semaine commerciale"} sousTitre={`Depuis le ${fmtDateIso(x.debut)}, objectifs ${x.fixes ? "fixés par la Gérance" : "de la feuille de route"}`} href="/commercial/activite" lien="Activité">
         <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-          {(Object.keys(SEMAINE_COMMERCIALE) as ActiviteCommerciale[]).map((c) => {
-            const o = SEMAINE_COMMERCIALE[c];
-            const taux = part(x.activite[c], o.cible) ?? 0;
+          {x.activite.map((a) => {
+            const taux = versObjectif(a.fait, a.objectif);
             return (
-              <ul key={c}>
-                <Jauge libelle={o.libelle} valeur={x.equipe ? fmtEntier(x.activite[c]) : `${x.activite[c]} / ${o.cible}`} detail={`Objectif ${o.fourchette} par commercial`} taux={taux} ton={taux >= 100 ? "valide" : "neutre"} />
+              <ul key={a.cle}>
+                <Jauge
+                  libelle={LIBELLE_OBJECTIF[a.cle]}
+                  valeur={a.objectif > 0 ? `${fmtEntier(a.fait)} / ${fmtEntier(a.objectif)}` : fmtEntier(a.fait)}
+                  detail={taux === null ? "Aucun objectif cette semaine" : `${taux} % de l'objectif`}
+                  taux={taux ?? 0}
+                  ton={taux !== null && taux >= 100 ? "valide" : "neutre"}
+                />
               </ul>
             );
           })}
@@ -285,7 +291,7 @@ export const CARTES_RENDUES: Record<CleCarte, () => Promise<ReactNode>> = {
     const x = await d.semaineCommerciale();
     const tauxCa = part(x.ca, x.objectif);
     const lignes: { libelle: string; valeur: string; detail: string; taux: number; ton: Ton }[] = [
-      { libelle: "Devis transformés", valeur: x.transformation === null ? "Aucun devis" : `${x.transformation} %`, detail: `Objectif ${TRANSFORMATION_CIBLE} %, sur six mois`, taux: x.transformation ?? 0, ton: x.transformation === null ? "neutre" : x.transformation >= TRANSFORMATION_CIBLE ? "valide" : "alerte" },
+      { libelle: "Devis transformés", valeur: x.transformation === null ? "Aucun devis" : `${x.transformation} %`, detail: `Objectif ${TAUX_TRANSFORMATION_VISE} %, sur 90 jours`, taux: x.transformation ?? 0, ton: x.transformation === null ? "neutre" : x.transformation >= TAUX_TRANSFORMATION_VISE ? "valide" : "alerte" },
       { libelle: "Devis relancés sous 5 jours ouvrés", valeur: x.relances === null ? "À jour" : `${x.relances} %`, detail: x.relances === null ? "Aucun devis en attente de relance" : `Objectif 100 %, sur ${x.aRelancer} devis sans réponse`, taux: x.relances ?? 100, ton: x.relances === null || x.relances === 100 ? "valide" : "alerte" },
       { libelle: "Délai de remise d'offre", valeur: x.delaiHeures === null ? "Non mesuré" : `${fmtEntier(x.delaiHeures)} h`, detail: `Objectif ${DELAI_OFFRE_HEURES} h au plus, sur 90 jours`, taux: x.delaiHeures === null ? 0 : x.delaiHeures <= DELAI_OFFRE_HEURES ? 100 : (part(DELAI_OFFRE_HEURES, x.delaiHeures) ?? 0), ton: x.delaiHeures === null ? "neutre" : x.delaiHeures <= DELAI_OFFRE_HEURES ? "valide" : "danger" },
       { libelle: "Chiffre d'affaires du mois", valeur: `${fmtCompact(x.ca)} ${FCFA}`, detail: tauxCa === null ? "Aucun objectif fixé" : `${tauxCa} % de l'objectif`, taux: tauxCa ?? 0, ton: tauxCa !== null && tauxCa >= 80 ? "valide" : "neutre" },
