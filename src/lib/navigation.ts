@@ -163,6 +163,8 @@ export const GROUPES_MODULES: GroupeModules[] = [
       { href: "/perdiem", racine: "/perdiem", icone: "tresorerie", libelle: "Perdiem", description: "Barème des montants par jour, perdiem des collaborateurs en mission : attribution et paiement.", droit: "perdiem.consulter" },
       // Ouvert à tous (`DROITS_DE_TOUS`) : chacun demande ses dépenses de caisse.
       { href: "/tresorerie/caisse", racine: "/tresorerie/caisse", icone: "tresorerie", libelle: "Bon de caisse", description: "Bons de caisse : demande, validation et décaissement.", droit: "tresorerie.bon.demander" },
+      // Ouvert à tous : chaque département prépare et suit le sien.
+      { href: "/budgets", racine: "/budgets", icone: "comptabilite", libelle: "Budgets", description: "Le budget de votre département : le préparer, le faire valider par la direction puis la comptabilité, suivre ce qui est dépensé.", droit: "budgets.consulter" },
     ],
   },
   {

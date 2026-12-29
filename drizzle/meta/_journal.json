@@ -1058,6 +1058,13 @@
       "when": 1798494906056,
       "tag": "0154_programme_comptable",
       "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1798527225767,
+      "tag": "0155_budgets_departements",
+      "breakpoints": true
     }
   ]
 }
