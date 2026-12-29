@@ -1438,3 +1438,40 @@ collaborateur, la sienne publiée) et toutes celles d'une période, une page
 chacune, `/imprimer/evaluations?debut=&fin=` (qui évalue). « Établir toutes
 les fiches » (`etablirToutesDans`) crée celle de chaque collaborateur du
 classement.
+
+## Tableaux de bord par métier
+
+`/` montre à chaque compte le résumé de **ses** modules. Le code est dans
+`src/modules/tableaux/`, l'affichage dans `src/components/tableaux/`.
+
+**Le métier choisit l'ordre, le droit décide du contenu.** `composition.ts`
+associe chaque catégorie de rôle (`categorieDuRole`) à un profil : une liste
+d'indicateurs, de cartes et de raccourcis. `blocPermis` retire ensuite ce que le
+compte ne peut pas ouvrir : droit absent, module fermé ou rubrique masquée. Un
+rôle créé demain reçoit donc un tableau sans une ligne de code, et cocher un
+droit y fait apparaître le bloc. Un métier inconnu reçoit `collaborateur`.
+
+**Ajouter un bloc** : une entrée dans `INDICATEURS` ou `CARTES` (avec ses
+droits), son rendu sous la même clé dans `chiffres.ts` ou `cartes.tsx`, puis la
+clé dans les profils concernés. Les lectures vont dans `donnees.ts`, derrière
+`cache` : deux blocs qui lisent la même chose ne font qu'une requête.
+
+**Un bloc qui échoue ne ferme que sa carte.** Chacun a son `Suspense` ; une
+requête en erreur affiche « pas pu être lue » et le reste de la page tient.
+
+**Les objectifs du commercial et du technicien** (`objectifs.ts`) viennent des
+plans d'action de la direction : 8 à 10 visites, 10 à 12 rendez-vous, 20 appels
+et 3 à 5 devis par semaine, 25 % de transformation, offre sous 72 h, relance
+sous 5 jours ouvrés, étude sous 15 jours. Un objectif change là, nulle part
+ailleurs.
+
+**Projets de mes clients** : le commercial y lit le nom et l'avancement, jamais
+un montant, et le lien n'existe qu'avec `projet.consulter`.
+
+**Les entrées et sorties d'argent** se calculent sur le net de chaque écriture
+des comptes de trésorerie : un virement interne s'annule, reprise et clôture
+sont écartées.
+
+`tests/integration/tableaux.test.ts` rend chaque bloc sur une entreprise vide
+puis remplie (`semences-tableaux.ts`, données fictives) et vérifie qu'aucun rôle
+ne lit un chiffre hors de ses droits.

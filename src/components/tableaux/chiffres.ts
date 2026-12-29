@@ -1,0 +1,388 @@
+import "server-only";
+
+import { fmt, fmtCompact, fmtEntier } from "@/lib/format";
+import { variation } from "@/lib/series-mensuelles";
+import { atteinteObjectif } from "@/modules/commerciaux/calcul";
+import { ecartJours } from "@/modules/comptabilite/programme-regles";
+import { enRetard as pliEnRetard } from "@/modules/courrier/regles";
+import { listerCampagnes } from "@/modules/communication/campagnes";
+import { listerConventions, listerSoumissions } from "@/modules/marches/creation";
+import { etatDossiers } from "@/modules/personnes/dossier";
+import { formatJours, heureLocale } from "@/modules/presences/calcul";
+import { delaiEnMots } from "@/modules/comptabilite/programme-regles";
+import { part, type CleIndicateur } from "@/modules/tableaux/composition";
+import * as d from "@/modules/tableaux/donnees";
+import { DELAI_OFFRE_HEURES, ETUDE_JOURS, SEMAINE_COMMERCIALE, TRANSFORMATION_CIBLE, type ActiviteCommerciale } from "@/modules/tableaux/objectifs";
+
+import type { ChiffreCle, Ton } from "./socle";
+
+const s = (n: number) => (n > 1 ? "s" : "");
+const FCFA = "FCFA";
+/** Rouge dès qu'il y en a, vert sinon. */
+const alarme = (n: number, ton: Ton = "danger"): Ton => (n > 0 ? ton : "valide");
+
+async function activite(cle: ActiviteCommerciale): Promise<ChiffreCle> {
+  const { activite: a, equipe } = await d.semaineCommerciale();
+  const o = SEMAINE_COMMERCIALE[cle];
+  const taux = part(a[cle], o.cible) ?? 0;
+  return {
+    libelle: `${o.libelle} cette semaine`,
+    valeur: fmtEntier(a[cle]),
+    unite: equipe ? undefined : `/ ${o.cible}`,
+    detail: equipe ? "Toute l'équipe commerciale" : `Objectif ${o.fourchette} par semaine`,
+    taux: equipe ? null : taux,
+    ton: equipe ? "neutre" : taux >= 100 ? "valide" : "neutre",
+  };
+}
+
+/** Les indicateurs et indices de tête, un par clé de `INDICATEURS`. */
+export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
+  // ------------------------------------------------------------ finance
+  tresorerie: async () => {
+    const { total, soldes } = await d.disponible();
+    const banque = soldes.find((x) => x.libelle === "Banque")?.montant ?? 0;
+    return { libelle: "Trésorerie disponible", valeur: fmtCompact(total), unite: FCFA, detail: `dont ${fmtCompact(banque)} en banque`, ton: total < 0 ? "danger" : "neutre" };
+  },
+  a_declarer: async () => {
+    const [{ jour }, liste] = [await d.contexte(), await d.fiscales()];
+    const proches = liste.filter((e) => ecartJours(jour, e.echeance) <= 30);
+    const retard = proches.filter((e) => e.echeance < jour).length;
+    return {
+      libelle: "À déclarer ou à payer",
+      valeur: fmtCompact(proches.reduce((t, e) => t + (e.montant ?? 0), 0)),
+      unite: FCFA,
+      detail: retard > 0 ? `${retard} échéance${s(retard)} en retard` : proches[0] ? `${proches.length} sous 30 jours, la première ${delaiEnMots(proches[0].echeance, jour).toLowerCase()}` : "Rien sous 30 jours",
+      ton: retard > 0 ? "danger" : proches.length > 0 ? "alerte" : "valide",
+    };
+  },
+  masse_salariale: async () => {
+    const [p] = await d.periodes();
+    if (!p) return { libelle: "Masse salariale", valeur: "0", unite: FCFA, detail: "Aucune paie préparée" };
+    return {
+      libelle: "Masse salariale",
+      valeur: fmtCompact(p.totalBrut + p.totalPatronal),
+      unite: FCFA,
+      taux: part(p.payes, p.bulletins),
+      detail: `${p.payes} salaire${s(p.payes)} payé${s(p.payes)} sur ${p.bulletins}`,
+      ton: p.bulletins > 0 && p.payes === p.bulletins ? "valide" : "alerte",
+    };
+  },
+  justificatifs: async () => {
+    const j = await d.justificatifs();
+    const taux = part(j.avec, j.total);
+    return {
+      libelle: "Dépenses justifiées",
+      valeur: taux === null ? "Aucune" : `${taux} %`,
+      taux,
+      detail: j.sans > 0 ? `${j.sans} pièce${s(j.sans)} attendue${s(j.sans)}, ${fmtCompact(j.montantSans)} ${FCFA}` : "Toutes les pièces sont là",
+      ton: j.sans > 0 ? "alerte" : "valide",
+    };
+  },
+  bons_a_traiter: async () => {
+    const j = await d.justificatifs();
+    const n = j.aApprouver + j.aDecaisser;
+    return { libelle: "Bons de caisse à traiter", valeur: fmtEntier(n), detail: `${j.aApprouver} à approuver, ${j.aDecaisser} à décaisser`, ton: alarme(n, "alerte") };
+  },
+  fournisseurs_echus: async () => {
+    const a = await d.achats();
+    return { libelle: "Fournisseurs échus", valeur: fmtCompact(a.montantEchu), unite: FCFA, detail: `${a.facturesEchues} facture${s(a.facturesEchues)} échue${s(a.facturesEchues)}, ${a.aPayerSous7Jours} sous 7 jours`, ton: alarme(a.facturesEchues) };
+  },
+  budget: async () => {
+    const b = await d.budgets();
+    return {
+      libelle: `Budget ${b.exercice} consommé`,
+      valeur: b.taux === null ? "Aucun" : `${b.taux} %`,
+      taux: b.taux,
+      detail: b.taux === null ? `${b.enCours} budget${s(b.enCours)} à valider` : `${fmtCompact(b.depense)} sur ${fmtCompact(b.prevu)} ${FCFA}`,
+      ton: b.taux === null ? "neutre" : b.taux > 100 ? "danger" : b.taux >= 80 ? "alerte" : "valide",
+    };
+  },
+
+  // ----------------------------------------------------------- commerce
+  facture_mois: async () => {
+    const { factureHt } = await d.series();
+    const v = variation(factureHt);
+    return { libelle: "Facturé ce mois", valeur: fmtCompact(factureHt.at(-1) ?? 0), unite: FCFA, detail: v === null ? "Hors taxes" : `${v >= 0 ? "+" : "−"}${Math.abs(v)} % sur le mois dernier`, ton: v === null ? "neutre" : v >= 0 ? "valide" : "danger" };
+  },
+  pipeline: async () => {
+    const { bilan, ouvertes } = await d.affaires();
+    return { libelle: "Affaires en cours", valeur: fmtCompact(bilan.ouvert.montant), unite: FCFA, detail: bilan.enRetard > 0 ? `${ouvertes.length} affaire${s(ouvertes.length)}, ${bilan.enRetard} en retard` : `${ouvertes.length} affaire${s(ouvertes.length)}`, ton: bilan.enRetard > 0 ? "alerte" : "neutre" };
+  },
+  prevision: async () => {
+    const { pondere, bilan } = await d.affaires();
+    return { libelle: "Prévision de signature", valeur: fmtCompact(pondere), unite: FCFA, taux: part(pondere, bilan.ouvert.montant), detail: "Selon la chance de signer" };
+  },
+  reussite: async () => {
+    const { bilan } = await d.affaires();
+    const t = bilan.tauxReussite;
+    return { libelle: "Affaires gagnées", valeur: t === null ? "Aucune" : `${t} %`, taux: t, detail: `${bilan.gagneAnnee.nombre} cette année, ${fmtCompact(bilan.gagneAnnee.montant)} ${FCFA}`, ton: t === null ? "neutre" : t >= 50 ? "valide" : "alerte" };
+  },
+  objectif: async () => {
+    const [{ superviser, monCommercialId }, lignes] = [await d.monEquipe(), await d.commissionsDuMois()];
+    const vues = superviser ? lignes : lignes.filter((l) => l.commercial.id === monCommercialId);
+    const ca = vues.reduce((t, l) => t + l.realisation.caHt, 0);
+    const objectif = vues.reduce((t, l) => t + l.commercial.objectifMensuel, 0);
+    const bp = atteinteObjectif(ca, objectif);
+    const taux = bp === null ? null : Math.round(bp / 100);
+    return { libelle: "Objectif du mois", valeur: taux === null ? fmtCompact(ca) : `${taux} %`, unite: taux === null ? FCFA : undefined, taux, detail: taux === null ? "Facturé, aucun objectif fixé" : `${fmtCompact(ca)} sur ${fmtCompact(objectif)} ${FCFA}`, ton: taux === null ? "neutre" : taux >= 80 ? "valide" : "alerte" };
+  },
+  visites_semaine: () => activite("visites"),
+  rdv_semaine: () => activite("rendez_vous"),
+  appels_semaine: () => activite("appels"),
+  transformation: async () => {
+    const { transformation: t, emis } = await d.semaineCommerciale();
+    return { libelle: "Devis transformés", valeur: t === null ? "Aucun" : `${t} %`, taux: t, detail: t === null ? "Aucun devis émis en six mois" : `Objectif ${TRANSFORMATION_CIBLE} %, ${emis} devis émis`, ton: t === null ? "neutre" : t >= TRANSFORMATION_CIBLE ? "valide" : "alerte" };
+  },
+  delai_offre: async () => {
+    const { delaiHeures: h } = await d.semaineCommerciale();
+    return { libelle: "Délai de remise d'offre", valeur: h === null ? "Non mesuré" : fmtEntier(h), unite: h === null ? undefined : "h", detail: h === null ? "Rattachez un devis à ses affaires" : `Objectif ${DELAI_OFFRE_HEURES} h au plus`, ton: h === null ? "neutre" : h <= DELAI_OFFRE_HEURES ? "valide" : "danger" };
+  },
+  marge: async () => {
+    const { tauxMarge: t, ca } = await d.semaineCommerciale();
+    return { libelle: "Marge brute du mois", valeur: t === null ? "Aucune" : `${t} %`, taux: t, detail: t === null ? "Rien de facturé ce mois" : `Sur ${fmtCompact(ca)} ${FCFA} facturés`, ton: t !== null && t < 0 ? "danger" : "neutre" };
+  },
+  devis_relance: async () => {
+    const liste = (await d.pieces()).filter((p) => p.nature === "devis" && p.statut === "emise");
+    const n = liste.filter((p) => p.aRelancer).length;
+    return { libelle: "Devis à relancer", valeur: fmtEntier(n), detail: `sur ${liste.length} en attente de réponse`, ton: alarme(n, "alerte") };
+  },
+  impayes: async () => {
+    const liste = (await d.pieces()).filter((p) => p.nature === "facture" && p.enRetard);
+    return { libelle: "Factures en retard", valeur: fmtCompact(liste.reduce((t, p) => t + p.netAPayer - p.regle, 0)), unite: FCFA, detail: `${liste.length} facture${s(liste.length)} à encaisser`, ton: alarme(liste.length) };
+  },
+
+  // ------------------------------------------------------------- terrain
+  projets: async () => {
+    const [{ jour }, liste] = [await d.contexte(), await d.projets()];
+    const actifs = liste.filter((p) => p.statut === "en_cours");
+    const retard = actifs.filter((p) => p.fin && p.fin < jour).length;
+    return { libelle: "Projets en cours", valeur: fmtEntier(actifs.length), detail: retard > 0 ? `${retard} au-delà de la date de fin` : `${liste.filter((p) => p.statut === "preparation").length} en préparation`, ton: retard > 0 ? "danger" : "neutre" };
+  },
+  budget_projets: async () => {
+    const actifs = (await d.projets()).filter((p) => p.statut === "en_cours" && p.budget);
+    const budget = actifs.reduce((t, p) => t + (p.budget ?? 0), 0);
+    const taux = part(actifs.reduce((t, p) => t + p.suivi.engage, 0), budget);
+    return { libelle: "Budget des chantiers engagé", valeur: taux === null ? "Aucun" : `${taux} %`, taux, detail: `sur ${fmtCompact(budget)} ${FCFA}`, ton: taux === null ? "neutre" : taux > 100 ? "danger" : taux >= 80 ? "alerte" : "valide" };
+  },
+  fiches_chantier: async () => {
+    const liste = await d.suiviChantiers();
+    const n = liste.filter((c) => c.aJour).length;
+    return { libelle: "Fiches du jour remplies", valeur: `${n} / ${liste.length}`, taux: part(n, liste.length), detail: n === liste.length ? "Tous les chantiers sont à jour" : `${liste.length - n} chantier${s(liste.length - n)} sans fiche aujourd'hui`, ton: n === liste.length ? "valide" : "alerte" };
+  },
+  effectif_chantier: async () => {
+    const liste = (await d.suiviChantiers()).filter((c) => c.aJour);
+    return { libelle: "Effectif sur les chantiers", valeur: fmtEntier(liste.reduce((t, c) => t + c.effectif, 0)), detail: `aujourd'hui, ${liste.length} chantier${s(liste.length)} renseigné${s(liste.length)}` };
+  },
+  depenses_projet: async () => {
+    const liste = await d.projets();
+    const attente = liste.reduce((t, p) => t + p.suivi.enAttente, 0);
+    return { libelle: "Dépenses à approuver", valeur: fmtCompact(attente), unite: FCFA, detail: "Demandes en attente sur les projets", ton: alarme(attente, "alerte") };
+  },
+  etudes: async () => {
+    const liste = await d.etudes();
+    const long = liste.filter((e) => e.jours > ETUDE_JOURS).length;
+    return { libelle: "Projets à l'étude", valeur: fmtEntier(liste.length), taux: part(liste.filter((e) => e.dqe).length, liste.length), detail: long > 0 ? `${long} depuis plus de ${ETUDE_JOURS} jours` : `${liste.filter((e) => e.dqe).length} avec leur DQE`, ton: alarme(long, "alerte") };
+  },
+  rapports_chantier: async () => {
+    const [chantiers, q, { jour }] = [await d.suiviChantiers(), await d.qualiteChantiers(), await d.contexte()];
+    const attendus = chantiers.length * Math.min(6, ecartJours(q.debut, jour) + 1);
+    const taux = part(q.rendus.size, attendus);
+    return { libelle: "Rapports de la semaine", valeur: taux === null ? "Aucun" : `${Math.min(100, taux)} %`, taux, detail: `${q.rendus.size} rendu${s(q.rendus.size)} sur ${attendus} attendu${s(attendus)}`, ton: taux === null ? "neutre" : taux >= 100 ? "valide" : "alerte" };
+  },
+  securite_chantier: async () => {
+    const q = await d.qualiteChantiers();
+    return { libelle: "Équipements de protection", valeur: q.epi === null ? "Non contrôlés" : `${q.epi} %`, taux: q.epi, detail: q.incidents > 0 ? `${q.incidents} incident${s(q.incidents)} en 30 jours` : "Aucun incident en 30 jours", ton: q.incidents > 0 || (q.epi !== null && q.epi < 80) ? "danger" : q.epi === null ? "neutre" : "valide" };
+  },
+  receptions: async () => {
+    const [{ jour }, liste] = [await d.contexte(), await d.projets()];
+    const proches = liste.filter((p) => p.statut === "en_cours" && p.fin && ecartJours(jour, p.fin) <= 30);
+    return { libelle: "Réceptions à préparer", valeur: fmtEntier(proches.length), detail: "Chantiers qui se terminent sous 30 jours", ton: alarme(proches.length, "alerte") };
+  },
+  missions: async () => {
+    const liste = await d.missions();
+    const cours = liste.filter((m) => m.statut === "en_cours" || m.statut === "planifiee");
+    const retard = cours.filter((m) => m.enRetard).length;
+    return { libelle: "Missions ouvertes", valeur: fmtEntier(cours.length), detail: retard > 0 ? `${retard} en retard` : "Aucune en retard", ton: alarme(retard) };
+  },
+
+  // ----------------------------------------------------------- personnel
+  effectif: async () => {
+    const [{ jour }, liste] = [await d.contexte(), await d.salaries()];
+    const n = liste.filter((e) => e.debut.slice(0, 4) === jour.slice(0, 4)).length;
+    return { libelle: "Effectif", valeur: fmtEntier(liste.length), detail: `${n} arrivée${s(n)} cette année` };
+  },
+  contrats_echeance: async () => {
+    const [{ jour }, liste] = [await d.contexte(), await d.salaries()];
+    const proches = liste.filter((e) => e.fin && ecartJours(jour, e.fin) <= 60);
+    const echus = proches.filter((e) => e.fin! < jour).length;
+    return { libelle: "Contrats à échéance", valeur: fmtEntier(proches.length), detail: echus > 0 ? `${echus} déjà expiré${s(echus)}` : "Sous 60 jours", ton: echus > 0 ? "danger" : alarme(proches.length, "alerte") };
+  },
+  pieces_personnel: async () => {
+    const { org, jour } = await d.contexte();
+    const e = await etatDossiers(org, jour);
+    return { libelle: "Pièces du personnel", valeur: fmtEntier(e.expirees + e.bientot), detail: `${e.expirees} expirée${s(e.expirees)}, ${e.bientot} sous 30 jours`, ton: e.expirees > 0 ? "danger" : alarme(e.bientot, "alerte") };
+  },
+  presents: async () => {
+    const { aujourdhui: j } = await d.presence();
+    const attendus = j.presents + j.absents + j.attendus;
+    return { libelle: "Présents aujourd'hui", valeur: fmtEntier(j.presents), unite: attendus > 0 ? `/ ${attendus}` : undefined, taux: part(j.presents, attendus), detail: j.absents > 0 ? `${j.absents} absent${s(j.absents)}` : `${j.conges + j.permissions} en congé ou permission`, ton: alarme(j.absents, "alerte") };
+  },
+  retards: async () => {
+    const { aujourdhui: j, retardsMois } = await d.presence();
+    const mois = retardsMois.reduce((t, r) => t + r.nombre, 0);
+    return { libelle: "Retards aujourd'hui", valeur: fmtEntier(j.retards), taux: part(j.retards, j.presents), detail: `${mois} depuis le début du mois`, ton: alarme(j.retards, "alerte") };
+  },
+  demandes: async () => {
+    const liste = await d.demandesEnAttente();
+    return { libelle: "Demandes à décider", valeur: fmtEntier(liste.length), detail: "Congés et permissions", ton: alarme(liste.length, "alerte") };
+  },
+  rapports: async () => {
+    const r = await d.rapportsDuJour();
+    return { libelle: "Rapports du jour remis", valeur: `${r.remis} / ${r.attendus}`, taux: part(r.remis, r.attendus), detail: r.manquants.length > 0 ? `${r.manquants.length} attendu${s(r.manquants.length)}` : "Tous remis", ton: alarme(r.manquants.length, "alerte") };
+  },
+
+  // ------------------------------------------------------------- accueil
+  visiteurs: async () => {
+    const v = await d.visites();
+    return { libelle: "Visiteurs aujourd'hui", valeur: fmtEntier(v.aujourdhui), detail: `${v.presentes.length} dans les locaux` };
+  },
+  rendez_vous: async () => {
+    const v = await d.visites();
+    const suivant = v.duJour[0];
+    return { libelle: "Visites attendues", valeur: fmtEntier(v.duJour.length), detail: suivant?.attenduLe ? `Prochaine à ${heureLocale(suivant.attenduLe, v.fuseau)}` : "Aucune visite annoncée aujourd'hui" };
+  },
+  courrier: async () => {
+    const [{ jour }, plis] = [await d.contexte(), await d.courrier()];
+    const retard = plis.filter((p) => pliEnRetard(p, jour)).length;
+    return { libelle: "Courrier à traiter", valeur: fmtEntier(plis.length), detail: retard > 0 ? `${retard} réponse${s(retard)} en retard` : `${plis.filter((p) => p.statut === "enregistre").length} à imputer`, ton: retard > 0 ? "danger" : alarme(plis.length, "alerte") };
+  },
+
+  // --------------------------------------------------------------- stock
+  stock_valeur: async () => {
+    const r = await d.stock();
+    return { libelle: "Valeur du stock", valeur: fmtCompact(r.valeur), unite: FCFA, detail: `${r.references} article${s(r.references)} suivi${s(r.references)}` };
+  },
+  stock_ruptures: async () => {
+    const r = await d.stock();
+    return { libelle: "Articles disponibles", valeur: `${part(r.references - r.ruptures, r.references) ?? 0} %`, taux: part(r.references - r.ruptures, r.references), detail: r.ruptures > 0 ? `${r.ruptures} en rupture` : "Aucune rupture", ton: alarme(r.ruptures) };
+  },
+  stock_seuil: async () => {
+    const r = await d.stock();
+    return { libelle: "Sous le seuil", valeur: fmtEntier(r.sousSeuil), detail: "Articles à recommander", ton: alarme(r.sousSeuil, "alerte") };
+  },
+  livraisons: async () => {
+    const [{ jour }, liste] = [await d.contexte(), await d.commandes()];
+    const retard = liste.filter((c) => c.livraisonPrevue && c.livraisonPrevue < jour).length;
+    return { libelle: "Livraisons attendues", valeur: fmtEntier(liste.length), detail: retard > 0 ? `${retard} en retard` : "Aucune en retard", ton: alarme(retard) };
+  },
+
+  // -------------------------------------------------------------- moyens
+  vehicules: async () => {
+    const liste = await d.vehicules();
+    const n = liste.filter((v) => v.statut === "actif").length;
+    return { libelle: "Véhicules en service", valeur: `${n} / ${liste.length}`, taux: part(n, liste.length), detail: `${liste.filter((v) => v.echeancesDepassees > 0).length} avec une échéance dépassée`, ton: n < liste.length ? "alerte" : "valide" };
+  },
+  carburant: async () => {
+    const { montants } = await d.carburantMensuel();
+    const v = variation(montants);
+    return { libelle: "Carburant du mois", valeur: fmtCompact(montants.at(-1) ?? 0), unite: FCFA, detail: v === null ? "Pas de mois de comparaison" : `${v >= 0 ? "+" : "−"}${Math.abs(v)} % sur le mois dernier`, ton: v !== null && v > 20 ? "alerte" : "neutre" };
+  },
+  echeances_parc: async () => {
+    const liste = await d.echeancesMateriel();
+    const n = liste.filter((e) => e.gravite === "depassee").length;
+    const p = liste.filter((e) => e.gravite === "proche").length;
+    return { libelle: "Entretiens et échéances", valeur: fmtEntier(n + p), detail: n > 0 ? `${n} dépassée${s(n)}` : "Proches, aucune dépassée", ton: n > 0 ? "danger" : alarme(p, "alerte") };
+  },
+  fournitures: async () => {
+    const liste = await d.fournitures();
+    const n = liste.filter((f) => f.etat !== "suffisant").length;
+    return { libelle: "Fournitures à racheter", valeur: fmtEntier(n), detail: `${liste.filter((f) => f.etat === "rupture").length} en rupture sur ${liste.length}`, ton: alarme(n, "alerte") };
+  },
+
+  // -------------------------------------------------------- informatique
+  equipements: async () => {
+    const liste = await d.equipements();
+    return { libelle: "Équipements du parc", valeur: fmtEntier(liste.length), detail: `${fmtCompact(liste.reduce((t, e) => t + e.valeurAcquisition, 0))} ${FCFA} à l'achat` };
+  },
+  parc_attribue: async () => {
+    const liste = await d.equipements();
+    const n = liste.filter((e) => e.affecteA).length;
+    const taux = part(n, liste.length);
+    return { libelle: "Taux d'attribution", valeur: `${taux ?? 0} %`, taux, detail: `${liste.length - n} équipement${s(liste.length - n)} non attribué${s(liste.length - n)}` };
+  },
+  parc_disponible: async () => {
+    const liste = await d.equipements();
+    const panne = liste.filter((e) => e.statut !== "actif").length;
+    const taux = part(liste.length - panne, liste.length);
+    return { libelle: "Taux de disponibilité", valeur: `${taux ?? 0} %`, taux, detail: panne > 0 ? `${panne} en panne ou à l'entretien` : "Tout est en service", ton: panne > 0 ? "alerte" : "valide" };
+  },
+  parc_garantie: async () => {
+    const liste = await d.equipements();
+    const n = liste.filter((e) => e.garantie && e.garantie.gravite !== "depassee").length;
+    const taux = part(n, liste.length);
+    return { libelle: "Sous garantie", valeur: `${taux ?? 0} %`, taux, detail: `${n} équipement${s(n)} couvert${s(n)}`, ton: taux !== null && taux < 50 ? "alerte" : "neutre" };
+  },
+  licences: async () => {
+    const liste = await d.licences();
+    const bonnes = liste.filter((l) => l.etat === "conforme" || l.etat === "expire_bientot").length;
+    const taux = part(bonnes, liste.length);
+    return { libelle: "Licences conformes", valeur: taux === null ? "Aucune" : `${taux} %`, taux, detail: `${liste.length - bonnes} en défaut sur ${liste.length}`, ton: alarme(liste.length - bonnes) };
+  },
+  abonnements: async () => {
+    const liste = (await d.licences()).filter((l) => l.type === "abonnement");
+    const proches = liste.filter((l) => l.etat === "expire_bientot" || l.etat === "expiree").length;
+    return { libelle: "Packs et abonnements", valeur: fmtCompact(liste.reduce((t, l) => t + l.cout, 0)), unite: FCFA, detail: proches > 0 ? `${proches} à renouveler sur ${liste.length}` : `${liste.length} abonnement${s(liste.length)} à jour`, ton: alarme(proches, "alerte") };
+  },
+
+  // ----------------------------------------------------- travail de chacun
+  mes_taches: async () => {
+    const t = await d.mesTaches();
+    return { libelle: "Mes tâches à faire", valeur: fmtEntier(t.ouvertes.length), detail: t.enRetard > 0 ? `${t.enRetard} en retard` : "Aucune en retard", ton: alarme(t.enRetard) };
+  },
+  mes_taches_faites: async () => {
+    const t = await d.mesTaches();
+    const taux = part(t.aTemps, t.datees);
+    return { libelle: "Terminées ce mois", valeur: fmtEntier(t.faitesDuMois), taux, detail: taux === null ? "Aucune tâche datée terminée" : `${taux} % rendues à temps`, ton: taux === null ? "neutre" : taux >= 80 ? "valide" : "alerte" };
+  },
+  mon_solde_conges: async () => {
+    const m = await d.monDossier();
+    if (!m?.solde) return { libelle: "Mon solde de congés", valeur: "Aucun", detail: "Compte non lié à une fiche du personnel" };
+    return { libelle: "Mon solde de congés", valeur: formatJours(m.solde.solde), detail: m.solde.enAttente > 0 ? `${formatJours(m.solde.enAttente)} en attente de décision` : `${formatJours(m.solde.pris)} pris` };
+  },
+  reunions: async () => {
+    const liste = await d.reunions();
+    const p = liste[0];
+    return { libelle: "Réunions à venir", valeur: fmtEntier(liste.length), detail: p ? `${p.titre}` : "Aucune réunion prévue" };
+  },
+  mes_bons: async () => {
+    const b = await d.mesBons();
+    return { libelle: "Mes bons de caisse", valeur: fmtEntier(b.attente + b.approuves), detail: b.attente + b.approuves > 0 ? `${fmt(b.montant)} ${FCFA} demandés` : "Aucun bon en cours", ton: alarme(b.attente, "alerte") };
+  },
+  besoins: async () => {
+    const { miens, file } = await d.besoins();
+    const attente = miens.flatMap((b) => b.lignes).filter((l) => l.statut === "a_traiter").length;
+    const aTraiter = file.flatMap((b) => b.lignes).filter((l) => l.statut === "a_traiter").length;
+    return file.length > 0
+      ? { libelle: "Besoins à traiter", valeur: fmtEntier(aTraiter), detail: "Demandés à votre département", ton: alarme(aTraiter, "alerte") }
+      : { libelle: "Mes besoins exprimés", valeur: fmtEntier(attente), detail: "En attente de réponse", ton: alarme(attente, "alerte") };
+  },
+  campagnes: async () => {
+    const liste = (await listerCampagnes((await d.contexte()).org)).filter((c) => c.statut === "envoyee");
+    const envoyes = liste.reduce((t, c) => t + c.envoyes, 0);
+    const taux = part(envoyes, liste.reduce((t, c) => t + c.envoyes + c.echecs, 0));
+    return { libelle: "Messages envoyés", valeur: fmtEntier(envoyes), taux, detail: `${liste.length} campagne${s(liste.length)}${taux === null ? "" : `, ${taux} % remis`}`, ton: taux !== null && taux < 90 ? "alerte" : "neutre" };
+  },
+  marches: async () => {
+    const liste = await listerSoumissions((await d.contexte()).org);
+    const cours = liste.filter((x) => x.statut === "veille" || x.statut === "en_preparation" || x.statut === "deposee").length;
+    const gagnees = liste.filter((x) => x.statut === "gagnee").length;
+    const jugees = gagnees + liste.filter((x) => x.statut === "perdue").length;
+    const danger = liste.filter((x) => x.enDanger).length;
+    return { libelle: "Appels d'offres en cours", valeur: fmtEntier(cours), taux: part(gagnees, jugees), detail: danger > 0 ? `${danger} dossier${s(danger)} incomplet${s(danger)}, date proche` : jugees > 0 ? `${part(gagnees, jugees)} % gagnés` : "Aucun résultat connu", ton: danger > 0 ? "danger" : "neutre" };
+  },
+  conventions: async () => {
+    const liste = await listerConventions((await d.contexte()).org);
+    const n = liste.filter((c) => c.etat === "a_renouveler").length;
+    return { libelle: "Conventions en vigueur", valeur: fmtEntier(liste.filter((c) => c.etat === "en_vigueur" || c.etat === "a_renouveler").length), detail: n > 0 ? `${n} à renouveler` : "Aucune à renouveler", ton: alarme(n, "alerte") };
+  },
+};
