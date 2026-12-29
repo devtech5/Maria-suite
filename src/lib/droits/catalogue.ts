@@ -343,7 +343,21 @@ export const DROITS = [
     cle: "planning.gerer",
     moduleKey: "planning",
     libelle: "Gérer le planning de tous",
-    description: "Poser, modifier ou supprimer le statut, les créneaux et les horaires de n'importe quel membre.",
+    description: "Poser, modifier ou supprimer le statut, les créneaux et les horaires de n'importe quel membre, et l'affecter à un renfort ou à une supervision.",
+  },
+  {
+    cle: "planning.direction.gerer",
+    moduleKey: "planning",
+    libelle: "Tenir l'agenda de la Présidente",
+    description:
+      "Poser et déplacer ses rendez-vous, appliquer les programmes de semaine, placer un imprévu en priorité. " +
+      "Donne aussi à lire l'objet des rendez-vous confidentiels.",
+  },
+  {
+    cle: "planning.departement.valider",
+    moduleKey: "planning",
+    libelle: "Valider le planning des départements",
+    description: "Accepter ou renvoyer le planning qu'un département propose pour ses projets, et en préparer pour n'importe lequel.",
   },
 
   // ----------------------------------------------------------- messagerie
@@ -754,7 +768,7 @@ export const DROITS = [
     moduleKey: "visiteurs",
     libelle: "Accueillir les visiteurs",
     description:
-      "Enregistrer l'arrivée et la sortie des visiteurs, photographier leur pièce d'identité, " +
+      "Enregistrer l'arrivée et la sortie des visiteurs, relever leur pièce d'identité, " +
       "imprimer leur badge, dans les points d'accueil qu'on tient.",
   },
   {
@@ -1305,6 +1319,9 @@ export const DROITS_DE_TOUS: readonly Droit[] = [
   "documents.signature.signer",
   "budgets.consulter",
   "budgets.preparer",
+  // Le planning commun se lit par tous les comptes (demande du 29 décembre 2026).
+  "planning.utiliser",
+  "planning.equipe.consulter",
 ];
 
 /** Les droits d'un rôle, augmentés de ceux de tout compte. */
@@ -1539,7 +1556,10 @@ export const PRESETS_ROLES = [
     // Sans les caméras : elles restent au propriétaire, à la PDG et au
     // responsable informatique et communication (`DROITS_CAMERAS`).
     // Ni la validation des budgets pour la direction : c'est le geste de la PDG.
-    droits: TOUS_LES_DROITS.filter((cle) => cle !== "organisation.parametres.gerer" && cle !== "budgets.direction.valider" && !CAMERAS.has(cle)),
+    // Ni l'agenda de la Présidente, dont certains rendez-vous sont confidentiels.
+    droits: TOUS_LES_DROITS.filter(
+      (cle) => cle !== "organisation.parametres.gerer" && cle !== "budgets.direction.valider" && cle !== "planning.direction.gerer" && !CAMERAS.has(cle),
+    ),
   },
   {
     cle: "responsable_informatique",
@@ -1567,6 +1587,7 @@ export const PRESETS_ROLES = [
       "presences.gerer",
       "planning.equipe.consulter",
       "planning.gerer",
+      "planning.departement.valider",
       "messagerie.groupe.gerer",
       "prestataires.consulter",
       "prestataires.gerer",

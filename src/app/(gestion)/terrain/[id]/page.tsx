@@ -8,8 +8,8 @@ import { CarteIndicateur, EnTetePage, EtatVide, Pastille } from "@/components/ui
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { LIBELLE_STATUT_PROJET } from "@/modules/projets/calcul";
-import { equipeDuProjet, projetDuTerrain, relevesDuProjet } from "@/modules/projets/terrain";
-import { LIBELLE_ROLE, estChef, peutExaminer, peutReleverSur, peutSaisirPour, projetOuvertAuTerrain, type Acteur } from "@/modules/projets/terrain-regles";
+import { equipeDuProjet, posteDuCompte, projetDuTerrain, relevesDuProjet } from "@/modules/projets/terrain";
+import { LIBELLE_ROLE, estChef, peutExaminer, peutReleverSur, peutSaisirPour, projetOuvertAuTerrain, titreDuChef, type Acteur } from "@/modules/projets/terrain-regles";
 
 export const metadata: Metadata = { title: "Terrain" };
 
@@ -25,7 +25,7 @@ export default async function PageTerrainProjet({ params }: PageProps<"/terrain/
   if (!UUID.test(id)) notFound();
   const session = await exigerEntreprise();
   const org = session.organizationId;
-  const [projet, equipe, gestionnaire] = await Promise.all([projetDuTerrain(org, id), equipeDuProjet(org, id), peut("projet.gerer")]);
+  const [projet, equipe, gestionnaire, poste] = await Promise.all([projetDuTerrain(org, id), equipeDuProjet(org, id), peut("projet.gerer"), posteDuCompte(org, session.userId)]);
   if (!projet) notFound();
   const acteur: Acteur = { userId: session.userId, gestionnaire };
   const examine = peutExaminer(acteur, projet, equipe);
@@ -65,7 +65,7 @@ export default async function PageTerrainProjet({ params }: PageProps<"/terrain/
 
       <div className="mb-5 flex flex-wrap items-center gap-2 text-sm">
         {moi && <Pastille ton={moi.role === "superviseur" ? "valide" : "neutre"}>Vous : {LIBELLE_ROLE[moi.role]}</Pastille>}
-        {estChef(acteur, projet) && <Pastille ton="marque">Chef de projet</Pastille>}
+        {estChef(acteur, projet) && <Pastille ton="marque">{titreDuChef(poste)}</Pastille>}
         <span className="text-[var(--encre-faible)]">
           Équipe : {equipe.map((m) => `${m.nom} (${LIBELLE_ROLE[m.role].toLowerCase()}${m.origine === "externe" ? ", externe" : ""})`).join(" · ") || "—"}
         </span>

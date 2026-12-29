@@ -63,8 +63,8 @@ describe("aide « ? »", () => {
   const aides = cheminsAide(chapitresPour(CHAPITRES, ["/planning", "/stock", "/tresorerie", "/tresorerie/caisse"]), RACINES);
 
   it("mène à la section du sous-écran, sinon au chapitre", () => {
-    expect(aideDe("/planning/equipe", aides)).toBe("/guide/planning#equipe");
-    expect(aideDe("/planning", aides)).toBe("/guide/planning#mon-planning");
+    expect(aideDe("/planning/agenda/programmes", aides)).toBe("/guide/planning#agenda");
+    expect(aideDe("/planning", aides)).toBe("/guide/planning#commun");
     expect(aideDe("/stock/articles/abc", aides)).toBe("/guide/stock#articles");
     expect(aideDe("/stock", aides)).toBe("/guide/stock");
   });

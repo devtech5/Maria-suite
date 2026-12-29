@@ -228,6 +228,7 @@ const RACCOURCIS = {
   equipement: { href: "/parc-informatique", libelle: "Équipements", droit: "parc_informatique.consulter" },
   licence: { href: "/parc-informatique/licences", libelle: "Licences", droit: "parc_informatique.consulter" },
   utilisateur: { href: "/membres", libelle: "Utilisateurs", droit: "organisation.membre.gerer" },
+  agenda: { href: "/planning/agenda", libelle: "Agenda de la Présidente", droit: "planning.direction.gerer" },
   message: { href: "/communication", libelle: "Messages groupés", droit: "communication.campagne.gerer" },
   rapports: { href: "/rapports", libelle: "Rapports", droit: "rapports.consulter" },
   marche: { href: "/marches", libelle: "Appels d'offres", droit: "marches.consulter" },
@@ -281,8 +282,8 @@ export const PROFILS = {
   },
   accueil: {
     titre: "Accueil",
-    categories: ["reception", "secretaire", "secretariat", "accueil_securite", "securite", "protocole"],
-    raccourcis: ["visiteur", "courrier", "journee", "permission", "conge", "registre"],
+    categories: ["reception", "secretaire", "secretariat", "assistance_direction", "accueil_securite", "securite", "protocole"],
+    raccourcis: ["agenda", "visiteur", "courrier", "journee", "permission", "conge", "registre"],
     indicateurs: ["presents", "retards", "visiteurs", "rendez_vous", "demandes", "courrier"],
     cartes: ["equipe_jour", "presence_jours", "visiteurs_jours", "visites", "demandes", "courrier", "absences", "retards_mois", "a_signer", "mes_taches", "reunions"],
   },

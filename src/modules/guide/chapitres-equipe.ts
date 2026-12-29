@@ -227,12 +227,23 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
     cle: "planning",
     titre: "Planning",
     entree: "/planning",
-    resume: "Dire où l'on est — au bureau, en mission, sur le terrain — et savoir qui est joignable.",
+    resume: "Voir qui fait quoi et qui est disponible, dire où l'on est, suivre l'agenda de la Présidente et les plannings des départements.",
     sections: [
+      {
+        ancre: "commun",
+        titre: "Le planning commun",
+        chemin: "/planning",
+        texte: [
+          "Tous les comptes le lisent. Chaque ligne montre la journée d'une personne, heure par heure, et la colonne « Maintenant » dit si elle est disponible, occupée, sortie ou absente. Touchez un indicateur du haut pour ne garder que ces personnes ; filtrez par service, par nom ou par poste ; passez à la semaine ou au mois.",
+          "Rien ne s'y saisit : une tâche datée, un congé ou une permission accordés, une mission, un perdiem, une réunion, un visiteur attendu, une fiche de chantier remise ou un planning de département validé s'y inscrivent d'eux-mêmes. Pour le corriger, corrigez le document.",
+          "Qui gère le planning de tous voit « Affecter » en face d'une personne disponible : renfort dans un autre service, supervision ou course. Elle est prévenue aussitôt.",
+        ],
+        etapes: ["Ouvrez Planning.", "Touchez « Disponibles » pour voir qui peut être envoyé ailleurs.", "Cliquez « Affecter », choisissez le motif, les heures et le lieu."],
+      },
       {
         ancre: "mon-planning",
         titre: "Mon planning",
-        chemin: "/planning",
+        chemin: "/planning/moi",
         texte: [
           "Le calendrier du mois montre vos créneaux du 1er au dernier jour ; la vue semaine détaille les heures. Posez un statut pour maintenant (occupé, en mission, en courses, sur le terrain), ou choisissez « Du … au … » pour lui donner un début et une fin, sur plusieurs jours s'il le faut.",
           "Un arrêt maladie ou un congé de maternité se pose ainsi, pour six mois au plus ; les autres statuts, pour un mois. Un congé accordé dans Présences apparaît de lui-même.",
@@ -240,25 +251,50 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         ],
         capture: {
           fichier: "planning",
-          page: "/planning",
-          alt: "Le planning du mois, du premier au dernier jour.",
-          reperes: [
-            { cible: "role=link[name='Équipe'] >> nth=0", texte: "Qui est disponible dans l'équipe." },
-            { cible: "role=link[name='Horaires habituels']", texte: "Vos horaires de chaque jour." },
-          ],
+          page: "/planning/moi",
+          alt: "Mon planning : le statut du moment, puis la semaine.",
+          reperes: [{ cible: "main h1 >> nth=0", texte: "Votre planning, à vous seul." }],
         },
       },
       {
-        ancre: "equipe",
-        titre: "Le planning de l'équipe",
-        chemin: "/planning/equipe",
-        texte: ["L'onglet Équipe dit, à l'instant, qui est joignable, en dehors du bureau ou indisponible. L'accueil et le secrétariat s'en servent pour orienter un appel ; l'encadrement peut modifier le planning de chacun."],
+        ancre: "agenda",
+        titre: "L'agenda de la Présidente",
+        chemin: "/planning/agenda",
+        texte: [
+          "L'assistant(e) de direction y pose les rendez-vous : sur place, à distance, ou hybrides, avec une salle et un lien vidéo. Toute l'équipe les lit ; un rendez-vous confidentiel s'affiche « Occupée », sans objet ni lieu.",
+          "« Programmes de la semaine » garde une semaine ordinaire, à appliquer aux semaines voulues. Les jours fériés et les places déjà prises sont sautés.",
+          "Le bouton rouge « Imprévu / Urgent » passe devant tout. Les rendez-vous qu'il heurte sont montrés avant de valider : ils se mettent « à replacer », ou se décalent tout seuls au premier créneau libre. Les personnes concernées sont prévenues.",
+        ],
+        etapes: ["Cliquez « Imprévu / Urgent ».", "Indiquez l'objet et l'heure ; lisez les rendez-vous touchés.", "Cliquez « Placer en priorité ».", "Replacez ensuite les rendez-vous de la bande orange."],
+      },
+      {
+        ancre: "suivi",
+        titre: "Le suivi de la Présidente",
+        chemin: "/planning/agenda/suivi",
+        texte: [
+          "Trois tableaux pour l'assistant(e) de direction : les réunions, tirées de l'agenda, les décisions, et le plan d'action de la semaine en huit rubriques. Chacun s'imprime sur papier à en-tête.",
+          "Une action confiée à un collaborateur devient une tâche chez lui. Quand il la termine, la ligne passe à « Réalisée ». Ce qui n'est pas réalisé revient de lui-même la semaine suivante.",
+        ],
+        etapes: ["Dans l'agenda, cliquez « Suivi des décisions ».", "Cliquez « Décision ou action » et choisissez le responsable et l'échéance.", "En cas de retard, cliquez « Relancer »."],
+      },
+      {
+        ancre: "departements",
+        titre: "Le planning d'un département",
+        chemin: "/planning/departements",
+        texte: [
+          "Un département propose son planning sur un ou plusieurs projets lancés : chaque ligne dit le jour, les heures, l'activité, la personne et le lieu. La direction valide, ou renvoie avec ce qu'il faut corriger. On ne valide pas sa propre proposition.",
+          "Validé, chaque ligne s'inscrit au planning commun et la personne désignée est prévenue.",
+        ],
+        etapes: ["Cliquez « Nouveau planning » et choisissez les projets.", "Ajoutez les activités.", "Cliquez « Proposer à la direction »."],
       },
       {
         ancre: "horaires",
-        titre: "Horaires habituels",
+        titre: "Horaires et semaine type",
         chemin: "/planning/horaires",
-        texte: ["Déclarez une fois vos horaires de chaque jour de la semaine : ils servent de référence à l'équipe et au calcul des retards."],
+        texte: [
+          "Déclarez une fois vos horaires de chaque jour de la semaine : ils disent à l'équipe quand compter sur vous. Sans eux, le planning prend ceux de l'entreprise.",
+          "Une semaine type déroule le travail habituel d'un métier (assistante de direction, commercial BTP…) avec le résultat attendu de chaque plage. Suivez-la à partir d'une date : elle s'affiche à votre planning, sans vous rendre indisponible quand vous êtes au bureau.",
+        ],
       },
     ],
     quiz: [

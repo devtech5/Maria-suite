@@ -46,6 +46,8 @@ export function FicheTache({ tache: t, sansEnTete = false }: { tache: TacheAffic
             priorite: t.priorite,
             echeance: t.echeance,
             dateDebut: t.dateDebut,
+            heureDebut: t.heureDebut,
+            heureFin: t.heureFin,
             executant: valeurExecutant(t, moi),
             executantNom: t.assignee,
           }}
@@ -147,6 +149,7 @@ export function FicheTache({ tache: t, sansEnTete = false }: { tache: TacheAffic
         )}
         {t.creeParUserId !== t.assigneeUserId && ligne("Confiée par", t.creeParUserId === moi ? "Moi" : t.createur)}
         {ligne("Début prévu", t.dateDebut ? jourLong(t.dateDebut) : "—")}
+        {t.heureDebut && t.heureFin && ligne("Heures", `${t.heureDebut} à ${t.heureFin}`)}
         {ligne(
           "Échéance",
           t.echeance ? (

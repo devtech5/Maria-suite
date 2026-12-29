@@ -1,26 +1,22 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 
 import { Retour, type Resultat } from "@/components/ui/operations";
-import { ouvrirPhotoVisite, photoVisite } from "@/modules/visiteurs/actions";
+import { ouvrirPhotoVisite } from "@/modules/visiteurs/actions";
 import type { CotePhoto } from "@/modules/visiteurs/regles";
-
-import { PrisePhoto } from "@/components/ui/prise-photo";
 
 const LIBELLES: Record<CotePhoto, string> = { recto: "Pièce — recto", verso: "Pièce — verso", visiteur: "Visiteur" };
 
 /**
- * Les photos d'une visite : chacune s'ouvre au clic, par une adresse signée
- * de deux minutes, et chaque ouverture est tracée. Une photo manquante se
- * prend ici tant que la visite n'est pas purgée.
+ * Les photos d'une visite d'avant le 29 décembre 2026 (il ne s'en prend plus) :
+ * chacune s'ouvre au clic, par une adresse signée de deux minutes, et chaque
+ * ouverture est tracée, jusqu'à leur effacement.
  */
-export function PhotosVisite({ visiteId, presentes, modifiable }: { visiteId: string; presentes: Record<CotePhoto, boolean>; modifiable: boolean }) {
+export function PhotosVisite({ visiteId, presentes }: { visiteId: string; presentes: Record<CotePhoto, boolean> }) {
   const [vue, setVue] = useState<{ cote: CotePhoto; url: string } | null>(null);
   const [resultat, setResultat] = useState<Resultat | null>(null);
   const [enCours, demarrer] = useTransition();
-  const routeur = useRouter();
 
   const ouvrir = (cote: CotePhoto) =>
     demarrer(async () => {
@@ -28,8 +24,6 @@ export function PhotosVisite({ visiteId, presentes, modifiable }: { visiteId: st
       if (url) setVue({ cote, url });
       else setResultat({ ok: false, message: "Photo indisponible." });
     });
-
-  const manquantes = (Object.keys(LIBELLES) as CotePhoto[]).filter((c) => !presentes[c]);
 
   return (
     <div className="space-y-3">
@@ -54,29 +48,6 @@ export function PhotosVisite({ visiteId, presentes, modifiable }: { visiteId: st
             </button>
           </figcaption>
         </figure>
-      )}
-      {modifiable && manquantes.length > 0 && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const donnees = new FormData(e.currentTarget);
-            demarrer(async () => {
-              const r = await photoVisite(visiteId, donnees);
-              setResultat(r);
-              if (r.ok) routeur.refresh();
-            });
-          }}
-          className="space-y-2"
-        >
-          <div className="grid gap-3 sm:grid-cols-3">
-            {manquantes.map((c) => (
-              <PrisePhoto key={c} nom={`photo_${c}`} libelle={LIBELLES[c]} />
-            ))}
-          </div>
-          <button type="submit" disabled={enCours} className="h-cible rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white hover:bg-marque-700 disabled:opacity-50">
-            Enregistrer les photos
-          </button>
-        </form>
       )}
       <Retour resultat={resultat} />
     </div>

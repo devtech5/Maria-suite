@@ -45,9 +45,9 @@ modèle approuvé par Meta.
 
 - **Plusieurs points d'accueil** : siège, chantiers, sites miniers ; chaque
   accueil a son registre, la direction voit tout.
-- Photo de la pièce d'identité (recto/verso) prise par la caméra de l'appareil ;
-  photo du visiteur facultative.
-- Photos des pièces **effacées automatiquement après 3 mois** (données
+- Type et numéro de la pièce d'identité, **sans photo** de la pièce ni du
+  visiteur (retirées le 29 décembre 2026 à la demande du propriétaire).
+- Photos prises avant cette date **effacées automatiquement après 3 mois** (données
   personnelles, loi 2013-450, ARTCI). Le registre (nom, heure, motif) reste.
 - Badge : pas de préférence exprimée — par défaut, badge imprimé avec QR à
   l'accueil, et QR envoyé par WhatsApp pour un rendez-vous enregistré à l'avance.

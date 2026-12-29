@@ -13,6 +13,8 @@
  * relevé garde les deux : qui a exercé, et quel compte l'a saisi.
  */
 
+import { clePoste } from "@/modules/personnes/postes";
+
 export const ROLES_EQUIPE = ["superviseur", "agent"] as const;
 export type RoleEquipe = (typeof ROLES_EQUIPE)[number];
 
@@ -57,6 +59,13 @@ export interface MembreRole {
 }
 
 export const estChef = (a: Acteur, p: ProjetRoles): boolean => p.responsableUserId !== null && p.responsableUserId === a.userId;
+
+/**
+ * Le titre affiché de qui conduit un projet : « Responsable projet » quand
+ * c'est son poste au personnel, « Chef de projet » pour tout autre poste.
+ */
+export const titreDuChef = (poste: string | null | undefined): string =>
+  clePoste(poste ?? "") === clePoste("Responsable projet") ? "Responsable projet" : "Chef de projet";
 
 /** Confier du personnel, nommer le superviseur : le chef de projet, ou l'encadrement. */
 export const peutGererEquipe = (a: Acteur, p: ProjetRoles): boolean => a.gestionnaire || estChef(a, p);

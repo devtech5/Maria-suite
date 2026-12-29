@@ -46,6 +46,9 @@ export const taches = pgTable(
     echeance: date("echeance"),
     /** Premier jour prévu, sans heure : la barre du Gantt part de là. Facultatif. */
     dateDebut: date("date_debut"),
+    /** Heures prévues, chaque jour de la période : la tâche occupe alors ce créneau au planning commun. */
+    heureDebut: text("heure_debut"),
+    heureFin: text("heure_fin"),
 
     creeParUserId: uuid("cree_par_user_id").notNull(),
     /** Qui la fait avancer dans l'application. Égal au créateur pour une tâche personnelle. */
@@ -70,6 +73,10 @@ export const taches = pgTable(
     unique("taches_numero_unique").on(t.organizationId, t.numero),
     check("taches_terminee_datee", sql`${t.statut} <> 'terminee' OR ${t.termineeLe} IS NOT NULL`),
     check("taches_annulation_motivee", sql`${t.statut} <> 'annulee' OR ${t.motifAnnulation} IS NOT NULL`),
+    check(
+      "taches_heures",
+      sql`(${t.heureDebut} IS NULL AND ${t.heureFin} IS NULL) OR (${t.heureDebut} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' AND ${t.heureFin} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' AND ${t.heureFin} > ${t.heureDebut})`,
+    ),
     check("taches_debut_avant_echeance", sql`${t.dateDebut} IS NULL OR ${t.echeance} IS NULL OR ${t.dateDebut} <= ${t.echeance}`),
     index("taches_assignee_idx").on(t.organizationId, t.assigneeUserId, t.statut),
     index("taches_createur_idx").on(t.organizationId, t.creeParUserId),

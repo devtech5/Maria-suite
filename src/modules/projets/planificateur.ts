@@ -188,9 +188,9 @@ async function releverAvancement(c: Contexte): Promise<void> {
   const { avancement } = await calculer(c);
   const valeurs = { avancementBp: avancement * 100, updatedAt: new Date() };
   if (avancement === 0) {
-    // Rien d'avancé : seul un relevé du jour, saisi par erreur, est à corriger.
-    await c.tx.update(relevesPlanning).set(valeurs).where(and(eq(relevesPlanning.projetId, c.projetId), eq(relevesPlanning.jour, c.aujourdhui)));
-    return;
+    // Rien d'avancé : on ne note ce zéro que s'il corrige un relevé précédent.
+    const [precedent] = await c.tx.select({ id: relevesPlanning.id }).from(relevesPlanning).where(eq(relevesPlanning.projetId, c.projetId)).limit(1);
+    if (!precedent) return;
   }
   await c.tx
     .insert(relevesPlanning)
