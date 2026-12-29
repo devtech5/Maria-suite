@@ -18,8 +18,7 @@ export const metadata: Metadata = { title: "Registre des visiteurs" };
 const QUAND = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Abidjan" });
 
 /**
- * Le registre : chaque accueil le sien, la supervision tous. Le registre
- * reste quand les photos s'effacent.
+ * Le registre : chaque accueil le sien, la supervision tous.
  */
 export default async function PageRegistre({ searchParams }: PageProps<"/visiteurs/registre">) {
   const acces = await accesVisiteurs();

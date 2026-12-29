@@ -10,12 +10,12 @@ import { memberships, organizations, users } from "@/db/schema";
 import { tracerPour } from "@/lib/audit";
 import { newId } from "@/lib/ids";
 import { prochainNumero } from "@/lib/sequences";
-import { supprimer, urlSignee } from "@/lib/stockage";
+import { supprimer } from "@/lib/stockage";
 import { moduleOuvert } from "@/lib/modules/garde";
 import { notifier } from "@/modules/communication/notifications";
 import { ajouterJours, instantLocal, jourLocal } from "@/modules/presences/calcul";
 
-import { formatNumeroVisite, passagePermis, refusSaisie, typePieceValide, type CotePhoto, type SaisieVisite, type StatutVisite } from "./regles";
+import { formatNumeroVisite, passagePermis, refusSaisie, typePieceValide, type SaisieVisite, type StatutVisite } from "./regles";
 import { accueils, accueilsAgents, visites, type Accueil, type Visite } from "./schema";
 
 /**
@@ -131,8 +131,6 @@ export interface LigneVisite {
   arriveeLe: Date | null;
   sortieLe: Date | null;
   jetonBadge: string;
-  photos: { recto: boolean; verso: boolean; visiteur: boolean };
-  photosEffaceesLe: Date | null;
 }
 
 const visite = {
@@ -154,17 +152,12 @@ const visite = {
   arriveeLe: visites.arriveeLe,
   sortieLe: visites.sortieLe,
   jetonBadge: visites.jetonBadge,
-  photoRecto: visites.photoRecto,
-  photoVerso: visites.photoVerso,
-  photoVisiteur: visites.photoVisiteur,
-  photosEffaceesLe: visites.photosEffaceesLe,
 };
 
 type Brute = { [K in keyof typeof visite]: unknown } & Record<string, unknown>;
 
 function ligne(b: Brute): LigneVisite {
-  const { photoRecto, photoVerso, photoVisiteur, ...reste } = b;
-  return { ...(reste as unknown as Omit<LigneVisite, "photos">), photos: { recto: Boolean(photoRecto), verso: Boolean(photoVerso), visiteur: Boolean(photoVisiteur) } };
+  return b as unknown as LigneVisite;
 }
 
 export interface FiltreVisites {
@@ -427,44 +420,34 @@ export async function changerStatutPour(
 
 // --------------------------------------------------------------- photos
 
-const COLONNE: Record<CotePhoto, "photoRecto" | "photoVerso" | "photoVisiteur"> = { recto: "photoRecto", verso: "photoVerso", visiteur: "photoVisiteur" };
-
-/** URL signée d'une photo, demandée au clic ; chaque ouverture est tracée. */
-export async function urlPhotoPour(organizationId: string, userId: string, visiteId: string, cote: CotePhoto): Promise<string | null> {
-  const v = await visiteDe(organizationId, visiteId);
-  const chemin = v?.brute[COLONNE[cote]];
-  if (!chemin) return null;
-  await tracerPour(organizationId, userId, { action: "visite.photo_ouvrir", entite: "visite", entiteId: visiteId, apres: { cote } });
-  return urlSignee(chemin, 120);
-}
-
 /**
- * Efface les photos des visites de plus de trois mois (loi 2013-450) : les
- * fichiers d'abord, puis les chemins. Le registre reste. Rend le nombre de
- * visites purgées.
+ * Efface TOUTES les photos de visiteurs et de leurs pièces encore stockées
+ * (décision du propriétaire, 29 décembre 2026 : le numéro de la pièce suffit).
+ * Les fichiers d'abord, puis les chemins : une visite dont un fichier n'a pas
+ * pu être effacé garde ses chemins, et la purge suivante la reprend. Le
+ * registre reste. Rend le nombre de visites purgées.
  */
 export async function purgerPhotosPour(organizationId: string, maintenant = new Date()): Promise<number> {
-  const echues = await db
+  const restantes = await db
     .select({ id: visites.id, recto: visites.photoRecto, verso: visites.photoVerso, visiteur: visites.photoVisiteur })
     .from(visites)
-    .where(
-      and(
-        eq(visites.organizationId, organizationId),
-        isNull(visites.photosEffaceesLe),
-        or(isNotNull(visites.photoRecto), isNotNull(visites.photoVerso), isNotNull(visites.photoVisiteur)),
-        sql`coalesce(${visites.arriveeLe}, ${visites.attenduLe}, ${visites.createdAt}) + interval '3 months' <= ${maintenant.toISOString()}::timestamptz`,
-      ),
-    )
-    .limit(500);
-  for (const e of echues) {
-    for (const chemin of [e.recto, e.verso, e.visiteur]) if (chemin) await supprimer(chemin);
+    .where(and(eq(visites.organizationId, organizationId), or(isNotNull(visites.photoRecto), isNotNull(visites.photoVerso), isNotNull(visites.photoVisiteur))));
+  let purgees = 0;
+  let fichiers = 0;
+  for (const v of restantes) {
+    const chemins = [v.recto, v.verso, v.visiteur].filter((c) => c !== null);
+    const effaces = await Promise.all(chemins.map((c) => supprimer(c)));
+    if (effaces.includes(false)) continue;
     await db
       .update(visites)
       .set({ photoRecto: null, photoVerso: null, photoVisiteur: null, photosEffaceesLe: maintenant, updatedAt: maintenant, version: sql`${visites.version} + 1` })
-      .where(eq(visites.id, e.id));
+      .where(and(eq(visites.organizationId, organizationId), eq(visites.id, v.id)));
+    purgees += 1;
+    fichiers += chemins.length;
   }
-  if (echues.length > 0) await tracerPour(organizationId, null, { action: "visite.photos_effacees", entite: "visite", apres: { visites: echues.length } });
-  return echues.length;
+  if (purgees > 0) await tracerPour(organizationId, null, { action: "visite.photos_effacees", entite: "visite", apres: { visites: purgees, photos: fichiers } });
+  if (purgees < restantes.length) console.error(`Photos de visiteurs : ${restantes.length - purgees} visite(s) dont un fichier n'a pas pu être effacé.`);
+  return purgees;
 }
 
 /** Au plus une purge par entreprise et par heure, par processus. */

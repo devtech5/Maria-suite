@@ -288,8 +288,7 @@ export const MODULES: ModuleDefinition[] = [
     // envoyé par WhatsApp, arrivée avec le numéro de la pièce (sans photo de
     // la pièce ni du visiteur), badge imprimé avec QR, sortie au
     // scan, personne visitée prévenue dans la cloche, présents à l'instant
-    // pour l'évacuation. Photos d'avant le 29 décembre 2026 effacées trois mois
-    // après la visite (loi 2013-450) ; le registre reste.
+    // pour l'évacuation. Aucune photo conservée (loi 2013-450).
     status: "en_cours",
     requires: [],
     description: "Registre des visiteurs par point d'accueil : numéro de la pièce d'identité, badge QR, présents à l'instant.",

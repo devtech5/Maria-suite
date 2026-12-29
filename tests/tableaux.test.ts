@@ -50,6 +50,17 @@ describe("composition des tableaux de bord", () => {
     expect(new Set(["comptable", "commercial", "reception", "responsable_informatique", "etudes"].map(debut)).size).toBe(5);
   });
 
+  it("l'architecte d'intérieur a la vue du responsable projet, avec ses plans et ses finitions", () => {
+    const role = roleDuPoste("Architecte d'intérieur");
+    if (role.genre !== "compose") throw new Error("rôle fourni");
+    const t = composer(categorieDuRole(role.cle), acces(role.droits, entreesMasqueesDuRole(role.cle)));
+    expect(t.profil).toBe("architecte_interieur");
+    // Rien n'est retiré par ses droits : tout ce que prévoit son profil s'affiche.
+    expect(t.indicateurs).toEqual([...PROFILS.architecte_interieur.indicateurs]);
+    expect(t.cartes).toEqual([...PROFILS.architecte_interieur.cartes]);
+    expect(t.indicateurs).toEqual(expect.arrayContaining(["projets", "budget_projets", "depenses_projet", "plans_en_attente", "finitions"]));
+  });
+
   it("un bloc masqué du menu ou sans droit disparaît", () => {
     const t = composer("comptable", acces(["tresorerie.consulter", "comptabilite.ecriture.consulter"], ["/tresorerie"]));
     expect(t.cartes).not.toContain("flux");

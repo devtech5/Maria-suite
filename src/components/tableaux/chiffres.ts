@@ -13,6 +13,7 @@ import { listerConventions, listerSoumissions } from "@/modules/marches/creation
 import { etatDossiers } from "@/modules/personnes/dossier";
 import { formatJours, heureLocale } from "@/modules/presences/calcul";
 import { delaiEnMots } from "@/modules/comptabilite/programme-regles";
+import { bilanPlans } from "@/modules/tableaux/architecture";
 import { part, type CleIndicateur } from "@/modules/tableaux/composition";
 import * as d from "@/modules/tableaux/donnees";
 import { ETUDE_JOURS } from "@/modules/tableaux/objectifs";
@@ -205,6 +206,22 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
     const liste = await d.etudes();
     const long = liste.filter((e) => e.jours > ETUDE_JOURS).length;
     return { libelle: "Projets à l'étude", valeur: fmtEntier(liste.length), taux: part(liste.filter((e) => e.dqe).length, liste.length), detail: long > 0 ? `${long} depuis plus de ${ETUDE_JOURS} jours` : `${liste.filter((e) => e.dqe).length} avec leur DQE`, ton: alarme(long, "alerte") };
+  },
+  plans_en_attente: async () => {
+    const b = bilanPlans(await d.plans());
+    return { libelle: "Plans en attente d'avis", valeur: fmtEntier(b.enAttente), detail: b.aTransmettre > 0 ? `${b.aTransmettre} encore à transmettre` : "Tous les autres sont transmis", ton: alarme(b.enAttente, "alerte") };
+  },
+  plans_favorables: async () => {
+    const b = bilanPlans(await d.plans());
+    const rendus = b.favorables + b.observations + b.refuses;
+    const taux = part(b.favorables, rendus);
+    return { libelle: "Avis favorables sur plans", valeur: taux === null ? "Aucun avis" : `${taux} %`, taux, detail: `${b.favorables} sur ${rendus} avis rendu${s(rendus)}`, ton: taux === null ? "neutre" : b.refuses > 0 ? "alerte" : "valide" };
+  },
+  finitions: async () => {
+    const lots = await d.finitions();
+    const taux = lots.length > 0 ? Math.floor(lots.reduce((n, l) => n + l.taux, 0) / lots.length) : null;
+    const finis = lots.filter((l) => l.taux === 100).length;
+    return { libelle: "Finitions réalisées", valeur: taux === null ? "Non relevées" : `${taux} %`, taux, detail: lots.length > 0 ? `${finis} lot${s(finis)} terminé${s(finis)} sur ${lots.length}` : "Rien au planning ni en réunion" };
   },
   rapports_chantier: async () => {
     const [chantiers, q, { jour }] = [await d.suiviChantiers(), await d.qualiteChantiers(), await d.contexte()];
