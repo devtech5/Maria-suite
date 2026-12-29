@@ -892,14 +892,16 @@ Reprise du cahier papier (18 décembre 2026) : le formulaire d'arrivée porte
 jour, heure d'arrivée (vide : maintenant) et heure de départ
 (`horairesVisite`). Une date passée exige les deux heures ; avec un départ,
 la visite naît « sortie », sans pièce exigée ni personne prévenue, numérotée
-dans l'année de sa date (« Ajouter une visite » sur le registre, qui
-s'imprime). « Modifier » sur la fiche (`modifierVisitePour`) corrige
+dans l'année de sa date (« Ajouter une visite » sur le registre). Le registre
+s'imprime sur papier à en-tête (`/imprimer/registre-visiteurs`) : écran et
+feuille lisent les mêmes filtres par `lireRegistreVisites`. « Modifier » sur la fiche (`modifierVisitePour`) corrige
 identité, motif, pièce et heures, tracé avant/après. Photos recto, verso et visiteur prises par la
-caméra (`PrisePhoto` : `getUserMedia`, sinon choix de fichier), réduites à
-1 600 px dans le navigateur, déposées par `src/lib/stockage` et ouvertes par
-URL signée de deux minutes, chaque ouverture tracée.
+caméra : RETIRÉES le 29 décembre 2026 à la demande du propriétaire, le numéro
+de la pièce suffit. Ne pas les remettre. Celles déjà prises restent sur la
+fiche, ouvertes par URL signée de deux minutes, chaque ouverture tracée,
+jusqu'à leur effacement.
 
-**Photos effacées trois mois après la visite** (loi 2013-450, ARTCI) :
+**Photos d'avant effacées trois mois après la visite** (loi 2013-450, ARTCI) :
 `purgerApresReponse` dans la coque de gestion (au plus une fois l'heure et
 par processus), fichiers d'abord, puis chemins à nul et
 `photos_effacees_le` ; le registre reste. Badge au format carte
@@ -1584,11 +1586,12 @@ clé dans les profils concernés. Les lectures vont dans `donnees.ts`, derrière
 **Un bloc qui échoue ne ferme que sa carte.** Chacun a son `Suspense` ; une
 requête en erreur affiche « pas pu être lue » et le reste de la page tient.
 
-**Les objectifs du commercial et du technicien** (`objectifs.ts`) viennent des
-plans d'action de la direction : 8 à 10 visites, 10 à 12 rendez-vous, 20 appels
-et 3 à 5 devis par semaine, 25 % de transformation, offre sous 72 h, relance
-sous 5 jours ouvrés, étude sous 15 jours. Un objectif change là, nulle part
-ailleurs.
+**Les objectifs du commercial** se lisent dans « Activité commerciale »
+(`chiffresSemaine`, `objectifsDe`) : ceux que la Gérance fixe, sinon ceux de la
+feuille de route. Le superviseur lit la somme de l'équipe. Transformation et
+délai d'offre reprennent les définitions de ce module : les deux écrans disent
+la même chose, et un test le vérifie. Restent dans `objectifs.ts` la semaine
+type, les étapes d'intégration et l'étude sous 15 jours du technicien.
 
 **Projets de mes clients** : le commercial y lit le nom et l'avancement, jamais
 un montant, et le lien n'existe qu'avec `projet.consulter`.

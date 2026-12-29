@@ -6,9 +6,11 @@
  * annoncé à l'avance) ou directement PRÉSENTE (arrivée sans rendez-vous),
  * puis SORTIE ; un rendez-vous qui ne vient pas s'ANNULE.
  *
- * Données personnelles (loi n° 2013-450, ARTCI) : les photos de la pièce
- * d'identité et du visiteur s'effacent d'elles-mêmes trois mois après la
- * visite. Le registre — nom, heures, motif, personne visitée — reste.
+ * Données personnelles (loi n° 2013-450, ARTCI) : aucune photo de la pièce
+ * d'identité ni du visiteur ne se prend, le numéro de la pièce suffit (demande
+ * du propriétaire, 29 décembre 2026). Celles d'avant s'effacent d'elles-mêmes
+ * trois mois après la visite. Le registre — nom, heures, motif, personne
+ * visitée — reste.
  */
 
 export const STATUTS_VISITE = ["attendue", "presente", "sortie", "annulee"] as const;
@@ -41,13 +43,9 @@ export function typePieceValide(valeur: unknown): valeur is TypePiece {
   return typeof valeur === "string" && Object.hasOwn(PIECES_IDENTITE, valeur);
 }
 
-/** Côtés photographiés d'une visite. */
+/** Côtés photographiés des visites d'avant le 29 décembre 2026. */
 export const COTES_PHOTO = ["recto", "verso", "visiteur"] as const;
 export type CotePhoto = (typeof COTES_PHOTO)[number];
-
-/** Une photo prise par l'appareil : JPEG ou WebP, 4 Mo au plus après compression dans le navigateur. */
-export const TYPES_PHOTO = new Set(["image/jpeg", "image/webp", "image/png"]);
-export const TAILLE_MAX_PHOTO = 4 * 1024 * 1024;
 
 /**
  * Le jour où les photos d'une visite doivent avoir disparu : trois mois

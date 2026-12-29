@@ -2,25 +2,12 @@
  * Objectifs des postes, repris des documents remis par le propriétaire
  * (29 décembre 2026) : la feuille de route du chargé d'affaires BTP et le
  * plan de travail du technicien BTP. Sans base ni React.
+ *
+ * Les objectifs hebdomadaires du commercial ne sont pas ici : la Gérance les
+ * fixe dans l'activité commerciale (`objectifsDe`).
  */
 
-import { ajouterJours, jourSemaine } from "@/modules/presences/calcul";
-
-/** Activité attendue d'un commercial chaque semaine : le plancher, et le libellé de la fourchette. */
-export const SEMAINE_COMMERCIALE = {
-  visites: { libelle: "Visites de chantiers", cible: 8, fourchette: "8 à 10" },
-  rendez_vous: { libelle: "Rendez-vous", cible: 10, fourchette: "10 à 12" },
-  appels: { libelle: "Appels qualifiés", cible: 20, fourchette: "20" },
-  devis: { libelle: "Devis émis", cible: 3, fourchette: "3 à 5" },
-} as const;
-export type ActiviteCommerciale = keyof typeof SEMAINE_COMMERCIALE;
-
-/** Part des devis émis qui doivent aboutir. */
-export const TRANSFORMATION_CIBLE = 25;
-/** De l'ouverture de l'affaire à la remise du devis. */
-export const DELAI_OFFRE_HEURES = 72;
-/** Un devis sans réponse se relance dans ce délai. */
-export const RELANCE_JOURS_OUVRES = 5;
+import { jourSemaine } from "@/modules/presences/calcul";
 
 /** La semaine type : ce que chaque jour ouvré porte en priorité. */
 export const JOURNEES_COMMERCIALES = [
@@ -51,16 +38,3 @@ export function integration(debut: string, jour: string): { rang: number; titre:
 
 /** Durée d'étude d'un projet avant démarrage : plans, métré, DQE, déboursé sec. */
 export const ETUDE_JOURS = 15;
-
-/** Le lundi de la semaine du jour. */
-export const lundi = (jour: string): string => ajouterJours(jour, 1 - jourSemaine(jour));
-
-/** `n` jours ouvrés (lundi à vendredi) avant le jour donné. */
-export function joursOuvresAvant(jour: string, n: number): string {
-  let d = jour;
-  for (let reste = n; reste > 0; ) {
-    d = ajouterJours(d, -1);
-    if (jourSemaine(d) <= 5) reste--;
-  }
-  return d;
-}

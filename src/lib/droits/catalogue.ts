@@ -768,7 +768,7 @@ export const DROITS = [
     moduleKey: "visiteurs",
     libelle: "Accueillir les visiteurs",
     description:
-      "Enregistrer l'arrivée et la sortie des visiteurs, photographier leur pièce d'identité, " +
+      "Enregistrer l'arrivée et la sortie des visiteurs, relever leur pièce d'identité, " +
       "imprimer leur badge, dans les points d'accueil qu'on tient.",
   },
   {

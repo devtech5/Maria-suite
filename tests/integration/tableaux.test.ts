@@ -23,6 +23,8 @@ const { CHIFFRES } = await import("@/components/tableaux/chiffres");
 const { CARTES_RENDUES } = await import("@/components/tableaux/cartes");
 const { alertesDuCompte } = await import("@/modules/tableaux/alertes");
 const d = await import("@/modules/tableaux/donnees");
+const { chiffresSemaine, commerciauxSuivis, fixerObjectifsPour } = await import("@/modules/activite-commerciale/requetes");
+const { OBJECTIFS_DEPART } = await import("@/modules/activite-commerciale/regles");
 
 let db: typeof Db;
 let fermer: () => Promise<void>;
@@ -77,12 +79,35 @@ describe("les chiffres", () => {
     poser(pleine, tous());
     expect(await d.justificatifs()).toMatchObject({ total: 2, avec: 1, sans: 1, montantSans: 300_000, aApprouver: 1 });
   });
-  it("comptent la semaine du commercial", async () => {
+  it("comptent la semaine du commercial comme son écran d'activité", async () => {
     poser(pleine, new Set(["commercial.prospection.planifier"]));
     const s = await d.semaineCommerciale();
-    expect(s.activite).toEqual({ visites: 2, rendez_vous: 2, appels: 3, devis: expect.any(Number) });
+    const [c] = await commerciauxSuivis(pleine);
+    const ecran = await chiffresSemaine(pleine, c, s.debut);
+    const fait = Object.fromEntries(s.activite.map((a) => [a.cle, a.fait]));
+    expect(fait).toMatchObject({ visitesChantier: 2, rendezVous: 2, appels: 3 });
+    for (const a of s.activite) expect(a.fait).toBe(ecran[a.cle]);
+    expect(s.transformation).toBe(ecran.tauxTransformation);
     // Un devis accepté sur quatre émis ; un devis de douze jours jamais relancé.
     expect(s).toMatchObject({ emis: 4, transformation: 25, aRelancer: 1, relances: 0, delaiHeures: 55 });
+  });
+  it("suivent les objectifs fixés par la Gérance, et la feuille de route à défaut", async () => {
+    const lire = async () => {
+      poser(pleine, new Set(["commercial.prospection.planifier"]));
+      const s = await d.semaineCommerciale();
+      return { s, objectifs: Object.fromEntries(s.activite.map((a) => [a.cle, a.objectif])) };
+    };
+    const avant = await lire();
+    expect(avant.objectifs).toEqual(OBJECTIFS_DEPART);
+    expect(avant.s.fixes).toBe(false);
+    const [c] = await commerciauxSuivis(pleine);
+    await fixerObjectifsPour(pleine, agent, c.id, avant.s.debut, { ...OBJECTIFS_DEPART, visitesChantier: 12, appels: 0 });
+    const apres = await lire();
+    expect(apres.objectifs).toEqual({ ...OBJECTIFS_DEPART, visitesChantier: 12, appels: 0 });
+    expect(apres.s.fixes).toBe(true);
+    expect(await CHIFFRES.visites_semaine()).toMatchObject({ valeur: "2", unite: "/ 12", detail: "Objectif fixé par la Gérance", taux: 16 });
+    expect(await CHIFFRES.appels_semaine()).toMatchObject({ detail: "Aucun objectif cette semaine", taux: null });
+    expect(await rendre("semaine_commerciale")).toContain("2 / 12");
   });
   it("rangent créances et dettes par ancienneté", async () => {
     poser(pleine, tous());
