@@ -62,29 +62,32 @@ function Legende({ series }: { series: { nom: string }[] }) {
 /** Tableau caché à l'œil, lu par les lecteurs d'écran : la donnée ne dépend jamais de la couleur seule. */
 function TableauAccessible({ titre, etiquettes, series, unite }: { titre: string; etiquettes: string[]; series: Serie[]; unite: string }) {
   return (
-    <table className="sr-only">
-      <caption>{titre}</caption>
-      <thead>
-        <tr>
-          <th scope="col">Période</th>
-          {series.map((s) => (
-            <th key={s.nom} scope="col">
-              {s.nom} ({unite})
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {etiquettes.map((e, i) => (
-          <tr key={e}>
-            <th scope="row">{e}</th>
+    // `sr-only` sur le bloc et non sur le tableau : un tableau ignore la largeur de 1 px et débordait la page.
+    <div className="sr-only">
+      <table>
+        <caption>{titre}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Période</th>
             {series.map((s) => (
-              <td key={s.nom}>{NOMBRE.format(s.valeurs[i] ?? 0)}</td>
+              <th key={s.nom} scope="col">
+                {s.nom} ({unite})
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {etiquettes.map((e, i) => (
+            <tr key={e}>
+              <th scope="row">{e}</th>
+              {series.map((s) => (
+                <td key={s.nom}>{NOMBRE.format(s.valeurs[i] ?? 0)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
