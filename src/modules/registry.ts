@@ -371,6 +371,19 @@ export const MODULES: ModuleDefinition[] = [
   },
 
   {
+    key: "budgets",
+    name: "Budgets des départements",
+    layer: "socle",
+    // En base : un budget par département et par exercice, en lignes par
+    // poste. Brouillon, soumis, validé par la direction, validé par la
+    // comptabilité, ou renvoyé et rejeté avec motif ; chaque pas est gardé.
+    // Suivi prévu / réalisé sur les bons, dépenses, avances et factures.
+    status: "en_cours",
+    requires: [],
+    description: "Budget annuel de chaque département : préparation, validation par la direction puis la comptabilité, suivi des dépenses.",
+  },
+
+  {
     key: "calculs",
     name: "Calculs chantier",
     layer: "socle",

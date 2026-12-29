@@ -358,7 +358,8 @@ poste renomme le rôle composé qui portait encore l'ancien nom.
 
 **Ouvert à tous les comptes** (`DROITS_DE_TOUS`, `src/lib/droits/catalogue.ts`) :
 règlement, guide, courrier et transmissions reçus, terrain, PV, et, à la
-demande du propriétaire, boîte mail et demande de bon de caisse. Ajoutés à
+demande du propriétaire, boîte mail, demande de bon de caisse et budget de
+son département. Ajoutés à
 tout rôle, préréglé ou composé, avant les restrictions (module coupé,
 modules par rôle, niveau de la personne) ; sans case à la composition d'un
 rôle. Demander un bon n'ouvre que « Bon de caisse » : l'entrée
@@ -1072,6 +1073,31 @@ par le propriétaire dans `/membres/roles` ; pas de ligne, pas de plafond.
 transaction de chaque approbation (dépense, bon de caisse, bon de commande
 interne) et à chaque correction qui augmente un montant. Tout nouveau circuit
 qui engage de l'argent doit l'appeler.
+
+## Budgets des départements
+
+`src/modules/budgets/` (règles pures dans `regles.ts`), écrans `/budgets`,
+`[id]` et `depenses`. Demande de la direction (29 décembre 2026). Un
+département est un `services` du Personnel ; celui d'un compte vient de sa
+fiche (`employees.service`). Un budget vivant par département et par exercice
+(`budgets_departement`, `BUD-AAAA-NNNNN` à la première soumission), lignes en
+JSON, montants TTC. Circuit : brouillon → soumis → validé par la direction →
+validé par la comptabilité ; à chaque étape, renvoi ou rejet avec motif, et
+tout renvoi reprend au début. `gestesBudget` décide pour l'écran comme pour
+l'action : qui soumet ne valide pas, qui valide pour la direction ne valide
+pas pour la comptabilité, sauf le propriétaire. La `version` lue est exigée :
+on ne valide que ce qu'on a lu. Chaque pas va dans `etapes_budget`.
+
+Droits : `budgets.consulter` et `budgets.preparer` à tous (`DROITS_DE_TOUS`,
+son département seulement), `budgets.direction.valider` (PDG, direction ;
+PAS le gérant), `budgets.comptabilite.valider` (comptable, finance, gérant).
+
+Un budget prévoit, il n'engage rien : il ne bloque aucune dépense et
+`refusPlafond` ne s'y applique pas. Réalisé (`depenses.ts`) : bons décaissés,
+dépenses payées sans projet, avances justifiées, factures fournisseurs, hors
+pièces imputées à un chantier, hors paie. Le département est celui du
+demandeur, lu au Personnel d'aujourd'hui (un collaborateur muté emporte ses
+dépenses), sauf rattachement fixé dans `imputations_budget`.
 
 ## Immobilisations
 

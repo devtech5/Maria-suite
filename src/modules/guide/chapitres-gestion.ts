@@ -808,6 +808,43 @@ export const CHAPITRES_GESTION: Chapitre[] = [
     quiz: [],
   },
   {
+    cle: "budgets",
+    titre: "Budgets",
+    entree: "/budgets",
+    resume: "Le budget annuel de votre département : le préparer, le faire valider, suivre ce qui est dépensé.",
+    sections: [
+      {
+        ancre: "preparer",
+        titre: "Préparer et soumettre un budget",
+        chemin: "/budgets",
+        texte: [
+          "Chaque collaborateur prépare le budget de SON département, celui de sa fiche au Personnel : une ligne par dépense prévue, son poste, son montant sur l'année en francs TTC, et sa raison. Un département a un seul budget par année.",
+          "« Enregistrer » garde un brouillon. « Soumettre à la direction » lance le circuit : la direction (PDG) l'examine et le valide, puis la comptabilité. Chacun est prévenu dans la cloche quand vient son tour.",
+          "Un budget renvoyé porte le motif : corrigez-le, puis soumettez-le de nouveau, il repasse par la direction. Un budget rejeté se remplace par un autre.",
+        ],
+        etapes: ["« Préparer le budget ».", "Ajouter les lignes, puis « Soumettre à la direction ».", "Suivre l'étape en haut du budget."],
+      },
+      {
+        ancre: "suivre",
+        titre: "Suivre ce qui est dépensé",
+        texte: [
+          "Le budget compare, poste par poste, le prévu et le dépensé : bons de caisse décaissés, dépenses payées, avances justifiées, factures fournisseurs. Les salaires n'y sont pas, ni les dépenses des chantiers, qui ont leur propre budget.",
+          "Une dépense va au département de qui l'a demandée. La comptabilité corrige le département ou le poste dans « Dépenses par département », où attendent les factures fournisseurs.",
+          "Un budget prévoit, il n'autorise pas une dépense : chaque bon s'approuve toujours, dans la limite des pouvoirs de dépense.",
+        ],
+      },
+    ],
+    quiz: [
+      {
+        cle: "budgets-circuit",
+        question: "Qui valide le budget d'un département ?",
+        choix: ["La comptabilité, puis la direction", "La direction, puis la comptabilité", "Le département lui-même"],
+        bonne: 1,
+        explication: "La direction (PDG) l'examine d'abord ; la comptabilité donne la dernière validation.",
+      },
+    ],
+  },
+  {
     cle: "bons",
     titre: "Bons de caisse",
     entree: "/tresorerie/caisse",

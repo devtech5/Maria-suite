@@ -49,7 +49,7 @@ describe("rôles préréglés", () => {
   it("retient l'abonnement et les caméras au gérant, et rien d'autre", () => {
     const gerant = presetRole("gerant")!;
     const manquants = TOUS_LES_DROITS.filter((cle) => !gerant.droits.includes(cle));
-    expect([...manquants].sort()).toEqual(["organisation.parametres.gerer", ...DROITS_CAMERAS].sort());
+    expect([...manquants].sort()).toEqual(["budgets.direction.valider", "organisation.parametres.gerer", ...DROITS_CAMERAS].sort());
   });
 
   it("fournit toujours un rôle de propriétaire", () => {
