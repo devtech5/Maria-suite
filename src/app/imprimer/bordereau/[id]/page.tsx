@@ -12,6 +12,10 @@ import { urlAbsolue } from "@/lib/liens-publics";
 import { accesTransmissions } from "@/modules/transmissions/acces";
 import { AVIS, MENTIONS, totalExemplaires } from "@/modules/transmissions/regles";
 import { transmissionDe } from "@/modules/transmissions/requetes";
+import { BarreVisas } from "@/components/signatures/barre-visas";
+import { GrilleVisas } from "@/components/signatures/grille-visas";
+import { visasDeFiche } from "@/modules/documents/visas/ecran";
+import { ficheBordereau } from "@/modules/documents/visas/fiches";
 
 export const metadata: Metadata = { title: "Bordereau de transmission" };
 
@@ -34,6 +38,7 @@ export default async function ImpressionBordereau({ params }: { params: Promise<
   const a_ = t.sens === "interne" ? `${t.destinataireNom ?? ""}${t.destinataireService ? ` — ${t.destinataireService}` : ""}` : t.sens === "sortante" ? (t.tiersNom ?? t.entreprise ?? "") : identite.nom;
   const cellule = "border border-black/40 px-[2mm] py-[1.5mm] align-top";
 
+  const etat = await visasDeFiche(ficheBordereau(t, t.destinataireNom, t.emetteurNom));
   return (
     <main className="min-h-dvh bg-[var(--fond)] py-6 print:bg-white print:py-0">
       <div className="mx-auto mb-4 flex max-w-[210mm] items-center justify-between gap-3 px-4 print:hidden">
@@ -41,6 +46,9 @@ export default async function ImpressionBordereau({ params }: { params: Promise<
           {t.numero}
         </BoutonRetour>
         <BoutonImprimer />
+      </div>
+      <div className="px-4 print:hidden">
+        <BarreVisas etat={etat} />
       </div>
       <ApercuA4>
         <FeuilleA4 entete={<PapierEnTete identite={identite} />} pied={<PiedDocument identite={identite} />}>
@@ -110,16 +118,7 @@ export default async function ImpressionBordereau({ params }: { params: Promise<
             ))}
           </div>
 
-          <div className="mt-[8mm] grid grid-cols-2 gap-[6mm] text-[9pt]">
-            {["Remis par", "Reçu par"].map((titre) => (
-              <div key={titre} className="h-[34mm] border border-black/40 p-[2.5mm]">
-                <p className="font-bold">{titre}</p>
-                <p className="mt-[2mm] text-black/60">Nom et fonction :</p>
-                <p className="mt-[5mm] text-black/60">Date et heure :</p>
-                <p className="mt-[5mm] text-black/60">Signature et cachet :</p>
-              </div>
-            ))}
-          </div>
+          <GrilleVisas cases={etat.cases} hauteur="34mm" className="mt-[8mm]" />
           <p className="mt-[3mm] text-[7.5pt] text-black/50">{trajet(t)}</p>
         </FeuilleA4>
       </ApercuA4>

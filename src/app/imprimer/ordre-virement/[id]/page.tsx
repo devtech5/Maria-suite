@@ -10,6 +10,11 @@ import { fmt, fmtDateIso } from "@/lib/format";
 import { identiteEntreprise } from "@/lib/identite";
 import { montantEnLettres } from "@/lib/lettres";
 import { ordreVirement } from "@/modules/tresorerie/requetes-mouvements";
+import { BarreVisas } from "@/components/signatures/barre-visas";
+import { GrilleVisas, ZoneVisa } from "@/components/signatures/grille-visas";
+import { attenduSur, visasDeFiche } from "@/modules/documents/visas/ecran";
+import { ficheOrdreVirement } from "@/modules/documents/visas/fiches";
+import { titulairesVisas } from "@/modules/documents/visas/postes";
 
 export const metadata: Metadata = { title: "Ordre de virement" };
 
@@ -23,16 +28,21 @@ export const metadata: Metadata = { title: "Ordre de virement" };
 export default async function ImpressionOrdreVirement({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const session = await exigerEntreprise();
-  if (!(await peut("tresorerie.consulter"))) notFound();
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const [ordre, identite] = await Promise.all([ordreVirement(session.organizationId, id), identiteEntreprise(session.organizationId)]);
   if (!ordre || !ordre.beneficiaire || ordre.compte.nature !== "banque") notFound();
+  const visee = ficheOrdreVirement(await titulairesVisas(session.organizationId), id, ordre);
+  if (!(await peut("tresorerie.consulter")) && !(await attenduSur(visee))) notFound();
 
+  const etat = await visasDeFiche(visee);
   return (
     <main className="min-h-dvh bg-[var(--fond)] py-6 print:bg-white print:py-0">
       <div className="mx-auto mb-4 flex max-w-[210mm] flex-wrap items-center justify-between gap-3 px-4 print:hidden">
         <BoutonRetour href="/tresorerie/mouvements" />
         <BoutonImprimer />
+      </div>
+      <div className="px-4 print:hidden">
+        <BarreVisas etat={etat} />
       </div>
       <article className="mx-auto max-w-[210mm] bg-white px-[14mm] py-[12mm] text-[10.5pt] leading-snug text-black shadow print:shadow-none">
         <EnTeteDocument identite={identite}>
@@ -102,9 +112,13 @@ export default async function ImpressionOrdreVirement({ params }: { params: Prom
           </div>
           <div className="text-center">
             <p className="text-[9pt] uppercase text-black/60">Signature et cachet</p>
-            <div className="mt-2 h-[28mm] rounded border border-dashed border-black/30" />
+            <div className="mt-2 flex h-[28mm] rounded border border-dashed border-black/30 p-[1mm]">
+              <ZoneVisa c={etat.cases.find((x) => x.place === "pdg")} className="flex-1" />
+            </div>
           </div>
         </section>
+
+        <GrilleVisas cases={etat.cases.filter((x) => x.place !== "pdg")} />
 
         <PiedDocument identite={identite} />
       </article>

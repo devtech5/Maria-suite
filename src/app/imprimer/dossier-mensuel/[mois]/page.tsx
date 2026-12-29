@@ -12,6 +12,10 @@ import { identiteEntreprise } from "@/lib/identite";
 import { moduleOuvert } from "@/lib/modules/garde";
 import { dossierMensuel } from "@/modules/comptabilite/dossier";
 import { moisValide } from "@/modules/comptabilite/dossier-regles";
+import { BarreVisas } from "@/components/signatures/barre-visas";
+import { visasDeFiche } from "@/modules/documents/visas/ecran";
+import { ficheDossierMensuel } from "@/modules/documents/visas/fiches";
+import { titulairesVisas } from "@/modules/documents/visas/postes";
 
 export const metadata: Metadata = { title: "Dossier financier mensuel" };
 
@@ -25,14 +29,18 @@ export default async function DossierImprime({ params }: { params: Promise<{ moi
   const droits = await droitsActifs();
   if (!droits.has("comptabilite.ecriture.consulter")) return <AccesRefuse droit="comptabilite.ecriture.consulter" />;
   const [dossier, identite] = await Promise.all([dossierMensuel(session.organizationId, mois, aujourdhui), identiteEntreprise(session.organizationId)]);
+  const etat = await visasDeFiche(ficheDossierMensuel(await titulairesVisas(session.organizationId), dossier));
   return (
     <main className="min-h-dvh bg-[var(--fond)] py-6 print:bg-white print:py-0">
       <div className="mx-auto mb-4 flex max-w-[297mm] items-center justify-between gap-3 px-4 print:hidden">
         <BoutonRetour href={`/comptabilite/dossiers/${mois}`}>Dossier</BoutonRetour>
         <BoutonImprimer />
       </div>
+      <div className="px-4 print:hidden">
+        <BarreVisas etat={etat} />
+      </div>
       <ApercuA4>
-        <DocumentDossier identite={identite} dossier={dossier} droits={droits} />
+        <DocumentDossier identite={identite} dossier={dossier} droits={droits} cases={etat.cases} />
       </ApercuA4>
     </main>
   );

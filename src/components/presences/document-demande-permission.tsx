@@ -4,6 +4,8 @@ import type { IdentiteEntreprise } from "@/lib/identite";
 import { formatJours } from "@/modules/presences/calcul";
 import { formatDuree, GENRES_PERMISSION, MOTIFS_PERMISSION, TRAITEMENTS_PERMISSION, type GenrePermission, type MotifPermission, type TraitementPermission } from "@/modules/presences/permissions";
 import type { PermissionAImprimer } from "@/modules/presences/requetes";
+import { casesVierges, GrilleVisas } from "@/components/signatures/grille-visas";
+import { CIRCUITS_DEPART, type CaseImprimee } from "@/modules/documents/visas/regles";
 
 const JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Abidjan" });
 const date = (iso: string) => iso.split("-").reverse().join("/");
@@ -28,7 +30,7 @@ function Case({ coche = false, children }: { coche?: boolean; children: React.Re
  * d'une ou plusieurs journées, motif, durée, décision, traitement du temps
  * et visas.
  */
-export function DocumentDemandePermission({ identite, permission }: { identite: IdentiteEntreprise; permission: PermissionAImprimer | null }) {
+export function DocumentDemandePermission({ identite, permission, cases }: { identite: IdentiteEntreprise; permission: PermissionAImprimer | null; cases?: CaseImprimee[] }) {
   const p = permission;
   const cellule = "border border-black/40 px-[2.5mm] py-[2mm] align-top";
   const libelle = "w-[48mm] bg-black/[0.04] font-semibold";
@@ -203,14 +205,7 @@ export function DocumentDemandePermission({ identite, permission }: { identite: 
         </tbody>
       </table>
 
-      <div className="mt-[7mm] grid grid-cols-3 gap-[5mm] text-[8.5pt] [break-inside:avoid]">
-        {["Le demandeur", "Le responsable hiérarchique", "La direction / RH"].map((qui) => (
-          <div key={qui} className="flex h-[28mm] flex-col border border-black/40 px-[2mm] py-[1.5mm]">
-            <p className="font-bold">{qui}</p>
-            <p className="text-[7.5pt] text-black/60">Date et signature</p>
-          </div>
-        ))}
-      </div>
+      <GrilleVisas cases={cases ?? casesVierges(CIRCUITS_DEPART.permission)} hauteur="28mm" className="mt-[7mm]" />
     </FeuilleA4>
   );
 }

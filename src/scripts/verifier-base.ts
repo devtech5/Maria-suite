@@ -134,6 +134,8 @@ const TABLES_ATTENDUES = [
   "zones_signature",
   "evenements_signature",
   "signatures_enregistrees",
+  "signatures_fiches",
+  "circuits_signature",
   "sites_securite",
   "soumissions",
   "sync_cursors",

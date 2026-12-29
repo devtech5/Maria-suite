@@ -16,6 +16,8 @@ import {
   mentionDe,
   type Mention,
 } from "@/modules/taches/evaluations-regles";
+import { casesVierges, GrilleVisas } from "@/components/signatures/grille-visas";
+import { CIRCUITS_DEPART, type CaseImprimee } from "@/modules/documents/visas/regles";
 
 const JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Abidjan" });
 const date = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "—");
@@ -36,7 +38,7 @@ function Case({ coche = false, children }: { coche?: boolean; children: React.Re
  * qu'elles ont donné, appréciation de la direction, visas. Un brouillon
  * s'imprime avec la mention « Brouillon » pour relecture.
  */
-export function DocumentEvaluation({ identite, fiche }: { identite: IdentiteEntreprise; fiche: EvaluationComplete }) {
+export function DocumentEvaluation({ identite, fiche, cases }: { identite: IdentiteEntreprise; fiche: EvaluationComplete; cases?: CaseImprimee[] }) {
   const e = fiche.evaluation;
   const cellule = "border border-black/40 px-[2mm] py-[1.5mm] align-top";
   const libelle = "w-[36mm] bg-black/[0.04] font-semibold";
@@ -198,18 +200,7 @@ export function DocumentEvaluation({ identite, fiche }: { identite: IdentiteEntr
         </table>
       </div>
 
-      <div className="mt-[6mm] grid grid-cols-3 gap-[5mm] text-[8.5pt] [break-inside:avoid]">
-        {[
-          ["Le collaborateur", "Lu et pris connaissance, date et signature"],
-          ["Le responsable hiérarchique", "Date et signature"],
-          ["La direction générale", "Visa"],
-        ].map(([qui, quoi]) => (
-          <div key={qui} className="flex h-[24mm] flex-col border border-black/40 px-[2mm] py-[1.5mm]">
-            <p className="font-bold">{qui}</p>
-            <p className="text-[7.5pt] text-black/60">{quoi}</p>
-          </div>
-        ))}
-      </div>
+      <GrilleVisas cases={cases ?? casesVierges(CIRCUITS_DEPART.evaluation)} hauteur="26mm" className="mt-[6mm]" />
     </FeuilleA4>
   );
 }

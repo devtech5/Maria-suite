@@ -4,6 +4,8 @@ import type { IdentiteEntreprise } from "@/lib/identite";
 import { dateLongue } from "@/modules/personnes/attestations";
 import { comparutionEmployeur, comparutionSalarie, LIBELLE_MODELE } from "@/modules/personnes/contrats";
 import type { ContratTravail } from "@/modules/personnes/contrats-donnees";
+import { GrilleVisas, ZoneVisa } from "@/components/signatures/grille-visas";
+import type { CaseImprimee } from "@/modules/documents/visas/regles";
 
 /**
  * Le contrat de travail sur papier à en-tête : parties, articles figés à la
@@ -12,7 +14,8 @@ import type { ContratTravail } from "@/modules/personnes/contrats-donnees";
  * répètent (`FeuilleA4`), un article ne se coupe pas. Un contrat annulé
  * s'imprime barré de la mention.
  */
-export function DocumentContratTravail({ identite, contrat: c }: { identite: IdentiteEntreprise; contrat: ContratTravail }) {
+export function DocumentContratTravail({ identite, contrat: c, cases = [] }: { identite: IdentiteEntreprise; contrat: ContratTravail; cases?: CaseImprimee[] }) {
+  const de = (place: string) => cases.find((x) => x.place === place);
   const d = c.donnees;
   const stage = d.modele === "stage";
 
@@ -64,17 +67,22 @@ export function DocumentContratTravail({ identite, contrat: c }: { identite: Ide
         <div>
           <p className="font-semibold">{stage ? "Le Stagiaire" : "Le Salarié"}</p>
           <p className="text-[8.5pt] italic">« Lu et approuvé »</p>
-          <div className="mt-[2mm] h-[30mm] border border-dashed border-black/40" aria-label="Signature du salarié" />
+          <div className="mt-[2mm] flex h-[30mm] border border-dashed border-black/40 p-[1mm]" aria-label="Signature du salarié">
+            <ZoneVisa c={de("salarie")} className="flex-1" />
+          </div>
           <p className="mt-[2mm] font-semibold">{d.nom}</p>
         </div>
         <div>
           <p className="font-semibold">Pour l&apos;Employeur</p>
           <p className="text-[8.5pt] italic">« Lu et approuvé »</p>
-          <div className="mt-[2mm] h-[30mm] border border-dashed border-black/40" aria-label="Signature et cachet de l'employeur" />
+          <div className="mt-[2mm] flex h-[30mm] border border-dashed border-black/40 p-[1mm]" aria-label="Signature et cachet de l'employeur">
+            <ZoneVisa c={de("employeur")} className="flex-1" />
+          </div>
           <p className="mt-[2mm] font-semibold">{d.signataireNom}</p>
           <p className="text-[9pt]">{d.signataireQualite}</p>
         </div>
       </div>
+      <GrilleVisas cases={cases.filter((x) => x.place !== "salarie" && x.place !== "employeur")} />
     </FeuilleA4>
   );
 }

@@ -12,6 +12,9 @@ import { identiteEntreprise } from "@/lib/identite";
 import { moduleOuvert } from "@/lib/modules/garde";
 import { evaluationsDePeriode } from "@/modules/taches/evaluations";
 import { estJour, libellePeriode } from "@/modules/taches/evaluations-regles";
+import { visasDeFiche } from "@/modules/documents/visas/ecran";
+import { ficheEvaluation } from "@/modules/documents/visas/fiches";
+import { titulairesVisas } from "@/modules/documents/visas/postes";
 
 export const metadata: Metadata = { title: "Fiches d'évaluation" };
 
@@ -27,7 +30,9 @@ export default async function FichesEvaluationImprimees({ searchParams }: { sear
   const org = session.organizationId;
   const droits = await droitsActifs();
   if (!droits.has("taches.evaluer")) return <AccesRefuse droit="taches.evaluer" />;
-  const [fiches, identite] = await Promise.all([evaluationsDePeriode(org, debut, fin), identiteEntreprise(org)]);
+  const [fiches, identite, titulaires] = await Promise.all([evaluationsDePeriode(org, debut, fin), identiteEntreprise(org), titulairesVisas(org)]);
+  // Les signatures déjà posées s'impriment ; on signe depuis la fiche de chacun.
+  const visas = await Promise.all(fiches.map((f) => visasDeFiche(ficheEvaluation(titulaires, f))));
 
   return (
     <main className="min-h-dvh bg-[var(--fond)] py-6 print:bg-white print:py-0">
@@ -43,9 +48,9 @@ export default async function FichesEvaluationImprimees({ searchParams }: { sear
       ) : (
         <ApercuA4>
           <div className="space-y-6 print:space-y-0">
-            {fiches.map((f) => (
+            {fiches.map((f, i) => (
               <div key={f.evaluation.id} className="[break-after:page] last:[break-after:auto]">
-                <DocumentEvaluation identite={identite} fiche={f} />
+                <DocumentEvaluation identite={identite} fiche={f} cases={visas[i].cases} />
               </div>
             ))}
           </div>

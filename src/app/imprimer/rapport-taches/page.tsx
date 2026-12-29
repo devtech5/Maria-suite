@@ -22,6 +22,10 @@ import {
   recapParService,
   semaineDe,
 } from "@/modules/taches/rapports-regles";
+import { BarreVisas } from "@/components/signatures/barre-visas";
+import { visasDeFiche } from "@/modules/documents/visas/ecran";
+import { ficheRapportTaches } from "@/modules/documents/visas/fiches";
+import { titulairesVisas } from "@/modules/documents/visas/postes";
 
 export const metadata: Metadata = { title: "Rapport des tâches" };
 
@@ -69,14 +73,18 @@ export default async function RapportTachesImprime({ searchParams }: { searchPar
     reunion: genre === "semaine" ? jourLisible(lundi) : null,
   };
 
+  const etat = await visasDeFiche(ficheRapportTaches(await titulairesVisas(org), genre, periode.du, periode.au, [d.terminees, d.bloquees]));
   return (
     <main className="min-h-dvh bg-[var(--fond)] py-6 print:bg-white print:py-0">
       <div className="mx-auto mb-4 flex max-w-[210mm] items-center justify-between gap-3 px-4 print:hidden">
         <BoutonRetour href={`/taches/rapports?jour=${jour}`}>Suivi des rapports</BoutonRetour>
         <BoutonImprimer />
       </div>
+      <div className="px-4 print:hidden">
+        <BarreVisas etat={etat} />
+      </div>
       <ApercuA4>
-        <DocumentRapportPeriode identite={identite} d={d} />
+        <DocumentRapportPeriode identite={identite} d={d} cases={etat.cases} />
       </ApercuA4>
     </main>
   );

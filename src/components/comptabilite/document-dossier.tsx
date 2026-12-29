@@ -7,6 +7,8 @@ import { formaterValeur, totaux, type ResultatRapport, type TypeColonne } from "
 import type { DossierMensuel } from "@/modules/comptabilite/dossier";
 import { NUMERO_NOTE, SECTIONS_DOSSIER, TITRE_NOTE, chiffresCles, sectionOuverte } from "@/modules/comptabilite/dossier-regles";
 import { libelleMois } from "@/modules/paie/calcul";
+import { casesVierges, GrilleVisas } from "@/components/signatures/grille-visas";
+import { CIRCUITS_DEPART, type CaseImprimee } from "@/modules/documents/visas/regles";
 
 const A_DROITE: readonly TypeColonne[] = ["montant", "entier", "quantite", "taux_bp"];
 const CELLULE = "border border-black/30 px-[1.4mm] py-[1mm] align-top";
@@ -56,7 +58,7 @@ function Etat({ resultat }: { resultat: ResultatRapport }) {
 }
 
 /** Le dossier mensuel sur papier à en-tête, couché : neuf pièces et les visas. */
-export function DocumentDossier({ identite, dossier, droits }: { identite: IdentiteEntreprise; dossier: DossierMensuel; droits: ReadonlySet<Droit> }) {
+export function DocumentDossier({ identite, dossier, droits, cases }: { identite: IdentiteEntreprise; dossier: DossierMensuel; droits: ReadonlySet<Droit>; cases?: CaseImprimee[] }) {
   const etats = new Map(dossier.contenu.map((e) => [e.cle, e]));
   const titre = "mb-[1.5mm] mt-[5mm] text-[10pt] font-bold uppercase tracking-wide [break-after:avoid]";
   const couleur = { color: identite.couleur };
@@ -113,14 +115,7 @@ export function DocumentDossier({ identite, dossier, droits }: { identite: Ident
       </p>
       <p className="whitespace-pre-line text-[9.5pt] leading-relaxed">{dossier.note || "Pas encore rédigée."}</p>
 
-      <div className="mt-[8mm] grid grid-cols-2 gap-[10mm] text-[9pt] [break-inside:avoid]">
-        {["Le service comptable", "La direction"].map((v) => (
-          <div key={v} className="h-[26mm] border border-black/40 p-[2mm] font-semibold">
-            {v}
-            <span className="block text-[7.5pt] font-medium text-black/60">Date et signature</span>
-          </div>
-        ))}
-      </div>
+      <GrilleVisas cases={cases ?? casesVierges(CIRCUITS_DEPART.dossier_mensuel)} hauteur="28mm" className="mt-[8mm]" />
     </FeuilleA4>
   );
 }

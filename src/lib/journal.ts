@@ -192,6 +192,10 @@ const LIBELLES: Record<string, string> = {
   "document.supprimer": "a supprimé un document",
   "signature.demander": "a demandé une signature",
   "signature.signer": "a signé un document",
+  "fiche.signer": "a signé une fiche",
+  "fiche.signature.retirer": "a retiré une signature",
+  "fiche.circuit": "a réglé un circuit de signature",
+  "signatures.registre.imprimer": "a imprimé le registre des signatures",
 
   "mission.creer": "a créé une mission",
   "mission.etape": "a validé une étape de mission",

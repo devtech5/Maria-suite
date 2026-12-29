@@ -9,6 +9,10 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { identiteEntreprise } from "@/lib/identite";
 import { libelleMois } from "@/modules/paie/calcul";
 import { bulletinDetail, bulletinsNumerotes, complementsBulletin } from "@/modules/paie/requetes";
+import { BarreVisas } from "@/components/signatures/barre-visas";
+import { visasDeFiche } from "@/modules/documents/visas/ecran";
+import { ficheBulletin } from "@/modules/documents/visas/fiches";
+import { titulairesVisas } from "@/modules/documents/visas/postes";
 
 export const metadata: Metadata = { title: "Bulletin de paie" };
 
@@ -39,6 +43,7 @@ export default async function PageBulletin({ params }: { params: Promise<{ id: s
   const precedent = rang > 0 ? mois[rang - 1] : null;
   const suivant = rang >= 0 && rang < mois.length - 1 ? mois[rang + 1] : null;
 
+  const etat = await visasDeFiche(ficheBulletin(await titulairesVisas(session.organizationId), { ...detail.bulletin, numero: detail.bulletin.numero }, libelleMois(detail.periode.mois)));
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
@@ -76,8 +81,9 @@ export default async function PageBulletin({ params }: { params: Promise<{ id: s
           paiement ni déclaration ; sa part de l&apos;écriture de paie est contrepassée ({detail.bulletin.annulationEcriture}).
         </p>
       )}
+      <BarreVisas etat={etat} />
       <ApercuA4>
-        <BulletinDocument detail={detail} identite={identite} complements={complements} />
+        <BulletinDocument detail={detail} identite={identite} complements={complements} visas={etat.cases} />
       </ApercuA4>
     </>
   );

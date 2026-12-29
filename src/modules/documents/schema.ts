@@ -12,6 +12,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -412,6 +413,88 @@ export const signaturesEnregistrees = pgTable(
   (t) => [unique("signatures_enregistrees_unique").on(t.organizationId, t.userId)],
 );
 
+/**
+ * Signature apposée sur une fiche de L'APPLICATION — bon de caisse, congé,
+ * contrat, journal de chantier… —, dans une de ses cases. Aucun PDF : la fiche
+ * s'affiche et s'imprime avec le tracé.
+ *
+ * `empreinte` (SHA-256) couvre ce que la fiche disait au moment de signer. La
+ * fiche corrigée ensuite n'a plus la même : la signature ne vaut plus, la case
+ * se signe à nouveau, et l'ancienne ligne reste au registre.
+ */
+export const signaturesFiches = pgTable(
+  "signatures_fiches",
+  {
+    id: primaryId(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    /** Clé de `TYPES_FICHE` : « bon_caisse », « conge »… */
+    type: text("type").notNull(),
+    /** Identifiant de la fiche, ou sa période quand elle se calcule (tableau de caisse, dossier du mois). */
+    fiche: text("fiche").notNull(),
+    /** Recopiés au moment de signer : le registre se lit même si la fiche a disparu. */
+    numero: text("numero").notNull(),
+    titre: text("titre").notNull(),
+    lien: text("lien").notNull(),
+    empreinte: text("empreinte").notNull(),
+    /** Case signée : « comptable », « pdg », « beneficiaire »… et son libellé imprimé. */
+    place: text("place").notNull(),
+    qualite: text("qualite").notNull(),
+    nom: text("nom").notNull(),
+    /** Titulaire du poste, quand un autre a signé pour son ordre (« P/o »). */
+    pourOrdre: text("pour_ordre"),
+    /** Compte du signataire. Nul quand la signature a été recueillie sur place. */
+    userId: uuid("user_id"),
+    recueillieParUserId: uuid("recueillie_par_user_id"),
+    mode: text("mode").notNull(),
+    trace: text("trace").notNull(),
+    signeLe: timestamp("signe_le", { withTimezone: true }).notNull().defaultNow(),
+    adresseIp: text("adresse_ip"),
+    appareil: text("appareil"),
+    /** Retirée par son auteur, ou remplacée après correction de la fiche. */
+    retireeLe: timestamp("retiree_le", { withTimezone: true }),
+    motifRetrait: text("motif_retrait"),
+    ...timestamps,
+    ...rowVersion,
+  },
+  (t) => [
+    uniqueIndex("signatures_fiches_place_unique").on(t.organizationId, t.type, t.fiche, t.place).where(sql`${t.retireeLe} IS NULL`),
+    index("signatures_fiches_registre_idx").on(t.organizationId, t.signeLe),
+    index("signatures_fiches_signataire_idx").on(t.organizationId, t.userId),
+    check("signatures_fiches_mode", sql`${t.mode} IN ('dessinee', 'tapee')`),
+    check("signatures_fiches_qui", sql`num_nonnulls(${t.userId}, ${t.recueillieParUserId}) = 1`),
+    check("signatures_fiches_retrait_motive", sql`${t.retireeLe} IS NULL OR ${t.motifRetrait} IS NOT NULL`),
+  ],
+);
+
+/** Une étape du circuit : une case de la fiche, ou `poste:<id>` pour un poste ajouté. */
+export type EtapeCircuit = { place: string };
+
+/**
+ * Circuit de signature d'un type de fiche : quelles cases, dans quel ordre.
+ * Sans ligne, celui de départ s'applique (`circuits.ts`). Le « responsable
+ * hiérarchique » n'est pas ici : il se lit dans l'organigramme.
+ */
+export const circuitsSignature = pgTable(
+  "circuits_signature",
+  {
+    id: primaryId(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    etapes: jsonb("etapes").$type<EtapeCircuit[]>().notNull(),
+    /** Chacun attend que la case d'avant soit signée. */
+    dansLOrdre: boolean("dans_l_ordre").notNull().default(true),
+    regleParUserId: uuid("regle_par_user_id"),
+    ...timestamps,
+    ...rowVersion,
+  },
+  (t) => [unique("circuits_signature_unique").on(t.organizationId, t.type)],
+);
+
+export type SignatureFiche = typeof signaturesFiches.$inferSelect;
 export type Document = typeof documents.$inferSelect;
 export type DemandeSignature = typeof demandesSignature.$inferSelect;
 export type Signataire = typeof signataires.$inferSelect;

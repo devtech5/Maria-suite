@@ -36,6 +36,7 @@ export const TABLES_GARDEES = [
   // Réglages.
   "reglages_presence",
   "reglages_calculs",
+  "circuits_signature",
   // La bibliothèque d'ouvrages : des prix unitaires de l'entreprise, pas des données d'essai.
   "ouvrages",
   "parametres_paie",

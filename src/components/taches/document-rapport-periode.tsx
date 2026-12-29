@@ -3,6 +3,8 @@ import { FeuilleA4 } from "@/components/impression/feuille-a4";
 import type { IdentiteEntreprise } from "@/lib/identite";
 import type { TacheEnRetard } from "@/modules/taches/rapports";
 import { formatDuree, heuresArrondies, pourcent, type ActiviteNotee, type Attendu, type LigneService, type Periode } from "@/modules/taches/rapports-regles";
+import { casesVierges, GrilleVisas } from "@/components/signatures/grille-visas";
+import { CIRCUITS_DEPART, type CaseImprimee } from "@/modules/documents/visas/regles";
 
 const court = (iso: string) => iso.split("-").reverse().join("/").slice(0, 5);
 const fmt = (n: number) => new Intl.NumberFormat("fr-FR").format(n).replace(/\u202f/g, " ");
@@ -33,7 +35,7 @@ const TITRES: Record<Periode["genre"], string> = {
  * principales tâches terminées, ce qui bloque ou est en retard, puis une case
  * pour les décisions et les visas.
  */
-export function DocumentRapportPeriode({ identite, d }: { identite: IdentiteEntreprise; d: DonneesRapportPeriode }) {
+export function DocumentRapportPeriode({ identite, d, cases }: { identite: IdentiteEntreprise; d: DonneesRapportPeriode; cases?: CaseImprimee[] }) {
   const cellule = "border border-black/40 px-[2mm] py-[1.2mm] align-top";
   const entete = `${cellule} bg-black/[0.04] font-semibold`;
   const titre = "mb-[2mm] mt-[5mm] text-[9.5pt] font-bold uppercase tracking-wide";
@@ -207,18 +209,7 @@ export function DocumentRapportPeriode({ identite, d }: { identite: IdentiteEntr
         <div className="h-[26mm] border border-black/40" />
       </div>
 
-      <div className="mt-[6mm] grid grid-cols-3 gap-[5mm] text-[8.5pt] [break-inside:avoid]">
-        {[
-          ["Établi par", "Nom, date et signature"],
-          ["Le Gérant", "Date et signature"],
-          ["La direction générale", "Visa"],
-        ].map(([qui, sous]) => (
-          <div key={qui} className="flex h-[24mm] flex-col border border-black/40 px-[2mm] py-[1.5mm]">
-            <p className="font-bold">{qui}</p>
-            <p className="text-[7.5pt] text-black/60">{sous}</p>
-          </div>
-        ))}
-      </div>
+      <GrilleVisas cases={cases ?? casesVierges(CIRCUITS_DEPART.rapport_taches)} hauteur="26mm" className="mt-[6mm]" />
     </FeuilleA4>
   );
 }

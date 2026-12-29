@@ -970,6 +970,42 @@ export const CHAPITRES_GESTION: Chapitre[] = [
     ],
   },
   {
+    cle: "documents-signes",
+    titre: "Documents signés",
+    entree: "/signatures",
+    resume: "Signer les fiches de l'application à l'écran, et retrouver tout ce qui a été signé.",
+    sections: [
+      {
+        ancre: "signer-une-fiche",
+        titre: "Signer une fiche",
+        chemin: "/a-signer",
+        texte: [
+          "Bon de caisse, bon de commande, avance, congé, permission, évaluation, contrat, bulletin, rapport, fiche de chantier… : toute fiche qui s'imprime avec une case de signature se signe aussi à l'écran. Ouvrez-la : au-dessus de la feuille, vous voyez qui a signé, qui manque, et votre bouton « Signer ».",
+          "On signe dans l'ordre de la hiérarchie : votre tour vient quand la case précédente est signée, et la cloche vous prévient. « À signer », au menu de votre compte, réunit les fiches qui vous attendent.",
+          "Une personne présente sans compte signe sur votre appareil avec « Faire signer ici ». Si la fiche est corrigée ensuite, sa signature tombe et se redemande. Imprimer et signer à la main reste possible à tout moment.",
+        ],
+      },
+      {
+        ancre: "registre-signatures",
+        titre: "Le registre et les circuits",
+        chemin: "/signatures",
+        texte: [
+          "Le registre réunit les fiches, les documents déposés et les procès-verbaux signés, avec chaque signataire et l'heure. Cherchez par numéro, objet ou nom, choisissez une période, puis « Imprimer le registre ». Sans le droit de tenir le registre, vous y voyez ce que vous avez signé ou fait signer.",
+          "La direction règle dans « Circuits de signature » qui signe chaque fiche et dans quel ordre. Le responsable hiérarchique vient de l'organigramme du Personnel.",
+        ],
+      },
+    ],
+    quiz: [
+      {
+        cle: "documents-signes-corrige",
+        question: "Un bon déjà signé change de montant. Que devient la signature ?",
+        choix: ["Elle reste valable", "Elle tombe : il faut signer de nouveau", "Le bon est annulé"],
+        bonne: 1,
+        explication: "On signe ce qu'on a lu : la fiche corrigée se signe à nouveau, et le registre garde la trace de la première signature.",
+      },
+    ],
+  },
+  {
     cle: "courrier",
     titre: "Courrier et colis",
     entree: "/courrier",

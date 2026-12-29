@@ -351,6 +351,7 @@ export interface AvanceVue {
   beneficiaire: string;
   /** Fonction au Personnel, quand l'avance est remise à un collaborateur. */
   beneficiaireQualite: string | null;
+  beneficiaireEmployeId: string | null;
   montant: number;
   reste: number;
   motif: string;
@@ -383,6 +384,7 @@ async function lireAvances(organizationId: string, id: string | null): Promise<A
     caisse: string;
     beneficiaire: string;
     beneficiaire_qualite: string | null;
+    beneficiaire_employe_id: string | null;
     montant: string;
     motif: string;
     echeance: string | Date | null;
@@ -396,7 +398,7 @@ async function lireAvances(organizationId: string, id: string | null): Promise<A
     motif_annulation: string | null;
     annulation_ecriture: string | null;
   }>(sql`
-    select a.id, a.numero, c.nom as caisse, coalesce(e.nom, a.beneficiaire) as beneficiaire, e.poste as beneficiaire_qualite, a.montant, a.motif, a.echeance, a.statut,
+    select a.id, a.numero, c.nom as caisse, coalesce(e.nom, a.beneficiaire) as beneficiaire, e.poste as beneficiaire_qualite, a.beneficiaire_employe_id, a.montant, a.motif, a.echeance, a.statut,
            a.created_at as cree_le, a.ecriture, a.caisse_id, u.full_name as remise_par, a.annule_le, a.motif_annulation, a.annulation_ecriture,
            (select coalesce(json_agg(json_build_object('type', r.type, 'montant', r.montant, 'nature', r.nature,
                     'libelle', r.libelle, 'ecriture', r.ecriture, 'le', r.created_at) order by r.created_at), '[]'::json)
@@ -426,6 +428,7 @@ async function lireAvances(organizationId: string, id: string | null): Promise<A
       caisse: l.caisse,
       beneficiaire: l.beneficiaire,
       beneficiaireQualite: l.beneficiaire_qualite,
+      beneficiaireEmployeId: l.beneficiaire_employe_id,
       montant,
       reste: montant - regularisations.reduce((s, r) => s + r.montant, 0),
       motif: l.motif,
