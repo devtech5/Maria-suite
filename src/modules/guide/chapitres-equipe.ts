@@ -252,7 +252,7 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         capture: {
           fichier: "planning",
           page: "/planning/moi",
-          alt: "Le planning du mois, du premier au dernier jour.",
+          alt: "Mon planning : le statut du moment, puis la semaine.",
           reperes: [{ cible: "main h1 >> nth=0", texte: "Votre planning, à vous seul." }],
         },
       },
