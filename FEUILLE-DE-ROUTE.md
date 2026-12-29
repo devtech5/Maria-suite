@@ -47,8 +47,8 @@ modèle approuvé par Meta.
   accueil a son registre, la direction voit tout.
 - Type et numéro de la pièce d'identité, **sans photo** de la pièce ni du
   visiteur (retirées le 29 décembre 2026 à la demande du propriétaire).
-- Photos prises avant cette date **effacées automatiquement après 3 mois** (données
-  personnelles, loi 2013-450, ARTCI). Le registre (nom, heure, motif) reste.
+- Photos prises avant cette date **toutes effacées**, sur la même demande. Le
+  registre (nom, heure, motif, numéro de la pièce) reste.
 - Badge : pas de préférence exprimée — par défaut, badge imprimé avec QR à
   l'accueil, et QR envoyé par WhatsApp pour un rendez-vous enregistré à l'avance.
 - La personne visitée est prévenue dans la cloche ; liste des présents à

@@ -97,6 +97,22 @@ export async function semerActivite(db: typeof Db, org: string, agent: string) {
     { ...o, projetId: pr2, jour: le(-3), effectifOuvriers: 6, avancement: 35, epiConformes: false, incidents: "Chute d'un outil", arretIntemperies: true },
   ]);
   await db.insert(t.postesDqe).values({ ...o, projetId: pr3, lot: "gros_oeuvre", rang: 1, designation: "Béton", unite: "m3", quantiteMilliemes: 10_000, prixUnitaire: 120_000 });
+  // Finitions : au planning pour le premier chantier, en réunion de chantier pour le second.
+  const phase = newId();
+  const tache = (projetId: string, rang: number, titre: string, duree: number, avancement: number, plus: object = {}) => ({ ...o, projetId, rang, titre, duree, avancement, finReelle: avancement === 100 ? le(-2) : null, ...plus });
+  await db.insert(t.lignesPlanning).values({ ...o, id: phase, projetId: pr1, rang: 1, titre: "Peinture et finitions" });
+  await db.insert(t.lignesPlanning).values([
+    tache(pr1, 1, "Peinture des chambres", 30, 40, { parentId: phase }),
+    tache(pr1, 2, "Peinture du séjour", 10, 80, { parentId: phase }),
+    tache(pr1, 3, "Carrelage et faïence", 12, 90, { parentId: phase }),
+    tache(pr1, 4, "Faux plafonds", 8, 100, { parentId: phase }),
+    tache(pr1, 5, "Dalle du parking", 9, 10),
+  ]);
+  await db.insert(t.procesVerbaux).values({
+    ...o, numero: "Z-PV-1", type: "chantier", statut: "publie", objet: "Réunion de chantier", dateSeance: le(-4), projetId: pr2, numeroReunion: 1, redigeParUserId: agent, publieLe: a(-4),
+    chantier: { meteo: null, intemperies: false, effectifs: [], prochaineReunion: { date: null, heure: null, lieu: "" }, avancement: [{ lot: "Peinture", prevu: 30, realise: 20, observation: "" }, { lot: "Menuiserie aluminium", prevu: null, realise: 55, observation: "" }, { lot: "Gros œuvre", prevu: 100, realise: 100, observation: "" }] },
+  });
+  await semerPlans(db, org, agent);
   const mis = newId();
   await db.insert(t.missions).values({ ...o, id: mis, reference: "Z-M1", nature: "chantier", titre: "Relevé topographique", statut: "en_cours", echeanceLe: a(-1) });
   await db.insert(t.etapesMission).values({ ...o, missionId: mis, ordre: 1, libelle: "Implantation" });
@@ -206,4 +222,17 @@ export async function semerActivite(db: typeof Db, org: string, agent: string) {
     { ...o, numero: "Z-AO2", intitule: "Voirie", autorite: "Mairie", statut: "gagnee", deposeeLe: a(-40) },
   ]);
   await db.insert(t.conventions).values({ ...o, numero: "Z-CV1", intitule: "Maintenance annuelle", sens: "fournisseur", partenaire: "Prestataire", debut: le(-340), fin: le(20) });
+}
+
+/** Les plans d'un compte : trois envoyés pour avis, un à transmettre, et un envoi pour simple information. */
+export async function semerPlans(db: typeof Db, org: string, compte: string) {
+  const piece = (designation: string, avis: "bon_pour_execution" | "vise_observations" | "refuse" | null = null) => ({ designation, reference: "", indice: "A", exemplaires: 2, original: false, avis, observation: "" });
+  const bt = (n: number, statut: string, objet: string, pieces: ReturnType<typeof piece>[], plus: object = {}) => ({ id: newId(), organizationId: org, numero: `Z-BT-${n}-${compte.slice(-4)}`, sens: "sortante", statut, objet, mention: "avis", pieces, entreprise: "Bureau de contrôle Delta", emetteurUserId: compte, creePar: compte, ...plus });
+  await db.insert(t.transmissions).values([
+    bt(1, "traitee", "Plans du séjour", [piece("Plan de calepinage", "bon_pour_execution"), piece("Coupe A-A", "bon_pour_execution"), piece("Plan de plafond", "vise_observations")], { transmiseLe: a(-20), avis: "vise_observations" }),
+    bt(2, "transmise", "Plans de la cuisine", [piece("Plan d'agencement"), piece("Élévations")], { transmiseLe: a(-9) }),
+    bt(3, "accusee", "Carnet de détails des menuiseries", [piece("Carnet de détails")], { transmiseLe: a(-3) }),
+    bt(4, "a_transmettre", "Plans des chambres", [piece("Plan des chambres")], { dateLimite: le(2) }),
+    bt(5, "transmise", "Planche d'ambiance", [piece("Planche")], { mention: "information", transmiseLe: a(-1) }),
+  ]);
 }

@@ -7,7 +7,7 @@ import { envoyerWhatsApp } from "@/lib/whatsapp";
 import { normaliserTelephone } from "@/modules/communication/calcul";
 import { heureLocale, heureValide, instantLocal } from "@/modules/presences/calcul";
 
-import { COTES_PHOTO, horairesVisite, type CotePhoto, type SaisieVisite } from "./regles";
+import { horairesVisite, type SaisieVisite } from "./regles";
 import { accesVisiteurs } from "./acces";
 import {
   accueilsDe,
@@ -17,7 +17,6 @@ import {
   enregistrerAccueilPour,
   journeeDe,
   modifierVisitePour,
-  urlPhotoPour,
   visiteDe,
 } from "./requetes";
 
@@ -184,13 +183,6 @@ export async function annulerVisite(visiteId: string): Promise<Resultat> {
   } catch (erreur) {
     return { ok: false, message: lisible(erreur) };
   }
-}
-
-/** URL signée d'une photo, deux minutes, demandée au clic. */
-export async function ouvrirPhotoVisite(visiteId: string, cote: string): Promise<string | null> {
-  const c = await contexte();
-  if (!c.accueillir || !(COTES_PHOTO as readonly string[]).includes(cote) || !(await visitePermise(c, visiteId))) return null;
-  return urlPhotoPour(c.session.organizationId, c.session.userId, visiteId, cote as CotePhoto);
 }
 
 /** Lien public du rendez-vous : le visiteur y trouve son QR d'entrée. */

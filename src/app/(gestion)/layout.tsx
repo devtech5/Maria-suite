@@ -56,7 +56,7 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
   pointerApresReponse(session.organizationId, session.userId);
   // Les anniversaires du jour s'annoncent au premier passage, après la réponse.
   annoncerApresReponse(session.organizationId);
-  // Photos des visiteurs de plus de trois mois : effacées après la réponse, au plus une fois l'heure.
+  // Photos de visiteurs encore stockées : effacées après la réponse, au plus une fois l'heure.
   purgerApresReponse(session.organizationId);
   // Courrier imputé resté sans réponse à son délai : relancé, au plus une fois par jour et par pli.
   relancerApresReponse(session.organizationId);

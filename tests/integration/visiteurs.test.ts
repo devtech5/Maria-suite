@@ -1,12 +1,20 @@
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { db as Db } from "@/db";
 import { memberships, notifications, roles, users, visites } from "@/db/schema";
 import { newId } from "@/lib/ids";
+import { cheminDe, deposer } from "@/lib/stockage";
 import { accueilsDeLAgent, affecterAgentPour, changerStatutPour, creerVisitePour, enregistrerAccueilPour, modifierVisitePour, presents, purgerPhotosPour, visiteParJeton, visitesDe } from "@/modules/visiteurs/requetes";
 
 import { ouvrirBaseDeTest, semerEntreprise } from "./base";
+
+const depot = mkdtempSync(path.join(tmpdir(), "maria-visites-"));
+process.env.STOCKAGE_LOCAL = depot;
 
 let db: typeof Db;
 let fermer: () => Promise<void>;
@@ -39,7 +47,10 @@ beforeAll(async () => {
   siege = await enregistrerAccueilPour(org, directeur, { nom: "Siège Cocody", lieu: "Cocody", pieceExigee: true, actif: true });
   chantier = await enregistrerAccueilPour(org, directeur, { nom: "Chantier Bingerville", lieu: "", pieceExigee: false, actif: true });
 });
-afterAll(async () => fermer());
+afterAll(async () => {
+  await fermer();
+  rmSync(depot, { recursive: true, force: true });
+});
 
 describe("visiteurs sur une vraie base", () => {
   it("refuse deux accueils du même nom, et rattache un agent", async () => {
@@ -82,15 +93,25 @@ describe("visiteurs sur une vraie base", () => {
     expect((await visitesDe(org, { accueilIds: null, recherche: "kouassi" })).map((v) => v.nom)).toEqual(["Yao Kouassi"]);
   });
 
-  it("efface les photos après trois mois, garde le registre", async () => {
-    const { id } = await creerVisitePour(org, agent, { accueilId: siege, saisie: saisie("Ancien visiteur"), visiteUserId: null, visiteLibelle: "" }, new Date("2026-08-01T10:00:00Z"));
-    await db.update(visites).set({ photoRecto: `${org}/visites/x-recto.jpg`, photoVerso: `${org}/visites/x-verso.jpg` }).where(eq(visites.id, id));
-    expect(await purgerPhotosPour(org, new Date("2026-10-31T23:00:00Z"))).toBe(0);
-    expect(await purgerPhotosPour(org, new Date("2026-11-01T10:00:00Z"))).toBe(1);
+  it("efface toutes les photos, fichiers compris, et garde le registre", async () => {
+    const { id } = await creerVisitePour(org, agent, { accueilId: siege, saisie: saisie("Visiteur photographié"), visiteUserId: null, visiteLibelle: "" }, new Date("2026-12-28T10:00:00Z"));
+    const recto = cheminDe(org, newId(), "jpg");
+    const temoin = cheminDe(org, newId(), "jpg");
+    for (const chemin of [recto, temoin]) expect(await deposer({ chemin, contenu: new ArrayBuffer(8), typeMime: "image/jpeg" })).toMatchObject({ ok: true });
+
+    // Un fichier refuse de s'effacer : la visite garde ses chemins, la purge suivante la reprend.
+    await db.update(visites).set({ photoRecto: recto, photoVerso: "chemin/invalide/x.jpg" }).where(eq(visites.id, id));
+    expect(await purgerPhotosPour(org)).toBe(0);
+    expect((await db.select().from(visites).where(eq(visites.id, id)))[0].photoRecto).toBe(recto);
+
+    await db.update(visites).set({ photoVerso: null }).where(eq(visites.id, id));
+    const maintenant = new Date("2026-12-29T17:00:00Z");
+    expect(await purgerPhotosPour(org, maintenant)).toBe(1);
     const [v] = await db.select().from(visites).where(eq(visites.id, id));
-    expect(v).toMatchObject({ photoRecto: null, photoVerso: null, nom: "Ancien visiteur", motif: "Livraison" });
-    expect(v.photosEffaceesLe).toEqual(new Date("2026-11-01T10:00:00Z"));
-    expect(await purgerPhotosPour(org, new Date("2026-12-01T10:00:00Z"))).toBe(0);
+    expect(v).toMatchObject({ photoRecto: null, nom: "Visiteur photographié", numeroPiece: "C0012345", photosEffaceesLe: maintenant });
+    expect(existsSync(path.join(depot, recto))).toBe(false);
+    expect(existsSync(path.join(depot, temoin))).toBe(true);
+    expect(await purgerPhotosPour(org)).toBe(0);
   });
 
   it("reprend une visite du cahier : sortie, sans pièce ni personne prévenue, numérotée dans son année", async () => {

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
-import { sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { exigerEntreprise } from "@/lib/auth/dal";
@@ -48,14 +48,20 @@ import { listerProjets } from "@/modules/projets/requetes";
 import { accesProspection } from "@/modules/prospection/acces";
 import { bilanPlan } from "@/modules/prospection/regles";
 import { plansDe, prospectsDes } from "@/modules/prospection/requetes";
+import { listerPv } from "@/modules/pv/donnees";
+import { procesVerbaux } from "@/modules/pv/schema";
 import { alertesReapprovisionnement, resumeStock } from "@/modules/stock/requetes";
 import type { StatutRapport } from "@/modules/taches/rapports-regles";
 import { attendus, rapportsDe, rapportsPeriode } from "@/modules/taches/rapports";
 import { listerTaches, tachesEnRetard } from "@/modules/taches/requetes";
+import { accesTransmissions } from "@/modules/transmissions/acces";
+import { transmissionsDe } from "@/modules/transmissions/requetes";
 import { accesVisiteurs } from "@/modules/visiteurs/acces";
 import { journeeDe, visitesDe } from "@/modules/visiteurs/requetes";
 import { categoriesVisibles } from "@/modules/validations/regles";
 import { etatValidations } from "@/modules/validations/requetes";
+
+import { appelleAvis, avancementFinitions, lotDeFinition, type TravailFinition } from "./architecture";
 
 /**
  * Les lectures des tableaux de bord par métier.
@@ -457,6 +463,50 @@ export const etudes = cache(async () => {
     dqe: Number(l.postes) > 0,
     planifie: l.debut !== null && l.fin !== null,
   }));
+});
+
+/**
+ * L'avancement des lots de finition des chantiers en cours : les tâches du
+ * planning, et pour un projet qui n'y en a pas, la dernière réunion de
+ * chantier que ce compte peut lire.
+ */
+export const finitions = cache(async () => {
+  const { org, userId, a } = await contexte();
+  const lignes = await db.execute<{ projet_id: string; projet: string; lot: string | null; titre: string; avancement: number; duree: number }>(sql`
+    select p.id as projet_id, p.nom as projet, d.lot, l.titre, l.avancement, l.duree
+    from lignes_planning l join projets p on p.id = l.projet_id left join postes_dqe d on d.id = l.poste_id and d.deleted_at is null
+    where l.organization_id = ${org} and l.deleted_at is null and not l.jalon and p.deleted_at is null and p.statut = 'en_cours'
+      and not exists (select 1 from lignes_planning e where e.parent_id = l.id and e.deleted_at is null)`);
+  const travaux: TravailFinition[] = lignes
+    .map((l) => ({ projetId: l.projet_id, projet: l.projet, lot: l.lot, titre: l.titre, avancement: Number(l.avancement), poids: Number(l.duree) }))
+    .filter((t) => lotDeFinition(t.lot, t.titre) !== null);
+  if (a("pv.consulter")) {
+    const planifies = new Set(travaux.map((t) => t.projetId));
+    const enCours = new Map((await projets()).filter((p) => p.statut === "en_cours" && !planifies.has(p.id)).map((p) => [p.id, p.nom]));
+    const derniers = new Map<string, string>();
+    if (enCours.size > 0) {
+      for (const pv of await listerPv(org, { userId, valideur: a("pv.valider") })) {
+        if (pv.type === "chantier" && pv.statut === "publie" && !pv.remplace && pv.projetId && enCours.has(pv.projetId) && !derniers.has(pv.projetId)) derniers.set(pv.projetId, pv.id);
+      }
+    }
+    if (derniers.size > 0) {
+      const pvs = await db
+        .select({ projetId: procesVerbaux.projetId, chantier: procesVerbaux.chantier })
+        .from(procesVerbaux)
+        .where(and(eq(procesVerbaux.organizationId, org), inArray(procesVerbaux.id, [...derniers.values()])));
+      for (const pv of pvs) {
+        for (const x of pv.chantier?.avancement ?? []) travaux.push({ projetId: pv.projetId!, projet: enCours.get(pv.projetId!)!, lot: null, titre: x.lot, avancement: x.realise, poids: 1 });
+      }
+    }
+  }
+  return avancementFinitions(travaux);
+});
+
+/** Les bordereaux émis ou suivis par ce compte (tous, pour la supervision) qui appellent un avis. */
+export const plans = cache(async () => {
+  const [{ org }, acces] = [await contexte(), await accesTransmissions()];
+  const liste = await transmissionsDe(org, { concerne: acces.superviser ? undefined : acces.moi, limite: 500 });
+  return liste.filter((t) => t.sens !== "entrante" && acces.gere(t) && appelleAvis(t));
 });
 
 /** Rapports, sécurité et arrêts des chantiers sur les trente derniers jours. */

@@ -85,11 +85,11 @@ export const visites = pgTable(
     /** Jeton du QR du badge : un scan retrouve la visite, sans rien dire d'autre. */
     jetonBadge: text("jeton_badge").notNull(),
 
-    /** Photos d'avant le 29 décembre 2026 : il ne s'en prend plus. */
+    /** Vestige : photos d'avant le 29 décembre 2026, toutes effacées ; il ne s'en prend plus. */
     photoRecto: text("photo_recto"),
     photoVerso: text("photo_verso"),
     photoVisiteur: text("photo_visiteur"),
-    /** Quand les photos ont été effacées, trois mois après la visite. */
+    /** Quand les photos ont été effacées. */
     photosEffaceesLe: timestamp("photos_effacees_le", { withTimezone: true }),
 
     annoncePar: uuid("annonce_par").references(() => users.id, { onDelete: "set null" }),

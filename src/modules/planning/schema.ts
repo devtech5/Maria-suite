@@ -6,6 +6,7 @@ import { users } from "@/db/schema/auth";
 import { organizations } from "@/db/schema/tenancy";
 import { services } from "@/modules/personnes/schema";
 import { projets } from "@/modules/projets/schema";
+import { taches } from "@/modules/taches/schema";
 
 import type { LigneProgramme } from "./agenda-regles";
 import type { LignePlanning } from "./departement-regles";
@@ -271,3 +272,52 @@ export type PlanningDepartement = typeof planningsDepartement.$inferSelect;
 export type CreneauPlanning = typeof creneauxPlanning.$inferSelect;
 export type HorairePlanning = typeof horairesPlanning.$inferSelect;
 export type StatutPlanning = CreneauPlanning["statut"];
+
+/**
+ * Suivi de la Présidente : ce qu'elle décide et ce qui doit être fait. UN
+ * registre, trois lectures (réunions, décisions, plan d'action de la semaine),
+ * d'après les trois tableaux remis par la direction le 29 décembre 2026.
+ */
+export const suiviDirection = pgTable(
+  "suivi_direction",
+  {
+    id: primaryId(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    libelle: text("libelle").notNull(),
+    /** Jour de la décision, ou premier jour où l'action figure au plan. */
+    jour: date("jour").notNull(),
+    /** Vrai : figure au tableau des décisions. */
+    decision: boolean("decision").notNull().default(true),
+    /** Rubrique du plan d'action ; nulle, la ligne n'y figure pas. */
+    rubrique: text("rubrique"),
+    /** Le rendez-vous de l'agenda d'où elle sort. */
+    evenementId: uuid("evenement_id").references(() => evenementsAgenda.id, { onDelete: "set null" }),
+    responsableUserId: uuid("responsable_user_id").references(() => users.id, { onDelete: "set null" }),
+    /** Un responsable sans compte : un partenaire, un cabinet. */
+    responsableNom: text("responsable_nom"),
+    echeance: date("echeance"),
+    priorite: text("priorite").notNull().default("normale"),
+    resultatAttendu: text("resultat_attendu"),
+    observation: text("observation"),
+    statut: text("statut").notNull().default("en_attente"),
+    closeLe: timestamp("close_le", { withTimezone: true }),
+    relanceeLe: timestamp("relancee_le", { withTimezone: true }),
+    /** La tâche du responsable : terminée, la ligne se lit « Réalisée ». */
+    tacheId: uuid("tache_id").references(() => taches.id, { onDelete: "set null" }),
+    creeParUserId: uuid("cree_par_user_id").references(() => users.id, { onDelete: "set null" }),
+    ...timestamps,
+    ...rowVersion,
+  },
+  (t) => [
+    check("suivi_direction_statut", sql`${t.statut} in ('en_attente', 'en_cours', 'realisee', 'bloquee', 'reportee')`),
+    check("suivi_direction_close", sql`(${t.statut} = 'realisee') = (${t.closeLe} IS NOT NULL)`),
+    check("suivi_direction_priorite", sql`${t.priorite} in ('basse', 'normale', 'haute', 'urgente')`),
+    check("suivi_direction_place", sql`${t.decision} OR ${t.rubrique} IS NOT NULL OR ${t.evenementId} IS NOT NULL`),
+    index("suivi_direction_jour_idx").on(t.organizationId, t.jour),
+    index("suivi_direction_evenement_idx").on(t.evenementId),
+  ],
+);
+
+export type LigneSuivi = typeof suiviDirection.$inferSelect;

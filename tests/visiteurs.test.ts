@@ -1,32 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { presetRole } from "@/lib/droits/catalogue";
-import { dureeLisible, dureeMinutes, effacementDes, horairesVisite, initiales, passagePermis, photosEchues, refusSaisie } from "@/modules/visiteurs/regles";
+import { dureeLisible, dureeMinutes, horairesVisite, initiales, passagePermis, refusSaisie } from "@/modules/visiteurs/regles";
 
 /**
- * Visiteurs. Ce qui compte : que les photos d'identité s'effacent au bon
- * jour — ni trop tôt, ni jamais — et qu'une visite ne saute pas d'étape.
+ * Visiteurs. Ce qui compte : qu'une visite ne saute pas d'étape.
  */
 
 const d = (iso: string) => new Date(iso);
-
-describe("conservation des photos", () => {
-  it("efface trois mois civils après la visite", () => {
-    expect(effacementDes(d("2026-11-10T09:30:00Z")).toISOString()).toBe("2027-02-10T09:30:00.000Z");
-  });
-
-  it("ramène au dernier jour d'un mois plus court", () => {
-    expect(effacementDes(d("2026-11-30T08:00:00Z")).toISOString().slice(0, 10)).toBe("2027-02-28");
-    expect(effacementDes(d("2027-11-30T08:00:00Z")).toISOString().slice(0, 10)).toBe("2028-02-29");
-    expect(effacementDes(d("2026-05-31T08:00:00Z")).toISOString().slice(0, 10)).toBe("2026-08-31");
-  });
-
-  it("dit si les photos sont échues", () => {
-    const visite = d("2026-08-10T10:00:00Z");
-    expect(photosEchues(visite, d("2026-11-10T09:59:59Z"))).toBe(false);
-    expect(photosEchues(visite, d("2026-11-10T10:00:00Z"))).toBe(true);
-  });
-});
 
 describe("statuts d'une visite", () => {
   it("suit attendue, présente, sortie — ou annulée", () => {

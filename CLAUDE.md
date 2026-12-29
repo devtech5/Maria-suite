@@ -793,6 +793,14 @@ qui fait quoi, qui est sorti, qui est disponible, heure par heure.
   proposé, validé ou à corriger, sur des projets `en_cours`. Le département
   propose, le droit `planning.departement.valider` décide, jamais sur sa
   propre proposition sauf le propriétaire (`gestesDepartement`).
+- **Suivi de la Présidente** (`/planning/agenda/suivi`, à qui tient
+  l'agenda ; `suivi-regles.ts`, `suivi.ts`) : UN registre (`suivi_direction`),
+  trois lectures d'après les modèles de l'assistante : réunions (tirées de
+  l'agenda), décisions, plan d'action de la semaine en huit rubriques. Rien ne
+  se recopie d'une semaine à l'autre : une ligne figure au plan de sa première
+  semaine jusqu'à sa clôture (`auPlan`). Confiée à un collaborateur, elle
+  devient une tâche ; le statut se lit des deux côtés (`statutEffectif`).
+  Impression paysage `/imprimer/suivi-direction?vue=&semaine=`.
 
 ## Anniversaires des collaborateurs
 
@@ -889,11 +897,9 @@ s'imprime sur papier à en-tête (`/imprimer/registre-visiteurs`) : écran et
 feuille lisent les mêmes filtres par `lireRegistreVisites`. « Modifier » sur la fiche (`modifierVisitePour`) corrige
 identité, motif, pièce et heures, tracé avant/après. Photos recto, verso et visiteur prises par la
 caméra : RETIRÉES le 29 décembre 2026 à la demande du propriétaire, le numéro
-de la pièce suffit. Ne pas les remettre. Celles déjà prises restent sur la
-fiche, ouvertes par URL signée de deux minutes, chaque ouverture tracée,
-jusqu'à leur effacement.
+de la pièce suffit (données personnelles, loi 2013-450, ARTCI). Ne pas les remettre.
 
-**Photos d'avant effacées trois mois après la visite** (loi 2013-450, ARTCI) :
+**Toutes les photos d'avant sont effacées**, sur sa décision du même jour :
 `purgerApresReponse` dans la coque de gestion (au plus une fois l'heure et
 par processus), fichiers d'abord, puis chemins à nul et
 `photos_effacees_le` ; le registre reste. Badge au format carte
@@ -1414,6 +1420,20 @@ activité, `commercial.prospection.superviser` pour celle de tous.
 - Une passation par affaire gagnée. L'acceptation par les travaux ouvre le projet ; le commercial n'en crée pas.
 - Un devis se relance après 5 jours **ouvrés** (`limiteRelanceDevis`, `crm/regles.ts`).
 
+## Espace technicien BTP
+
+`src/modules/technicien` : préparation, rapport de la semaine et contrôles d'un chantier. Menu `/projets/technicien`,
+onglets `/projets/[id]/preparation`, `/hebdo` et `/controles`, impressions `/imprimer/plan-travail`, `/hebdo-chantier` et
+`/controle-chantier`. L'accès est celui du journal (`accesChantier`) : `rediger` écrit, `valider` déclare prêt et vise.
+
+- Les étapes et le matériel du plan sont des listes du code (`ETAPES`, `MATERIEL`) ; la base garde leurs **clés**. On
+  change un libellé, jamais une clé.
+- Un chantier n'est « prêt » que si `manquesAuDemarrage` est vide. C'est une déclaration : elle ne bloque ni le projet
+  ni le journal.
+- Le rapport de la semaine ADDITIONNE les fiches journalières (`chiffresDesFiches`), il ne se saisit pas. Suivi et
+  journal du même jour : l'effectif le plus élevé, jamais la somme. Transmis, ses chiffres sont figés.
+- Un contrôle ne se modifie pas. Chaque point non conforme crée sa réserve ; la lever demande une note.
+
 ## Journal et pointage de chantier
 
 `src/modules/projets/journal*.ts` (règles pures dans `journal-regles.ts`,
@@ -1606,6 +1626,14 @@ feuille de route. Le superviseur lit la somme de l'équipe. Transformation et
 délai d'offre reprennent les définitions de ce module : les deux écrans disent
 la même chose, et un test le vérifie. Restent dans `objectifs.ts` la semaine
 type, les étapes d'intégration et l'étude sous 15 jours du technicien.
+
+**L'architecte d'intérieur** est aussi technicien BTP et chef de projet : sa
+famille de poste (`architecture_interieure`) a les droits et le menu des
+études, et n'est à part que pour son tableau, la vue du responsable projet avec
+ses plans et ses finitions (`architecture.ts`). Finitions : tâches du planning
+des chantiers en cours (lot du DQE, sinon mots du titre), à défaut la dernière
+réunion de chantier que le compte peut lire. Plans : ses bordereaux envoyés
+pour avis, visa ou signature.
 
 **Projets de mes clients** : le commercial y lit le nom et l'avancement, jamais
 un montant, et le lien n'existe qu'avec `projet.consulter`.
