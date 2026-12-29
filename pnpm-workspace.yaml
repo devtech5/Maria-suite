@@ -5,4 +5,6 @@ allowBuilds:
   esbuild: true
   # Non utilisés : aucun traitement d'image ni résolveur natif côté serveur.
   sharp: false
+  # Message de soutien à l'installation, rien à construire.
+  tesseract.js: false
   unrs-resolver: false

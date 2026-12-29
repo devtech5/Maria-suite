@@ -3,9 +3,10 @@ import "server-only";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { auditLogs, organizations } from "@/db/schema";
+import { auditLogs, organizations, users } from "@/db/schema";
 import { newId } from "@/lib/ids";
 import { prochainNumero, type Transaction } from "@/lib/sequences";
+import { employees } from "@/modules/personnes/schema";
 import { jourLocal } from "@/modules/presences/calcul";
 
 import { bornerTaille, estPoliceCourrier, POLICE_PAR_DEFAUT, TAILLE_PAR_DEFAUT, type PoliceCourrier } from "./courriers-calcul";
@@ -25,12 +26,23 @@ export interface SaisieCourrier {
   police?: PoliceCourrier;
   /** Taille du corps en centièmes de point. Même règle que la police. */
   taillePolice?: number;
+  /** Absent : inchangé à la correction, non confidentiel à la création. */
+  confidentiel?: boolean;
+}
+
+/** Ce qui se fixe à la création et ne se corrige pas ensuite. */
+export interface OrigineCourrier {
+  /** Le fichier importé, déjà déposé. */
+  original?: { chemin: string; nom: string; type: string } | null;
+  /** Le courrier auquel celui-ci répond. */
+  enReponseA?: string | null;
 }
 
 function nettoyer(saisie: SaisieCourrier) {
   return {
     ...(saisie.police !== undefined && { police: saisie.police }),
     ...(saisie.taillePolice !== undefined && { taillePolice: bornerTaille(saisie.taillePolice) }),
+    ...(saisie.confidentiel !== undefined && { confidentiel: saisie.confidentiel }),
     lieu: saisie.lieu.trim(),
     dateCourrier: saisie.dateCourrier,
     destinataire: saisie.destinataire?.trim() || null,
@@ -63,6 +75,7 @@ export async function creerCourrierDans(
   organizationId: string,
   saisie: SaisieCourrier,
   userId?: string,
+  origine: OrigineCourrier = {},
 ): Promise<{ id: string; numero: string }> {
   const valeurs = nettoyer(saisie);
   const exercice = (await jourDeLEntreprise(tx, organizationId)).slice(0, 4);
@@ -80,6 +93,10 @@ export async function creerCourrierDans(
     numero,
     ...valeurs,
     redigeParUserId: userId ?? null,
+    originalChemin: origine.original?.chemin ?? null,
+    originalNom: origine.original?.nom ?? null,
+    originalType: origine.original?.type ?? null,
+    enReponseA: origine.enReponseA ?? null,
   });
 
   if (userId) {
@@ -90,7 +107,7 @@ export async function creerCourrierDans(
       action: "courrier.rediger",
       entityType: "courrier",
       entityId: id,
-      after: { numero, objet: valeurs.objet, date: valeurs.dateCourrier },
+      after: { numero, objet: valeurs.objet, date: valeurs.dateCourrier, ...(origine.original && { importe: origine.original.nom }) },
     });
   }
 
@@ -187,23 +204,6 @@ export async function supprimerCourrierDans(
 
 // ------------------------------------------------------------------ lecture
 
-export type LigneCourrier = Pick<Courrier, "id" | "numero" | "dateCourrier" | "objet" | "destinataire" | "signataire">;
-
-export async function listerCourriers(organizationId: string): Promise<LigneCourrier[]> {
-  return db
-    .select({
-      id: courriers.id,
-      numero: courriers.numero,
-      dateCourrier: courriers.dateCourrier,
-      objet: courriers.objet,
-      destinataire: courriers.destinataire,
-      signataire: courriers.signataire,
-    })
-    .from(courriers)
-    .where(and(eq(courriers.organizationId, organizationId), isNull(courriers.deletedAt)))
-    .orderBy(desc(courriers.dateCourrier), desc(courriers.numero));
-}
-
 export async function courrierDe(organizationId: string, courrierId: string): Promise<Courrier | null> {
   const [ligne] = await db
     .select()
@@ -220,11 +220,11 @@ export async function courrierDe(organizationId: string, courrierId: string): Pr
 
 /**
  * Valeurs proposées pour un nouveau courrier : la ville de l'entreprise, le
- * jour, et le signataire, la police et la taille du dernier courrier — c'est
- * presque toujours les mêmes.
+ * jour, puis les réglages du dernier courrier de CETTE personne. À son
+ * premier, elle signe elle-même, sous le poste de sa fiche au Personnel.
  */
-export async function brouillonCourrier(organizationId: string): Promise<SaisieCourrier> {
-  const [[o], [dernier]] = await Promise.all([
+export async function brouillonCourrier(organizationId: string, userId: string): Promise<SaisieCourrier> {
+  const [[o], [dernier], [moi]] = await Promise.all([
     db
       .select({ ville: organizations.city, fuseau: organizations.timezone })
       .from(organizations)
@@ -238,8 +238,14 @@ export async function brouillonCourrier(organizationId: string): Promise<SaisieC
         taillePolice: courriers.taillePolice,
       })
       .from(courriers)
-      .where(and(eq(courriers.organizationId, organizationId), isNull(courriers.deletedAt)))
+      .where(and(eq(courriers.organizationId, organizationId), eq(courriers.redigeParUserId, userId), isNull(courriers.deletedAt)))
       .orderBy(desc(courriers.createdAt))
+      .limit(1),
+    db
+      .select({ compte: users.fullName, nom: employees.nom, poste: employees.poste })
+      .from(users)
+      .leftJoin(employees, and(eq(employees.userId, users.id), eq(employees.organizationId, organizationId), eq(employees.actif, true), isNull(employees.deletedAt)))
+      .where(eq(users.id, userId))
       .limit(1),
   ]);
   return {
@@ -248,9 +254,10 @@ export async function brouillonCourrier(organizationId: string): Promise<SaisieC
     destinataire: null,
     objet: "",
     corps: "",
-    signataire: dernier?.signataire ?? "",
-    fonction: dernier?.fonction ?? null,
+    signataire: dernier?.signataire ?? moi?.nom ?? moi?.compte ?? "",
+    fonction: dernier ? dernier.fonction : (moi?.poste ?? null),
     police: estPoliceCourrier(dernier?.police) ? dernier.police : POLICE_PAR_DEFAUT,
     taillePolice: dernier?.taillePolice ?? TAILLE_PAR_DEFAUT,
+    confidentiel: false,
   };
 }

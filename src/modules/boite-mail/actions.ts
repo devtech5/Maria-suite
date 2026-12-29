@@ -46,6 +46,11 @@ async function maConnexion(): Promise<{ organizationId: string; userId: string; 
   };
 }
 
+/** La personne connectée a-t-elle branché sa boîte ? */
+export async function boiteConnectee(): Promise<boolean> {
+  return !echoue(await maConnexion());
+}
+
 function echoue(r: unknown): r is Echec {
   return typeof r === "object" && r !== null && "ok" in r && (r as Echec).ok === false;
 }
