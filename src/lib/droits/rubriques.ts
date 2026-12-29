@@ -110,6 +110,15 @@ export const RUBRIQUES_RESERVEES: readonly RubriqueReservee[] = [
   },
 ];
 
+/**
+ * Entrées ouvertes à tous, SAUF à ces catégories de rôle. À l'inverse de
+ * `RUBRIQUES_RESERVEES`, tout autre rôle les garde.
+ */
+export const ENTREES_RETIREES: readonly { entree: string; categories: readonly string[] }[] = [
+  // La réceptionniste n'établit aucun budget (propriétaire, 29 décembre 2026).
+  { entree: "/budgets", categories: ["reception"] },
+];
+
 /** La catégorie d'un rôle, d'après sa clé ; nulle sans rôle. */
 export function categorieDuRole(cleRole: string | null | undefined): string | null {
   if (!cleRole) return null;
@@ -130,5 +139,7 @@ export function entreesDeLaRubrique(rubrique: RubriqueReservee): string[] {
 export function entreesMasqueesDuRole(cleRole: string | null | undefined): string[] {
   const categorie = categorieDuRole(cleRole);
   if (categorie && (ADMIN as readonly string[]).includes(categorie)) return [];
-  return RUBRIQUES_RESERVEES.filter((r) => !categorie || !r.categories.includes(categorie)).flatMap(entreesDeLaRubrique);
+  const reservees = RUBRIQUES_RESERVEES.filter((r) => !categorie || !r.categories.includes(categorie)).flatMap(entreesDeLaRubrique);
+  const retirees = ENTREES_RETIREES.filter((r) => categorie && r.categories.includes(categorie)).map((r) => r.entree);
+  return [...reservees, ...retirees];
 }
