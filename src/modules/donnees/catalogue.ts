@@ -13,6 +13,7 @@ import * as socleTenancy from "@/db/schema/tenancy";
 import * as achats from "@/modules/achats/schema";
 import * as actifs from "@/modules/actifs/schema";
 import * as archives from "@/modules/archives/schema";
+import * as activiteCommerciale from "@/modules/activite-commerciale/schema";
 import * as besoins from "@/modules/besoins/schema";
 import * as boiteMail from "@/modules/boite-mail/schema";
 import * as budgets from "@/modules/budgets/schema";
@@ -87,6 +88,7 @@ const GROUPES: { libelle: string; schemas: Record<string, unknown>[] }[] = [
   { libelle: "Commerciaux", schemas: [commerciaux] },
   { libelle: "Prospection", schemas: [prospection] },
   { libelle: "Affaires et échanges clients", schemas: [crm] },
+  { libelle: "Activité commerciale", schemas: [activiteCommerciale] },
   { libelle: "Achats", schemas: [achats] },
   { libelle: "Prestataires", schemas: [prestataires] },
   { libelle: "Marchés et conventions", schemas: [marches] },

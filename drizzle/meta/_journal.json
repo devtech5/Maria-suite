@@ -1086,6 +1086,13 @@
       "when": 1798534652315,
       "tag": "0158_signatures_fiches",
       "breakpoints": true
+    },
+    {
+      "idx": 159,
+      "version": "7",
+      "when": 1798546809680,
+      "tag": "0159_activite_commerciale",
+      "breakpoints": true
     }
   ]
 }

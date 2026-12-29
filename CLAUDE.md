@@ -1322,6 +1322,22 @@ RLS est la défense en profondeur — si un outil expose un jour le schéma
 `public` (API REST automatique, rôle de lecture), rien n'y fuit.
 `pnpm db:check` le vérifie.
 
+## Activité commerciale
+
+`src/modules/activite-commerciale`, écrans `/commercial/activite` (semaine, veille, rapports, intégration, passations)
+et `/projets/passations` côté travaux. Mêmes droits que la prospection : `commercial.prospection.planifier` pour son
+activité, `commercial.prospection.superviser` pour celle de tous.
+
+- **Aucun chiffre ne se saisit.** `chiffresPeriode` lit les échanges, les actions de prospection, les affaires et les
+  pièces. Un écran qui montre l'activité d'un commercial passe par lui, ou par `chiffresSemaine` et `objectifsDe`.
+- Le journal est `echanges_clients` : `tiers_id` y est facultatif, un échange peut porter sur un chantier repéré, un
+  projet ou une simple personne. Prescripteur : le métier de la personne (`PRESCRIPTEURS`, `tiers/informations.ts`).
+- Les objectifs valent à partir d'un lundi et jusqu'aux suivants ; sans ligne, `OBJECTIFS_DEPART`.
+- Un rapport par commercial et par semaine. Transmis : chiffres et objectifs figés. Vu par la Gérance : plus rien ne
+  bouge. Attendu vendredi 16 h 30 ; rappels dans `rappels.ts`, une fois chacun.
+- Une passation par affaire gagnée. L'acceptation par les travaux ouvre le projet ; le commercial n'en crée pas.
+- Un devis se relance après 5 jours **ouvrés** (`limiteRelanceDevis`, `crm/regles.ts`).
+
 ## Journal et pointage de chantier
 
 `src/modules/projets/journal*.ts` (règles pures dans `journal-regles.ts`,

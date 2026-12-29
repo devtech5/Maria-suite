@@ -30,7 +30,7 @@ export const LIBELLE_STATUT_PROSPECT: Record<StatutProspect, string> = {
   perdu: "Perdu",
 };
 
-export const CANAUX = ["visite", "appel", "whatsapp", "email", "rendez_vous", "demonstration"] as const;
+export const CANAUX = ["visite", "appel", "whatsapp", "email", "rendez_vous", "demonstration", "visite_chantier", "salon"] as const;
 export type Canal = (typeof CANAUX)[number];
 
 export const LIBELLE_CANAL: Record<Canal, string> = {
@@ -40,6 +40,8 @@ export const LIBELLE_CANAL: Record<Canal, string> = {
   email: "E-mail",
   rendez_vous: "Rendez-vous",
   demonstration: "Démonstration",
+  visite_chantier: "Visite de chantier",
+  salon: "Salon, forum",
 };
 
 export const STATUTS_ACTION = ["prevue", "realisee", "annulee"] as const;
