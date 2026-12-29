@@ -4,6 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { db as Db } from "@/db";
 import { memberships, roles, users } from "@/db/schema";
 import { newId } from "@/lib/ids";
+import { creerSalariePour } from "@/modules/personnes/creation";
+import { employees } from "@/modules/personnes/schema";
 import { projets } from "@/modules/projets/schema";
 import { membresProjet } from "@/modules/projets/terrain-schema";
 import {
@@ -53,6 +55,17 @@ const chef = () => ({ userId: awa, valideur: false });
 describe("PV de chantier", () => {
   it("se rattache à un projet : sans lui, pas de PV de chantier", async () => {
     await expect(db.transaction((tx) => creerPvDans(tx, org, { type: "chantier", objet: "", dateSeance: "2026-11-13" }, chef()))).rejects.toThrow("Choisissez le projet");
+  });
+
+  it("écrit « Responsable projet » pour qui tient ce poste", async () => {
+    const lea = await compte("Léa Koffi");
+    const { id: fiche } = await creerSalariePour(org, { nom: "Léa Koffi", poste: "Responsable projet", debut: "2026-02-01", salaireBase: 0 }, direction);
+    await db.update(employees).set({ userId: lea }).where(eq(employees.id, fiche));
+    const autre = newId();
+    await db.insert(projets).values({ id: autre, organizationId: org, code: "CH-002", nom: "Villa Cocody", responsableUserId: lea, statut: "en_cours" });
+    const { id } = await db.transaction((tx) => creerPvDans(tx, org, { type: "chantier", objet: "", dateSeance: "2026-11-06", projetId: autre }, { userId: lea, valideur: false }));
+    const pv = (await pvComplet(org, id, { userId: lea, valideur: false }))!;
+    expect(pv.pv.participants).toEqual([{ nom: "Léa Koffi", qualite: "Responsable projet", presence: "present", userId: lea }]);
   });
 
   it("numérote les réunions du projet et reprend la précédente", async () => {

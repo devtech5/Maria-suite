@@ -36,8 +36,11 @@ export const STATUTS: Record<StatutPlanning, { libelle: string; couleur: string;
 
 export const LISTE_STATUTS = Object.keys(STATUTS) as StatutPlanning[];
 
+/** Statuts qui veulent dire « pas au bureau ». */
+export const DEHORS: ReadonlySet<string> = new Set<StatutPlanning>(["en_mission", "sur_terrain", "en_course", "en_deplacement"]);
+
 /** Module d'où vient une période que personne n'a saisie dans le planning. */
-export type SourcePeriode = "conge" | "mission" | "reunion";
+export type SourcePeriode = "conge" | "permission" | "mission" | "perdiem" | "reunion" | "tache" | "visite" | "prospection" | "chantier" | "agenda" | "departement" | "semaine";
 
 /**
  * Ce qui distingue une période déduite d'un créneau saisi : sa pièce
@@ -46,7 +49,7 @@ export type SourcePeriode = "conge" | "mission" | "reunion";
  */
 export interface Origine {
   source: SourcePeriode;
-  /** CONG-2026-00012, LIV-2026-00003, REU-2026-00042. */
+  /** CONG-2026-00012, LIV-2026-00003, REU-2026-00042 ; vide pour un rendez-vous, qui n'a pas de numéro. */
   reference: string;
   titre: string | null;
   lien: string | null;
@@ -62,6 +65,18 @@ export interface Creneau {
   note: string | null;
   /** Absent pour un créneau saisi ; présent pour une période lue dans un autre module. */
   origine?: Origine | null;
+  /**
+   * Daté sans heure (une tâche du jour, une fiche de chantier) : la journée
+   * le montre, mais il ne dit pas que la personne est prise à cet instant.
+   */
+  sansHeure?: boolean;
+  /**
+   * Ligne de semaine type tenue au bureau : elle dit ce que la personne fait
+   * d'ordinaire à cette heure, sans la rendre indisponible.
+   */
+  habituel?: boolean;
+  /** Imprévu de la Présidente : il passe devant tout ce qu'il chevauche. */
+  urgent?: boolean;
 }
 
 /** Une plage d'horaires habituels : un jour de la semaine, de telle minute à telle minute. */
@@ -196,7 +211,7 @@ function prochaineReprise(maintenant: Date, plages: readonly Plage[], fuseau: st
  * personne a posé en connaissance de cause, avant la période déduite.
  */
 export function comparerPriorite(a: Creneau, b: Creneau): number {
-  return b.debut.getTime() - a.debut.getTime() || a.fin.getTime() - b.fin.getTime() || Number(Boolean(a.origine)) - Number(Boolean(b.origine));
+  return Number(b.urgent ?? false) - Number(a.urgent ?? false) || b.debut.getTime() - a.debut.getTime() || a.fin.getTime() - b.fin.getTime() || Number(Boolean(a.origine)) - Number(Boolean(b.origine));
 }
 
 /**
@@ -208,7 +223,8 @@ export function comparerPriorite(a: Creneau, b: Creneau): number {
  * horaires ». Sans horaires, on ne sait pas — et on le dit, plutôt que
  * d'afficher « disponible » à tort.
  */
-export function etatActuel(maintenant: Date, creneaux: readonly Creneau[], plages: readonly Plage[], fuseau = "Africa/Abidjan"): EtatActuel {
+export function etatActuel(maintenant: Date, tous: readonly Creneau[], plages: readonly Plage[], fuseau = "Africa/Abidjan"): EtatActuel {
+  const creneaux = tous.filter((c) => !c.sansHeure && !c.habituel);
   const enCours = creneaux.filter((c) => c.debut <= maintenant && maintenant < c.fin).sort(comparerPriorite)[0];
   if (enCours) {
     const s = STATUTS[enCours.statut];
@@ -252,6 +268,9 @@ export interface Bloc {
   continueApres: boolean;
   /** Nul pour un créneau saisi, qui se modifie ; une période déduite renvoie à sa pièce. */
   origine: Origine | null;
+  sansHeure: boolean;
+  habituel: boolean;
+  urgent: boolean;
 }
 
 /** Les créneaux d'un jour, coupés à minuit de part et d'autre, dans l'ordre. */
@@ -274,6 +293,9 @@ export function blocsDuJour(jour: string, creneaux: readonly Creneau[], fuseau =
       depuisAvant: c.debut < debutJour,
       continueApres: c.fin > finJour,
       origine: c.origine ?? null,
+      sansHeure: c.sansHeure ?? false,
+      habituel: c.habituel ?? false,
+      urgent: c.urgent ?? false,
     }));
 }
 

@@ -6,8 +6,10 @@ import { z } from "zod";
 import { db } from "@/db";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut, refusDroit } from "@/lib/droits/garde";
+import { notifier } from "@/modules/communication/notifications";
 import { ajouterJours, heureLocale, instantLocal } from "@/modules/presences/calcul";
 
+import { titreJour } from "./affichage";
 import { DUREES_RAPIDES, finRapide, heureEnMinutes, LISTE_STATUTS, STATUTS, type CleDuree, type Plage, type StatutPlanning } from "./calcul";
 import { enregistrerCreneauDans, enregistrerHorairesDans, poserStatutDans, supprimerCreneauDans, terminerStatutDans, type Acteur } from "./creation";
 import { fuseauEntreprise, horairesDe } from "./requetes";
@@ -81,6 +83,15 @@ export async function enregistrerCreneau(donnees: FormData): Promise<Resultat> {
       enregistrerCreneauDans(tx, c.organizationId, { id: d.id, userId: d.userId ?? c.acteur.userId, statut: d.statut, debut, fin, lieu: d.lieu, note: d.note }, c.acteur),
     );
     rafraichir();
+    // Affecté par quelqu'un d'autre : la personne l'apprend tout de suite.
+    if (d.userId && d.userId !== c.acteur.userId) {
+      await notifier(c.organizationId, [d.userId], {
+        categorie: "planning",
+        titre: `${d.id ? "Votre créneau a changé" : "Votre planning"} : ${STATUTS[d.statut].libelle.toLowerCase()}`,
+        corps: `${titreJour(d.jourDebut)} de ${d.heureDebut} à ${d.jourFin === d.jourDebut ? d.heureFin : `${titreJour(d.jourFin)} ${d.heureFin}`}${d.lieu ? `, ${d.lieu}` : ""}${d.note ? ` : ${d.note}` : ""}.`,
+        lien: `/planning/moi?vue=semaine&semaine=${d.jourDebut}`,
+      });
+    }
     return { ok: true, message: d.id ? "Créneau modifié." : `Créneau « ${STATUTS[d.statut].libelle} » ajouté.` };
   } catch (erreur) {
     return { ok: false, message: lisible(erreur) };

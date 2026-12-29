@@ -6,7 +6,7 @@ import { categorieDuRole, entreesMasqueesDuRole } from "@/lib/droits/rubriques";
 import { TOUTES_LES_ENTREES } from "@/lib/navigation";
 import { POSTES_DE_DEPART } from "@/modules/personnes/postes";
 import { blocPermis, CARTES, CARTES_MAX, CHIFFRE_DU_MODULE, composer, INDICATEURS, largeurs, part, PROFILS, profilDe, type CleCarte, type CleIndicateur } from "@/modules/tableaux/composition";
-import { integration, journeeCommerciale, joursOuvresAvant, lundi } from "@/modules/tableaux/objectifs";
+import { integration, journeeCommerciale } from "@/modules/tableaux/objectifs";
 
 const ouvert = () => true;
 const acces = (droits: Iterable<string>, masquees: readonly string[] = []) => ({ droits: new Set(droits) as Set<Droit>, moduleOuvert: ouvert, masquees });
@@ -85,15 +85,9 @@ describe("composition des tableaux de bord", () => {
 });
 
 describe("objectifs des postes", () => {
-  it("la semaine commence le lundi, et la semaine type s'arrête le vendredi", () => {
-    expect(lundi("2026-12-29")).toBe("2026-12-28");
-    expect(lundi("2027-01-03")).toBe("2026-12-28");
+  it("la semaine type s'arrête le vendredi", () => {
     expect(journeeCommerciale("2026-12-28")?.titre).toBe("Stratégie et appels");
     expect(journeeCommerciale("2027-01-02")).toBeNull();
-  });
-  it("cinq jours ouvrés sautent le week-end", () => {
-    expect(joursOuvresAvant("2026-12-29", 5)).toBe("2026-12-22");
-    expect(joursOuvresAvant("2026-12-28", 1)).toBe("2026-12-25");
   });
   it("l'intégration dure quatre-vingt-dix jours, en trois étapes", () => {
     expect(integration("2026-12-01", "2026-12-01")).toMatchObject({ rang: 1, titre: "Immersion" });

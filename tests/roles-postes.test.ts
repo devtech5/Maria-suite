@@ -68,7 +68,7 @@ describe("rôle d'un poste", () => {
     expect(familles).toEqual({
       PDG: "pdg",
       "Directeur(trice) général(e)": "direction",
-      "Assistant(e) de direction": "secretariat",
+      "Assistant(e) de direction": "assistance_direction",
       Réceptionniste: "reception",
       "Responsable administratif et financier": "finance",
       "Analyste financier(ère)": "analyse",

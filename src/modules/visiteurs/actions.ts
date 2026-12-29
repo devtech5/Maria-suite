@@ -3,19 +3,17 @@
 import { revalidatePath } from "next/cache";
 
 import { signerLien, urlAbsolue } from "@/lib/liens-publics";
-import { stockageConfigure } from "@/lib/stockage";
 import { envoyerWhatsApp } from "@/lib/whatsapp";
 import { normaliserTelephone } from "@/modules/communication/calcul";
 import { heureLocale, heureValide, instantLocal } from "@/modules/presences/calcul";
 
-import { COTES_PHOTO, TAILLE_MAX_PHOTO, TYPES_PHOTO, horairesVisite, type CotePhoto, type SaisieVisite } from "./regles";
+import { COTES_PHOTO, horairesVisite, type CotePhoto, type SaisieVisite } from "./regles";
 import { accesVisiteurs } from "./acces";
 import {
   accueilsDe,
   affecterAgentPour,
   changerStatutPour,
   creerVisitePour,
-  deposerPhotoPour,
   enregistrerAccueilPour,
   journeeDe,
   modifierVisitePour,
@@ -56,24 +54,6 @@ function saisieDe(d: FormData): SaisieVisite {
   };
 }
 
-/** Photos jointes au formulaire, contrôlées : JPEG, WebP ou PNG, 4 Mo au plus chacune. */
-function photosDe(d: FormData): { cote: CotePhoto; fichier: File }[] | string {
-  const photos: { cote: CotePhoto; fichier: File }[] = [];
-  for (const cote of COTES_PHOTO) {
-    const f = d.get(`photo_${cote}`);
-    if (!(f instanceof File) || f.size === 0) continue;
-    if (!TYPES_PHOTO.has(f.type)) return `Photo ${cote} : format non accepté (${f.type || "inconnu"}).`;
-    if (f.size > TAILLE_MAX_PHOTO) return `Photo ${cote} : ${Math.ceil(f.size / 1024 / 1024)} Mo pour 4 Mo au plus.`;
-    photos.push({ cote, fichier: f });
-  }
-  if (photos.length > 0 && !stockageConfigure()) return "Le dépôt de fichiers n'est pas configuré : les photos ne peuvent pas être enregistrées.";
-  return photos;
-}
-
-async function deposerPhotos(organizationId: string, userId: string, visiteId: string, photos: { cote: CotePhoto; fichier: File }[]) {
-  for (const p of photos) await deposerPhotoPour(organizationId, userId, visiteId, p.cote, { contenu: await p.fichier.arrayBuffer(), typeMime: p.fichier.type });
-}
-
 function personneVisitee(d: FormData): string | null {
   const id = texte(d, "visiteUserId");
   return UUID.test(id) ? id : null;
@@ -100,7 +80,7 @@ async function horairesDe(organizationId: string, d: FormData) {
 }
 
 /**
- * Arrivée sans rendez-vous : la visite naît présente, photos comprises. Avec
+ * Arrivée sans rendez-vous : la visite naît présente. Avec
  * une date passée, ou une heure de départ, elle reprend une visite du cahier
  * de l'accueil : elle naît sortie, sans prévenir la personne visitée.
  */
@@ -109,8 +89,6 @@ export async function enregistrerArrivee(d: FormData): Promise<Resultat> {
   if (!c.accueillir) return { ok: false, message: "Vous n'accueillez pas les visiteurs." };
   const accueilId = texte(d, "accueilId");
   if (!UUID.test(accueilId) || !c.accueilPermis(accueilId)) return { ok: false, message: "Vous ne tenez pas ce point d'accueil." };
-  const photos = photosDe(d);
-  if (typeof photos === "string") return { ok: false, message: photos };
   const horaires = await horairesDe(c.session.organizationId, d);
   if (!horaires.ok) return { ok: false, message: horaires.message };
   try {
@@ -122,12 +100,6 @@ export async function enregistrerArrivee(d: FormData): Promise<Resultat> {
       horaires,
     });
     rafraichir();
-    // La visite existe désormais : une photo refusée ne doit pas la faire ressaisir (et dupliquer).
-    const refus = await deposerPhotos(c.session.organizationId, c.session.userId, id, photos).then(
-      () => null,
-      (erreur: unknown) => lisible(erreur),
-    );
-    if (refus) return { ok: true, message: `Visite ${numero} enregistrée, mais les photos ne l'ont pas été (${refus}). Reprenez-les depuis sa fiche.`, id };
     return { ok: true, message: `Visite ${numero} enregistrée.`, id };
   } catch (erreur) {
     return { ok: false, message: lisible(erreur) };
@@ -173,20 +145,13 @@ async function visitePermise(c: Awaited<ReturnType<typeof contexte>>, visiteId: 
   return v && c.accueilPermis(v.accueilId) ? v : null;
 }
 
-/** Arrivée d'un visiteur attendu : on complète sa pièce et ses photos. */
+/** Arrivée d'un visiteur attendu : on complète sa pièce. */
 export async function enregistrerArriveeAttendue(visiteId: string, d: FormData): Promise<Resultat> {
   const c = await contexte();
   if (!c.accueillir || !(await visitePermise(c, visiteId))) return { ok: false, message: "Visite introuvable dans vos accueils." };
-  const photos = photosDe(d);
-  if (typeof photos === "string") return { ok: false, message: photos };
   try {
     const v = await changerStatutPour(c.session.organizationId, c.session.userId, visiteId, "presente", { saisie: saisieDe(d) });
     rafraichir();
-    const refus = await deposerPhotos(c.session.organizationId, c.session.userId, visiteId, photos).then(
-      () => null,
-      (erreur: unknown) => lisible(erreur),
-    );
-    if (refus) return { ok: true, message: `${v.nom} est enregistré sur place, mais les photos ne l'ont pas été (${refus}). Reprenez-les ci-dessous.`, id: visiteId };
     return { ok: true, message: `${v.nom} est enregistré sur place.`, id: visiteId };
   } catch (erreur) {
     return { ok: false, message: lisible(erreur) };
@@ -216,22 +181,6 @@ export async function annulerVisite(visiteId: string): Promise<Resultat> {
     await changerStatutPour(c.session.organizationId, c.session.userId, visiteId, "annulee");
     rafraichir();
     return { ok: true, message: "Rendez-vous annulé." };
-  } catch (erreur) {
-    return { ok: false, message: lisible(erreur) };
-  }
-}
-
-/** Ajoute ou remplace une photo après coup. */
-export async function photoVisite(visiteId: string, d: FormData): Promise<Resultat> {
-  const c = await contexte();
-  if (!c.accueillir || !(await visitePermise(c, visiteId))) return { ok: false, message: "Visite introuvable dans vos accueils." };
-  const photos = photosDe(d);
-  if (typeof photos === "string") return { ok: false, message: photos };
-  if (photos.length === 0) return { ok: false, message: "Aucune photo reçue." };
-  try {
-    await deposerPhotos(c.session.organizationId, c.session.userId, visiteId, photos);
-    rafraichir();
-    return { ok: true, message: "Photo enregistrée." };
   } catch (erreur) {
     return { ok: false, message: lisible(erreur) };
   }

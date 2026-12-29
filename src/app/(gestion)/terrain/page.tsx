@@ -4,15 +4,15 @@ import Link from "next/link";
 import { EnTetePage, EtatVide, Pastille } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { LIBELLE_STATUT_PROJET } from "@/modules/projets/calcul";
-import { projetsDuTerrain } from "@/modules/projets/terrain";
-import { LIBELLE_ROLE } from "@/modules/projets/terrain-regles";
+import { posteDuCompte, projetsDuTerrain } from "@/modules/projets/terrain";
+import { LIBELLE_ROLE, titreDuChef } from "@/modules/projets/terrain-regles";
 
 export const metadata: Metadata = { title: "Mon terrain" };
 
 /** Les projets où je suis en poste, ou dont je suis le chef : l'entrée de l'interface terrain. */
 export default async function PageTerrain() {
   const session = await exigerEntreprise();
-  const projets = await projetsDuTerrain(session.organizationId, session.userId);
+  const [projets, poste] = await Promise.all([projetsDuTerrain(session.organizationId, session.userId), posteDuCompte(session.organizationId, session.userId)]);
   return (
     <>
       <EnTetePage titre="Mon terrain" sousTitre="Les projets qui vous sont confiés : relevez sur place, avec photo et position GPS." />
@@ -29,7 +29,7 @@ export default async function PageTerrain() {
                     <h2 className="text-base font-semibold">{p.nom}</h2>
                   </div>
                   <span className="flex shrink-0 flex-wrap justify-end gap-1">
-                    {p.chef && <Pastille ton="marque">Chef de projet</Pastille>}
+                    {p.chef && <Pastille ton="marque">{titreDuChef(poste)}</Pastille>}
                     <Pastille ton={p.role === "superviseur" ? "valide" : "neutre"}>{LIBELLE_ROLE[p.role]}</Pastille>
                   </span>
                 </div>

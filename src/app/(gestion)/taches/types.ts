@@ -51,6 +51,8 @@ export interface TacheAffichee {
   echeance: string | null;
   /** Premier jour prévu : la barre du Gantt part de là. */
   dateDebut: string | null;
+  heureDebut: string | null;
+  heureFin: string | null;
   creeParUserId: string;
   createur: string;
   assigneeUserId: string;

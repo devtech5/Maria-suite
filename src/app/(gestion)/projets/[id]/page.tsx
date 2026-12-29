@@ -31,6 +31,7 @@ import {
   ouvrirPieceProjet,
   signerPiecesProjet,
 } from "@/modules/projets/actions";
+import { BarreAvancement } from "@/components/projets/avancement";
 import { LIBELLE_STATUT_PROJET } from "@/modules/projets/calcul";
 import {
   ficheProjet,
@@ -206,6 +207,19 @@ export default async function PageProjet({
         <p className="mb-4 max-w-[80ch] text-sm text-[var(--encre-douce)]">
           {projet.description}
         </p>
+      )}
+
+      {projet.statut !== "annule" && (
+        <section className="mb-6 rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-4">
+          <BarreAvancement avancement={projet.avancement} code={projet.code} grande />
+          {projet.avancement.source !== "planning" && projet.avancement.source !== "termine" && (
+            <p className="mt-2 text-sm">
+              <Link href={`/projets/${projet.id}/planning`} className="font-semibold text-marque-600 hover:underline">
+                Relever l&apos;avancement par tâche dans le planning →
+              </Link>
+            </p>
+          )}
+        </section>
       )}
 
       <SectionTableauChantier

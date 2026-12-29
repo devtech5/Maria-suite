@@ -4,6 +4,8 @@ import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
 
+import { avancementsProjets } from "./avancement";
+import type { AvancementProjet } from "./avancement-regles";
 import { bilanProjet, suiviBudget, type Bilan, type SuiviBudget } from "./calcul";
 import type { MoyenDepense, NaturePieceProjet, StatutDepense, StatutProjet } from "./schema";
 
@@ -26,6 +28,7 @@ export interface ProjetVue {
   fin: string | null;
   termineLe: string | null;
   statut: StatutProjet;
+  avancement: AvancementProjet;
   suivi: SuiviBudget;
   /** Facturé HT, encaissé TTC, coûts HT : la matière du bilan. */
   facture: number;
@@ -62,7 +65,7 @@ type LigneProjet = {
   photos: string;
 };
 
-function versVue(l: LigneProjet, aujourdHui: string): ProjetVue {
+function versVue(l: LigneProjet, aujourdHui: string, avancements: Map<string, AvancementProjet>): ProjetVue {
   const budget = nombreOuNul(l.budget);
   const prixVente = nombreOuNul(l.prix_vente);
   // Les sommes viennent de la base ; le suivi les relit par la même règle que les tests figent.
@@ -88,6 +91,7 @@ function versVue(l: LigneProjet, aujourdHui: string): ProjetVue {
     fin: iso(l.fin),
     termineLe: iso(l.termine_le),
     statut: l.statut,
+    avancement: avancements.get(l.id) ?? { taux: null, source: null, le: null },
     suivi,
     facture,
     encaisse: Number(l.encaisse),
@@ -140,9 +144,9 @@ function requeteProjets(organizationId: string, projetId?: string) {
 }
 
 export async function listerProjets(organizationId: string): Promise<ProjetVue[]> {
-  const lignes = await db.execute<LigneProjet>(requeteProjets(organizationId));
+  const [lignes, avancements] = await Promise.all([db.execute<LigneProjet>(requeteProjets(organizationId)), avancementsProjets(organizationId)]);
   const aujourdHui = new Date().toISOString().slice(0, 10);
-  return lignes.map((l) => versVue(l, aujourdHui));
+  return lignes.map((l) => versVue(l, aujourdHui, avancements));
 }
 
 export interface DepenseVue {
@@ -343,12 +347,13 @@ export async function ficheProjet(
 ): Promise<{ projet: ProjetVue; depenses: DepenseVue[]; pieces: PieceVue[]; factures: FactureProjet[] } | null> {
   const [ligne] = await db.execute<LigneProjet>(requeteProjets(organizationId, projetId));
   if (!ligne) return null;
-  const [depenses, pieces, factures] = await Promise.all([
+  const [depenses, pieces, factures, avancements] = await Promise.all([
     listerDepenses(organizationId, projetId),
     piecesDuProjet(organizationId, projetId),
     facturesDuProjet(organizationId, projetId),
+    avancementsProjets(organizationId, projetId),
   ]);
-  return { projet: versVue(ligne, new Date().toISOString().slice(0, 10)), depenses, pieces, factures };
+  return { projet: versVue(ligne, new Date().toISOString().slice(0, 10), avancements), depenses, pieces, factures };
 }
 
 /** Pièces d'une dépense hors projet, pour l'écran des dépenses. */

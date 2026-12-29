@@ -151,7 +151,7 @@ export const GROUPES_MODULES: GroupeModules[] = [
     modules: [
       { href: "/rh", racine: "/rh", icone: "personnel", libelle: "Personnel", description: "Collaborateurs, intervenants, dossiers et paie.", droit: "personnes.consulter" },
       { href: "/presences", racine: "/presences", icone: "presences", libelle: "Présences et congés", description: "Pointage à la connexion, retards, congés et soldes.", droit: "conges.demander" },
-      { href: "/planning", racine: "/planning", icone: "planning", libelle: "Planning", description: "Qui est disponible, occupé, en mission ou sur le terrain.", droit: "planning.utiliser" },
+      { href: "/planning", racine: "/planning", icone: "planning", libelle: "Planning", description: "Qui fait quoi et qui est disponible, l'agenda de la Présidente, les plannings des départements.", droit: "planning.utiliser" },
       { href: "/taches", racine: "/taches", icone: "taches", libelle: "Tâches", description: "Ce qui est à faire, par qui et pour quand.", droit: "taches.consulter" },
     ],
   },
@@ -247,7 +247,7 @@ export function ordonnerSecteurs<T extends { cle: string }>(groupes: T[]): T[] {
 
 export const RACCOURCIS_COMPTE: { href: string; libelle: string; module: string }[] = [
   { href: "/taches", libelle: "Mes tâches", module: "taches" },
-  { href: "/planning", libelle: "Mon planning", module: "planning" },
+  { href: "/planning/moi", libelle: "Mon planning", module: "planning" },
   { href: "/meeting", libelle: "Mes réunions", module: "meeting" },
   { href: "/a-signer", libelle: "À signer", module: "documents" },
   { href: "/documents", libelle: "Mes documents", module: "documents" },

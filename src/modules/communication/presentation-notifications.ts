@@ -19,6 +19,7 @@ const FAMILLES: Record<string, Famille> = {
   bon: { libelle: "Bons de caisse", icone: "tresorerie" },
   commande: { libelle: "Commandes internes", icone: "tresorerie" },
   conge: { libelle: "Congés et permissions", icone: "presences" },
+  planning: { libelle: "Planning et agenda", icone: "planning" },
   presence: { libelle: "Présences", icone: "presences" },
   paie: { libelle: "Paie", icone: "personnel" },
   anniversaire: { libelle: "Anniversaires", icone: "anniversaires" },

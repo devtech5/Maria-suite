@@ -9,6 +9,7 @@ import { Retour, useOperation } from "@/components/ui/operations";
 import { Champ, CLASSE_CHAMP, CLASSE_CHAMP_COMPACT } from "@/components/ui/primitives";
 import { enregistrerCreneau, enregistrerHoraires, poserStatut, supprimerCreneau, terminerStatut } from "@/modules/planning/actions";
 import { DUREES_RAPIDES, LIBELLES_JOURS, LISTE_STATUTS, minutesEnHeure, STATUTS, type Bloc, type CleDuree, type Origine, type StatutPlanning } from "@/modules/planning/calcul";
+import { heuresDuBloc, titreDuBloc } from "@/modules/planning/commun-regles";
 import { libelleOrigine, SOURCES } from "@/modules/planning/deduites";
 
 // ------------------------------------------------------------- pastille
@@ -214,7 +215,7 @@ export function Semaine({ jours, creneaux, pourUserId }: { jours: JourAffiche[];
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="min-w-0">
           <h2 className="text-base font-semibold">Créneaux de la semaine</h2>
-          <p className="text-xs text-[var(--encre-faible)]">Congés accordés, missions et réunions s&apos;ajoutent d&apos;eux-mêmes, en pointillé ; ils se corrigent dans leur module.</p>
+          <p className="text-xs text-[var(--encre-faible)]">Congés, missions, réunions, tâches et semaine type s&apos;ajoutent d&apos;eux-mêmes, en pointillé ; ils se corrigent là où ils sont saisis.</p>
         </div>
         <button
           type="button"
@@ -264,10 +265,10 @@ export function Semaine({ jours, creneaux, pourUserId }: { jours: JourAffiche[];
                   <>
                     <span className="chiffres block text-[11px] text-[var(--encre-faible)]">
                       {b.depuisAvant ? "…" : ""}
-                      {minutesEnHeure(b.debutMinutes)} – {minutesEnHeure(b.finMinutes)}
+                      {heuresDuBloc(b)}
                       {b.continueApres ? "…" : ""}
                     </span>
-                    <span className="block truncate text-xs font-semibold">{STATUTS[b.statut].libelle}</span>
+                    <span className="block truncate text-xs font-semibold">{titreDuBloc(b, STATUTS[b.statut].libelle)}</span>
                     {b.lieu && <span className="block truncate text-[11px] text-[var(--encre-douce)]">{b.lieu}</span>}
                     {b.origine && <span className="block truncate text-[10px] text-[var(--encre-faible)]">{libelleOrigine(b.origine)}</span>}
                   </>
@@ -429,15 +430,15 @@ export function Mois({
 
 /** Un créneau sur une ligne : pastille, heure, statut. Le détail passe en infobulle. */
 function BlocCompact({ bloc: b, modifier }: { bloc: Bloc; modifier: () => void }) {
-  const heure = b.depuisAvant ? "…" : minutesEnHeure(b.debutMinutes);
-  const detail = [`${b.depuisAvant ? "…" : ""}${minutesEnHeure(b.debutMinutes)} – ${minutesEnHeure(b.finMinutes)}${b.continueApres ? "…" : ""}`, STATUTS[b.statut].libelle, b.lieu, b.origine ? libelleOrigine(b.origine) : null]
+  const heure = b.depuisAvant ? "…" : b.sansHeure ? "Jour" : minutesEnHeure(b.debutMinutes);
+  const detail = [`${b.depuisAvant ? "…" : ""}${heuresDuBloc(b)}${b.continueApres ? "…" : ""}`, STATUTS[b.statut].libelle, b.lieu, b.origine ? libelleOrigine(b.origine) : null]
     .filter(Boolean)
     .join(" · ");
   const contenu = (
     <>
       <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: STATUTS[b.statut].couleur }} />
       <span className="chiffres shrink-0 text-[var(--encre-faible)]">{heure}</span>
-      <span className="truncate font-medium">{STATUTS[b.statut].libelle}</span>
+      <span className="truncate font-medium">{titreDuBloc(b, STATUTS[b.statut].libelle)}</span>
     </>
   );
   const classe = `flex w-full items-center gap-1 rounded px-1 py-0.5 text-left text-[11px] hover:bg-[var(--surface-creuse)] ${b.origine ? "border border-dashed border-[var(--filet)]" : ""}`;

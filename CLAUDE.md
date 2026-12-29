@@ -759,6 +759,49 @@ tient la caisse, approuve ou administre ; motif) contrepasse l'écriture, rend
 l'argent à la caisse et remet le bon à « approuvé » ; redécaissé, sa pièce
 prend le rang suivant (`BC-…-N`).
 
+## Planning commun, agenda de la Présidente, plannings de département
+
+`src/modules/planning/`. Tous les comptes lisent `/planning` (droits
+`planning.utiliser` et `planning.equipe.consulter` dans `DROITS_DE_TOUS`) :
+qui fait quoi, qui est sorti, qui est disponible, heure par heure.
+
+- **On ne copie rien.** Congés, permissions, missions, perdiem, réunions,
+  tâches, visiteurs, prospection, fiches de chantier, agenda, plannings de
+  département validés et semaines types se LISENT dans leur module
+  (`periodesDeduites`, `requetes.ts` ; règles pures dans `deduites.ts`). Un
+  nouveau document daté s'y ajoute par une `periodeX`, une entrée de
+  `SOURCES` et sa requête ; jamais en écrivant dans `creneaux_planning`.
+- **Ce qui reste masqué** : nature d'un congé, motif d'une permission,
+  montant d'un perdiem, nom d'un visiteur ou d'un prospect, objet d'un
+  rendez-vous confidentiel. Titre et lieu d'une tâche ou d'une mission se
+  lisent de tous. Le masquage se fait au serveur, pas à l'affichage.
+- `sansHeure` (tâche sans heures) et `habituel` (semaine type au bureau)
+  informent sans rendre indisponible : `etatActuel` les ignore.
+- **Agenda** (`/planning/agenda`, droit `planning.direction.gerer` : PDG et
+  assistance de direction, pas le Gérant). Titulaire : `titulaireAgenda`
+  (réglage, sinon le compte PDG). Un rendez-vous ordinaire ne prend jamais
+  une place occupée ; un IMPRÉVU passe toujours, et ce qu'il heurte devient
+  « à replacer », se décale, ou s'écourte s'il est entamé (`effetUrgence`).
+  Tout passe par le verrou `verrouiller(tx)` ; dans la transaction, on ne lit
+  que par `tx`, sinon la connexion unique de PGlite se bloque.
+- **Programmes** (`programmes_agenda`) : portée `direction`, appliqués ils
+  posent de vrais rendez-vous (index unique `programme_id, cle_programme`) ;
+  portée `equipe`, ce sont les SEMAINES TYPES d'un métier, attribuées par
+  `semaines_types` et lues en direct, une à la fois par personne. Une absence
+  ou un jour férié les efface. Modèles de départ : `modeles.ts`.
+- **Départements** (`plannings_departement`, `PLD-AAAA-NNNNN`) : brouillon,
+  proposé, validé ou à corriger, sur des projets `en_cours`. Le département
+  propose, le droit `planning.departement.valider` décide, jamais sur sa
+  propre proposition sauf le propriétaire (`gestesDepartement`).
+- **Suivi de la Présidente** (`/planning/agenda/suivi`, à qui tient
+  l'agenda ; `suivi-regles.ts`, `suivi.ts`) : UN registre (`suivi_direction`),
+  trois lectures d'après les modèles de l'assistante : réunions (tirées de
+  l'agenda), décisions, plan d'action de la semaine en huit rubriques. Rien ne
+  se recopie d'une semaine à l'autre : une ligne figure au plan de sa première
+  semaine jusqu'à sa clôture (`auPlan`). Confiée à un collaborateur, elle
+  devient une tâche ; le statut se lit des deux côtés (`statutEffectif`).
+  Impression paysage `/imprimer/suivi-direction?vue=&semaine=`.
+
 ## Anniversaires des collaborateurs
 
 `src/modules/personnes/anniversaires.ts` (règles pures) et
@@ -853,11 +896,12 @@ dans l'année de sa date (« Ajouter une visite » sur le registre). Le registre
 s'imprime sur papier à en-tête (`/imprimer/registre-visiteurs`) : écran et
 feuille lisent les mêmes filtres par `lireRegistreVisites`. « Modifier » sur la fiche (`modifierVisitePour`) corrige
 identité, motif, pièce et heures, tracé avant/après. Photos recto, verso et visiteur prises par la
-caméra (`PrisePhoto` : `getUserMedia`, sinon choix de fichier), réduites à
-1 600 px dans le navigateur, déposées par `src/lib/stockage` et ouvertes par
-URL signée de deux minutes, chaque ouverture tracée.
+caméra : RETIRÉES le 29 décembre 2026 à la demande du propriétaire, le numéro
+de la pièce suffit. Ne pas les remettre. Celles déjà prises restent sur la
+fiche, ouvertes par URL signée de deux minutes, chaque ouverture tracée,
+jusqu'à leur effacement.
 
-**Photos effacées trois mois après la visite** (loi 2013-450, ARTCI) :
+**Photos d'avant effacées trois mois après la visite** (loi 2013-450, ARTCI) :
 `purgerApresReponse` dans la coque de gestion (au plus une fois l'heure et
 par processus), fichiers d'abord, puis chemins à nul et
 `photos_effacees_le` ; le registre reste. Badge au format carte
@@ -1447,6 +1491,16 @@ Bâtir : chef de projet ou `projet.gerer`. Relever l'avancement : l'équipe en
 poste. Échange avec MS Project : XML (MSPDI) dans les deux sens ; le `.mpp`
 est refusé avec la marche à suivre, une DTD aussi.
 
+## Avancement d'un projet
+
+Un seul pourcentage par projet, le même partout (liste, fiche, tableaux de
+bord) : `avancementsProjets` (`src/modules/projets/avancement.ts`), règle pure
+dans `avancement-regles.ts`. Terminé : 100 ; sinon le dernier relevé du
+planning, sinon la dernière situation active, sinon le journal de chantier.
+`taux` nul = « Non renseigné », jamais affiché 0 %. Ne pas relire
+`journaux_chantier.avancement` ou une situation à la main pour dire où en est
+un projet.
+
 ## Précisions d'une tâche : texte ou liste de points
 
 Demande de la direction (18 décembre 2026). `taches.description` (texte,
@@ -1542,11 +1596,12 @@ clé dans les profils concernés. Les lectures vont dans `donnees.ts`, derrière
 **Un bloc qui échoue ne ferme que sa carte.** Chacun a son `Suspense` ; une
 requête en erreur affiche « pas pu être lue » et le reste de la page tient.
 
-**Les objectifs du commercial et du technicien** (`objectifs.ts`) viennent des
-plans d'action de la direction : 8 à 10 visites, 10 à 12 rendez-vous, 20 appels
-et 3 à 5 devis par semaine, 25 % de transformation, offre sous 72 h, relance
-sous 5 jours ouvrés, étude sous 15 jours. Un objectif change là, nulle part
-ailleurs.
+**Les objectifs du commercial** se lisent dans « Activité commerciale »
+(`chiffresSemaine`, `objectifsDe`) : ceux que la Gérance fixe, sinon ceux de la
+feuille de route. Le superviseur lit la somme de l'équipe. Transformation et
+délai d'offre reprennent les définitions de ce module : les deux écrans disent
+la même chose, et un test le vérifie. Restent dans `objectifs.ts` la semaine
+type, les étapes d'intégration et l'étude sous 15 jours du technicien.
 
 **Projets de mes clients** : le commercial y lit le nom et l'avancement, jamais
 un montant, et le lien n'existe qu'avec `projet.consulter`.

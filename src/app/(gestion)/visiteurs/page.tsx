@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Accueil des visiteurs" };
 
 /**
  * L'écran de l'accueil : qui est sur place, qui est attendu aujourd'hui, et
- * l'enregistrement d'une arrivée — pièce d'identité photographiée, badge.
+ * l'enregistrement d'une arrivée — numéro de la pièce d'identité, badge.
  */
 export default async function PageAccueilVisiteurs({ searchParams }: PageProps<"/visiteurs">) {
   const acces = await accesVisiteurs();

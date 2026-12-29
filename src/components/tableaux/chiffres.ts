@@ -2,6 +2,7 @@ import "server-only";
 
 import { fmt, fmtCompact, fmtEntier } from "@/lib/format";
 import { variation } from "@/lib/series-mensuelles";
+import { avancement, DELAI_OFFRE_HEURES, LIBELLE_OBJECTIF, TAUX_TRANSFORMATION_VISE, type CleObjectif } from "@/modules/activite-commerciale/regles";
 import { definition, type CleBilan } from "@/modules/bilan/regles";
 import { evolution, valeurBilan } from "@/modules/bilan/texte";
 import { atteinteObjectif } from "@/modules/commerciaux/calcul";
@@ -14,7 +15,7 @@ import { formatJours, heureLocale } from "@/modules/presences/calcul";
 import { delaiEnMots } from "@/modules/comptabilite/programme-regles";
 import { part, type CleIndicateur } from "@/modules/tableaux/composition";
 import * as d from "@/modules/tableaux/donnees";
-import { DELAI_OFFRE_HEURES, ETUDE_JOURS, SEMAINE_COMMERCIALE, TRANSFORMATION_CIBLE, type ActiviteCommerciale } from "@/modules/tableaux/objectifs";
+import { ETUDE_JOURS } from "@/modules/tableaux/objectifs";
 
 import type { ChiffreCle, Ton } from "./socle";
 
@@ -23,17 +24,17 @@ const FCFA = "FCFA";
 /** Rouge dès qu'il y en a, vert sinon. */
 const alarme = (n: number, ton: Ton = "danger"): Ton => (n > 0 ? ton : "valide");
 
-async function activite(cle: ActiviteCommerciale): Promise<ChiffreCle> {
-  const { activite: a, equipe } = await d.semaineCommerciale();
-  const o = SEMAINE_COMMERCIALE[cle];
-  const taux = part(a[cle], o.cible) ?? 0;
+async function activite(cle: CleObjectif): Promise<ChiffreCle> {
+  const x = await d.semaineCommerciale();
+  const a = x.activite.find((l) => l.cle === cle) ?? { fait: 0, objectif: 0 };
+  const taux = avancement(a.fait, a.objectif);
   return {
-    libelle: `${o.libelle} cette semaine`,
-    valeur: fmtEntier(a[cle]),
-    unite: equipe ? undefined : `/ ${o.cible}`,
-    detail: equipe ? "Toute l'équipe commerciale" : `Objectif ${o.fourchette} par semaine`,
-    taux: equipe ? null : taux,
-    ton: equipe ? "neutre" : taux >= 100 ? "valide" : "neutre",
+    libelle: `${LIBELLE_OBJECTIF[cle]} cette semaine`,
+    valeur: fmtEntier(a.fait),
+    unite: a.objectif > 0 ? `/ ${fmtEntier(a.objectif)}` : undefined,
+    detail: a.objectif <= 0 ? "Aucun objectif cette semaine" : x.equipe ? "Objectif de toute l'équipe" : x.fixes ? "Objectif fixé par la Gérance" : "Objectif de la feuille de route",
+    taux,
+    ton: taux !== null && taux >= 100 ? "valide" : "neutre",
   };
 }
 
@@ -148,12 +149,12 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
     const taux = bp === null ? null : Math.round(bp / 100);
     return { libelle: "Objectif du mois", valeur: taux === null ? fmtCompact(ca) : `${taux} %`, unite: taux === null ? FCFA : undefined, taux, detail: taux === null ? "Facturé, aucun objectif fixé" : `${fmtCompact(ca)} sur ${fmtCompact(objectif)} ${FCFA}`, ton: taux === null ? "neutre" : taux >= 80 ? "valide" : "alerte" };
   },
-  visites_semaine: () => activite("visites"),
-  rdv_semaine: () => activite("rendez_vous"),
+  visites_semaine: () => activite("visitesChantier"),
+  rdv_semaine: () => activite("rendezVous"),
   appels_semaine: () => activite("appels"),
   transformation: async () => {
     const { transformation: t, emis } = await d.semaineCommerciale();
-    return { libelle: "Devis transformés", valeur: t === null ? "Aucun" : `${t} %`, taux: t, detail: t === null ? "Aucun devis émis en six mois" : `Objectif ${TRANSFORMATION_CIBLE} %, ${emis} devis émis`, ton: t === null ? "neutre" : t >= TRANSFORMATION_CIBLE ? "valide" : "alerte" };
+    return { libelle: "Devis transformés", valeur: t === null ? "Aucun" : `${t} %`, taux: t, detail: t === null ? "Aucun devis émis en 90 jours" : `Objectif ${TAUX_TRANSFORMATION_VISE} %, ${emis} devis émis`, ton: t === null ? "neutre" : t >= TAUX_TRANSFORMATION_VISE ? "valide" : "alerte" };
   },
   delai_offre: async () => {
     const { delaiHeures: h } = await d.semaineCommerciale();

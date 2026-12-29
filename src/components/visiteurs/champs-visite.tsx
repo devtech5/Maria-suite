@@ -5,8 +5,6 @@ import { useState } from "react";
 import { CLASSE_CHAMP, Champ } from "@/components/ui/primitives";
 import { LONGUEURS, PIECES_IDENTITE } from "@/modules/visiteurs/regles";
 
-import { PrisePhoto } from "@/components/ui/prise-photo";
-
 export interface ValeursVisite {
   nom?: string;
   telephone?: string | null;
@@ -31,7 +29,8 @@ export interface HorairesVisite {
 
 /**
  * Les champs d'une visite : qui vient, pour qui, pourquoi ; la pièce
- * d'identité et ses photos à l'arrivée (`arrivee`), pas à l'annonce.
+ * d'identité, type et numéro, à l'arrivée (`arrivee`), pas à l'annonce. Aucune
+ * photo, ni de la pièce ni du visiteur : le numéro suffit.
  */
 export function ChampsVisite({
   personnes,
@@ -39,7 +38,6 @@ export function ChampsVisite({
   arrivee,
   pieceExigee = true,
   horaires,
-  photos = true,
 }: {
   personnes: { id: string; nom: string }[];
   valeurs?: ValeursVisite;
@@ -47,8 +45,6 @@ export function ChampsVisite({
   pieceExigee?: boolean;
   /** Montre le jour, l'heure d'arrivée et l'heure de départ. */
   horaires?: HorairesVisite;
-  /** Prise des photos de la pièce (pas en correction : la fiche les reprend). */
-  photos?: boolean;
 }) {
   const [jour, setJour] = useState(horaires?.jour ?? horaires?.aujourdhui ?? "");
   const passee = Boolean(horaires && jour && jour < horaires.aujourdhui);
@@ -105,35 +101,21 @@ export function ChampsVisite({
       </div>
 
       {arrivee && (
-        <>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Champ libelle={pieceRequise ? "Pièce d'identité" : "Pièce d'identité (facultative ici)"}>
-              <select name="typePiece" required={pieceRequise} defaultValue={valeurs.typePiece ?? (horaires?.correction ? "" : "cni")} className={CLASSE_CHAMP}>
-                {!pieceRequise && <option value="">— Aucune —</option>}
-                {Object.entries(PIECES_IDENTITE).map(([cle, libelle]) => (
-                  <option key={cle} value={cle}>
-                    {libelle}
-                  </option>
-                ))}
-              </select>
-            </Champ>
-            <Champ libelle="Numéro de la pièce">
-              <input name="numeroPiece" required={pieceRequise} maxLength={LONGUEURS.numeroPiece} defaultValue={valeurs.numeroPiece ?? ""} autoComplete="off" className={`${CLASSE_CHAMP} uppercase`} />
-            </Champ>
-          </div>
-          {photos && (
-            <>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <PrisePhoto nom="photo_recto" libelle="Pièce — recto" />
-                <PrisePhoto nom="photo_verso" libelle="Pièce — verso" />
-                <PrisePhoto nom="photo_visiteur" libelle="Visiteur (facultatif)" />
-              </div>
-              <p className="text-xs text-[var(--encre-faible)]">
-                Données personnelles : les photos s&apos;effacent d&apos;elles-mêmes trois mois après la visite. Le registre (nom, heures, motif) reste.
-              </p>
-            </>
-          )}
-        </>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Champ libelle={pieceRequise ? "Pièce d'identité" : "Pièce d'identité (facultative ici)"}>
+            <select name="typePiece" required={pieceRequise} defaultValue={valeurs.typePiece ?? (horaires?.correction ? "" : "cni")} className={CLASSE_CHAMP}>
+              {!pieceRequise && <option value="">— Aucune —</option>}
+              {Object.entries(PIECES_IDENTITE).map(([cle, libelle]) => (
+                <option key={cle} value={cle}>
+                  {libelle}
+                </option>
+              ))}
+            </select>
+          </Champ>
+          <Champ libelle="Numéro de la pièce">
+            <input name="numeroPiece" required={pieceRequise} maxLength={LONGUEURS.numeroPiece} defaultValue={valeurs.numeroPiece ?? ""} autoComplete="off" className={`${CLASSE_CHAMP} uppercase`} />
+          </Champ>
+        </div>
       )}
     </div>
   );

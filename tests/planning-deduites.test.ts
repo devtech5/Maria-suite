@@ -128,9 +128,9 @@ describe("mission confiée", () => {
     expect([p?.debut, p?.fin]).toEqual([t("2026-10-05T08:00"), t("2026-10-05T15:30")]);
   });
 
-  it("sans le droit de voir les missions : ni titre ni lien, le lieu reste", () => {
+  it("sans le droit de voir les missions : le titre et le lieu se lisent, sans lien", () => {
     const p = periodeMission(mission(), lecteur(ACCUEIL, "planning.equipe.consulter"), maintenant, ABIDJAN);
-    expect(p).toMatchObject({ lieu: "Bouaké", origine: { reference: "LIV-2026-00003", titre: null, lien: null } });
+    expect(p).toMatchObject({ lieu: "Bouaké", origine: { reference: "LIV-2026-00003", titre: "Livraison Bouaké", lien: null } });
   });
 });
 
