@@ -142,6 +142,16 @@ export interface ProjetTerrain {
   aExaminer: number;
 }
 
+/** Le poste au personnel de ce compte, ou null s'il n'a pas de fiche en poste. */
+export async function posteDuCompte(organizationId: string, userId: string): Promise<string | null> {
+  const [fiche] = await db
+    .select({ poste: employees.poste })
+    .from(employees)
+    .where(and(eq(employees.organizationId, organizationId), eq(employees.userId, userId), eq(employees.actif, true), isNull(employees.deletedAt)))
+    .limit(1);
+  return fiche?.poste ?? null;
+}
+
 /** Les projets où ce compte est en poste (agent ou superviseur), ou chef de projet. */
 export async function projetsDuTerrain(organizationId: string, userId: string): Promise<ProjetTerrain[]> {
   const lignes = await db.execute<{ id: string; code: string; nom: string; statut: string; role: string | null; chef: boolean; releves: string; a_examiner: string }>(sql`
