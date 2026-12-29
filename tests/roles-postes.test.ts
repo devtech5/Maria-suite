@@ -59,7 +59,7 @@ describe("rôle d'un poste", () => {
         "Juriste",
         "Conducteur(trice) de travaux",
         "Contrôleur(se) de travaux",
-        "Architecte",
+        "Architecte", "Architecte d'intérieur",
         "Ménagère",
         "Agent d'entretien",
         "Réceptionniste",
@@ -92,6 +92,7 @@ describe("rôle d'un poste", () => {
       "Conducteur(trice) de travaux": "chantier",
       "Contrôleur(se) de travaux": "etudes",
       Architecte: "etudes",
+      "Architecte d'intérieur": "architecture_interieure",
       Ménagère: "base",
       "Agent d'entretien": "base",
     });
