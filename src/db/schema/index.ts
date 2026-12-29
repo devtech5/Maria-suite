@@ -58,6 +58,7 @@ export * from "@/modules/projets/schema";
 export * from "@/modules/projets/situations-schema";
 export * from "@/modules/projets/dqe-schema";
 export * from "@/modules/projets/journal-schema";
+export * from "@/modules/projets/planificateur-schema";
 export * from "@/modules/comptabilite/chantiers-schema";
 export * from "@/modules/comptabilite/dossier-schema";
 export * from "@/modules/comptabilite/programme-schema";

@@ -445,6 +445,17 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         etapes: ["Remplir la bibliothèque d'ouvrages.", "Ajouter les postes et leurs quantités.", "Imprimer le DQE ou le bordereau, puis préparer le devis."],
       },
       {
+        ancre: "planning-projet",
+        titre: "Planning du projet (Gantt et MS Project)",
+        chemin: "/projets",
+        texte: [
+          "Onglet « Planning » d'un projet : phases, tâches et jalons, reliés par des dépendances. Les dates se calculent des durées en jours travaillés ; repousser une tâche repousse celles qui l'attendent. Le chemin critique, en rouge, réunit les tâches sans marge : tout retard y repousse la fin du projet.",
+          "« Figer la référence » garde les dates promises : la barre grise sous chaque tâche montre l'écart. L'équipe du projet relève l'avancement en touchant une tâche ; la courbe compare le prévu et le réel, et la charge dit qui est pris sur plusieurs tâches à la fois.",
+          "Le planning peut partir du DQE, ou d'un fichier MS Project enregistré au format XML ; il s'exporte de même vers MS Project. Le chef de projet et l'encadrement le bâtissent.",
+        ],
+        etapes: ["Ajouter les phases et les tâches, ou partir du DQE.", "Relier les tâches et donner leurs durées.", "Figer la référence, puis relever l'avancement chaque semaine."],
+      },
+      {
         ancre: "budget-chantier",
         titre: "Tableau de bord et budget par poste",
         chemin: "/projets",
@@ -1337,7 +1348,7 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         chemin: "/visiteurs/presents",
         texte: [
           "« Présents » liste qui est sur place, accueil par accueil, avec une case à cocher : c'est la liste d'appel en cas d'évacuation, à imprimer d'un geste.",
-          "Le registre se consulte par période et se fouille par nom, numéro ou pièce. Les photos des pièces s'effacent d'elles-mêmes trois mois après la visite (loi 2013-450) ; le registre reste.",
+          "Le registre se consulte par période et se fouille par nom, numéro ou pièce. « Imprimer ou enregistrer en PDF » le sort sur papier à en-tête, avec la période et la recherche affichées. Les photos des pièces s'effacent d'elles-mêmes trois mois après la visite (loi 2013-450) ; le registre reste.",
         ],
       },
     ],

@@ -849,8 +849,9 @@ Reprise du cahier papier (18 décembre 2026) : le formulaire d'arrivée porte
 jour, heure d'arrivée (vide : maintenant) et heure de départ
 (`horairesVisite`). Une date passée exige les deux heures ; avec un départ,
 la visite naît « sortie », sans pièce exigée ni personne prévenue, numérotée
-dans l'année de sa date (« Ajouter une visite » sur le registre, qui
-s'imprime). « Modifier » sur la fiche (`modifierVisitePour`) corrige
+dans l'année de sa date (« Ajouter une visite » sur le registre). Le registre
+s'imprime sur papier à en-tête (`/imprimer/registre-visiteurs`) : écran et
+feuille lisent les mêmes filtres par `lireRegistreVisites`. « Modifier » sur la fiche (`modifierVisitePour`) corrige
 identité, motif, pièce et heures, tracé avant/après. Photos recto, verso et visiteur prises par la
 caméra (`PrisePhoto` : `getUserMedia`, sinon choix de fichier), réduites à
 1 600 px dans le navigateur, déposées par `src/lib/stockage` et ouvertes par
@@ -1418,6 +1419,33 @@ pointage inverse. `pointages.projet_id` et `bons_paiement.projet_id` /
 `avance` donnent le bilan du chantier (`bilanChantier`) : dû, versé,
 avances, reste dû (négatif : avance non couverte). Le formulaire de
 pointage du Personnel propose aussi le projet.
+
+## Planificateur de projet, façon MS Project
+
+`src/modules/projets/planificateur*.ts` : calcul pur dans
+`planificateur-regles.ts`, format MS Project dans `planificateur-mspdi.ts`,
+base dans `planificateur.ts`, accès dans `planificateur-acces.ts`. Onglet
+« Planning » de la fiche projet (`/projets/[id]/planning`,
+`?vue=courbe|charge`). À ne pas confondre avec `modules/planning`, l'agenda
+des personnes, ni avec le Gantt des tâches, qui n'est relié à aucun projet.
+
+**Les dates prévues ne sont pas en base**, elles se calculent (CPM, en rangs
+de jours ouvrés, fin exclue) des durées, des liens (`fd`, `dd`, `ff`, `df`
+et décalage) et du « pas avant le ». Seules y sont les dates RÉELLES et la
+référence figée. Une ligne qui en contient d'autres est une phase : ses
+dates, son avancement et son montant viennent de ses tâches, et aucun lien
+ni affectation ne la vise. Fériés : ceux des Présences. L'avancement global
+pèse par montant quand toutes les tâches en ont un, sinon par durée ; il
+s'historise un relevé par jour (`releves_planning`), qui fait la courbe
+réelle.
+
+Toute écriture passe par `modifier()` : la ligne `planificateurs` du projet
+est verrouillée, si bien que deux gestes simultanés ne ferment pas une
+boucle. Ce qui lit par `db` (fériés, équipe) se charge AVANT la transaction.
+
+Bâtir : chef de projet ou `projet.gerer`. Relever l'avancement : l'équipe en
+poste. Échange avec MS Project : XML (MSPDI) dans les deux sens ; le `.mpp`
+est refusé avec la marche à suivre, une DTD aussi.
 
 ## Précisions d'une tâche : texte ou liste de points
 
