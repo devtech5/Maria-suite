@@ -157,8 +157,8 @@ describe("entrées du menu masquées à un compte", () => {
     // Le registre du courrier masqué : le pli imputé s'ouvre toujours depuis « Mon courrier ».
     expect(cheminMasque("/courrier", ["/courrier"])).toBe(true);
     expect(cheminMasque(`/courrier/${ID}`, ["/courrier"])).toBe(false);
-    // Les deux masqués : plus rien du module ne s'ouvre.
-    expect(cheminMasque(`/courrier/${ID}`, ["/courrier", "/courrier/mon-courrier"])).toBe(true);
+    // Tout le module masqué : plus rien du module ne s'ouvre.
+    expect(cheminMasque(`/courrier/${ID}`, ["/courrier", "/courrier/mon-courrier", "/courriers"])).toBe(true);
     expect(cheminMasque("/courrier/mon-courrier", ["/courrier/mon-courrier"])).toBe(true);
   });
 

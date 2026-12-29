@@ -22,6 +22,8 @@ const eslintConfig = defineConfig([
 
     // Lecteur PDF tiers, minifié, recopié tel quel depuis `pdfjs-dist`.
     "public/pdfjs/**",
+    // Lecture optique (OCR), recopiée telle quelle depuis `tesseract.js`.
+    "public/ocr/**",
   ]),
 ]);
 

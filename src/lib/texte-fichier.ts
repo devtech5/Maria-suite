@@ -38,6 +38,10 @@ function decoder(xml: string): string {
 export function texteDeDocumentXml(xml: string): string {
   return decoder(
     xml
+      // Texte supprimé en suivi des modifications, codes de champ, et copie de
+      // repli d'une zone de texte (elle y figure deux fois) : pas du contenu.
+      .replace(/<mc:Fallback\b[\s\S]*?<\/mc:Fallback>/g, "")
+      .replace(/<w:(delText|instrText)\b[^>]*>[\s\S]*?<\/w:\1>/g, "")
       .replace(/<w:tab\s*\/>/g, "\t")
       .replace(/<w:(?:br|cr)\b[^>]*\/>/g, "\n")
       .replace(/<\/w:p>/g, "\n")

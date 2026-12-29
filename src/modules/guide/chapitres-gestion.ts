@@ -910,24 +910,15 @@ export const CHAPITRES_GESTION: Chapitre[] = [
   // ------------------------------------------------- documents et archives
   {
     cle: "documents",
-    titre: "Fichiers et courriers",
+    titre: "Fichiers",
     entree: "/documents",
-    resume: "Pièces jointes aux fiches, échéances de validité et courriers.",
+    resume: "Pièces jointes aux fiches et échéances de validité.",
     sections: [
       {
         ancre: "documents",
         titre: "Documents",
         chemin: "/documents",
         texte: ["Un document se rattache à une fiche (collaborateur, véhicule, client…) et peut porter une date d'expiration : il s'annonce avant d'expirer. Les fichiers ne s'ouvrent que par un lien valable quelques minutes."],
-      },
-      {
-        ancre: "courriers",
-        titre: "Courriers",
-        chemin: "/documents/courriers",
-        texte: [
-          "Un courrier officiel se rédige au papier à en-tête et s'imprime.",
-          "« Mise en forme du texte » change la police (Montserrat de la charte, Arial, Calibri, Times New Roman, Georgia, Garamond) et la taille : A− et A+ par demi-point, ou une taille choisie dans la liste. L'aperçu suit aussitôt ; l'en-tête et le pied de page gardent la charte.",
-        ],
       },
     ],
     quiz: [],
@@ -1117,6 +1108,60 @@ export const CHAPITRES_GESTION: Chapitre[] = [
       },
     ],
     quiz: [],
+  },
+  {
+    cle: "courriers",
+    titre: "Courriers",
+    entree: "/courriers",
+    resume: "Écrire ou importer un courrier sur papier à en-tête, l'imprimer, l'envoyer, l'imputer à un département.",
+    sections: [
+      {
+        ancre: "ecrire",
+        titre: "Écrire un courrier",
+        chemin: "/courriers/nouveau",
+        texte: [
+          "« Écrire un courrier » : destinataire, objet, corps. Le logo, les coordonnées et les mentions légales de l'entreprise se posent d'eux-mêmes ; l'aperçu montre la feuille telle qu'elle s'imprimera. Le numéro s'attribue à l'enregistrement.",
+          "« Mise en forme du texte » change la police et la taille : A− et A+ par demi-point, ou une taille choisie dans la liste. L'en-tête et le pied de page gardent la charte.",
+          "« Confidentiel » réserve la lecture à vous, au signataire, aux destinataires et au propriétaire de l'entreprise.",
+        ],
+      },
+      {
+        ancre: "importer",
+        titre: "Importer une photo, un Word ou un PDF",
+        chemin: "/courriers/importer",
+        texte: [
+          "Choisissez le fichier, ou photographiez la lettre depuis le téléphone : le texte est récupéré et rangé dans le modèle (date, destinataire, objet, corps, signataire). La lecture se fait sur votre appareil. Le fichier d'origine reste joint au courrier.",
+          "Relisez toujours, surtout les noms et les chiffres d'une photo. « Lignes laissées de côté » montre ce qui n'a pas trouvé sa place, souvent l'ancien en-tête. Un texte manuscrit et un ancien fichier .doc ne se lisent pas.",
+        ],
+      },
+      {
+        ancre: "transmettre",
+        titre: "Imprimer, envoyer ou imputer",
+        chemin: "/courriers",
+        texte: [
+          "Depuis la fiche du courrier : « Imprimer » sort la feuille ; « Envoyer » adresse un lien par e-mail ou WhatsApp ; « Imputer » le transmet à un ou plusieurs départements, avec des instructions, une date de réponse et une priorité.",
+          "Une fois transmis, un courrier ne se modifie plus. Une imputation que personne n'a encore reçue se reprend. La cloche vous prévient à l'accusé de réception et à la réponse.",
+        ],
+        etapes: ["Ouvrir le courrier.", "« Imputer », puis cocher les départements.", "Suivre l'accusé de réception et la réponse dans « Suivi »."],
+      },
+      {
+        ancre: "repondre",
+        titre: "Répondre pour son département",
+        chemin: "/courriers/recus",
+        texte: [
+          "« Reçus » réunit les courriers imputés à VOTRE département, celui de votre fiche au Personnel. Accusez réception, puis « Répondre » en quelques mots, ou « Répondre par courrier » pour une lettre à remettre une fois relue et signée. Un courrier arrivé par erreur se réoriente vers le bon département.",
+        ],
+      },
+    ],
+    quiz: [
+      {
+        cle: "courriers-imputer",
+        question: "Votre lettre concerne la comptabilité et la logistique. Que faites-vous ?",
+        choix: ["Deux courriers, un par département", "Un seul courrier, imputé aux deux départements", "Une impression à déposer dans chaque bureau"],
+        bonne: 1,
+        explication: "Un courrier s'impute à plusieurs départements ; chacun accuse réception et répond de son côté.",
+      },
+    ],
   },
   {
     cle: "besoins",
