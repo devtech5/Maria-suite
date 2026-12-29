@@ -4,6 +4,8 @@ import type { Droit } from "@/lib/droits/catalogue";
 import { fmt } from "@/lib/format";
 import type { RapportVu } from "@/modules/activite-commerciale/requetes";
 import { finSemaine } from "@/modules/activite-commerciale/regles";
+import { LIBELLE_NATURE } from "@/modules/technicien/regles";
+import type { ControleVu, HebdoVu, PlanVu } from "@/modules/technicien/requetes";
 import type { DossierMensuel } from "@/modules/comptabilite/dossier";
 import type { AttestationTravail } from "@/modules/personnes/attestations-donnees";
 import type { ContratTravail } from "@/modules/personnes/contrats-donnees";
@@ -290,6 +292,59 @@ export function ficheRapportCommercial(t: Titulaires, r: RapportVu): FicheAViser
       commercial: { nom: r.commercial, comptes: [r.commercialUserId] },
       gerant: { ...t.du("Gérant"), droits: ["commercial.prospection.superviser"] },
     }),
+  };
+}
+
+interface Chantier {
+  id: string;
+  code: string;
+  nom: string;
+}
+
+/** Les cases communes aux fiches du technicien. `examine` : la session conduit ce chantier. */
+const casesTechnicien = (type: "plan_travail" | "hebdo_chantier" | "controle_chantier", redacteur: { nom: string | null; userId: string | null }, responsable: string | null, sessionUserId: string, examine: boolean) =>
+  casesDe(type, {
+    technicien: { nom: redacteur.nom, comptes: [redacteur.userId] },
+    responsable_travaux: { nom: responsable, comptes: examine ? [sessionUserId] : [] },
+    client: { recueillir: examine },
+  });
+
+export function fichePlanTravail(projet: Chantier, p: PlanVu, sessionUserId: string, examine: boolean): FicheAViser {
+  return {
+    type: "plan_travail",
+    cle: p.id,
+    numero: p.numero,
+    titre: projet.nom,
+    lien: `/imprimer/plan-travail/${projet.id}`,
+    // Les étapes se cochent tout au long du chantier : elles ne font pas tomber les signatures.
+    faits: [p.numero, projet.code, p.debut, p.objectifs, p.contraintes, p.avis, p.materiel],
+    fermee: p.pretLe === null,
+    cases: casesTechnicien("plan_travail", { nom: null, userId: p.creePar }, p.pretPar, sessionUserId, examine),
+  };
+}
+
+export function ficheHebdo(projet: Chantier, r: HebdoVu, sessionUserId: string, examine: boolean): FicheAViser {
+  return {
+    type: "hebdo_chantier",
+    cle: r.id,
+    numero: r.numero ?? "",
+    titre: `${projet.nom}, semaine ${periode(r.semaine, finSemaine(r.semaine))}`,
+    lien: `/imprimer/hebdo-chantier/${projet.id}?semaine=${r.semaine}`,
+    faits: [r.numero, projet.code, r.semaine, r.chiffres, r.bilan, r.difficultes, r.besoins, r.semaineProchaine],
+    fermee: r.statut === "brouillon",
+    cases: casesTechnicien("hebdo_chantier", { nom: r.redacteur, userId: r.redigeParUserId }, r.vuPar, sessionUserId, examine),
+  };
+}
+
+export function ficheControle(projet: Chantier, c: ControleVu, sessionUserId: string, examine: boolean): FicheAViser {
+  return {
+    type: "controle_chantier",
+    cle: c.id,
+    numero: c.numero,
+    titre: `${LIBELLE_NATURE[c.nature]}, ${c.ouvrage} (${projet.nom})`,
+    lien: `/imprimer/controle-chantier/${projet.id}?controle=${c.id}`,
+    faits: [c.numero, projet.code, c.nature, c.jour, c.ouvrage, c.points, c.observations, c.presents],
+    cases: casesTechnicien("controle_chantier", { nom: c.controleur, userId: c.controleParUserId }, null, sessionUserId, examine),
   };
 }
 
