@@ -86,4 +86,12 @@ export interface Instantane {
   taches: TacheLocale[] | null;
   bons: { caisses: { id: string; nom: string }[]; recents: BonLocal[] } | null;
   annuaire: FicheAnnuaireLocale[] | null;
+  /** De quoi rédiger un rapport de visite. Absent d'un instantané pris avant cette version. */
+  visites?: ChoixVisiteLocal | null;
+}
+
+export interface ChoixVisiteLocal {
+  projets: { id: string; libelle: string }[];
+  reperes: { id: string; libelle: string }[];
+  equipe: { nom: string; poste: string }[];
 }

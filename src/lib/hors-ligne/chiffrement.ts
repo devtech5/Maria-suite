@@ -88,6 +88,14 @@ export async function dechiffrer<T>(cle: CryptoKey, c: Chiffre): Promise<T> {
   return JSON.parse(new TextDecoder().decode(clair)) as T;
 }
 
+/** Un fichier (photo), chiffré tel quel : le passer en JSON le grossirait d'un tiers. */
+export async function chiffrerOctets(cle: CryptoKey, octets: ArrayBuffer): Promise<Chiffre> {
+  const iv = aleatoire(12);
+  return { iv, donnees: await sousCrypto().encrypt({ name: "AES-GCM", iv: tampon(iv) }, cle, octets) };
+}
+
+export const dechiffrerOctets = (cle: CryptoKey, c: Chiffre): Promise<ArrayBuffer> => sousCrypto().decrypt({ name: "AES-GCM", iv: tampon(c.iv) }, cle, c.donnees);
+
 /**
  * Même clé de données, nouvelle enveloppe : à un changement de mot de passe,
  * les données et la file restent lisibles. Rend `null` si l'ancien mot de

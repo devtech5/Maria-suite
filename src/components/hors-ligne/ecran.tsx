@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { CLASSE_CHAMP } from "@/components/ui/primitives";
 import {
+  compteursFile,
   deverrouiller,
   ESSAIS_MAX,
   etatCoffre,
@@ -18,9 +19,10 @@ import { heuresRestantes, libelleEtat } from "@/lib/hors-ligne/regles";
 import { synchroniser } from "@/lib/hors-ligne/synchro";
 
 import { OngletChantiers } from "./chantiers";
+import { OngletVisites } from "./visites";
 import { OngletAnnuaire, OngletBons, OngletFile, OngletTaches } from "./autres";
 
-type Onglet = "chantiers" | "taches" | "bons" | "annuaire" | "file";
+type Onglet = "chantiers" | "visites" | "taches" | "bons" | "annuaire" | "file";
 
 export interface DonneesEcran {
   inst: Instantane;
@@ -41,6 +43,8 @@ const CLASSE_BOUTON =
 export function EcranHorsLigne() {
   const [coffre, setCoffre] = useState<EtatCoffre | null | undefined>(undefined);
   const [donnees, setDonnees] = useState<DonneesEcran | null>(null);
+  /** Saisies et rapports de visite ensemble. */
+  const [compte, setCompte] = useState({ aEnvoyer: 0, aRevoir: 0 });
   const [enLigne, setEnLigne] = useState(true);
   const [onglet, setOnglet] = useState<Onglet>("chantiers");
   const [message, setMessage] = useState<string | null>(null);
@@ -52,6 +56,7 @@ export function EcranHorsLigne() {
     setMaintenant(Date.now());
     const c = await etatCoffre().catch(() => null);
     setCoffre(c);
+    setCompte(await compteursFile().catch(() => ({ aEnvoyer: 0, aRevoir: 0 })));
     if (c?.ouvert && !c.echu) {
       const [inst, saisies] = await Promise.all([lireInstantane(), saisiesLocales()]);
       setDonnees(inst ? { inst, saisies } : null);
@@ -125,6 +130,7 @@ export function EcranHorsLigne() {
   const inst = donnees?.inst;
   const onglets: { cle: Onglet; libelle: string; visible: boolean }[] = [
     { cle: "chantiers", libelle: "Chantiers", visible: (inst?.chantiers.length ?? 0) > 0 },
+    { cle: "visites", libelle: "Visites", visible: Boolean(inst?.visites) },
     { cle: "taches", libelle: "Tâches", visible: Boolean(inst?.taches) },
     { cle: "bons", libelle: "Bons de caisse", visible: Boolean(inst?.bons) },
     { cle: "annuaire", libelle: "Annuaire", visible: Boolean(inst?.annuaire) },
@@ -141,7 +147,7 @@ export function EcranHorsLigne() {
           <h1 className="text-xl font-bold tracking-tight">Mode hors ligne</h1>
           <p className="mt-0.5 flex items-center gap-2 text-sm text-[var(--encre-douce)]">
             <span className={`size-2.5 rounded-full ${enLigne ? "bg-valide-500" : "bg-danger-500"}`} />
-            {libelleEtat(enLigne, aEnvoyer, aRevoir)}
+            {libelleEtat(enLigne, compte.aEnvoyer, compte.aRevoir)}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -190,10 +196,11 @@ export function EcranHorsLigne() {
           </nav>
           <div className="mt-4">
             {courant === "chantiers" && <OngletChantiers donnees={donnees!} />}
+            {courant === "visites" && <OngletVisites choix={inst.visites!} />}
             {courant === "taches" && <OngletTaches donnees={donnees!} />}
             {courant === "bons" && <OngletBons donnees={donnees!} />}
             {courant === "annuaire" && <OngletAnnuaire donnees={donnees!} />}
-            {courant === "file" && <OngletFile donnees={donnees!} />}
+            {courant === "file" && <OngletFile donnees={donnees!} visites={compte.aEnvoyer + compte.aRevoir - aEnvoyer - aRevoir} />}
           </div>
         </>
       )}
