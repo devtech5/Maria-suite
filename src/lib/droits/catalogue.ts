@@ -814,6 +814,20 @@ export const DROITS = [
     description: "Voir les bordereaux qui vous sont adressés, en accuser réception et rendre votre retour. Accordé à tous les comptes.",
   },
 
+  // -------------------------------------------------------------- besoins
+  {
+    cle: "besoins.exprimer",
+    moduleKey: "besoins",
+    libelle: "Exprimer ses besoins",
+    description: "Envoyer un formulaire de besoins aux départements concernés, suivre leurs réponses, et répondre à ceux adressés à son propre département. Accordé à tous les comptes.",
+  },
+  {
+    cle: "besoins.superviser",
+    moduleKey: "besoins",
+    libelle: "Superviser les besoins",
+    description: "Voir les besoins de tous les départements et y répondre à leur place.",
+  },
+
   // ------------------------------------------------------- procès-verbaux
   {
     cle: "pv.consulter",
@@ -1236,6 +1250,7 @@ export const DROITS_DE_TOUS: readonly Droit[] = [
   "guide.consulter",
   "courrier.recevoir",
   "transmissions.recevoir",
+  "besoins.exprimer",
   "projet.terrain.collecter",
   "pv.consulter",
   "pv.rediger",

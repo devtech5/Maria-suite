@@ -1009,6 +1009,42 @@ export const CHAPITRES_GESTION: Chapitre[] = [
     quiz: [],
   },
   {
+    cle: "besoins",
+    titre: "Expression de besoins",
+    entree: "/besoins",
+    resume: "Demander ce qu'il vous faut : chaque besoin part au département concerné.",
+    sections: [
+      {
+        ancre: "demander",
+        titre: "Demander ce qu'il vous faut",
+        chemin: "/besoins",
+        texte: [
+          "Un seul formulaire suffit pour plusieurs besoins : une ligne par besoin, avec le département concerné, la quantité, l'urgence et la raison. À l'envoi, chaque département reçoit dans la cloche les lignes qui le regardent.",
+          "Vous suivez chaque ligne : en attente, acceptée, refusée avec son motif, fournie. La cloche vous prévient à chaque réponse, et quand tous les départements ont répondu. Une ligne encore en attente s'annule.",
+        ],
+        etapes: ["« Exprimer un besoin ».", "Une ligne par besoin, en choisissant le département.", "« Envoyer », puis suivre les réponses."],
+      },
+      {
+        ancre: "traiter",
+        titre: "Répondre pour son département",
+        chemin: "/besoins/a-traiter",
+        texte: [
+          "« À traiter » réunit les besoins adressés à VOTRE département, celui de votre fiche au Personnel. Acceptez, refusez en disant pourquoi, ou marquez « Fourni » à la remise. Un besoin arrivé chez vous par erreur se réoriente vers le bon département.",
+          "Accepter un besoin n'engage pas d'argent : l'achat passe toujours par un bon de caisse, une commande interne ou les Achats. On ne répond pas à sa propre demande.",
+        ],
+      },
+    ],
+    quiz: [
+      {
+        cle: "besoins-departements",
+        question: "Il vous faut un ordinateur et des ramettes de papier, qui relèvent de deux départements. Que faites-vous ?",
+        choix: ["Deux formulaires, un par département", "Un seul formulaire, avec le département sur chaque ligne", "Un message au gérant"],
+        bonne: 1,
+        explication: "Chaque ligne part d'elle-même au département choisi ; un seul formulaire suffit.",
+      },
+    ],
+  },
+  {
     cle: "dossiers-archives",
     titre: "Dossiers d'archives",
     entree: "/archives/dossiers",
