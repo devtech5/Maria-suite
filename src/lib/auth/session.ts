@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash, randomBytes } from "node:crypto";
 
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, ne, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 
 import { db } from "@/db";
@@ -243,6 +243,17 @@ export async function lireSession(): Promise<SessionActive | null> {
     delaiVerrouillage,
     theme: themeDuCompte(ligne.theme),
   };
+}
+
+/** Date de la connexion d'avant celle-ci, tous appareils confondus ; nulle à la toute première. */
+export async function connexionPrecedente(userId: string, sessionId: string): Promise<Date | null> {
+  const [precedente] = await db
+    .select({ le: sessions.createdAt })
+    .from(sessions)
+    .where(and(eq(sessions.userId, userId), ne(sessions.id, sessionId)))
+    .orderBy(desc(sessions.createdAt))
+    .limit(1);
+  return precedente?.le ?? null;
 }
 
 /**

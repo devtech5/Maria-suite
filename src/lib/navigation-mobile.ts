@@ -35,6 +35,7 @@ export interface ActionRapide {
 export const ACTIONS_RAPIDES: readonly ActionRapide[] = [
   { href: "/tresorerie/caisse", libelle: "Bon de caisse", detail: "Demander une avance d'argent ou suivre ses bons", entree: "/tresorerie/caisse" },
   { href: "/taches/rapport", libelle: "Rapport du jour", detail: "Ce qui a été fait aujourd'hui", entree: "/taches" },
+  { href: "/commercial/activite", libelle: "Visite ou rendez-vous", detail: "Noter une visite de chantier, un appel, un rendez-vous", entree: "/commercial/activite" },
   { href: "/presences/permissions", libelle: "Permission ou absence", detail: "Demander quelques heures ou quelques jours", entree: "/presences" },
   { href: "/taches", libelle: "Tâches", detail: "Ce qui est à faire, par qui et pour quand", entree: "/taches" },
   { href: "/messagerie", libelle: "Message", detail: "Écrire à un collègue ou à un groupe", entree: "/messagerie" },

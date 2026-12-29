@@ -22,6 +22,7 @@ import { chapitresPour, cheminsAide } from "@/modules/guide/regles";
 import { annoncerApresReponse } from "@/modules/personnes/anniversaires-annonces";
 import { pointerApresReponse } from "@/modules/presences/pointage";
 import { purgerApresReponse } from "@/modules/visiteurs/requetes";
+import { rappelerActiviteApresReponse } from "@/modules/activite-commerciale/rappels";
 import { rappelerRapportsApresReponse } from "@/modules/taches/rapports";
 import { relancerApresReponse } from "@/modules/courrier/requetes";
 import { relancerCourriersApresReponse } from "@/modules/courriers/donnees";
@@ -65,6 +66,8 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
   relancerTransmissions(session.organizationId);
   // Suivis clients du jour et devis restés sans réponse : rappelés dans la cloche.
   rappelerSuivisClients(session.organizationId);
+  // Rapport commercial de la semaine : rappelé le vendredi à 15 h, signalé à la Gérance passé 16 h 30.
+  rappelerActiviteApresReponse(session.organizationId);
   // Rapport du jour non soumis à 17 h 30, récap de la semaine prêt le vendredi soir : rappelés dans la cloche.
   rappelerRapportsApresReponse(session.organizationId);
   // Dossier financier du mois précédent pas encore remis à la direction : rappelé au comptable.

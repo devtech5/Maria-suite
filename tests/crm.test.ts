@@ -133,12 +133,12 @@ describe("échanges et étiquettes", () => {
 
 describe("relance des devis", () => {
   const devis = { nature: "devis", statut: "emise", datePiece: "2026-12-01", derniereRelance: null };
-  it("un devis envoyé sans réponse depuis 7 jours est à relancer", () => {
+  it("un devis envoyé sans réponse depuis 5 jours ouvrés est à relancer", () => {
     expect(devisARelancer(devis, "2026-12-08")).toBe(true);
     expect(devisARelancer(devis, "2026-12-07")).toBe(false);
   });
   it("pas s'il vient d'être relancé, ni accepté, ni s'il s'agit d'une facture", () => {
-    expect(devisARelancer({ ...devis, derniereRelance: "2026-12-10" }, "2026-12-14")).toBe(false);
+    expect(devisARelancer({ ...devis, derniereRelance: "2026-12-08" }, "2026-12-14")).toBe(false);
     expect(devisARelancer({ ...devis, derniereRelance: "2026-12-07" }, "2026-12-14")).toBe(true);
     expect(devisARelancer({ ...devis, statut: "acceptee" }, "2026-12-14")).toBe(false);
     expect(devisARelancer({ ...devis, nature: "facture" }, "2026-12-14")).toBe(false);

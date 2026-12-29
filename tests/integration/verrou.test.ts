@@ -2,8 +2,8 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { db as Db } from "@/db";
-import { organizations, sessions } from "@/db/schema";
-import { deverrouillerSessionId, maintenirSessionId, signalerPresence, verrouillerSessionId } from "@/lib/auth/session";
+import { organizations, sessions, users } from "@/db/schema";
+import { connexionPrecedente, deverrouillerSessionId, maintenirSessionId, signalerPresence, verrouillerSessionId } from "@/lib/auth/session";
 import { sessionEchue, sessionVerrouillee, VERROUILLAGE_AUTOMATIQUE } from "@/lib/auth/verrou";
 import { newId } from "@/lib/ids";
 
@@ -82,3 +82,25 @@ describe("verrou de session en base", () => {
     expect(sessionEchue({ derniereActivite: s.lastSeenAt, maintenueLe: s.maintenueLe, maintenant: new Date() })).toBe(false);
   });
 });
+
+describe("connexion précédente", () => {
+  it("rend la plus récente des autres sessions du compte, même fermée, et rien à la toute première", async () => {
+    const autre = await semerCompte();
+    const poser = async (creeLe: string, revoquee = false) => {
+      const id = newId();
+      await db.insert(sessions).values({ id, userId: autre, tokenHash: id, expiresAt: new Date(Date.now() + 86_400_000), createdAt: new Date(creeLe), revokedAt: revoquee ? new Date() : null });
+      return id;
+    };
+    const premiere = await poser("2026-12-28T08:00:00Z", true);
+    expect(await connexionPrecedente(autre, premiere)).toBeNull();
+    await poser("2026-12-29T08:00:00Z", true);
+    const courante = await poser("2026-12-29T14:00:00Z");
+    expect(await connexionPrecedente(autre, courante)).toEqual(new Date("2026-12-29T08:00:00Z"));
+  });
+});
+
+async function semerCompte(): Promise<string> {
+  const id = newId();
+  await db.insert(users).values({ id, fullName: "Compte de test", email: `${id}@maria-groupe.com` });
+  return id;
+}

@@ -118,7 +118,7 @@ export const actionsProspection = pgTable(
   (t) => [
     index("actions_prospection_prospect_idx").on(t.organizationId, t.prospectId),
     index("actions_prospection_date_idx").on(t.organizationId, t.datePrevue),
-    check("actions_prospection_canal", sql`${t.canal} in ('visite', 'appel', 'whatsapp', 'email', 'rendez_vous', 'demonstration')`),
+    check("actions_prospection_canal", sql`${t.canal} in ('visite', 'appel', 'whatsapp', 'email', 'rendez_vous', 'demonstration', 'visite_chantier', 'salon')`),
     check("actions_prospection_statut", sql`${t.statut} in ('prevue', 'realisee', 'annulee')`),
     check("actions_prospection_heure", sql`${t.heure} IS NULL OR ${t.heure} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
   ],

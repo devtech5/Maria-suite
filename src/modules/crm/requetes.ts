@@ -123,7 +123,7 @@ export async function suiviClients(organizationId: string): Promise<Map<string, 
           left join users r on r.id = e.responsable_user_id
           left join users a on a.id = e.realisee_par
           left join users c on c.id = e.cree_par
-        where e.organization_id = ${organizationId} and e.deleted_at is null and e.statut <> 'annulee'
+        where e.organization_id = ${organizationId} and e.deleted_at is null and e.tiers_id is not null and e.statut <> 'annulee'
       ) x
       where x.rang <= ${ECHANGES_PAR_CLIENT}
     `),
@@ -140,7 +140,7 @@ export async function suiviClients(organizationId: string): Promise<Map<string, 
       with fuseau as (select coalesce(timezone, 'Africa/Abidjan') as tz from organizations where id = ${organizationId}),
       faits as (
         select tiers_id, date_echange as jour from echanges_clients
-          where organization_id = ${organizationId} and deleted_at is null and statut = 'realisee'
+          where organization_id = ${organizationId} and deleted_at is null and tiers_id is not null and statut = 'realisee'
         union all
         select tiers_id, (created_at at time zone (select tz from fuseau))::date from envois
           where organization_id = ${organizationId} and tiers_id is not null and deleted_at is null
@@ -153,7 +153,7 @@ export async function suiviClients(organizationId: string): Promise<Map<string, 
       ),
       prevus as (
         select tiers_id, min(date_echange) as prochain from echanges_clients
-          where organization_id = ${organizationId} and deleted_at is null and statut = 'prevue'
+          where organization_id = ${organizationId} and deleted_at is null and tiers_id is not null and statut = 'prevue'
           group by tiers_id
       ),
       derniers as (select tiers_id, max(jour) as dernier from faits group by tiers_id)
@@ -342,7 +342,7 @@ export async function suivisAFaire(organizationId: string, jusquau: string): Pro
   const lignes = await db
     .select({
       id: echangesClients.id,
-      tiersId: echangesClients.tiersId,
+      tiersId: tiers.id,
       client: tiers.nom,
       dateEchange: echangesClients.dateEchange,
       heure: echangesClients.heure,
@@ -514,6 +514,10 @@ export async function realiserSuiviPour(
         id: newId(),
         organizationId,
         tiersId: e.tiersId,
+        repereId: e.repereId,
+        projetId: e.projetId,
+        interlocuteur: e.interlocuteur,
+        metierInterlocuteur: e.metierInterlocuteur,
         affaireId: e.affaireId,
         ...prochain,
         statut: "prevue",
