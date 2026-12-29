@@ -1548,6 +1548,14 @@ délai d'offre reprennent les définitions de ce module : les deux écrans disen
 la même chose, et un test le vérifie. Restent dans `objectifs.ts` la semaine
 type, les étapes d'intégration et l'étude sous 15 jours du technicien.
 
+**L'architecte d'intérieur** est aussi technicien BTP et chef de projet : sa
+famille de poste (`architecture_interieure`) a les droits et le menu des
+études, et n'est à part que pour son tableau, la vue du responsable projet avec
+ses plans et ses finitions (`architecture.ts`). Finitions : tâches du planning
+des chantiers en cours (lot du DQE, sinon mots du titre), à défaut la dernière
+réunion de chantier que le compte peut lire. Plans : ses bordereaux envoyés
+pour avis, visa ou signature.
+
 **Projets de mes clients** : le commercial y lit le nom et l'avancement, jamais
 un montant, et le lien n'existe qu'avec `projet.consulter`.
 

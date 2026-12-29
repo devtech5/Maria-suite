@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { droitsDuPoste } from "@/lib/droits/roles-postes";
 import { categorieDuRole, entreesMasqueesDuRole } from "@/lib/droits/rubriques";
 import { TOUTES_LES_ENTREES, cheminMasque } from "@/lib/navigation";
 
@@ -13,6 +14,10 @@ describe("rubriques du menu par rôle (feuille du 17 décembre 2026)", () => {
     expect(categorieDuRole("responsable-informatique-et-communication")).toBe("informatique_communication");
     expect(categorieDuRole("receptionniste")).toBe("reception");
     expect(categorieDuRole("architecte")).toBe("etudes");
+    expect(categorieDuRole("architecte-d-interieur")).toBe("architecture_interieure");
+    // Un métier à part pour son tableau de bord seulement : même menu, mêmes droits.
+    expect(entreesMasqueesDuRole("architecte-d-interieur")).toEqual(entreesMasqueesDuRole("architecte"));
+    expect(droitsDuPoste("Architecte d'intérieur")).toEqual(droitsDuPoste("Architecte"));
     expect(categorieDuRole(null)).toBeNull();
   });
 

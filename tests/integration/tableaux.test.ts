@@ -21,6 +21,7 @@ const { TOUS_LES_DROITS } = await import("@/lib/droits/catalogue");
 const { CARTES, INDICATEURS } = await import("@/modules/tableaux/composition");
 const { CHIFFRES } = await import("@/components/tableaux/chiffres");
 const { CARTES_RENDUES } = await import("@/components/tableaux/cartes");
+const { bilanPlans } = await import("@/modules/tableaux/architecture");
 const { alertesDuCompte } = await import("@/modules/tableaux/alertes");
 const d = await import("@/modules/tableaux/donnees");
 const { chiffresSemaine, commerciauxSuivis, fixerObjectifsPour } = await import("@/modules/activite-commerciale/requetes");
@@ -109,6 +110,25 @@ describe("les chiffres", () => {
     expect(await CHIFFRES.appels_semaine()).toMatchObject({ detail: "Aucun objectif cette semaine", taux: null });
     expect(await rendre("semaine_commerciale")).toContain("2 / 12");
   });
+  it("suivent les finitions au planning, sinon à la dernière réunion de chantier lisible", async () => {
+    poser(pleine, new Set(["projet.consulter", "pv.consulter"]));
+    const par = async () => Object.fromEntries((await d.finitions()).map((l) => [l.lot, l]));
+    const lots = await par();
+    // (30 × 40 + 10 × 80) / 40 = 50 au premier chantier, 20 au second.
+    expect(lots.peinture).toMatchObject({ taux: 35, projets: [{ nom: "Villa Bassam", taux: 20 }, { nom: "Immeuble Cocody", taux: 50 }] });
+    expect(lots.revetements.taux).toBe(90);
+    expect(lots.faux_plafonds.taux).toBe(100);
+    expect(lots.menuiserie.taux).toBe(55);
+    expect(Object.keys(lots)).toHaveLength(4);
+    poser(pleine, new Set(["projet.consulter"]));
+    expect((await par()).menuiserie).toBeUndefined();
+  });
+  it("comptent les plans envoyés pour avis par le compte", async () => {
+    poser(pleine, new Set(["transmissions.emettre"]));
+    expect(bilanPlans(await d.plans())).toEqual({ aTransmettre: 1, enAttente: 3, favorables: 2, observations: 1, refuses: 0, total: 7 });
+    expect(await rendre("plans")).toContain("Plans des chambres");
+    expect(await rendre("plans")).not.toContain("Planche d");
+  });
   it("rangent créances et dettes par ancienneté", async () => {
     poser(pleine, tous());
     const a = await d.anciennete();
@@ -137,6 +157,12 @@ describe("ce qu'un compte ne doit pas voir", () => {
     etat.session.userId = newId();
     expect(await d.projetsClients()).toEqual([]);
     expect((await d.affaires()).liste).toEqual([]);
+  });
+  it("un compte étranger au PV et aux bordereaux n'en lit rien", async () => {
+    poser(pleine, new Set(["projet.consulter", "pv.consulter", "transmissions.emettre"]));
+    etat.session.userId = newId();
+    expect((await d.finitions()).map((l) => l.lot)).not.toContain("menuiserie");
+    expect(await d.plans()).toEqual([]);
   });
   it("une alerte suit le droit de son écran", async () => {
     poser(pleine, new Set(["taches.consulter"]));

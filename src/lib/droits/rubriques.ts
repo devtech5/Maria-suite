@@ -42,7 +42,7 @@ const POSTES_D_ACCUEIL = [
 ] as const;
 
 /** Le pôle BTP : projets, chantiers, études. */
-const POLE_BTP = ["chef_projet", "projet", "chantier", "etudes"] as const;
+const POLE_BTP = ["chef_projet", "projet", "chantier", "etudes", "architecture_interieure"] as const;
 
 export interface RubriqueReservee {
   /** Clé du secteur dans `GROUPES_MODULES`. */
