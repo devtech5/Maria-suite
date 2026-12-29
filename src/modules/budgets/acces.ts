@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { droitsActifs } from "@/lib/droits/garde";
+import { cheminMasque } from "@/lib/navigation";
 
 import { departementDuCompte } from "./budgets";
 import type { ActeurBudget } from "./regles";
@@ -20,5 +21,7 @@ export const accesBudgets = cache(async () => {
     direction: droits.has("budgets.direction.valider"),
     comptabilite: droits.has("budgets.comptabilite.valider"),
   };
-  return { session, acteur, departement, consulter: droits.has("budgets.consulter") };
+  // Budgets masqués au rôle ou au compte : fermés aussi à une action appelée depuis un autre écran.
+  const consulter = droits.has("budgets.consulter") && !cheminMasque("/budgets", session.entreesMasquees);
+  return { session, acteur, departement, consulter };
 });
