@@ -3,6 +3,8 @@ import { FeuilleA4 } from "@/components/impression/feuille-a4";
 import type { IdentiteEntreprise } from "@/lib/identite";
 import { NATURES_CONGE, STATUTS_CONGE, formatJours, type NatureConge } from "@/modules/presences/calcul";
 import type { CongeAImprimer } from "@/modules/presences/requetes";
+import { casesVierges, GrilleVisas } from "@/components/signatures/grille-visas";
+import { CIRCUITS_DEPART, type CaseImprimee } from "@/modules/documents/visas/regles";
 
 const JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Abidjan" });
 const date = (iso: string) => iso.split("-").reverse().join("/");
@@ -21,7 +23,7 @@ export interface SoldeImprime {
  * remplit à la main. Même feuille dans les deux cas : le circuit papier et le
  * circuit numérique se reconnaissent l'un l'autre.
  */
-export function DocumentDemandeConge({ identite, conge, solde }: { identite: IdentiteEntreprise; conge: CongeAImprimer | null; solde?: SoldeImprime | null }) {
+export function DocumentDemandeConge({ identite, conge, solde, cases }: { identite: IdentiteEntreprise; conge: CongeAImprimer | null; solde?: SoldeImprime | null; cases?: CaseImprimee[] }) {
   const c = conge;
   const cellule = "border border-black/40 px-[2.5mm] py-[2mm] align-top";
   const libelle = "w-[48mm] bg-black/[0.04] font-semibold";
@@ -159,14 +161,7 @@ export function DocumentDemandeConge({ identite, conge, solde }: { identite: Ide
         </tbody>
       </table>
 
-      <div className="mt-[7mm] grid grid-cols-3 gap-[5mm] text-[8.5pt] [break-inside:avoid]">
-        {["Le demandeur", "Le responsable hiérarchique", "La direction / RH"].map((qui) => (
-          <div key={qui} className="flex h-[28mm] flex-col border border-black/40 px-[2mm] py-[1.5mm]">
-            <p className="font-bold">{qui}</p>
-            <p className="text-[7.5pt] text-black/60">Date et signature</p>
-          </div>
-        ))}
-      </div>
+      <GrilleVisas cases={cases ?? casesVierges(CIRCUITS_DEPART.conge)} hauteur="28mm" className="mt-[7mm]" />
     </FeuilleA4>
   );
 }

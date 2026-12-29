@@ -10,10 +10,13 @@ import { peut } from "@/lib/droits/garde";
 import { fmt } from "@/lib/format";
 import { identiteEntreprise } from "@/lib/identite";
 import { montantEnLettres } from "@/lib/lettres";
-import { clePoste } from "@/modules/personnes/postes";
-import { titulairesDesPostes } from "@/modules/personnes/referentiel-postes";
 import { NATURES_BON } from "@/modules/tresorerie/calcul";
 import { avanceTresorerie } from "@/modules/tresorerie/requetes";
+import { BarreVisas } from "@/components/signatures/barre-visas";
+import { GrilleVisas } from "@/components/signatures/grille-visas";
+import { attenduSur, visasDeFiche } from "@/modules/documents/visas/ecran";
+import { ficheAvance } from "@/modules/documents/visas/fiches";
+import { titulairesVisas } from "@/modules/documents/visas/postes";
 
 export const metadata: Metadata = { title: "Avance au personnel" };
 
@@ -22,16 +25,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Abidjan vit à UTC toute l'année : l'heure affichée est celle du bureau. */
 const MOMENT = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
-
-/** Les postes dont les titulaires visent l'avance : leur nom s'imprime dans la case. */
-const POSTE_COMPTABLE = "Comptable";
-const POSTE_PDG = "PDG";
-
-/** Ce qui reste à porter à la main dans la case : le nom quand le logiciel ne le connaît pas. */
-function mentionVisa(nomConnu: boolean, cachet: boolean): string {
-  if (nomConnu) return cachet ? "Signature et cachet" : "Signature";
-  return cachet ? "Nom, signature et cachet" : "Nom et signature";
-}
 
 /**
  * Avance au personnel au format A4, affichée DANS l'application : la coque
@@ -49,14 +42,15 @@ export default async function ApercuAvance({ params }: PageProps<"/tresorerie/ca
   if (!UUID.test(id)) notFound();
   const session = await exigerEntreprise();
   const [consulter, administrer] = await Promise.all([peut("tresorerie.consulter"), peut("tresorerie.avance.administrer")]);
-  if (!consulter && !administrer) notFound();
 
   const [a, identite, titulaires] = await Promise.all([
     avanceTresorerie(session.organizationId, id),
     identiteEntreprise(session.organizationId),
-    titulairesDesPostes(session.organizationId, [POSTE_COMPTABLE, POSTE_PDG]),
+    titulairesVisas(session.organizationId),
   ]);
   if (!a) notFound();
+  const visee = ficheAvance(titulaires, a);
+  if (!consulter && !administrer && !(await attenduSur(visee))) notFound();
   const annulee = a.annuleLe !== null;
   const statut = annulee ? "Annulée" : a.statut === "soldee" ? "Soldée" : "Ouverte, à régulariser";
 
@@ -72,12 +66,9 @@ export default async function ApercuAvance({ params }: PageProps<"/tresorerie/ca
     lignes.push({ titre: "Annulée le", valeur: `${MOMENT.format(a.annuleLe)}${a.motifAnnulation ? ` — ${a.motifAnnulation}` : ""}${a.annulationEcriture ? ` (écriture ${a.annulationEcriture})` : ""}` });
   }
 
-  const signataires = [
-    { qui: "Le bénéficiaire", nom: a.beneficiaire as string | null, mention: "« Reçu la somme ci-dessus » et signature", cachet: false },
-    { qui: "La Comptable", nom: titulaires.get(clePoste(POSTE_COMPTABLE)) ?? null, mention: null, cachet: false },
-    { qui: "La PDG", nom: titulaires.get(clePoste(POSTE_PDG)) ?? null, mention: null, cachet: true },
-  ];
   const cellule = "px-[2mm] py-[1mm]";
+
+  const etat = await visasDeFiche(visee);
 
   return (
     <>
@@ -85,6 +76,7 @@ export default async function ApercuAvance({ params }: PageProps<"/tresorerie/ca
         <BoutonRetour href="/tresorerie/caisse">Caisse de dépenses</BoutonRetour>
         <BoutonImprimer />
       </div>
+      <BarreVisas etat={etat} />
       <ApercuA4>
         <FeuilleA4 entete={<PapierEnTete identite={identite} />} pied={<PiedDocument identite={identite} />}>
           <TitreDocument identite={identite}>
@@ -157,16 +149,7 @@ export default async function ApercuAvance({ params }: PageProps<"/tresorerie/ca
             <dd className="text-right font-bold">{fmt(annulee ? 0 : a.reste)} FCFA</dd>
           </dl>
 
-          <section className="mt-[6mm] grid grid-cols-3 gap-[5mm] text-[9pt] [break-inside:avoid]" aria-label="Signatures">
-            {signataires.map((s) => (
-              <div key={s.qui} className="flex h-[32mm] flex-col border border-black/40 px-[2.5mm] py-[1.5mm]">
-                <p className="font-bold">{s.qui}</p>
-                {s.nom && <p className="text-[8.5pt]">{s.nom}</p>}
-                <p className="text-[8.5pt]">Date : {JOUR.format(a.remiseLe)}</p>
-                <p className="text-[7.5pt] text-black/60">{s.mention ?? mentionVisa(s.nom !== null, s.cachet)}</p>
-              </div>
-            ))}
-          </section>
+          <GrilleVisas cases={etat.cases} hauteur="32mm" />
         </FeuilleA4>
       </ApercuA4>
     </>

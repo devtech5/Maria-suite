@@ -11,6 +11,10 @@ import { droitsActifs } from "@/lib/droits/garde";
 import { identiteEntreprise } from "@/lib/identite";
 import { moduleOuvert } from "@/lib/modules/garde";
 import { permissionAImprimer } from "@/modules/presences/requetes";
+import { BarreVisas } from "@/components/signatures/barre-visas";
+import { attenduSur, visasDeFiche } from "@/modules/documents/visas/ecran";
+import { fichePermission } from "@/modules/documents/visas/fiches";
+import { titulairesVisas } from "@/modules/documents/visas/postes";
 
 export const metadata: Metadata = { title: "Demande de permission" };
 
@@ -30,18 +34,23 @@ export default async function DemandePermissionImprimee({ params }: { params: Pr
   const org = session.organizationId;
   const [droits, permission] = await Promise.all([droitsActifs(), permissionAImprimer(org, id)]);
   if (!permission) notFound();
+  const visee = fichePermission(await titulairesVisas(org), permission);
   const sienne = permission.salarieUserId === session.userId;
-  if (!droits.has("conges.valider") && !droits.has("conges.permission.administrer") && !(sienne && droits.has("conges.demander"))) return <AccesRefuse droit="conges.valider" />;
+  if (!droits.has("conges.valider") && !droits.has("conges.permission.administrer") && !(sienne && droits.has("conges.demander")) && !(await attenduSur(visee))) return <AccesRefuse droit="conges.valider" />;
   const identite = await identiteEntreprise(org);
 
+  const etat = await visasDeFiche(visee);
   return (
     <main className="min-h-dvh bg-[var(--fond)] py-6 print:bg-white print:py-0">
       <div className="mx-auto mb-4 flex max-w-[210mm] items-center justify-between gap-3 px-4 print:hidden">
         <BoutonRetour href="/presences/permissions">Permissions</BoutonRetour>
         <BoutonImprimer />
       </div>
+      <div className="px-4 print:hidden">
+        <BarreVisas etat={etat} />
+      </div>
       <ApercuA4>
-        <DocumentDemandePermission identite={identite} permission={permission} />
+        <DocumentDemandePermission identite={identite} permission={permission} cases={etat.cases} />
       </ApercuA4>
     </main>
   );

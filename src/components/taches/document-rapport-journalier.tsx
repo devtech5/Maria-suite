@@ -3,6 +3,8 @@ import { FeuilleA4 } from "@/components/impression/feuille-a4";
 import type { IdentiteEntreprise } from "@/lib/identite";
 import type { RapportComplet } from "@/modules/taches/rapports";
 import { LIBELLE_STATUT_LIGNE, formatDuree } from "@/modules/taches/rapports-regles";
+import { casesVierges, GrilleVisas } from "@/components/signatures/grille-visas";
+import { CIRCUITS_DEPART, type CaseImprimee } from "@/modules/documents/visas/regles";
 
 const JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Abidjan" });
 const date = (iso: string) => iso.split("-").reverse().join("/");
@@ -23,7 +25,7 @@ function Case({ coche = false, children }: { coche?: boolean; children: React.Re
  * personnel qui le remplit à la main. Collaborateur, tâches du jour,
  * blocages, programme du lendemain, appréciation du responsable et visas.
  */
-export function DocumentRapportJournalier({ identite, rapport }: { identite: IdentiteEntreprise; rapport: RapportComplet | null }) {
+export function DocumentRapportJournalier({ identite, rapport, cases }: { identite: IdentiteEntreprise; rapport: RapportComplet | null; cases?: CaseImprimee[] }) {
   const r = rapport;
   const f = r?.fiche;
   const cellule = "border border-black/40 px-[2mm] py-[1.5mm] align-top";
@@ -171,14 +173,7 @@ export function DocumentRapportJournalier({ identite, rapport }: { identite: Ide
         </table>
       </div>
 
-      <div className="mt-[6mm] grid grid-cols-3 gap-[5mm] text-[8.5pt] [break-inside:avoid]">
-        {["Le collaborateur", "Le responsable hiérarchique", "La direction"].map((qui) => (
-          <div key={qui} className="flex h-[24mm] flex-col border border-black/40 px-[2mm] py-[1.5mm]">
-            <p className="font-bold">{qui}</p>
-            <p className="text-[7.5pt] text-black/60">{qui === "La direction" ? "Visa" : "Date et signature"}</p>
-          </div>
-        ))}
-      </div>
+      <GrilleVisas cases={cases ?? casesVierges(CIRCUITS_DEPART.rapport_journalier)} hauteur="26mm" className="mt-[6mm]" />
     </FeuilleA4>
   );
 }

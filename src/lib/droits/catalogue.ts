@@ -608,6 +608,14 @@ export const DROITS = [
       "compte. Personne ne signe à la place d'un autre.",
   },
   {
+    cle: "documents.signature.registre",
+    moduleKey: "documents",
+    libelle: "Tenir le registre des signatures",
+    description:
+      "Voir et imprimer tout ce qui a été signé dans l'entreprise, contrats et bulletins " +
+      "compris. Sans ce droit, chacun n'y retrouve que ce qu'il a signé ou fait signer.",
+  },
+  {
     cle: "documents.courrier.rediger",
     moduleKey: "documents",
     libelle: "Rédiger un courrier",
@@ -1450,6 +1458,7 @@ const ARCHIVAGE_PERSONNEL = ["archives.consulter", "archives.deposer"] as const 
  * les dépenses).
  */
 const FINANCE_COMPTABLE = [
+  "documents.signature.registre",
   "comptabilite.ecriture.consulter",
   "comptabilite.ecriture.enregistrer",
   "comptabilite.fiscalite.declarer",

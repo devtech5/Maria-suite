@@ -13,6 +13,10 @@ import { moduleOuvert } from "@/lib/modules/garde";
 import { NATURES_CONGE, jourLocal } from "@/modules/presences/calcul";
 import { reglagesDe } from "@/modules/presences/creation";
 import { congeAImprimer, soldesConges } from "@/modules/presences/requetes";
+import { BarreVisas } from "@/components/signatures/barre-visas";
+import { attenduSur, visasDeFiche } from "@/modules/documents/visas/ecran";
+import { ficheConge } from "@/modules/documents/visas/fiches";
+import { titulairesVisas } from "@/modules/documents/visas/postes";
 
 export const metadata: Metadata = { title: "Demande de congé" };
 
@@ -33,8 +37,9 @@ export default async function DemandeCongeImprimee({ params }: { params: Promise
   const org = session.organizationId;
   const [droits, conge] = await Promise.all([droitsActifs(), congeAImprimer(org, id)]);
   if (!conge) notFound();
+  const visee = ficheConge(await titulairesVisas(org), conge);
   const sienne = conge.salarieUserId === session.userId;
-  if (!droits.has("conges.valider") && !droits.has("conges.administrer") && !(sienne && droits.has("conges.demander"))) return <AccesRefuse droit="conges.valider" />;
+  if (!droits.has("conges.valider") && !droits.has("conges.administrer") && !(sienne && droits.has("conges.demander")) && !(await attenduSur(visee))) return <AccesRefuse droit="conges.valider" />;
 
   const r = await reglagesDe(org);
   const aujourdhui = jourLocal(new Date(), r.fuseau);
@@ -43,6 +48,7 @@ export default async function DemandeCongeImprimee({ params }: { params: Promise
     NATURES_CONGE[conge.nature].decompteSolde ? soldesConges(org, r, aujourdhui, [conge.employeeId]) : Promise.resolve([]),
   ]);
 
+  const etat = await visasDeFiche(visee);
   return (
     <main className="min-h-dvh bg-[var(--fond)] py-6 print:bg-white print:py-0">
       <div className="mx-auto mb-4 flex max-w-[210mm] items-center justify-between gap-3 px-4 print:hidden">
@@ -51,8 +57,11 @@ export default async function DemandeCongeImprimee({ params }: { params: Promise
         </BoutonRetour>
         <BoutonImprimer />
       </div>
+      <div className="px-4 print:hidden">
+        <BarreVisas etat={etat} />
+      </div>
       <ApercuA4>
-        <DocumentDemandeConge identite={identite} conge={conge} solde={solde ? { au: aujourdhui, acquis: solde.acquis, pris: solde.pris, solde: solde.solde } : null} />
+        <DocumentDemandeConge identite={identite} conge={conge} solde={solde ? { au: aujourdhui, acquis: solde.acquis, pris: solde.pris, solde: solde.solde } : null} cases={etat.cases} />
       </ApercuA4>
     </main>
   );

@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { moduleOuvert } from "@/lib/modules/garde";
 import { notifier } from "@/modules/communication/notifications";
 
+import { rappelerFichesPour } from "../visas/attente";
 import { noterEvenement } from "./donnees";
 import { prevenirSignataires } from "./envoi";
 
@@ -62,7 +63,7 @@ export function relancerSignaturesApresReponse(organizationId: string | null): v
   if (maintenant - (verifiees.get(organizationId) ?? 0) < PAS_MS) return;
   verifiees.set(organizationId, maintenant);
   after(() =>
-    relancerSignaturesPour(organizationId).catch((erreur) => {
+    Promise.all([relancerSignaturesPour(organizationId), rappelerFichesPour(organizationId)]).catch((erreur) => {
       console.error("Relances de signature", erreur);
     }),
   );

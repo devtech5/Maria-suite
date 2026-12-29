@@ -14,23 +14,23 @@ import { articlesAchetables, commandeDetail } from "@/modules/achats/requetes";
 import { EnTeteDocument, PiedDocument } from "@/components/impression/entete-document";
 import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { BoutonRetour } from "@/components/ui/bouton-retour";
+import { BarreVisas } from "@/components/signatures/barre-visas";
+import { GrilleVisas } from "@/components/signatures/grille-visas";
+import { attenduSur, visasDeFiche } from "@/modules/documents/visas/ecran";
+import { ficheCommandeAchat } from "@/modules/documents/visas/fiches";
+import { titulairesVisas } from "@/modules/documents/visas/postes";
 
 export const metadata: Metadata = { title: "Bon de commande" };
-
-/** Visas exigés avant l'envoi au fournisseur : la comptable, puis la PDG. */
-const SIGNATAIRES = [
-  { qui: "La Comptable", mention: "Nom, date et signature" },
-  { qui: "La PDG", mention: "Nom, date, signature et cachet" },
-] as const;
 
 /** Bon de commande fournisseur au format A4, prêt à imprimer ou à envoyer en PDF. */
 export default async function ImpressionCommande({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const session = await exigerEntreprise();
-  if (!(await peut("achats.consulter"))) notFound();
   const detail = await commandeDetail(session.organizationId, id);
   if (!detail) notFound();
   const { commande: c, lignes } = detail;
+  const visee = ficheCommandeAchat(await titulairesVisas(session.organizationId), c, lignes);
+  if (!(await peut("achats.consulter")) && !(await attenduSur(visee))) notFound();
 
   const [identite, [fournisseur], articles] = await Promise.all([
     identiteEntreprise(session.organizationId),
@@ -40,11 +40,15 @@ export default async function ImpressionCommande({ params }: { params: Promise<{
   ]);
   const unites = new Map(articles.map((a) => [a.id, a.unite as CodeUnite]));
 
+  const etat = await visasDeFiche(visee);
   return (
     <main className="min-h-dvh bg-[var(--fond)] py-6 print:bg-white print:py-0">
       <div className="mx-auto mb-4 flex max-w-[210mm] flex-wrap items-center justify-between gap-3 px-4 print:hidden">
         <BoutonRetour href={`/achats/commandes/${id}`} />
         <BoutonImprimer />
+      </div>
+      <div className="px-4 print:hidden">
+        <BarreVisas etat={etat} />
       </div>
       <article className="mx-auto max-w-[210mm] bg-white px-[14mm] py-[12mm] text-[10.5pt] leading-snug text-black shadow print:shadow-none">
         <EnTeteDocument identite={identite}>
@@ -105,14 +109,7 @@ export default async function ImpressionCommande({ params }: { params: Promise<{
 
         {c.notes && <p className="mt-6 whitespace-pre-line">{c.notes}</p>}
 
-        <section className="mt-8 grid grid-cols-2 gap-[6mm] [break-inside:avoid]" aria-label="Signatures">
-          {SIGNATAIRES.map((s) => (
-            <div key={s.qui} className="flex h-[32mm] flex-col border border-black/40 px-[3mm] py-[2mm]">
-              <p className="font-bold">{s.qui}</p>
-              <p className="text-[8pt] text-black/60">{s.mention}</p>
-            </div>
-          ))}
-        </section>
+        <GrilleVisas cases={etat.cases} hauteur="32mm" className="mt-8" />
 
         <p className="mt-8 text-[9pt] text-black/60">Merci d&apos;indiquer le numéro {c.numero} sur votre bordereau de livraison et sur votre facture.</p>
         {c.statut === "annulee" && <p className="mt-6 rounded border border-black/40 p-2 text-center font-semibold uppercase">Commande annulée</p>}

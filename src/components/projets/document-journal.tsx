@@ -4,6 +4,8 @@ import type { IdentiteEntreprise } from "@/lib/identite";
 import { effectifFiche, avancementTravaux, type FicheJournal } from "@/modules/projets/journal-fiche";
 import type { PageJournal } from "@/modules/projets/journal";
 import { LIBELLE_METEO, LIBELLE_SENS_MATERIEL, LIBELLE_STATUT_JOURNAL, afficherQuantite, estMeteo } from "@/modules/projets/journal-regles";
+import { casesVierges, GrilleVisas } from "@/components/signatures/grille-visas";
+import { CIRCUITS_DEPART, type CaseImprimee } from "@/modules/documents/visas/regles";
 
 const CELLULE = "border border-black/50 px-[1.8mm] py-[1mm] align-top";
 const BANDE = "border border-black/50 bg-black/[0.08] px-[1.8mm] py-[1mm] text-left font-bold uppercase";
@@ -84,6 +86,7 @@ interface PropsDocument {
   /** Nulle : la fiche vierge, à remplir à la main. */
   page: PageJournal | null;
   fiche: FicheJournal;
+  cases?: CaseImprimee[];
 }
 
 const LIBELLE = "font-bold uppercase text-[7.5pt]";
@@ -91,6 +94,12 @@ const dateDe = (page: PageJournal | null) => (page ? page.jour.split("-").revers
 const climatDe = (page: PageJournal | null) => [page?.meteo && estMeteo(page.meteo) ? LIBELLE_METEO[page.meteo] : null, page?.arretIntemperies ? "chantier arrêté" : null].filter(Boolean).join(", ");
 const redigeePar = (page: PageJournal | null) => (page?.soumisLe && page.redacteur ? `${page.redacteur}, soumise le ${HORODATE.format(page.soumisLe)}` : null);
 const valideePar = (page: PageJournal | null) => (page?.valideLe && page.valideur ? `${page.valideur}, validée le ${HORODATE.format(page.valideLe)}` : null);
+
+/** Qui a soumis et validé la fiche dans l'application, sous les signatures. */
+function Validation({ page }: { page: PageJournal | null }) {
+  const traces = [redigeePar(page) && `Rédigée par ${redigeePar(page)}`, valideePar(page) && `Conduite des travaux : ${valideePar(page)}`].filter(Boolean);
+  return traces.length > 0 ? <p className="mt-[1.5mm] text-[6.5pt] text-black/70">{traces.join(" · ")}</p> : null;
+}
 
 function Titre({ identite, projet, page, sousTitre }: Pick<PropsDocument, "identite" | "projet" | "page"> & { sousTitre?: string }) {
   return (
@@ -105,24 +114,11 @@ function Titre({ identite, projet, page, sousTitre }: Pick<PropsDocument, "ident
   );
 }
 
-function Signatures({ cases }: { cases: [string, string | null][] }) {
-  return (
-    <div className="mt-[5mm] grid gap-[3mm] text-[8pt] [break-inside:avoid]" style={{ gridTemplateColumns: `repeat(${cases.length}, 1fr)` }}>
-      {cases.map(([qui, trace]) => (
-        <div key={qui} className="flex h-[30mm] flex-col border border-black/50 px-[2mm] py-[1.5mm]">
-          <p className="font-bold leading-tight">{qui}</p>
-          {trace && <p className="mt-auto text-[6.5pt] text-black/70">{trace}</p>}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /**
  * « Fiche journalière de suivi des travaux », d'après le modèle papier du pôle
  * BTP, sur papier à en-tête : quatre rubriques en tableaux, trois signatures.
  */
-export function DocumentSuiviChantier({ identite, projet, page, fiche }: PropsDocument) {
+export function DocumentSuiviChantier({ identite, projet, page, fiche, cases }: PropsDocument) {
   const vierge = page === null;
   const effectif = effectifFiche(fiche.personnel);
   return (
@@ -193,13 +189,8 @@ export function DocumentSuiviChantier({ identite, projet, page, fiche }: PropsDo
         minimum={vierge ? 8 : 3}
       />
       <Rubrique titre="4. Observations" texte={page?.observations} hauteur={vierge ? "50mm" : "30mm"} />
-      <Signatures
-        cases={[
-          ["Signature du chef de chantier", redigeePar(page)],
-          ["Signature du responsable du volet construction", valideePar(page)],
-          ["Signature du bailleur", null],
-        ]}
-      />
+      <GrilleVisas cases={cases ?? casesVierges(CIRCUITS_DEPART.suivi_chantier)} hauteur="30mm" className="mt-[5mm]" />
+      <Validation page={page} />
     </FeuilleA4>
   );
 }
@@ -212,7 +203,7 @@ const designationMateriau = (m: PageJournal["materiels"][number]) => `${m.design
  * Les effectifs et les matériaux comptés dans l'application se rangent sous
  * les moyens ; sécurité et décisions ne s'impriment que si elles sont remplies.
  */
-export function DocumentJournalChantier({ identite, projet, page, fiche }: PropsDocument) {
+export function DocumentJournalChantier({ identite, projet, page, fiche, cases }: PropsDocument) {
   const vierge = page === null;
   const effectifs = page
     ? (
@@ -291,12 +282,8 @@ export function DocumentJournalChantier({ identite, projet, page, fiche }: Props
       {page?.decisions && <Rubrique titre="Décisions" texte={page.decisions} hauteur="8mm" />}
       <Rubrique titre="Observations faites à l'entreprise" texte={fiche.observationsEntreprise} hauteur={vierge ? "40mm" : "20mm"} />
       <Rubrique titre="Observations diverses sur le déroulement des travaux" texte={page?.observations} hauteur={vierge ? "40mm" : "20mm"} />
-      <Signatures
-        cases={[
-          ["Visa d'entreprise", redigeePar(page)],
-          ["Visa du maître d'œuvre", valideePar(page)],
-        ]}
-      />
+      <GrilleVisas cases={cases ?? casesVierges(CIRCUITS_DEPART.journal_chantier)} hauteur="30mm" className="mt-[5mm]" />
+      <Validation page={page} />
     </FeuilleA4>
   );
 }

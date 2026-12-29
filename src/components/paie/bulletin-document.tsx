@@ -8,6 +8,8 @@ import { nombreEnLettres } from "@/lib/lettres";
 import { chargesPatronalesDe, finDeMois, libelleMois, libelleParts, lignesDuBulletin, taxesEmployeurDe } from "@/modules/paie/calcul";
 import type { bulletinDetail, complementsBulletin } from "@/modules/paie/requetes";
 import { CIVILITES, PAIEMENTS_SALAIRE } from "@/modules/personnes/calcul";
+import { GrilleVisas, ZoneVisa } from "@/components/signatures/grille-visas";
+import type { CaseImprimee } from "@/modules/documents/visas/regles";
 
 type Detail = NonNullable<Awaited<ReturnType<typeof bulletinDetail>>>;
 type Complements = Awaited<ReturnType<typeof complementsBulletin>>;
@@ -68,7 +70,7 @@ interface Ligne {
  * rubriques avec parts salariale et patronale, cumuls et congés, net en
  * chiffres et en lettres, signatures.
  */
-export function BulletinDocument({ detail, identite, complements }: { detail: Detail; identite: IdentiteEntreprise; complements: Complements }) {
+export function BulletinDocument({ detail, identite, complements, visas = [] }: { detail: Detail; identite: IdentiteEntreprise; complements: Complements; visas?: CaseImprimee[] }) {
   const { bulletin: b, periode } = detail;
   const bareme = periode.baremeApplique!;
   const { salarie: s, cumuls, conges } = complements;
@@ -283,18 +285,23 @@ export function BulletinDocument({ detail, identite, complements }: { detail: De
         <div>
           <p className="font-bold underline">L&apos;Employeur</p>
           <p>{identite.nom}</p>
-          <div className="mx-auto mt-[2mm] h-[13mm] w-[70mm]" aria-label="Signature et cachet de l'employeur" />
+          <div className="mx-auto mt-[1mm] flex h-[14mm] w-[70mm]" aria-label="Signature et cachet de l'employeur">
+            <ZoneVisa c={visas.find((x) => x.place === "employeur")} className="flex-1" />
+          </div>
         </div>
         <div>
           <p className="font-bold underline">Le Salarié</p>
           <p>Pour acquit</p>
-          <div className="mx-auto mt-[2mm] h-[13mm] w-[70mm]" aria-label="Signature du salarié" />
+          <div className="mx-auto mt-[1mm] flex h-[14mm] w-[70mm]" aria-label="Signature du salarié">
+            <ZoneVisa c={visas.find((x) => x.place === "salarie")} className="flex-1" />
+          </div>
           <p className="font-semibold">
             {civilite}
             {b.nom}
           </p>
         </div>
       </div>
+      <GrilleVisas cases={visas.filter((x) => x.place !== "employeur" && x.place !== "salarie")} hauteur="22mm" className="mt-[2mm]" />
     </FeuilleA4>
   );
 }

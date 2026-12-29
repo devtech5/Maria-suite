@@ -9,6 +9,10 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { identiteEntreprise } from "@/lib/identite";
 import { courrierDe } from "@/modules/documents/courriers";
+import { BarreVisas } from "@/components/signatures/barre-visas";
+import { attenduSur, visasDeFiche } from "@/modules/documents/visas/ecran";
+import { ficheCourrier } from "@/modules/documents/visas/fiches";
+import { titulairesVisas } from "@/modules/documents/visas/postes";
 
 export const metadata: Metadata = { title: "Courrier" };
 
@@ -23,10 +27,12 @@ export default async function ImpressionCourrier({ params }: { params: Promise<{
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const session = await exigerEntreprise();
-  if (!(await peut("documents.consulter"))) notFound();
   const [courrier, identite] = await Promise.all([courrierDe(session.organizationId, id), identiteEntreprise(session.organizationId)]);
   if (!courrier) notFound();
+  const visee = ficheCourrier(await titulairesVisas(session.organizationId), courrier);
+  if (!(await peut("documents.consulter")) && !(await attenduSur(visee))) notFound();
 
+  const etat = await visasDeFiche(visee);
   return (
     <main className="min-h-dvh bg-[var(--fond)] py-6 print:bg-white print:py-0">
       <div className="mx-auto mb-4 flex max-w-[210mm] items-center justify-between gap-3 px-4 print:hidden">
@@ -35,8 +41,11 @@ export default async function ImpressionCourrier({ params }: { params: Promise<{
         </BoutonRetour>
         <BoutonImprimer />
       </div>
+      <div className="px-4 print:hidden">
+        <BarreVisas etat={etat} />
+      </div>
       <ApercuA4>
-        <CourrierDocument courrier={courrier} identite={identite} />
+        <CourrierDocument courrier={courrier} identite={identite} cases={etat.cases} />
       </ApercuA4>
     </main>
   );

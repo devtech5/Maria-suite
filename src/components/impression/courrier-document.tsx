@@ -1,3 +1,5 @@
+import { GrilleVisas, ZoneVisa } from "@/components/signatures/grille-visas";
+import type { CaseImprimee } from "@/modules/documents/visas/regles";
 import { PapierEnTete, TitreDocument, PiedDocument } from "@/components/impression/entete-document";
 import { FeuilleA4 } from "@/components/impression/feuille-a4";
 import type { IdentiteEntreprise } from "@/lib/identite";
@@ -43,7 +45,8 @@ export interface ContenuCourrier {
  * Sans dépendance serveur : le même composant sert à l'aperçu pendant la
  * saisie et à l'impression.
  */
-export function CourrierDocument({ courrier, identite }: { courrier: ContenuCourrier; identite: IdentiteEntreprise }) {
+export function CourrierDocument({ courrier, identite, cases = [] }: { courrier: ContenuCourrier; identite: IdentiteEntreprise; cases?: CaseImprimee[] }) {
+  const signataire = cases.find((x) => x.place === "signataire");
   const destinataire = lignesDe(courrier.destinataire);
   const paragraphes = paragraphesDe(courrier.corps);
   const pile = estPoliceCourrier(courrier.police) ? POLICES_COURRIER[courrier.police].pile : null;
@@ -93,9 +96,11 @@ export function CourrierDocument({ courrier, identite }: { courrier: ContenuCour
           className="ml-auto mt-[7.5mm] w-fit min-w-[53mm] max-w-[90mm] text-center font-semibold [break-inside:avoid]"
           style={{ fontSize: tailles.corps }}
         >
+          {signataire?.visa && !signataire.visa.perimee && <ZoneVisa c={signataire} className="ml-auto h-[24mm] w-[60mm]" />}
           <p>{courrier.signataire}</p>
           {courrier.fonction && <p className="font-medium text-[#5b6b7c]">{courrier.fonction}</p>}
         </div>
+        <GrilleVisas cases={cases.filter((x) => x.place !== "signataire")} />
       </div>
     </FeuilleA4>
   );

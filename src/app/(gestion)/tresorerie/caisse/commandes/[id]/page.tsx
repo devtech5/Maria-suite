@@ -10,10 +10,13 @@ import { peut } from "@/lib/droits/garde";
 import { fmt } from "@/lib/format";
 import { identiteEntreprise } from "@/lib/identite";
 import { montantEnLettres } from "@/lib/lettres";
-import { clePoste } from "@/modules/personnes/postes";
-import { titulairesDesPostes } from "@/modules/personnes/referentiel-postes";
 import { decompteCommande, libelleRemise, regrouperParRubrique, rubriqueEnPhrase, type RemiseCommande, type StatutCommandeInterne } from "@/modules/tresorerie/commandes-internes";
 import { commandeInterne } from "@/modules/tresorerie/requetes-commandes-internes";
+import { BarreVisas } from "@/components/signatures/barre-visas";
+import { GrilleVisas } from "@/components/signatures/grille-visas";
+import { attenduSur, visasDeFiche } from "@/modules/documents/visas/ecran";
+import { ficheCommandeInterne } from "@/modules/documents/visas/fiches";
+import { titulairesVisas } from "@/modules/documents/visas/postes";
 
 export const metadata: Metadata = { title: "Bon de commande interne" };
 
@@ -29,18 +32,8 @@ const STATUT: Record<StatutCommandeInterne, string> = {
   annule: "Annulé",
 };
 
-/** Les postes dont les titulaires visent le bon : leur nom s'imprime dans la case. */
-const POSTE_COMPTABLE = "Comptable";
-const POSTE_PDG = "PDG";
-
 /** Remise d'une ligne, dans sa colonne : « 10 % » ou le montant, sans devise (portée par l'en-tête). */
 const remiseEnColonne = (r: RemiseCommande) => (r.mode === "pourcentage" ? libelleRemise(r) : fmt(r.valeur));
-
-/** Ce qui reste à porter à la main dans la case : le nom quand le logiciel ne le connaît pas. */
-function mentionVisa(nomConnu: boolean, cachet: boolean): string {
-  if (nomConnu) return cachet ? "Signature et cachet" : "Signature";
-  return cachet ? "Nom, signature et cachet" : "Nom et signature";
-}
 
 /**
  * Bon de commande interne au format A4, affiché DANS l'application : la
@@ -64,30 +57,26 @@ export default async function ApercuCommandeInterne({ params }: PageProps<"/tres
     peut("tresorerie.commande.administrer"),
   ]);
   const voitTout = consulter || approuver || administrer;
-  if (!voitTout && !demander) notFound();
 
   const [c, identite, titulaires] = await Promise.all([
-    commandeInterne(session.organizationId, session.userId, voitTout, id),
+    commandeInterne(session.organizationId, session.userId, true, id),
     identiteEntreprise(session.organizationId),
-    titulairesDesPostes(session.organizationId, [POSTE_COMPTABLE, POSTE_PDG]),
+    titulairesVisas(session.organizationId),
   ]);
   if (!c) notFound();
+  const visee = ficheCommandeInterne(titulaires, c);
+  if (!voitTout && !(demander && c.demandeParUserId === session.userId) && !(await attenduSur(visee))) notFound();
   const rubriques = regrouperParRubrique(c.lignes);
   const avecSousTotaux = rubriques.length > 1;
   const decompte = decompteCommande(c.lignes, c.remise);
   const avecRemiseLignes = c.lignes.some((l) => l.remise);
   const colonnes = avecRemiseLignes ? 5 : 4;
   const nul = c.statut === "annule" || c.statut === "rejete";
-  const dateVisa = c.approuveLe ?? c.demandeLe;
-
-  const signataires = [
-    { qui: "Le bénéficiaire", nom: c.beneficiaire, date: c.demandeLe, cachet: false },
-    { qui: "La Comptable", nom: titulaires.get(clePoste(POSTE_COMPTABLE)) ?? null, date: dateVisa, cachet: false },
-    { qui: "La PDG", nom: titulaires.get(clePoste(POSTE_PDG)) ?? null, date: dateVisa, cachet: true },
-  ];
 
   const cellule = "px-[1.5mm] py-[0.8mm]";
   const filetTete = { background: identite.couleur };
+
+  const etat = await visasDeFiche(visee);
 
   return (
     <>
@@ -95,6 +84,7 @@ export default async function ApercuCommandeInterne({ params }: PageProps<"/tres
         <BoutonRetour href="/tresorerie/caisse/commandes">Bons de commande internes</BoutonRetour>
         <BoutonImprimer />
       </div>
+      <BarreVisas etat={etat} />
       <ApercuA4>
         <FeuilleA4 entete={<PapierEnTete identite={identite} />} pied={<PiedDocument identite={identite} />}>
           <TitreDocument identite={identite}>
@@ -182,16 +172,7 @@ export default async function ApercuCommandeInterne({ params }: PageProps<"/tres
 
           {c.notes && <p className="mt-[3mm] whitespace-pre-line text-[9pt]">{c.notes}</p>}
 
-          <section className="mt-[5mm] grid grid-cols-3 gap-[5mm] text-[9pt] [break-inside:avoid]" aria-label="Signatures">
-            {signataires.map((s) => (
-              <div key={s.qui} className="flex h-[30mm] flex-col border border-black/40 px-[2.5mm] py-[1.5mm]">
-                <p className="font-bold">{s.qui}</p>
-                {s.nom && <p className="text-[8.5pt]">{s.nom}</p>}
-                <p className="text-[8.5pt]">Date : {JOUR.format(s.date)}</p>
-                <p className="text-[7.5pt] text-black/60">{mentionVisa(s.nom !== null, s.cachet)}</p>
-              </div>
-            ))}
-          </section>
+          <GrilleVisas cases={etat.cases} hauteur="30mm" />
         </FeuilleA4>
       </ApercuA4>
     </>

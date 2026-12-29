@@ -1002,6 +1002,38 @@ tâches (`src/modules/taches/mise-en-forme.ts`), rendue en éléments React.
 - Signature électronique SIMPLE, non qualifiée : l'écran et le certificat le
   disent, ne pas l'effacer.
 
+## Signer les fiches de l'application
+
+Demande de la direction (29 décembre 2026) : toute fiche générée qui porte
+une case de signature se signe à l'écran, dans l'ordre de la hiérarchie, et
+s'imprime toujours pour être signée à la main.
+`src/modules/documents/visas/` : `regles.ts` (pur, testé : types de fiche,
+`CIRCUITS_DEPART`, qui signe quoi), `postes.ts` (titulaires d'après le
+Personnel, supérieur d'après l'organigramme), `fiches.ts` (une fonction par
+type), `donnees.ts` (base), `attente.ts` (à signer, rappels), `registre.ts`.
+
+- **Une nouvelle fiche avec une case de signature** : son type dans
+  `TYPES_FICHE`, ses cases dans `CIRCUITS_DEPART`, sa fonction dans
+  `fiches.ts`, puis `visasDeFiche` + `BarreVisas` dans sa page et
+  `GrilleVisas` (ou `ZoneVisa`) dans son document. Une fiche vierge passe
+  `casesVierges` : elle reste sur papier.
+- `faits` = le FOND de la fiche, jamais son avancement. Son empreinte est
+  celle de la signature : la fiche corrigée, la signature devient périmée, ne
+  s'imprime plus et se redemande.
+- La page vérifie le droit de lire, PUIS appelle `visasDeFiche`, qui remet un
+  billet scellé d'une heure par case ; l'action `signerFiche` n'accepte que ce
+  billet. `attenduSur` ouvre la lecture à qui doit signer.
+- Une case revient au titulaire du poste ; à défaut, qui a le droit signe
+  « P/o », sauf s'il a déjà signé cette fiche ou en tient une autre case.
+  « Faire signer ici » recueille la signature d'une personne présente (`recueillie_par_user_id`).
+- Circuits réglables par la direction sur `/signatures/circuits`
+  (`circuits_signature`, `peutReglerCircuits`) : ordre, cases, postes ajoutés.
+  Une case sans titulaire doté d'un compte n'arrête pas les suivantes.
+- `signatures_fiches` ne se réécrit pas : retirer (motif) ou re-signer pose
+  `retiree_le`. Registre `/signatures` (fiches, documents déposés, PV) : tout
+  avec `documents.signature.registre`, sinon les siennes ; l'objet d'un PV
+  confidentiel reste caché. Impression `/imprimer/registre-signatures`.
+
 ## Situations de travaux
 
 `src/modules/projets/situations*.ts` (règles pures dans

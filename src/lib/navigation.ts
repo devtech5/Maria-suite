@@ -178,6 +178,7 @@ export const GROUPES_MODULES: GroupeModules[] = [
       { href: "/archives/dossiers", racine: "/archives/dossiers", icone: "archives", libelle: "Dossiers", description: "Dossiers partagés de l'entreprise.", droit: "archives.consulter" },
       { href: "/documents", racine: "/documents", icone: "documents", libelle: "Fichiers", description: "Pièces rattachées aux fiches et leurs échéances.", droit: "documents.consulter" },
       { href: "/documents/signatures", racine: "/documents/signatures", icone: "documents", libelle: "Signatures", description: "Faire signer un document au doigt, en interne ou par un prestataire, avec certificat de preuve.", droit: "documents.signature.demander" },
+      { href: "/signatures", racine: "/signatures", icone: "documents", libelle: "Documents signés", description: "Le registre de tout ce qui a été signé : fiches, documents déposés, procès-verbaux.", droit: "documents.signature.signer" },
       { href: "/transmissions", racine: "/transmissions", icone: "transmissions", libelle: "Transmissions", description: "Bordereaux de transmission : entre services, vers une entreprise, ou attendus d'elle.", droit: "transmissions.emettre" },
       { href: "/courrier", racine: "/courrier", icone: "courrier", libelle: "Courrier et colis", description: "Registre des plis arrivés et partis, imputation, décharges.", droit: "courrier.consulter" },
     ],

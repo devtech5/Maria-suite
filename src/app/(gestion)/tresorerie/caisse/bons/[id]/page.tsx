@@ -10,10 +10,13 @@ import { peut } from "@/lib/droits/garde";
 import { fmt } from "@/lib/format";
 import { identiteEntreprise } from "@/lib/identite";
 import { montantEnLettres } from "@/lib/lettres";
-import { clePoste } from "@/modules/personnes/postes";
-import { titulairesDesPostes } from "@/modules/personnes/referentiel-postes";
 import { NATURES_BON } from "@/modules/tresorerie/calcul";
 import { bonCaisse, type BonVue } from "@/modules/tresorerie/requetes";
+import { BarreVisas } from "@/components/signatures/barre-visas";
+import { GrilleVisas } from "@/components/signatures/grille-visas";
+import { attenduSur, visasDeFiche } from "@/modules/documents/visas/ecran";
+import { ficheBonCaisse } from "@/modules/documents/visas/fiches";
+import { titulairesVisas } from "@/modules/documents/visas/postes";
 
 export const metadata: Metadata = { title: "Bon de caisse" };
 
@@ -30,16 +33,6 @@ const STATUT: Record<BonVue["statut"], string> = {
   decaisse: "Décaissé",
   annule: "Annulé",
 };
-
-/** Les postes dont les titulaires visent le bon : leur nom s'imprime dans la case. */
-const POSTE_COMPTABLE = "Comptable";
-const POSTE_PDG = "PDG";
-
-/** Ce qui reste à porter à la main dans la case : le nom quand le logiciel ne le connaît pas. */
-function mentionVisa(nomConnu: boolean, cachet: boolean): string {
-  if (nomConnu) return cachet ? "Signature et cachet" : "Signature";
-  return cachet ? "Nom, signature et cachet" : "Nom et signature";
-}
 
 /**
  * Bon de caisse au format A4, affiché DANS l'application : la coque de
@@ -67,17 +60,17 @@ export default async function ApercuBonCaisse({ params }: PageProps<"/tresorerie
     peut("tresorerie.bon.administrer"),
   ]);
   const voitTout = consulter || approuver || administrer;
-  if (!voitTout && !demander) notFound();
 
   const [bon, identite, titulaires] = await Promise.all([
-    bonCaisse(session.organizationId, session.userId, voitTout, id),
+    bonCaisse(session.organizationId, session.userId, true, id),
     identiteEntreprise(session.organizationId),
-    titulairesDesPostes(session.organizationId, [POSTE_COMPTABLE, POSTE_PDG]),
+    titulairesVisas(session.organizationId),
   ]);
   if (!bon) notFound();
+  const visee = ficheBonCaisse(titulaires, bon);
+  if (!voitTout && !(demander && bon.demandeParUserId === session.userId) && !(await attenduSur(visee))) notFound();
   const nature = NATURES_BON[bon.nature];
   const nul = bon.statut === "annule" || bon.statut === "rejete";
-  const dateVisa = bon.approuveLe ?? bon.demandeLe;
 
   const lignes: { titre: string; valeur: string }[] = [
     { titre: "Caisse", valeur: bon.caisse },
@@ -94,11 +87,7 @@ export default async function ApercuBonCaisse({ params }: PageProps<"/tresorerie
   if (bon.decaisseLe) lignes.push({ titre: "Décaissé le", valeur: MOMENT.format(bon.decaisseLe) });
   if (bon.ecriture) lignes.push({ titre: "Écriture comptable", valeur: bon.ecriture });
 
-  const signataires = [
-    { qui: "Le bénéficiaire", nom: bon.beneficiaire, date: bon.decaisseLe ?? bon.demandeLe, mention: "« Reçu la somme ci-dessus » et signature" },
-    { qui: "La Comptable", nom: titulaires.get(clePoste(POSTE_COMPTABLE)) ?? null, date: dateVisa, mention: null, cachet: false },
-    { qui: "La PDG", nom: titulaires.get(clePoste(POSTE_PDG)) ?? null, date: dateVisa, mention: null, cachet: true },
-  ];
+  const etat = await visasDeFiche(visee);
 
   return (
     <>
@@ -106,6 +95,7 @@ export default async function ApercuBonCaisse({ params }: PageProps<"/tresorerie
         <BoutonRetour href="/tresorerie/caisse">Caisse de dépenses</BoutonRetour>
         <BoutonImprimer />
       </div>
+      <BarreVisas etat={etat} />
       <ApercuA4>
         <FeuilleA4 entete={<PapierEnTete identite={identite} />} pied={<PiedDocument identite={identite} />}>
           <TitreDocument identite={identite}>
@@ -140,16 +130,7 @@ export default async function ApercuBonCaisse({ params }: PageProps<"/tresorerie
 
           {bon.justificatifNom && <p className="mt-[3mm] text-[9pt] text-black/60">Justificatif joint dans Maria Suite : {bon.justificatifNom}</p>}
 
-          <section className="mt-[6mm] grid grid-cols-3 gap-[5mm] text-[9pt] [break-inside:avoid]" aria-label="Signatures">
-            {signataires.map((s) => (
-              <div key={s.qui} className="flex h-[32mm] flex-col border border-black/40 px-[2.5mm] py-[1.5mm]">
-                <p className="font-bold">{s.qui}</p>
-                {s.nom && <p className="text-[8.5pt]">{s.nom}</p>}
-                <p className="text-[8.5pt]">Date : {JOUR.format(s.date)}</p>
-                <p className="text-[7.5pt] text-black/60">{s.mention ?? mentionVisa(s.nom !== null, s.cachet ?? false)}</p>
-              </div>
-            ))}
-          </section>
+          <GrilleVisas cases={etat.cases} hauteur="32mm" />
         </FeuilleA4>
       </ApercuA4>
     </>

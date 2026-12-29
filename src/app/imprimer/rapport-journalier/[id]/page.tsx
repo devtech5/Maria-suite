@@ -11,6 +11,10 @@ import { droitsActifs } from "@/lib/droits/garde";
 import { identiteEntreprise } from "@/lib/identite";
 import { moduleOuvert } from "@/lib/modules/garde";
 import { rapportComplet, subordonnesDe } from "@/modules/taches/rapports";
+import { BarreVisas } from "@/components/signatures/barre-visas";
+import { visasDeFiche } from "@/modules/documents/visas/ecran";
+import { ficheRapportJournalier } from "@/modules/documents/visas/fiches";
+import { titulairesVisas } from "@/modules/documents/visas/postes";
 
 export const metadata: Metadata = { title: "Rapport journalier des tâches" };
 
@@ -33,14 +37,18 @@ export default async function RapportJournalierImprime({ params }: { params: Pro
   if (!sien && rapport.statut === "brouillon") notFound();
   const identite = await identiteEntreprise(org);
 
+  const etat = await visasDeFiche(ficheRapportJournalier(await titulairesVisas(org), rapport));
   return (
     <main className="min-h-dvh bg-[var(--fond)] py-6 print:bg-white print:py-0">
       <div className="mx-auto mb-4 flex max-w-[210mm] items-center justify-between gap-3 px-4 print:hidden">
         <BoutonRetour href={sien ? "/taches/rapport" : `/taches/rapports/${rapport.id}`}>Rapport</BoutonRetour>
         <BoutonImprimer />
       </div>
+      <div className="px-4 print:hidden">
+        <BarreVisas etat={etat} />
+      </div>
       <ApercuA4>
-        <DocumentRapportJournalier identite={identite} rapport={rapport} />
+        <DocumentRapportJournalier identite={identite} rapport={rapport} cases={etat.cases} />
       </ApercuA4>
     </main>
   );

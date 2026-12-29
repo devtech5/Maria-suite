@@ -3,6 +3,8 @@ import { FeuilleA4 } from "@/components/impression/feuille-a4";
 import type { IdentiteEntreprise } from "@/lib/identite";
 import { dateLongue, texteAttestation } from "@/modules/personnes/attestations";
 import type { AttestationTravail } from "@/modules/personnes/attestations-donnees";
+import { GrilleVisas, ZoneVisa } from "@/components/signatures/grille-visas";
+import type { CaseImprimee } from "@/modules/documents/visas/regles";
 
 /**
  * L'attestation de travail sur papier à en-tête : numéro, texte figé à la
@@ -10,7 +12,7 @@ import type { AttestationTravail } from "@/modules/personnes/attestations-donnee
  * annulée s'imprime barrée de la mention, pour qu'aucune copie ne circule
  * comme valable.
  */
-export function DocumentAttestationTravail({ identite, attestation: a }: { identite: IdentiteEntreprise; attestation: AttestationTravail }) {
+export function DocumentAttestationTravail({ identite, attestation: a, cases = [] }: { identite: IdentiteEntreprise; attestation: AttestationTravail; cases?: CaseImprimee[] }) {
   const paragraphes = texteAttestation({ ...a, entreprise: identite.nom });
 
   return (
@@ -40,9 +42,12 @@ export function DocumentAttestationTravail({ identite, attestation: a }: { ident
 
       <div className="mt-[8mm] ml-auto w-[80mm] text-center text-[10pt]">
         <p className="font-semibold">{a.signataireQualite}</p>
-        <div className="mt-[3mm] h-[32mm] border border-dashed border-black/40" aria-label="Signature et cachet" />
+        <div className="mt-[3mm] flex h-[32mm] border border-dashed border-black/40 p-[1mm]" aria-label="Signature et cachet">
+          <ZoneVisa c={cases.find((x) => x.place === "employeur")} className="flex-1" />
+        </div>
         <p className="mt-[2mm] font-semibold">{a.signataireNom}</p>
       </div>
+      <GrilleVisas cases={cases.filter((x) => x.place !== "employeur")} />
     </FeuilleA4>
   );
 }

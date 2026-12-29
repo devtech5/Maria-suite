@@ -9,8 +9,6 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { fmt } from "@/lib/format";
 import { identiteEntreprise } from "@/lib/identite";
 import { montantEnLettres } from "@/lib/lettres";
-import { clePoste } from "@/modules/personnes/postes";
-import { titulairesDesPostes } from "@/modules/personnes/referentiel-postes";
 import { LIBELLE_NATURE_COMPTE } from "@/modules/tresorerie/calcul";
 import { tableauDeCaisse } from "@/modules/tresorerie/mouvements";
 import { listerComptes } from "@/modules/tresorerie/requetes";
@@ -18,6 +16,11 @@ import { releveCompte } from "@/modules/tresorerie/requetes-mouvements";
 
 import { libelleChamp } from "../../champs";
 import { OngletsCaisse, voitTableauCaisse } from "../onglets-caisse";
+import { BarreVisas } from "@/components/signatures/barre-visas";
+import { GrilleVisas } from "@/components/signatures/grille-visas";
+import { visasDeFiche } from "@/modules/documents/visas/ecran";
+import { ficheTableauCaisse } from "@/modules/documents/visas/fiches";
+import { titulairesVisas } from "@/modules/documents/visas/postes";
 
 export const metadata: Metadata = { title: "Tableau de caisse" };
 
@@ -28,19 +31,10 @@ const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit"
 const JOUR_LONG = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const date = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
-const POSTE_COMPTABLE = "Comptable";
-const POSTE_PDG = "PDG";
-
 /** Le solde en lettres ; un solde négatif (caisse à découvert) se lit « moins … ». */
 function enLettres(montant: number): string {
   const texte = montantEnLettres(Math.abs(montant));
   return montant < 0 ? `moins ${texte.charAt(0).toLowerCase()}${texte.slice(1)}` : texte;
-}
-
-/** Ce qui reste à porter à la main dans la case : le nom quand le logiciel ne le connaît pas. */
-function mentionVisa(nomConnu: boolean, cachet: boolean): string {
-  if (nomConnu) return cachet ? "Signature et cachet" : "Signature";
-  return cachet ? "Nom, signature et cachet" : "Nom et signature";
 }
 
 /**
@@ -85,18 +79,15 @@ export default async function PageTableauCaisse({ searchParams }: PageProps<"/tr
   const [releve, identite, titulaires] = await Promise.all([
     releveCompte(session.organizationId, caisse.id, du, au),
     identiteEntreprise(session.organizationId),
-    titulairesDesPostes(session.organizationId, [POSTE_COMPTABLE, POSTE_PDG]),
+    titulairesVisas(session.organizationId),
   ]);
   if (!releve) redirect("/tresorerie/caisse/tableau");
   const jours = tableauDeCaisse(releve.ouverture, releve.lignes);
 
-  const signataires = [
-    { qui: "Le caissier", nom: caisse.responsable, cachet: false },
-    { qui: "La Comptable", nom: titulaires.get(clePoste(POSTE_COMPTABLE)) ?? null, cachet: false },
-    { qui: "La PDG", nom: titulaires.get(clePoste(POSTE_PDG)) ?? null, cachet: true },
-  ];
   const cellule = "px-[1.5mm] py-[0.8mm]";
   const nombre = `${cellule} text-right tabular-nums`;
+
+  const etat = await visasDeFiche(ficheTableauCaisse(titulaires, caisse, du, au, releve));
 
   return (
     <>
@@ -128,6 +119,7 @@ export default async function PageTableauCaisse({ searchParams }: PageProps<"/tr
         </form>
       </div>
 
+      <BarreVisas etat={etat} />
       <ApercuA4>
         <FeuilleA4 entete={<PapierEnTete identite={identite} />} pied={<PiedDocument identite={identite} />}>
           <TitreDocument identite={identite}>
@@ -215,16 +207,7 @@ export default async function PageTableauCaisse({ searchParams }: PageProps<"/tr
             </p>
           </div>
 
-          <section className="mt-[6mm] grid grid-cols-3 gap-[5mm] text-[9pt] [break-inside:avoid]" aria-label="Signatures">
-            {signataires.map((s) => (
-              <div key={s.qui} className="flex h-[30mm] flex-col border border-black/40 px-[2.5mm] py-[1.5mm]">
-                <p className="font-bold">{s.qui}</p>
-                {s.nom && <p className="text-[8.5pt]">{s.nom}</p>}
-                <p className="text-[8.5pt]">Date : {JOUR.format(date(au))}</p>
-                <p className="text-[7.5pt] text-black/60">{mentionVisa(s.nom !== null, s.cachet)}</p>
-              </div>
-            ))}
-          </section>
+          <GrilleVisas cases={etat.cases} hauteur="30mm" />
         </FeuilleA4>
       </ApercuA4>
     </>
