@@ -28,6 +28,13 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Les courriers ont quitté le module Documents : les liens déjà envoyés suivent.
+  async redirects() {
+    return [
+      { source: "/documents/courriers", destination: "/courriers/tous", permanent: false },
+      { source: "/documents/courriers/:id", destination: "/courriers/:id", permanent: false },
+    ];
+  },
   experimental: {
     // 15 Mo par fichier et 100 Mo par envoi de plusieurs fichiers
     // (`src/lib/taille-fichiers.ts`) ; le mégaoctet de plus couvre
