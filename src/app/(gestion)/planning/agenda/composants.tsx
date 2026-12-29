@@ -63,6 +63,9 @@ export function ActionsAgenda({ saisie }: { saisie: Saisie }) {
       <Link href="/planning/agenda/programmes" className={`${SECONDAIRE} flex items-center`}>
         Programmes de la semaine
       </Link>
+      <Link href="/planning/agenda/suivi" className={`${SECONDAIRE} flex items-center`}>
+        Suivi des décisions
+      </Link>
       <button type="button" onClick={() => setOuverture({ genre: "nouveau", urgent: false })} className={SECONDAIRE}>
         Rendez-vous
       </button>
