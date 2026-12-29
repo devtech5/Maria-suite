@@ -73,6 +73,9 @@ export const LIBELLE_OBJECTIF: Record<CleObjectif, string> = {
   devis: "Devis émis",
 };
 
+/** Pour une tête de colonne. */
+export const LIBELLE_OBJECTIF_COURT: Record<CleObjectif, string> = { visitesChantier: "Visites", rendezVous: "RDV", rdvPrescripteurs: "Prescr.", appels: "Appels", opportunites: "Opport.", devis: "Devis" };
+
 /** Les objectifs de la feuille de route, valables tant que la Gérance n'en a pas fixé d'autres. */
 export const OBJECTIFS_DEPART: Objectifs = { visitesChantier: 8, rendezVous: 10, rdvPrescripteurs: 2, appels: 20, opportunites: 2, devis: 3 };
 /** Part des devis qui doit aboutir, en pourcentage. */

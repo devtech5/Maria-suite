@@ -8,7 +8,7 @@ import { CompteRenduSuivi } from "@/components/crm/gestes";
 import { EnTetePage, EtatVide, Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
 import { fmt, fmtDateIso, fmtPeriode } from "@/lib/format";
 import { accesActivite } from "@/modules/activite-commerciale/acces";
-import { CLES_OBJECTIF, LIBELLE_OBJECTIF, estLundi, finSemaine, lundiDe } from "@/modules/activite-commerciale/regles";
+import { CLES_OBJECTIF, LIBELLE_OBJECTIF, LIBELLE_OBJECTIF_COURT, estLundi, finSemaine, lundiDe } from "@/modules/activite-commerciale/regles";
 import { chiffresSemaine, commerciauxSuivis, journalDe, objectifsDe, optionsJournal } from "@/modules/activite-commerciale/requetes";
 import { aujourdhuiPour } from "@/modules/crm/requetes";
 import { LIBELLE_CANAL } from "@/modules/prospection/regles";
@@ -94,7 +94,9 @@ export default async function PageActivite({ searchParams }: PageProps<"/commerc
                   <Th>Commercial</Th>
                   {CLES_OBJECTIF.map((cle) => (
                     <Th key={cle} aligne="droite">
-                      {LIBELLE_OBJECTIF[cle]}
+                      <abbr title={LIBELLE_OBJECTIF[cle]} className="no-underline">
+                        {LIBELLE_OBJECTIF_COURT[cle]}
+                      </abbr>
                     </Th>
                   ))}
                   <Th aligne="droite">Gagné</Th>

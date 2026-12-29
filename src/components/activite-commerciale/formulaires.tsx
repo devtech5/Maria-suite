@@ -42,7 +42,7 @@ import type { ChantierRepere } from "@/modules/activite-commerciale/schema";
 import { LIBELLE_CANAL, type Canal } from "@/modules/prospection/regles";
 import { METIERS_BTP } from "@/modules/tiers/informations";
 
-const ZONE = `${CLASSE_CHAMP} h-auto py-2`;
+const ZONE = `${CLASSE_CHAMP} h-auto! py-2`;
 const LIEN = "text-xs font-semibold text-marque-600 hover:underline disabled:opacity-50";
 
 interface Option {
@@ -272,7 +272,7 @@ export function GestesRepere({ repere, aujourdhui, commerciaux, clients, creerCl
       </Geste>
       {statut === "a_qualifier" && (
         <button type="button" disabled={op.enCours} onClick={() => op.lancer(() => qualifierRepere(repere.id))} className="h-9 rounded-lg border border-[var(--filet)] px-3 text-xs font-semibold hover:bg-[var(--surface-creuse)]">
-          Qualifié
+          Marquer qualifié
         </button>
       )}
       <Geste libelle="Modifier" titre={`Modifier ${repere.numero}`} bouton="Enregistrer" action={(d) => modifierRepere(repere.id, d)}>
