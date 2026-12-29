@@ -890,6 +890,20 @@ obligations en retard (`relancerApresReponse`, coque de gestion).
 `transmissions.recevoir` est dans `DROITS_DE_TOUS`. Bordereau A4 imprimable
 (`/imprimer/bordereau/[id]`) avec cases « remis par » / « reçu par » et QR.
 
+## Expression de besoins
+
+`src/modules/besoins/` (règles pures dans `regles.ts`). Un formulaire
+`EB-AAAA-NNNNN` (`document_sequences`, clé `expression_besoin`) porte
+plusieurs lignes (`lignes_besoin`), chacune adressée à un département
+(`services`). Le département d'un compte est celui de sa fiche au Personnel
+(`employees.service`), jamais recopié. Chaque ligne avance seule : en attente
+→ acceptée → fournie, ou refusée avec motif ; réorientée tant qu'elle attend ;
+annulée par le demandeur. Tout collaborateur du département répond, sauf à sa
+propre demande (`peutTraiter`) ; `besoins.superviser` répond pour tous et
+reçoit ce que personne d'autre ne peut traiter. `besoins.exprimer` est dans
+`DROITS_DE_TOUS`. Accepter n'engage pas d'argent : l'achat garde son circuit
+(bon de caisse, commande interne, Achats).
+
 ## Contacts : l'annuaire interne
 
 `src/modules/contacts/` (règles pures dans `regles.ts`). Tables

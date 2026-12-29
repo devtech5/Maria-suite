@@ -342,6 +342,19 @@ export const MODULES: ModuleDefinition[] = [
   },
 
   {
+    key: "besoins",
+    name: "Expression de besoins",
+    layer: "socle",
+    // En base : formulaires EB-AAAA-NNNNN de plusieurs lignes, chacune
+    // adressée à un département (services du Personnel) qui l'accepte, la
+    // refuse avec motif, la fournit ou la réoriente. Le demandeur suit
+    // chaque ligne. Accepter n'engage pas d'argent.
+    status: "en_cours",
+    requires: [],
+    description: "Chacun demande ce qu'il lui faut dans un seul formulaire ; chaque besoin part au département concerné, qui y répond.",
+  },
+
+  {
     key: "pv",
     name: "Procès-verbaux",
     layer: "socle",

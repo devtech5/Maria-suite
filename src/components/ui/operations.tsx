@@ -46,6 +46,7 @@ export function FormulaireRepliable({
   desactive,
   presentation = "modale",
   variante = "principal",
+  valider = "Enregistrer",
 }: {
   libelle: string;
   titre: string;
@@ -55,6 +56,8 @@ export function FormulaireRepliable({
   presentation?: Presentation;
   /** « discret » : petit bouton à bordure, pour une action posée sur une ligne de liste. */
   variante?: "principal" | "discret";
+  /** Libellé du bouton qui soumet : « Envoyer » quand la saisie part chez quelqu'un. */
+  valider?: string;
 }) {
   const [ouvert, setOuvert] = useState(false);
   const [modifie, setModifie] = useState(false);
@@ -131,7 +134,7 @@ export function FormulaireRepliable({
               disabled={enCours}
               className="h-cible rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white hover:bg-marque-700 disabled:opacity-50"
             >
-              {enCours ? "Enregistrement…" : "Enregistrer"}
+              {enCours ? "Enregistrement…" : valider}
             </button>
           </div>
         </form>
