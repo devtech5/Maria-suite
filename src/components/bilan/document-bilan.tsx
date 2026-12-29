@@ -49,7 +49,7 @@ export function DocumentBilan({ identite, bilan: b, etabliLe }: { identite: Iden
 
       <p className="mt-[4mm] text-[10pt]">
         <strong>Tendance générale : {LIBELLE_TENDANCE[t.tendance].toLowerCase()}.</strong>{" "}
-        {t.tendance === "inconnue" ? "Le point précédent n'est pas connu en entier : aucun écart n'est calculé." : `${t.mieux} en amélioration, ${t.stable} stable${t.stable > 1 ? "s" : ""}, ${t.moins} en recul.`}
+        {t.tendance === "inconnue" ? "Trop peu de chiffres se comparent au point précédent." : `${t.mieux} en amélioration, ${t.stable} stable${t.stable > 1 ? "s" : ""}, ${t.moins} en recul.`}
       </p>
       {(b.incomplete || b.couverture !== "complete") && <p className="mt-[1mm] text-[8pt] italic text-black/70">Les données de l&apos;application commencent le {fmtDateIso(b.debutDonnees)}.</p>}
       {mieux.length > 0 && <p className="mt-[1.5mm] text-[9pt]"><strong>S&apos;améliore :</strong> {mieux.join(" ; ")}.</p>}

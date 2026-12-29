@@ -263,6 +263,9 @@ export function comparer(cle: CleBilan, e: EntreeComparaison): Comparaison {
   return { ...base, avant, saisi: reprise, etat: "compare", ecart, pourcent, sens: juger(cle, ecart, pourcent) };
 }
 
+/** Sous ce nombre de chiffres comparés, l'entreprise entière n'a pas de tendance. */
+export const MINIMUM_TENDANCE = 6;
+
 export type Tendance = "progres" | "contraste" | "stable" | "recul" | "inconnue";
 export const LIBELLE_TENDANCE: Record<Tendance, string> = {
   progres: "En progrès",
@@ -281,13 +284,14 @@ export interface Bulletin {
 
 /**
  * La tendance compte les chiffres qui se jugent, chacun pour un. Il faut deux
- * fois plus de bonnes nouvelles que de mauvaises pour dire « en progrès ».
+ * fois plus de bonnes nouvelles que de mauvaises pour dire « en progrès ». Un
+ * chiffre resté à zéro ne compte pas : rien ne s'est passé, rien n'est stable.
  */
-export function bulletin(liste: readonly Comparaison[]): Bulletin {
-  const juges = liste.filter((c) => c.sens !== null && definition(c.cle).bon !== null);
+export function bulletin(liste: readonly Comparaison[], minimum = 1): Bulletin {
+  const juges = liste.filter((c) => c.sens !== null && definition(c.cle).bon !== null && !(c.valeur === 0 && c.avant === 0));
   const n = (s: Sens) => juges.filter((c) => c.sens === s).length;
   const [mieux, stable, moins] = [n("mieux"), n("stable"), n("moins_bien")];
-  const tendance: Tendance = juges.length === 0 ? "inconnue" : mieux + moins === 0 ? "stable" : mieux >= 2 * moins ? "progres" : moins >= 2 * mieux ? "recul" : "contraste";
+  const tendance: Tendance = juges.length < minimum ? "inconnue" : mieux + moins === 0 ? "stable" : mieux >= 2 * moins ? "progres" : moins >= 2 * mieux ? "recul" : "contraste";
   return { mieux, stable, moins, tendance };
 }
 

@@ -75,7 +75,7 @@ describe("les chiffres d'une période", () => {
   it("datent un départ du jour où il a été enregistré", async () => {
     const id = newId();
     await db.insert(employees).values({ id, organizationId: vide, matricule: "V1", nom: "Agent Parti", poste: "Agent", debut: "2024-01-01", actif: false });
-    await db.insert(auditLogs).values({ organizationId: vide, action: "salarie.sortir", entity: "salarie", entityId: id, createdAt: new Date(`${ajouterJours(J, -10)}T10:00:00Z`) });
+    await db.insert(auditLogs).values({ organizationId: vide, action: "salarie.sortir", entityId: id, createdAt: new Date(`${ajouterJours(J, -10)}T10:00:00Z`) });
     expect((await mesurer(vide, ajouterJours(J, -30), ajouterJours(J, -11))).mesures).toMatchObject({ effectif: 1, departs: 0 });
     expect((await mesurer(vide, ajouterJours(J, -10), J)).mesures).toMatchObject({ effectif: 0, departs: 1 });
   });

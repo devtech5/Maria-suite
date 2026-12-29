@@ -92,6 +92,9 @@ describe("tendance", () => {
     expect(bulletin(liste(3, 2)).tendance).toBe("contraste");
     expect(bulletin(liste(1, 2)).tendance).toBe("recul");
     expect(bulletin([comparer("projets_livres", e(1, 1))]).tendance).toBe("stable");
+    // Resté à zéro : rien à juger. Et trop peu de chiffres ne font pas une tendance.
+    expect(bulletin([comparer("projets_livres", e(0, 0))]).tendance).toBe("inconnue");
+    expect(bulletin(liste(1, 2), 6).tendance).toBe("inconnue");
     // Un chiffre neutre ne vote pas.
     expect(bulletin([comparer("effectif", e(5, 1))]).tendance).toBe("inconnue");
   });

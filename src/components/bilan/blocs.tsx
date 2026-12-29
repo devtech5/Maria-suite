@@ -54,7 +54,7 @@ export function Tendance({ bilan, empile = false }: { bilan: BilanGeneral; empil
     <div className={empile ? "space-y-4" : "flex flex-wrap items-center gap-x-8 gap-y-3"}>
       <p className={`text-2xl font-bold ${COULEUR_TENDANCE[tendance]}`}>{LIBELLE_TENDANCE[tendance]}</p>
       {tendance === "inconnue" ? (
-        <p className="min-w-0 flex-1 text-sm text-[var(--encre-douce)]">Le point précédent n&apos;est pas connu en entier : aucun écart n&apos;est affiché.</p>
+        <p className="min-w-0 flex-1 text-sm text-[var(--encre-douce)]">Trop peu de chiffres se comparent au point précédent pour dégager une tendance.</p>
       ) : (
         <>
           <div aria-hidden className="flex h-3 min-w-40 flex-1 gap-0.5 overflow-hidden rounded-full">

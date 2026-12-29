@@ -10,9 +10,10 @@ import { remplir } from "@/lib/series-mensuelles";
 import { depensesDepartements } from "@/modules/budgets/depenses";
 import { totalLignes } from "@/modules/budgets/regles";
 import type { Pole } from "@/modules/personnes/services";
+import { avancementProjet } from "@/modules/projets/avancement-regles";
 
 import { debutDonnees, enPosteAu, FACTURE_COMPTEE, mesurer, personnel } from "./mesures";
-import { bulletin, CLES_BILAN, comparer, couverture, definition, EXERCICE_MIN, moisDe, periode, pointPrecedent, pourCent, type Bulletin, type Choix, type Comparaison, type Couverture, type Periode, type Saisies } from "./regles";
+import { bulletin, CLES_BILAN, comparer, couverture, definition, EXERCICE_MIN, MINIMUM_TENDANCE, moisDe, periode, pointPrecedent, pourCent, type Bulletin, type Choix, type Comparaison, type Couverture, type Periode, type Saisies } from "./regles";
 import { bilansReference } from "./schema";
 
 const iso = (d: string | Date | null) => (d === null ? null : (d instanceof Date ? d.toISOString() : String(d)).slice(0, 10));
@@ -116,16 +117,28 @@ async function parPole(org: string, p: Periode, q: Periode, avecPrecedent: boole
     .filter((l) => l.effectif > 0 || l.taches > 0 || l.depense > 0 || l.budget !== null);
 }
 
+/** Le taux d'un projet ouvert ce jour-là, même s'il a été livré depuis. */
+function tauxAu(l: { planning: number | null; situation: number | null; journal: number | null }, le: string): number | null {
+  const bp = (v: number | null) => (v === null ? null : { bp: Number(v), le });
+  return avancementProjet({ statut: "en_cours", termineLe: null, planning: bp(l.planning), situation: bp(l.situation), journal: l.journal === null ? null : { taux: Number(l.journal), le } }).taux;
+}
+
 async function projetsDuBilan(org: string, p: Periode): Promise<Pick<BilanGeneral, "livres" | "enCours">> {
   const [livres, enCours] = await Promise.all([
     db.execute<{ id: string; nom: string; client: string | null; le: string | Date }>(sql`
       select p.id, p.nom, t.nom as client, p.termine_le as le from projets p left join tiers t on t.id = p.client_id
       where p.organization_id = ${org} and p.deleted_at is null and p.statut = 'termine' and p.termine_le between ${p.du}::date and ${p.au}::date order by p.termine_le desc`),
-    // Dernier avancement noté au suivi des travaux ou au journal, au soir de la période.
-    db.execute<{ id: string; nom: string; client: string | null; fin: string | Date | null; avancement: number | null }>(sql`
+    // L'avancement au soir de la période, jugé par la règle de la fiche projet.
+    db.execute<{ id: string; nom: string; client: string | null; fin: string | Date | null; planning: number | null; situation: number | null; journal: number | null }>(sql`
       select p.id, p.nom, t.nom as client, p.fin,
-        (select j.avancement from journaux_chantier j where j.projet_id = p.id and j.deleted_at is null and j.avancement is not null and j.jour <= ${p.au}::date order by j.jour desc limit 1) as avancement
+        r.avancement_bp as planning, s.bp as situation, j.avancement as journal
       from projets p left join tiers t on t.id = p.client_id
+        left join lateral (select x.avancement_bp from releves_planning x where x.projet_id = p.id and x.jour <= ${p.au}::date
+          and exists (select 1 from lignes_planning l where l.projet_id = p.id and l.deleted_at is null) order by x.jour desc limit 1) r on true
+        left join lateral (select (x.decompte->>'avancementBp')::int as bp from situations_travaux x where x.projet_id = p.id and x.deleted_at is null and x.annulee_le is null
+          and x.arretee_au <= ${p.au}::date order by x.rang desc limit 1) s on true
+        left join lateral (select x.avancement from journaux_chantier x where x.projet_id = p.id and x.deleted_at is null and x.avancement is not null
+          and x.jour <= ${p.au}::date order by x.jour desc limit 1) j on true
       where p.organization_id = ${org} and p.deleted_at is null and p.statut in ('en_cours', 'suspendu', 'termine')
         and coalesce(p.debut, (p.created_at at time zone 'Africa/Abidjan')::date) <= ${p.au}::date and (p.statut <> 'termine' or coalesce(p.termine_le, p.fin) > ${p.au}::date)
       order by p.fin nulls last, p.nom`),
@@ -134,7 +147,7 @@ async function projetsDuBilan(org: string, p: Periode): Promise<Pick<BilanGenera
     livres: livres.map((l) => ({ id: l.id, nom: l.nom, client: l.client, le: iso(l.le)! })),
     enCours: enCours.map((l) => {
       const fin = iso(l.fin);
-      return { id: l.id, nom: l.nom, client: l.client, fin, enRetard: fin !== null && fin < p.au, avancement: l.avancement === null ? null : Number(l.avancement) };
+      return { id: l.id, nom: l.nom, client: l.client, fin, enRetard: fin !== null && fin < p.au, avancement: tauxAu(l, p.au) };
     }),
   };
 }
@@ -205,7 +218,7 @@ export const bilanGeneral = cache(async (org: string, exercice: number, decoupag
     debutDonnees: debut,
     saisies,
     chiffres,
-    tendance: bulletin(chiffres),
+    tendance: bulletin(chiffres, MINIMUM_TENDANCE),
     pannes: actuel.pannes,
     mois: moisDe(p),
     chiffreAffaires,

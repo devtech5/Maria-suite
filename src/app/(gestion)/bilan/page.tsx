@@ -88,7 +88,7 @@ export default async function PageBilan({ searchParams }: PageProps<"/bilan">) {
         <div role="status" className="rounded-xl border-l-4 border-or bg-alerte-50 px-4 py-3 text-sm text-alerte-600">
           Les données de l&apos;application commencent le {fmtDateIso(b.debutDonnees)}.{" "}
           {b.incomplete && `Les chiffres de la période ${b.periode.libelle.toLowerCase()} ne couvrent donc pas toute la période. `}
-          {b.couverture !== "complete" && `Le point précédent est ${b.couverture === "aucune" ? "inconnu" : "incomplet"} : aucun écart n'est calculé contre lui.`}{" "}
+          {b.couverture !== "complete" && `Le point précédent est ${b.couverture === "aucune" ? "inconnu" : "incomplet"} : ${b.saisies ? "les chiffres saisis, marqués d'un astérisque, servent de comparaison" : "aucun écart n'est calculé contre lui"}.`}{" "}
           {saisir && choix.decoupage === "annee" && b.couverture !== "complete" && (
             <Link href={`/bilan/chiffres?exercice=${b.precedent.exercice}`} className={souligne}>
               {b.saisies ? `Corriger les chiffres ${b.precedent.exercice} saisis` : `Saisir les chiffres ${b.precedent.exercice}`}
