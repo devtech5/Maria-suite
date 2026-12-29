@@ -1065,13 +1065,6 @@
       "when": 1798527225767,
       "tag": "0155_budgets_departements",
       "breakpoints": true
-    },
-    {
-      "idx": 156,
-      "version": "7",
-      "when": 1798530465312,
-      "tag": "0156_signature_electronique",
-      "breakpoints": true
     }
   ]
 }
