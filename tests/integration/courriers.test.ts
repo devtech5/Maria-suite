@@ -3,11 +3,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { db as Db } from "@/db";
 import { auditLogs } from "@/db/schema";
+import { mesCourriers } from "@/modules/courriers/donnees";
 import {
   brouillonCourrier,
   courrierDe,
   creerCourrierDans,
-  listerCourriers,
   modifierCourrierDans,
   supprimerCourrierDans,
   type SaisieCourrier,
@@ -72,7 +72,7 @@ describe("courriers", () => {
     expect(await db.transaction((tx) => supprimerCourrierDans(tx, org, id, user))).toBe(true);
 
     expect(await courrierDe(org, id)).toBeNull();
-    expect((await listerCourriers(org)).some((c) => c.id === id)).toBe(false);
+    expect((await mesCourriers(org, user)).some((c) => c.id === id)).toBe(false);
     const [ligne] = await db.select().from(courriers).where(eq(courriers.id, id));
     expect(ligne.deletedAt).not.toBeNull();
 
@@ -100,7 +100,7 @@ describe("courriers", () => {
     await db.transaction((tx) => modifierCourrierDans(tx, org, id, { ...saisie, objet: "Autre objet" }, user));
     expect(await courrierDe(org, id)).toMatchObject({ police: "times", taillePolice: 1150 });
 
-    expect(await brouillonCourrier(org)).toMatchObject({ police: "times", taillePolice: 1150 });
+    expect(await brouillonCourrier(org, user)).toMatchObject({ police: "times", taillePolice: 1150 });
   });
 
   it("refuse une police ou une taille hors liste, en base", async () => {

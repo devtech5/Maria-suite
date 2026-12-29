@@ -343,12 +343,13 @@ export function ficheBordereau(b: LigneTransmission, destinataire: string | null
   };
 }
 
-export function ficheCourrier(t: Titulaires, c: { id: string; numero: string; objet: string; corps: string; destinataire: string | null; dateCourrier: string; signataire: string; fonction: string | null }): FicheAViser {
+export function ficheCourrier(t: Titulaires, c: { id: string; numero: string; objet: string; corps: string; destinataire: string | null; dateCourrier: string; signataire: string; fonction: string | null; confidentiel?: boolean }): FicheAViser {
   return {
     type: "courrier",
     cle: c.id,
     numero: c.numero,
-    titre: c.objet,
+    // Le titre paraît au registre et dans les rappels, hors des destinataires.
+    titre: c.confidentiel ? "Courrier confidentiel" : c.objet,
     lien: `/imprimer/courrier/${c.id}`,
     faits: [c.numero, c.objet, c.corps, c.destinataire, c.dateCourrier, c.signataire, c.fonction],
     cases: casesDe("courrier", { signataire: { ...t.nomme(c.signataire), droits: DIRECTION } }),

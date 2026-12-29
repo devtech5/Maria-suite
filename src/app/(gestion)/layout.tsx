@@ -25,6 +25,7 @@ import { purgerApresReponse } from "@/modules/visiteurs/requetes";
 import { rappelerActiviteApresReponse } from "@/modules/activite-commerciale/rappels";
 import { rappelerRapportsApresReponse } from "@/modules/taches/rapports";
 import { relancerApresReponse } from "@/modules/courrier/requetes";
+import { relancerCourriersApresReponse } from "@/modules/courriers/donnees";
 import { relancerApresReponse as relancerTransmissions } from "@/modules/transmissions/requetes";
 import { rappelerApresReponse as rappelerSuivisClients } from "@/modules/crm/rappels";
 import { relancerDossierApresReponse } from "@/modules/comptabilite/dossier";
@@ -59,6 +60,8 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
   purgerApresReponse(session.organizationId);
   // Courrier imputé resté sans réponse à son délai : relancé, au plus une fois par jour et par pli.
   relancerApresReponse(session.organizationId);
+  // Courriers rédigés ici, imputés à un département et restés sans réponse à leur délai.
+  relancerCourriersApresReponse(session.organizationId);
   // Transmissions attendues ou dues, date limite passée : le responsable est relancé.
   relancerTransmissions(session.organizationId);
   // Suivis clients du jour et devis restés sans réponse : rappelés dans la cloche.

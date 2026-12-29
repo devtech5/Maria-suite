@@ -15,7 +15,7 @@ import { moduleOuvert } from "@/lib/modules/garde";
  */
 const SECTIONS = [
   { href: "/documents", libelle: "Documents" },
-  { href: "/documents/courriers", libelle: "Courriers" },
+  { href: "/courriers/tous", libelle: "Courriers" },
   { href: "/documents/signatures", libelle: "Signatures" },
 ];
 

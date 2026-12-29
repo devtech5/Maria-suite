@@ -5,14 +5,10 @@ import { CourrierDocument } from "@/components/impression/courrier-document";
 import { ApercuA4 } from "@/components/impression/feuille-a4";
 import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { BoutonRetour } from "@/components/ui/bouton-retour";
-import { exigerEntreprise } from "@/lib/auth/dal";
-import { peut } from "@/lib/droits/garde";
 import { identiteEntreprise } from "@/lib/identite";
-import { courrierDe } from "@/modules/documents/courriers";
+import { courrierLisible } from "@/modules/courriers/acces";
 import { BarreVisas } from "@/components/signatures/barre-visas";
-import { attenduSur, visasDeFiche } from "@/modules/documents/visas/ecran";
-import { ficheCourrier } from "@/modules/documents/visas/fiches";
-import { titulairesVisas } from "@/modules/documents/visas/postes";
+import { visasDeFiche } from "@/modules/documents/visas/ecran";
 
 export const metadata: Metadata = { title: "Courrier" };
 
@@ -26,17 +22,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default async function ImpressionCourrier({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const session = await exigerEntreprise();
-  const [courrier, identite] = await Promise.all([courrierDe(session.organizationId, id), identiteEntreprise(session.organizationId)]);
-  if (!courrier) notFound();
-  const visee = ficheCourrier(await titulairesVisas(session.organizationId), courrier);
-  if (!(await peut("documents.consulter")) && !(await attenduSur(visee))) notFound();
-
-  const etat = await visasDeFiche(visee);
+  const l = await courrierLisible(id);
+  if (!l) notFound();
+  const courrier = l.fiche.courrier;
+  const [identite, etat] = await Promise.all([identiteEntreprise(l.org), visasDeFiche(l.visee)]);
   return (
     <main className="min-h-dvh bg-[var(--fond)] py-6 print:bg-white print:py-0">
       <div className="mx-auto mb-4 flex max-w-[210mm] items-center justify-between gap-3 px-4 print:hidden">
-        <BoutonRetour href={`/documents/courriers/${courrier.id}`}>
+        <BoutonRetour href={`/courriers/${courrier.id}`}>
           {courrier.numero}
         </BoutonRetour>
         <BoutonImprimer />

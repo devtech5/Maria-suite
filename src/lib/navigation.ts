@@ -88,6 +88,8 @@ export const GROUPES_MODULES: GroupeModules[] = [
       // Ouvert à tous : il n'explique que les modules de chacun.
       { href: "/transmissions/recues", racine: "/transmissions/recues", icone: "transmissions", libelle: "Mes transmissions", description: "Les bordereaux qui vous sont adressés : accuser réception, rendre votre retour.", droit: "transmissions.recevoir" },
       { href: "/courrier/mon-courrier", racine: "/courrier/mon-courrier", icone: "courrier", libelle: "Mon courrier", description: "Le courrier qui vous est imputé : accuser réception, répondre.", droit: "courrier.recevoir" },
+      // Ouvert à tous (`DROITS_DE_TOUS`) : chacun écrit, chaque département répond à ce qui lui est imputé.
+      { href: "/courriers", racine: "/courriers", icone: "courrier", libelle: "Courriers", description: "Écrire ou importer un courrier sur papier à en-tête, l'imprimer, l'envoyer ou l'imputer à un département.", droit: "courrier.rediger" },
       // Ouvert à tous (`DROITS_DE_TOUS`) : chacun demande, chaque département répond à ce qui lui revient.
       { href: "/besoins", racine: "/besoins", icone: "achats", libelle: "Expression de besoins", description: "Demander du matériel ou un service : chaque besoin part au département concerné, qui vous répond.", droit: "besoins.exprimer" },
       // Ouvert à tous : n'apparaissent que les projets où l'on est en poste (agent, superviseur) ou chef de projet.

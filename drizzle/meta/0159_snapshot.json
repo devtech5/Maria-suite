@@ -1,5 +1,5 @@
 {
-  "id": "17e1c3e2-efbb-49a3-9f44-73d00c9a9a3b",
+  "id": "7ec71876-40de-441f-b6fc-7a6945848303",
   "prevId": "ee3bd359-1cda-4271-904b-aa3d386d4bbb",
   "version": "7",
   "dialect": "postgresql",
@@ -9361,6 +9361,37 @@
           "primaryKey": false,
           "notNull": false
         },
+        "confidentiel": {
+          "name": "confidentiel",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "original_chemin": {
+          "name": "original_chemin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "original_nom": {
+          "name": "original_nom",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "original_type": {
+          "name": "original_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "en_reponse_a": {
+          "name": "en_reponse_a",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -9410,6 +9441,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "courriers_auteur_idx": {
+          "name": "courriers_auteur_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "redige_par_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -9424,6 +9476,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "courriers_en_reponse_a_courriers_id_fk": {
+          "name": "courriers_en_reponse_a_courriers_id_fk",
+          "tableFrom": "courriers",
+          "tableTo": "courriers",
+          "columnsFrom": [
+            "en_reponse_a"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -17590,6 +17655,482 @@
       },
       "isRLSEnabled": false
     },
+    "public.envois_courrier": {
+      "name": "envois_courrier",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "courrier_id": {
+          "name": "courrier_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "canal": {
+          "name": "canal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "destinataire": {
+          "name": "destinataire",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "statut": {
+          "name": "statut",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "raison": {
+          "name": "raison",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "envoye_par_user_id": {
+          "name": "envoye_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "envois_courrier_courrier_idx": {
+          "name": "envois_courrier_courrier_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "courrier_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "envois_courrier_organization_id_organizations_id_fk": {
+          "name": "envois_courrier_organization_id_organizations_id_fk",
+          "tableFrom": "envois_courrier",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "envois_courrier_courrier_id_courriers_id_fk": {
+          "name": "envois_courrier_courrier_id_courriers_id_fk",
+          "tableFrom": "envois_courrier",
+          "tableTo": "courriers",
+          "columnsFrom": [
+            "courrier_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "envois_courrier_envoye_par_user_id_users_id_fk": {
+          "name": "envois_courrier_envoye_par_user_id_users_id_fk",
+          "tableFrom": "envois_courrier",
+          "tableTo": "users",
+          "columnsFrom": [
+            "envoye_par_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "envois_courrier_canal": {
+          "name": "envois_courrier_canal",
+          "value": "\"envois_courrier\".\"canal\" IN ('email', 'whatsapp')"
+        },
+        "envois_courrier_statut": {
+          "name": "envois_courrier_statut",
+          "value": "\"envois_courrier\".\"statut\" IN ('envoye', 'echec')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.imputations_courrier": {
+      "name": "imputations_courrier",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "courrier_id": {
+          "name": "courrier_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "service_id": {
+          "name": "service_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "destinataire_user_id": {
+          "name": "destinataire_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "instructions": {
+          "name": "instructions",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "delai_reponse": {
+          "name": "delai_reponse",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "priorite": {
+          "name": "priorite",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'normale'"
+        },
+        "statut": {
+          "name": "statut",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'impute'"
+        },
+        "impute_par_user_id": {
+          "name": "impute_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "impute_le": {
+          "name": "impute_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "recu_par_user_id": {
+          "name": "recu_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "recu_le": {
+          "name": "recu_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "traite_par_user_id": {
+          "name": "traite_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "traite_le": {
+          "name": "traite_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reponse": {
+          "name": "reponse",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reponse_courrier_id": {
+          "name": "reponse_courrier_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "derniere_relance_le": {
+          "name": "derniere_relance_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "imputations_courrier_departement_unique": {
+          "name": "imputations_courrier_departement_unique",
+          "columns": [
+            {
+              "expression": "courrier_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "service_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"imputations_courrier\".\"deleted_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "imputations_courrier_file_idx": {
+          "name": "imputations_courrier_file_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "service_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "statut",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "imputations_courrier_organization_id_organizations_id_fk": {
+          "name": "imputations_courrier_organization_id_organizations_id_fk",
+          "tableFrom": "imputations_courrier",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "imputations_courrier_courrier_id_courriers_id_fk": {
+          "name": "imputations_courrier_courrier_id_courriers_id_fk",
+          "tableFrom": "imputations_courrier",
+          "tableTo": "courriers",
+          "columnsFrom": [
+            "courrier_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "imputations_courrier_service_id_services_id_fk": {
+          "name": "imputations_courrier_service_id_services_id_fk",
+          "tableFrom": "imputations_courrier",
+          "tableTo": "services",
+          "columnsFrom": [
+            "service_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "imputations_courrier_destinataire_user_id_users_id_fk": {
+          "name": "imputations_courrier_destinataire_user_id_users_id_fk",
+          "tableFrom": "imputations_courrier",
+          "tableTo": "users",
+          "columnsFrom": [
+            "destinataire_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "imputations_courrier_impute_par_user_id_users_id_fk": {
+          "name": "imputations_courrier_impute_par_user_id_users_id_fk",
+          "tableFrom": "imputations_courrier",
+          "tableTo": "users",
+          "columnsFrom": [
+            "impute_par_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "imputations_courrier_recu_par_user_id_users_id_fk": {
+          "name": "imputations_courrier_recu_par_user_id_users_id_fk",
+          "tableFrom": "imputations_courrier",
+          "tableTo": "users",
+          "columnsFrom": [
+            "recu_par_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "imputations_courrier_traite_par_user_id_users_id_fk": {
+          "name": "imputations_courrier_traite_par_user_id_users_id_fk",
+          "tableFrom": "imputations_courrier",
+          "tableTo": "users",
+          "columnsFrom": [
+            "traite_par_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "imputations_courrier_reponse_courrier_id_courriers_id_fk": {
+          "name": "imputations_courrier_reponse_courrier_id_courriers_id_fk",
+          "tableFrom": "imputations_courrier",
+          "tableTo": "courriers",
+          "columnsFrom": [
+            "reponse_courrier_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "imputations_courrier_statut": {
+          "name": "imputations_courrier_statut",
+          "value": "\"imputations_courrier\".\"statut\" IN ('impute', 'recu', 'traite')"
+        },
+        "imputations_courrier_priorite": {
+          "name": "imputations_courrier_priorite",
+          "value": "\"imputations_courrier\".\"priorite\" IN ('normale', 'haute', 'urgente')"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.actions_prospection": {
       "name": "actions_prospection",
       "schema": "",
@@ -17800,7 +18341,7 @@
       "checkConstraints": {
         "actions_prospection_canal": {
           "name": "actions_prospection_canal",
-          "value": "\"actions_prospection\".\"canal\" in ('visite', 'appel', 'whatsapp', 'email', 'rendez_vous', 'demonstration', 'visite_chantier', 'salon')"
+          "value": "\"actions_prospection\".\"canal\" in ('visite', 'appel', 'whatsapp', 'email', 'rendez_vous', 'demonstration')"
         },
         "actions_prospection_statut": {
           "name": "actions_prospection_statut",
@@ -18598,31 +19139,7 @@
           "name": "tiers_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": false
-        },
-        "repere_id": {
-          "name": "repere_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "projet_id": {
-          "name": "projet_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "interlocuteur": {
-          "name": "interlocuteur",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "metier_interlocuteur": {
-          "name": "metier_interlocuteur",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "affaire_id": {
           "name": "affaire_id",
@@ -18779,33 +19296,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "echanges_clients_fait_par_idx": {
-          "name": "echanges_clients_fait_par_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "realisee_par",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "date_echange",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -18828,19 +19318,6 @@
           "tableTo": "tiers",
           "columnsFrom": [
             "tiers_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "echanges_clients_projet_id_projets_id_fk": {
-          "name": "echanges_clients_projet_id_projets_id_fk",
-          "tableFrom": "echanges_clients",
-          "tableTo": "projets",
-          "columnsFrom": [
-            "projet_id"
           ],
           "columnsTo": [
             "id"
@@ -18905,13 +19382,9 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "echanges_clients_avec_qui": {
-          "name": "echanges_clients_avec_qui",
-          "value": "\"echanges_clients\".\"tiers_id\" IS NOT NULL OR \"echanges_clients\".\"repere_id\" IS NOT NULL OR \"echanges_clients\".\"projet_id\" IS NOT NULL OR \"echanges_clients\".\"interlocuteur\" IS NOT NULL"
-        },
         "echanges_clients_canal": {
           "name": "echanges_clients_canal",
-          "value": "\"echanges_clients\".\"canal\" in ('visite', 'appel', 'whatsapp', 'email', 'rendez_vous', 'demonstration', 'visite_chantier', 'salon')"
+          "value": "\"echanges_clients\".\"canal\" in ('visite', 'appel', 'whatsapp', 'email', 'rendez_vous', 'demonstration')"
         },
         "echanges_clients_statut": {
           "name": "echanges_clients_statut",
@@ -18924,1101 +19397,6 @@
         "echanges_clients_realisee": {
           "name": "echanges_clients_realisee",
           "value": "\"echanges_clients\".\"statut\" <> 'realisee' OR \"echanges_clients\".\"compte_rendu\" IS NOT NULL"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.chantiers_reperes": {
-      "name": "chantiers_reperes",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "numero": {
-          "name": "numero",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "intitule": {
-          "name": "intitule",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source": {
-          "name": "source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reference": {
-          "name": "reference",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "lieu": {
-          "name": "lieu",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "stade": {
-          "name": "stade",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "maitre_ouvrage": {
-          "name": "maitre_ouvrage",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "telephone": {
-          "name": "telephone",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "prescripteur": {
-          "name": "prescripteur",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "montant_estime": {
-          "name": "montant_estime",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "date_limite": {
-          "name": "date_limite",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "repere_le": {
-          "name": "repere_le",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "commercial_id": {
-          "name": "commercial_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "statut": {
-          "name": "statut",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'a_qualifier'"
-        },
-        "motif_ecart": {
-          "name": "motif_ecart",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "affaire_id": {
-          "name": "affaire_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "notes": {
-          "name": "notes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cree_par": {
-          "name": "cree_par",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "chantiers_reperes_statut_idx": {
-          "name": "chantiers_reperes_statut_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "statut",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "date_limite",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "chantiers_reperes_organization_id_organizations_id_fk": {
-          "name": "chantiers_reperes_organization_id_organizations_id_fk",
-          "tableFrom": "chantiers_reperes",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "chantiers_reperes_commercial_id_commerciaux_id_fk": {
-          "name": "chantiers_reperes_commercial_id_commerciaux_id_fk",
-          "tableFrom": "chantiers_reperes",
-          "tableTo": "commerciaux",
-          "columnsFrom": [
-            "commercial_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "chantiers_reperes_affaire_id_affaires_id_fk": {
-          "name": "chantiers_reperes_affaire_id_affaires_id_fk",
-          "tableFrom": "chantiers_reperes",
-          "tableTo": "affaires",
-          "columnsFrom": [
-            "affaire_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "chantiers_reperes_cree_par_users_id_fk": {
-          "name": "chantiers_reperes_cree_par_users_id_fk",
-          "tableFrom": "chantiers_reperes",
-          "tableTo": "users",
-          "columnsFrom": [
-            "cree_par"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "chantiers_reperes_numero_unique": {
-          "name": "chantiers_reperes_numero_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "organization_id",
-            "numero"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "chantiers_reperes_source": {
-          "name": "chantiers_reperes_source",
-          "value": "\"chantiers_reperes\".\"source\" in ('permis_construire', 'appel_offres', 'tournee', 'recommandation', 'salon', 'autre')"
-        },
-        "chantiers_reperes_stade": {
-          "name": "chantiers_reperes_stade",
-          "value": "\"chantiers_reperes\".\"stade\" in ('etude', 'permis_obtenu', 'gros_oeuvre', 'second_oeuvre', 'finitions', 'renovation')"
-        },
-        "chantiers_reperes_statut": {
-          "name": "chantiers_reperes_statut",
-          "value": "\"chantiers_reperes\".\"statut\" in ('a_qualifier', 'qualifie', 'converti', 'ecarte')"
-        },
-        "chantiers_reperes_montant": {
-          "name": "chantiers_reperes_montant",
-          "value": "\"chantiers_reperes\".\"montant_estime\" >= 0"
-        },
-        "chantiers_reperes_ecart_motive": {
-          "name": "chantiers_reperes_ecart_motive",
-          "value": "\"chantiers_reperes\".\"statut\" <> 'ecarte' OR \"chantiers_reperes\".\"motif_ecart\" IS NOT NULL"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.objectifs_commerciaux": {
-      "name": "objectifs_commerciaux",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "commercial_id": {
-          "name": "commercial_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "a_partir_du": {
-          "name": "a_partir_du",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "objectifs": {
-          "name": "objectifs",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fixe_par_user_id": {
-          "name": "fixe_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "objectifs_commerciaux_organization_id_organizations_id_fk": {
-          "name": "objectifs_commerciaux_organization_id_organizations_id_fk",
-          "tableFrom": "objectifs_commerciaux",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "objectifs_commerciaux_commercial_id_commerciaux_id_fk": {
-          "name": "objectifs_commerciaux_commercial_id_commerciaux_id_fk",
-          "tableFrom": "objectifs_commerciaux",
-          "tableTo": "commerciaux",
-          "columnsFrom": [
-            "commercial_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "objectifs_commerciaux_fixe_par_user_id_users_id_fk": {
-          "name": "objectifs_commerciaux_fixe_par_user_id_users_id_fk",
-          "tableFrom": "objectifs_commerciaux",
-          "tableTo": "users",
-          "columnsFrom": [
-            "fixe_par_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "objectifs_commerciaux_unique": {
-          "name": "objectifs_commerciaux_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "commercial_id",
-            "a_partir_du"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.parcours_integration": {
-      "name": "parcours_integration",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "commercial_id": {
-          "name": "commercial_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "debut": {
-          "name": "debut",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "etapes": {
-          "name": "etapes",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "bilan": {
-          "name": "bilan",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "clos_le": {
-          "name": "clos_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cree_par": {
-          "name": "cree_par",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "parcours_integration_en_cours_unique": {
-          "name": "parcours_integration_en_cours_unique",
-          "columns": [
-            {
-              "expression": "commercial_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"parcours_integration\".\"clos_le\" IS NULL AND \"parcours_integration\".\"deleted_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "parcours_integration_organization_id_organizations_id_fk": {
-          "name": "parcours_integration_organization_id_organizations_id_fk",
-          "tableFrom": "parcours_integration",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "parcours_integration_commercial_id_commerciaux_id_fk": {
-          "name": "parcours_integration_commercial_id_commerciaux_id_fk",
-          "tableFrom": "parcours_integration",
-          "tableTo": "commerciaux",
-          "columnsFrom": [
-            "commercial_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "parcours_integration_cree_par_users_id_fk": {
-          "name": "parcours_integration_cree_par_users_id_fk",
-          "tableFrom": "parcours_integration",
-          "tableTo": "users",
-          "columnsFrom": [
-            "cree_par"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "parcours_integration_bilan": {
-          "name": "parcours_integration_bilan",
-          "value": "\"parcours_integration\".\"clos_le\" IS NULL OR \"parcours_integration\".\"bilan\" IS NOT NULL"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.passations_chantier": {
-      "name": "passations_chantier",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "numero": {
-          "name": "numero",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "affaire_id": {
-          "name": "affaire_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "client_id": {
-          "name": "client_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "projet_id": {
-          "name": "projet_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "destinataire_user_id": {
-          "name": "destinataire_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "perimetre": {
-          "name": "perimetre",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "delais": {
-          "name": "delais",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "debut_prevu": {
-          "name": "debut_prevu",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "fin_prevue": {
-          "name": "fin_prevue",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "vigilance": {
-          "name": "vigilance",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "contact_client": {
-          "name": "contact_client",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "pieces": {
-          "name": "pieces",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "statut": {
-          "name": "statut",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'transmise'"
-        },
-        "motif_renvoi": {
-          "name": "motif_renvoi",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "transmise_par_user_id": {
-          "name": "transmise_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "transmise_le": {
-          "name": "transmise_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "traitee_par_user_id": {
-          "name": "traitee_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "traitee_le": {
-          "name": "traitee_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "passations_chantier_org_idx": {
-          "name": "passations_chantier_org_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "statut",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "passations_chantier_organization_id_organizations_id_fk": {
-          "name": "passations_chantier_organization_id_organizations_id_fk",
-          "tableFrom": "passations_chantier",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "passations_chantier_affaire_id_affaires_id_fk": {
-          "name": "passations_chantier_affaire_id_affaires_id_fk",
-          "tableFrom": "passations_chantier",
-          "tableTo": "affaires",
-          "columnsFrom": [
-            "affaire_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "passations_chantier_client_id_tiers_id_fk": {
-          "name": "passations_chantier_client_id_tiers_id_fk",
-          "tableFrom": "passations_chantier",
-          "tableTo": "tiers",
-          "columnsFrom": [
-            "client_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "passations_chantier_projet_id_projets_id_fk": {
-          "name": "passations_chantier_projet_id_projets_id_fk",
-          "tableFrom": "passations_chantier",
-          "tableTo": "projets",
-          "columnsFrom": [
-            "projet_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "passations_chantier_destinataire_user_id_users_id_fk": {
-          "name": "passations_chantier_destinataire_user_id_users_id_fk",
-          "tableFrom": "passations_chantier",
-          "tableTo": "users",
-          "columnsFrom": [
-            "destinataire_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "passations_chantier_transmise_par_user_id_users_id_fk": {
-          "name": "passations_chantier_transmise_par_user_id_users_id_fk",
-          "tableFrom": "passations_chantier",
-          "tableTo": "users",
-          "columnsFrom": [
-            "transmise_par_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "passations_chantier_traitee_par_user_id_users_id_fk": {
-          "name": "passations_chantier_traitee_par_user_id_users_id_fk",
-          "tableFrom": "passations_chantier",
-          "tableTo": "users",
-          "columnsFrom": [
-            "traitee_par_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "passations_chantier_numero_unique": {
-          "name": "passations_chantier_numero_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "organization_id",
-            "numero"
-          ]
-        },
-        "passations_chantier_affaire_unique": {
-          "name": "passations_chantier_affaire_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "affaire_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "passations_chantier_statut": {
-          "name": "passations_chantier_statut",
-          "value": "\"passations_chantier\".\"statut\" in ('transmise', 'acceptee', 'renvoyee')"
-        },
-        "passations_chantier_renvoi_motive": {
-          "name": "passations_chantier_renvoi_motive",
-          "value": "\"passations_chantier\".\"statut\" <> 'renvoyee' OR \"passations_chantier\".\"motif_renvoi\" IS NOT NULL"
-        },
-        "passations_chantier_periode": {
-          "name": "passations_chantier_periode",
-          "value": "\"passations_chantier\".\"fin_prevue\" IS NULL OR \"passations_chantier\".\"debut_prevu\" IS NULL OR \"passations_chantier\".\"fin_prevue\" >= \"passations_chantier\".\"debut_prevu\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.rapports_commerciaux": {
-      "name": "rapports_commerciaux",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "numero": {
-          "name": "numero",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "commercial_id": {
-          "name": "commercial_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "semaine": {
-          "name": "semaine",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "statut": {
-          "name": "statut",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'brouillon'"
-        },
-        "chiffres": {
-          "name": "chiffres",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "objectifs": {
-          "name": "objectifs",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "faits_marquants": {
-          "name": "faits_marquants",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "difficultes": {
-          "name": "difficultes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "semaine_prochaine": {
-          "name": "semaine_prochaine",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "transmis_le": {
-          "name": "transmis_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "a_temps": {
-          "name": "a_temps",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "vu_le": {
-          "name": "vu_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "vu_par_user_id": {
-          "name": "vu_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "commentaire": {
-          "name": "commentaire",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "rappele_le": {
-          "name": "rappele_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "retard_signale_le": {
-          "name": "retard_signale_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "rapports_commerciaux_org_idx": {
-          "name": "rapports_commerciaux_org_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "semaine",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "rapports_commerciaux_organization_id_organizations_id_fk": {
-          "name": "rapports_commerciaux_organization_id_organizations_id_fk",
-          "tableFrom": "rapports_commerciaux",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "rapports_commerciaux_commercial_id_commerciaux_id_fk": {
-          "name": "rapports_commerciaux_commercial_id_commerciaux_id_fk",
-          "tableFrom": "rapports_commerciaux",
-          "tableTo": "commerciaux",
-          "columnsFrom": [
-            "commercial_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "rapports_commerciaux_vu_par_user_id_users_id_fk": {
-          "name": "rapports_commerciaux_vu_par_user_id_users_id_fk",
-          "tableFrom": "rapports_commerciaux",
-          "tableTo": "users",
-          "columnsFrom": [
-            "vu_par_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "rapports_commerciaux_numero_unique": {
-          "name": "rapports_commerciaux_numero_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "organization_id",
-            "numero"
-          ]
-        },
-        "rapports_commerciaux_semaine_unique": {
-          "name": "rapports_commerciaux_semaine_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "commercial_id",
-            "semaine"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "rapports_commerciaux_statut": {
-          "name": "rapports_commerciaux_statut",
-          "value": "\"rapports_commerciaux\".\"statut\" in ('brouillon', 'transmis', 'vu')"
-        },
-        "rapports_commerciaux_transmis": {
-          "name": "rapports_commerciaux_transmis",
-          "value": "\"rapports_commerciaux\".\"statut\" = 'brouillon' OR (\"rapports_commerciaux\".\"numero\" IS NOT NULL AND \"rapports_commerciaux\".\"chiffres\" IS NOT NULL AND \"rapports_commerciaux\".\"transmis_le\" IS NOT NULL)"
         }
       },
       "isRLSEnabled": false
