@@ -106,6 +106,9 @@ export const INDICATEURS = {
   campagnes: { href: "/communication", droits: ["communication.consulter"] },
   marches: { href: "/marches", droits: ["marches.consulter"] },
   conventions: { href: "/marches/conventions", droits: ["marches.consulter"] },
+  plans_en_attente: { href: "/transmissions", droits: ["transmissions.emettre"] },
+  plans_favorables: { href: "/transmissions", droits: ["transmissions.emettre"] },
+  finitions: { href: "/projets", droits: ["projet.consulter"] },
 } as const satisfies Record<string, DefinitionBloc>;
 
 export type CleIndicateur = keyof typeof INDICATEURS;
@@ -178,6 +181,8 @@ export const CARTES = {
   campagnes: { taille: 3, href: "/communication", droits: ["communication.consulter"] },
   marches: { taille: 3, href: "/marches", droits: ["marches.consulter"] },
   conventions: { taille: 3, href: "/marches/conventions", droits: ["marches.consulter"] },
+  finitions: { taille: 3, href: "/projets", droits: ["projet.consulter"] },
+  plans: { taille: 3, href: "/transmissions", droits: ["transmissions.emettre"] },
 } as const satisfies Record<string, DefinitionCarte>;
 
 export type CleCarte = keyof typeof CARTES;
@@ -212,6 +217,7 @@ const RACCOURCIS = {
   suivi: { href: "/projets/suivi", libelle: "Suivi des travaux", droit: "projet.consulter" },
   journal: { href: "/projets/journal", libelle: "Journal de chantier", droit: "projet.consulter" },
   calcul: { href: "/calculs", libelle: "Calculs chantier", droit: "calculs.utiliser" },
+  plan: { href: "/transmissions", libelle: "Transmettre un plan", droit: "transmissions.emettre" },
   mission: { href: "/missions", libelle: "Missions", droit: "missions.consulter" },
   mouvement: { href: "/stock/mouvements", libelle: "Mouvement de stock", droit: "stock.mouvement.saisir" },
   reappro: { href: "/stock/reapprovisionnement", libelle: "Réapprovisionnement", droit: "stock.article.consulter" },
@@ -294,6 +300,16 @@ export const PROFILS = {
     raccourcis: ["projet", "suivi", "journal", "calcul", "mission", "bon"],
     indicateurs: ["projets", "budget_projets", "fiches_chantier", "effectif_chantier", "depenses_projet", "missions"],
     cartes: ["projets", "suivi_chantiers", "statut_projets", "etudes", "rapports_chantier", "missions", "securite_chantier", "receptions", "taches_equipe", "mes_taches", "reunions", "affaires", "relances"],
+  },
+  // Chez MARIA GROUP, l'architecte d'intérieur est aussi technicien BTP et
+  // chef de projet (29 décembre 2026) : la vue d'ensemble du responsable
+  // projet, avec ses plans, ses finitions et le quotidien du technicien.
+  architecte_interieur: {
+    titre: "Projets et architecture d'intérieur",
+    categories: ["architecture_interieure"],
+    raccourcis: ["projet", "plan", "suivi", "journal", "calcul", "bon"],
+    indicateurs: ["projets", "budget_projets", "depenses_projet", "etudes", "receptions", "missions", "plans_en_attente", "plans_favorables", "finitions", "rapports_chantier", "effectif_chantier", "securite_chantier"],
+    cartes: ["projets", "suivi_chantiers", "plans", "finitions", "etudes", "rapports_chantier", "statut_projets", "receptions", "securite_chantier", "missions", "mes_taches", "reunions"],
   },
   technicien: {
     titre: "Technique et chantiers",

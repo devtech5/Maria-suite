@@ -29,9 +29,11 @@ import { anniversairesPour } from "@/modules/personnes/anniversaires-annonces";
 import { indicateursRh } from "@/modules/personnes/tableau-rh";
 import { LIBELLE_STATUT_PROJET } from "@/modules/projets/calcul";
 import { depotsValorises, joursRestants, quantiteSuggeree } from "@/modules/stock/requetes";
+import { bilanPlans } from "@/modules/tableaux/architecture";
 import { part, type CleCarte } from "@/modules/tableaux/composition";
 import * as d from "@/modules/tableaux/donnees";
 import { ETUDE_JOURS, integration, journeeCommerciale } from "@/modules/tableaux/objectifs";
+import { LIBELLE_STATUT as STATUT_TRANSMISSION } from "@/modules/transmissions/regles";
 import { NATURES_BON, type NatureBon } from "@/modules/tresorerie/calcul";
 import { CATEGORIES_VALIDATION, ordonner, recapituler } from "@/modules/validations/regles";
 
@@ -642,6 +644,62 @@ export const CARTES_RENDUES: Record<CleCarte, () => Promise<ReactNode>> = {
               />
             ))}
           </ul>
+        )}
+      </Contenu>
+    );
+  },
+  finitions: async () => {
+    const lots = await d.finitions();
+    return (
+      <Contenu titre="Lots de finition" sousTitre="Avancement sur les chantiers en cours" href="/projets" lien="Projets">
+        {lots.length === 0 ? (
+          <Vide>Aucun lot de finition au planning ni en réunion de chantier.</Vide>
+        ) : (
+          <ul className="space-y-4">
+            {lots.map((l) => (
+              <Jauge key={l.lot} libelle={l.libelle} valeur={`${l.taux} %`} detail={l.projets.slice(0, 3).map((p) => `${p.nom} ${p.taux} %`).join(" · ")} taux={l.taux} ton={l.taux === 100 ? "valide" : "neutre"} />
+            ))}
+          </ul>
+        )}
+      </Contenu>
+    );
+  },
+  plans: async () => {
+    const [{ jour }, liste] = [await d.contexte(), await d.plans()];
+    const b = bilanPlans(liste);
+    const ouverts = liste
+      .filter((t) => t.statut !== "traitee")
+      .sort((x, y) => (x.dateLimite ?? "9999").localeCompare(y.dateLimite ?? "9999") || x.createdAt.getTime() - y.createdAt.getTime());
+    return (
+      <Contenu titre="Plans transmis et avis" sousTitre="Pièces envoyées pour avis, visa ou signature" href="/transmissions" lien="Transmissions">
+        {b.total === 0 ? (
+          <Vide>Aucun plan transmis pour avis.</Vide>
+        ) : (
+          <>
+            <Chiffres
+              liste={[
+                { libelle: "En attente", valeur: String(b.enAttente), ton: b.enAttente > 0 ? "alerte" : "neutre" },
+                { libelle: "Favorables", valeur: String(b.favorables), ton: "valide" },
+                { libelle: "Avec observations", valeur: String(b.observations) },
+                { libelle: "Refusés", valeur: String(b.refuses), ton: b.refuses > 0 ? "danger" : "neutre" },
+              ]}
+            />
+            <Lignes
+              vide="Tous les avis sont rendus."
+              lignes={ouverts.slice(0, 4).map((t) => ({
+                id: t.id,
+                titre: t.objet,
+                detail: [t.tiersNom ?? t.entreprise ?? t.destinataireNom ?? t.destinataireService, `${t.pieces.length} pièce${s(t.pieces.length)}`].filter(Boolean).join(" · "),
+                pastille:
+                  t.statut === "a_transmettre"
+                    ? { ton: t.dateLimite ? tonDate(t.dateLimite, jour) : "neutre", texte: t.dateLimite ? `À envoyer : ${quand(t.dateLimite, jour).toLowerCase()}` : "À transmettre" }
+                    : t.transmiseLe
+                      ? { ton: ecartJours(jourLocal(t.transmiseLe), jour) > 7 ? "alerte" : "neutre", texte: `Envoyé il y a ${ecartJours(jourLocal(t.transmiseLe), jour)} j` }
+                      : { ton: "neutre", texte: STATUT_TRANSMISSION[t.statut] },
+                href: `/transmissions/${t.id}`,
+              }))}
+            />
+          </>
         )}
       </Contenu>
     );

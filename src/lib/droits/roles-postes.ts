@@ -95,6 +95,9 @@ export interface FamillePoste {
   droits: readonly Droit[];
 }
 
+/** Études et technique, architecture d'intérieur comprise. */
+const DROITS_ETUDES = ["projet.consulter", "projet.terrain.collecter", "calculs.utiliser", "documents.consulter", "transmissions.emettre"] as const satisfies readonly Droit[];
+
 /**
  * Les familles de métier, de la plus précise à la plus large : le premier
  * motif qui répond l'emporte (« Technicien biomédical » est de la
@@ -311,10 +314,18 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
     ],
   },
   {
+    // Mêmes droits que la famille « etudes » : elle n'est à part que pour son
+    // tableau de bord, la vue des projets avec les plans et les finitions.
+    cle: "architecture_interieure",
+    resume: "Architecture d'intérieur : projets, relevés de terrain, calculs chantier, transmissions des plans.",
+    motif: /architectes? (d )?interieur/,
+    droits: DROITS_ETUDES,
+  },
+  {
     cle: "etudes",
     resume: "Études et technique : projets, relevés de terrain, calculs chantier, transmissions.",
     motif: /architecte|ingenieur|technicien|dessinateur|metreur|geometre|topographe|geologue|controleur|qhse|btp|travaux/,
-    droits: ["projet.consulter", "projet.terrain.collecter", "calculs.utiliser", "documents.consulter", "transmissions.emettre"],
+    droits: DROITS_ETUDES,
   },
 ];
 

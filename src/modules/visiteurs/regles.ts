@@ -8,8 +8,8 @@
  *
  * Données personnelles (loi n° 2013-450, ARTCI) : aucune photo de la pièce
  * d'identité ni du visiteur ne se prend, le numéro de la pièce suffit (demande
- * du propriétaire, 29 décembre 2026). Celles d'avant s'effacent d'elles-mêmes
- * trois mois après la visite. Le registre — nom, heures, motif, personne
+ * du propriétaire, 29 décembre 2026). Celles d'avant ont été
+ * effacées (`purgerPhotosPour`). Le registre — nom, heures, motif, personne
  * visitée — reste.
  */
 
@@ -22,9 +22,6 @@ export const LIBELLE_STATUT: Record<StatutVisite, string> = {
   sortie: "Sorti",
   annulee: "Annulé",
 };
-
-/** Mois pendant lesquels les photos se conservent après la visite. */
-export const CONSERVATION_PHOTOS_MOIS = 3;
 
 /** Pièces d'identité reçues à l'accueil, en Côte d'Ivoire. */
 export const PIECES_IDENTITE = {
@@ -41,30 +38,6 @@ export type TypePiece = keyof typeof PIECES_IDENTITE;
 
 export function typePieceValide(valeur: unknown): valeur is TypePiece {
   return typeof valeur === "string" && Object.hasOwn(PIECES_IDENTITE, valeur);
-}
-
-/** Côtés photographiés des visites d'avant le 29 décembre 2026. */
-export const COTES_PHOTO = ["recto", "verso", "visiteur"] as const;
-export type CotePhoto = (typeof COTES_PHOTO)[number];
-
-/**
- * Le jour où les photos d'une visite doivent avoir disparu : trois mois
- * civils après le jour de la visite (le 31 mai donne le 31 août ; le
- * 30 novembre, le 28 ou 29 février).
- */
-export function effacementDes(visiteLe: Date, mois = CONSERVATION_PHOTOS_MOIS): Date {
-  const d = new Date(visiteLe.getTime());
-  const jour = d.getUTCDate();
-  d.setUTCDate(1);
-  d.setUTCMonth(d.getUTCMonth() + mois);
-  const dernier = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
-  d.setUTCDate(Math.min(jour, dernier));
-  return d;
-}
-
-/** Vrai si les photos de cette visite ont dépassé leur durée de conservation. */
-export function photosEchues(visiteLe: Date, maintenant: Date): boolean {
-  return effacementDes(visiteLe).getTime() <= maintenant.getTime();
 }
 
 /** Les passages permis d'un statut à l'autre. */
