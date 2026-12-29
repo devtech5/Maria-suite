@@ -47,6 +47,7 @@ export const TABLES_LECTURE_SEULE: ReadonlySet<string> = new Set([
   "reouvertures_exercice",
   "document_sequences",
   "audit_logs",
+  "evenements_signature",
   "sync_mutations",
   "change_log",
   "memberships",

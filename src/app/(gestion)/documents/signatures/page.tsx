@@ -1,45 +1,23 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
-import {
-  CarteIndicateur,
-  EnTetePage,
-  EtatVide,
-  Pastille,
-  type TonPastille,
-} from "@/components/ui/primitives";
+import { ASignerParMoi } from "@/components/signatures/a-signer";
+import { CarteIndicateur, EnTetePage, EtatVide, Pastille } from "@/components/ui/primitives";
 import { Recherche } from "@/components/ui/recherche";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { fmtEntier } from "@/lib/format";
 import { lireFiltresListe } from "@/lib/recherche";
 import { peut } from "@/lib/droits/garde";
-import { signer } from "@/modules/documents/actions";
 import {
   listerDemandesSignature,
   listerDocuments,
 } from "@/modules/documents/requetes";
-import type { StatutSignature } from "@/modules/documents/schema";
+import { aSignerPar } from "@/modules/documents/signatures/donnees";
+import { enCours, etatSignataire, LIBELLE_ETAT, LIBELLE_STATUT, TON_STATUT } from "@/modules/documents/signatures/regles";
 
 import { FormulaireSignature } from "./formulaire-signature";
 
 export const metadata: Metadata = { title: "Signatures" };
-
-const LIBELLE_SIGNATURE: Record<StatutSignature, string> = {
-  brouillon: "Brouillon",
-  envoyee: "Envoyée",
-  partielle: "Partiellement signée",
-  signee: "Signée",
-  expiree: "Expirée",
-  annulee: "Annulée",
-};
-
-const TON: Record<StatutSignature, TonPastille> = {
-  brouillon: "neutre",
-  envoyee: "marque",
-  partielle: "alerte",
-  signee: "valide",
-  expiree: "danger",
-  annulee: "neutre",
-};
 
 const dateCourte = new Intl.DateTimeFormat("fr-FR", {
   day: "2-digit",
@@ -49,58 +27,51 @@ const dateCourte = new Intl.DateTimeFormat("fr-FR", {
 });
 
 /**
- * Demandes de signature.
- *
- * Une demande n'aboutit que lorsque TOUS les signataires ont signé : tant
- * qu'il en manque un, le document n'a aucune valeur, même partiellement signé.
- * L'écran affiche donc qui manque, pas seulement un pourcentage — on relance
+ * Demandes de signature : ce que j'ai à signer d'abord, puis où en est
+ * chaque demande. L'écran nomme qui manque, pas un pourcentage : on relance
  * une personne, pas une statistique.
  */
 export default async function PageSignatures({ searchParams }: PageProps<"/documents/signatures">) {
   const session = await exigerEntreprise();
   const filtres = lireFiltresListe(await searchParams);
 
+  const [administre, peutDemander] = await Promise.all([peut("documents.gerer"), peut("documents.signature.demander")]);
+  const qui = { userId: session.userId, administre };
+
   // Les indicateurs portent sur les dernières demandes ; seule la liste suit la recherche.
-  const [demandes, trouvees, documents, peutSigner] = await Promise.all([
-    listerDemandesSignature(session.organizationId),
-    filtres.actif ? listerDemandesSignature(session.organizationId, 200, filtres) : null,
-    listerDocuments(session.organizationId),
-    peut("documents.signature.signer"),
+  const [demandes, trouvees, documents, aSigner] = await Promise.all([
+    listerDemandesSignature(session.organizationId, qui),
+    filtres.actif ? listerDemandesSignature(session.organizationId, qui, 200, filtres) : null,
+    peutDemander ? listerDocuments(session.organizationId) : [],
+    aSignerPar(session.organizationId, session.userId),
   ]);
 
-  const enAttente = demandes.filter(
-    (d) => d.statut === "envoyee" || d.statut === "partielle",
-  );
+  const enAttente = demandes.filter((d) => enCours(d.statut));
   const signees = demandes.filter((d) => d.statut === "signee");
   const expirees = demandes.filter((d) => d.statut === "expiree");
 
-  const options = documents.map((doc) => ({ id: doc.id, nom: doc.nom }));
+  const options = documents.filter((d) => /\.(pdf|jpe?g|png)$/i.test(d.nomFichier ?? "")).map((d) => ({ id: d.id, nom: d.nom }));
   const listees = trouvees ?? demandes;
 
   return (
     <>
       <EnTetePage
         titre="Signatures"
-        sousTitre="Demandes envoyées et documents signés"
-        actions={<FormulaireSignature documents={options} />}
+        sousTitre="Faites signer un collaborateur, un client ou un prestataire, sur ordinateur ou au doigt sur téléphone"
+        actions={peutDemander && <FormulaireSignature documents={options} />}
       />
 
-      <p className="mb-5 rounded-xl border-l-4 border-alerte-500 bg-alerte-50 px-4 py-3 text-sm text-alerte-600">
-        <strong className="font-semibold">Trace d&apos;accord, pas signature
-        qualifiée.</strong> Ce module enregistre qui a signé et quand. Il n&apos;y
-        a ni certificat, ni horodatage qualifié, ni prestataire de confiance : ce
-        n&apos;est pas une signature électronique au sens réglementaire, et un
-        document contesté devant un tribunal ne s&apos;y appuierait pas seul.
-      </p>
+      {aSigner.length > 0 && (
+        <section className="mb-6">
+          <h2 className="mb-2 text-sm font-bold">À signer par vous</h2>
+          <ASignerParMoi documents={aSigner} />
+        </section>
+      )}
 
       {demandes.length === 0 ? (
         <EtatVide
           titre="Aucune demande"
-          message={
-            documents.length === 0
-              ? "Déposez d'abord un document : une signature porte toujours sur une pièce."
-              : "Une demande désigne ses signataires et n'aboutit que lorsque tous ont signé. Un document partiellement signé n'engage personne."
-          }
+          message="Joignez un PDF, désignez qui signe et où : chacun est prévenu à son tour, et le PDF signé revient avec son certificat de preuve."
         />
       ) : (
         <>
@@ -109,7 +80,7 @@ export default async function PageSignatures({ searchParams }: PageProps<"/docum
               libelle="En attente"
               valeur={fmtEntier(enAttente.length)}
               ton={enAttente.length > 0 ? "marque" : "valide"}
-              precision="Signataires à relancer"
+              precision="Des signatures manquent"
             />
             <CarteIndicateur
               libelle="Signées"
@@ -121,7 +92,7 @@ export default async function PageSignatures({ searchParams }: PageProps<"/docum
               libelle="Expirées"
               valeur={fmtEntier(expirees.length)}
               ton={expirees.length > 0 ? "danger" : "valide"}
-              precision="À relancer depuis le début"
+              precision="Date limite à reporter"
             />
           </section>
 
@@ -138,97 +109,33 @@ export default async function PageSignatures({ searchParams }: PageProps<"/docum
           ) : (
             <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
               {listees.map((demande) => (
-                <li
-                  key={demande.id}
-                  className="rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-4"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="chiffres text-xs text-[var(--encre-faible)]">
-                        {demande.reference}
-                      </p>
-                      <p className="truncate text-sm font-semibold">
-                        {demande.documentNom}
-                      </p>
+                <li key={demande.id}>
+                  <Link href={`/documents/signatures/${demande.id}`} className="block h-full rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-4 hover:border-marque-500">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="chiffres text-xs text-[var(--encre-faible)]">{demande.reference}</p>
+                        <p className="truncate text-sm font-semibold">{demande.documentNom}</p>
+                      </div>
+                      <Pastille ton={TON_STATUT[demande.statut]}>{LIBELLE_STATUT[demande.statut]}</Pastille>
                     </div>
-                    <Pastille ton={TON[demande.statut]}>
-                      {LIBELLE_SIGNATURE[demande.statut]}
-                    </Pastille>
-                  </div>
-
-                  <ul className="mt-3 space-y-1.5">
-                    {demande.signataires.map((signataire) => (
-                      <li key={signataire.id} className="flex items-center gap-2.5 text-sm">
-                        <span
-                          className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
-                            signataire.signeLe
-                              ? "bg-valide-500 text-white"
-                              : "bg-[var(--surface-creuse)] text-[var(--encre-faible)]"
-                          }`}
-                          aria-hidden
-                        >
-                          {signataire.signeLe ? "✓" : "·"}
-                        </span>
-
-                        <span className="min-w-0 flex-1 truncate">
-                          {signataire.nom}
-                          <span className="ml-1.5 text-xs text-[var(--encre-faible)]">
-                            {signataire.interne ? "interne" : "externe"}
+                    <ul className="mt-3 space-y-1.5">
+                      {demande.signataires.map((s) => (
+                        <li key={s.id} className="flex items-center gap-2.5 text-sm">
+                          <span
+                            aria-hidden
+                            className={`grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-bold ${s.signeLe ? "bg-valide-500 text-white" : s.refuseLe ? "bg-danger-500 text-white" : "bg-[var(--surface-creuse)] text-[var(--encre-faible)]"}`}
+                          >
+                            {s.signeLe ? "✓" : s.refuseLe ? "×" : "·"}
                           </span>
-                        </span>
-
-                        {signataire.signeLe ? (
-                          <span className="chiffres shrink-0 text-xs text-[var(--encre-faible)]">
-                            {dateCourte.format(signataire.signeLe)}
-                          </span>
-                        ) : signataire.interne &&
-                          peutSigner &&
-                          demande.statut !== "expiree" &&
-                          demande.statut !== "annulee" ? (
-                          /* Seul un signataire INTERNE signe depuis l'application.
-                             Un tiers extérieur signera depuis un lien reçu — page
-                             publique encore à construire. */
-                          <form action={signer} className="shrink-0">
-                            <input
-                              type="hidden"
-                              name="signataireId"
-                              value={signataire.id}
-                            />
-                            <button
-                              type="submit"
-                              className="rounded-lg border border-[var(--filet)] px-2.5 py-1 text-xs font-semibold hover:bg-[var(--surface-creuse)]"
-                            >
-                              Signer
-                            </button>
-                          </form>
-                        ) : (
-                          <span className="chiffres shrink-0 text-xs text-[var(--encre-faible)]">
-                            en attente
-                          </span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--filet)] pt-2.5 text-xs">
-                    <span className="chiffres text-[var(--encre-faible)]">
-                      Demandée le {dateCourte.format(demande.creeeLe)} · expire le {dateCourte.format(demande.expireLe)}
-                    </span>
-
-                    {/* Le code transmis de vive voix, hors du canal d'envoi, est ce
-                        qui empêche un tiers ayant accès au message de signer. */}
-                    {demande.codeSecurite && (
-                      <Pastille ton="marque">Code à 6 chiffres</Pastille>
-                    )}
-
-                    {demande.manquants > 0 && demande.statut !== "expiree" && (
-                      <span className="ml-auto font-semibold text-alerte-600">
-                        {demande.manquants} signature
-                        {demande.manquants > 1 ? "s" : ""} manquante
-                        {demande.manquants > 1 ? "s" : ""}
-                      </span>
-                    )}
-                  </div>
+                          <span className="min-w-0 flex-1 truncate">{s.nom}</span>
+                          <span className="shrink-0 text-xs text-[var(--encre-faible)]">{demande.statut === "brouillon" ? "" : LIBELLE_ETAT[etatSignataire(s)]}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="chiffres mt-3 border-t border-[var(--filet)] pt-2.5 text-xs text-[var(--encre-faible)]">
+                      {demande.signeeLe ? `Signée le ${dateCourte.format(demande.signeeLe)}` : `Demandée le ${dateCourte.format(demande.creeeLe)}, à signer avant le ${dateCourte.format(demande.expireLe)}`}
+                    </p>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -237,10 +144,7 @@ export default async function PageSignatures({ searchParams }: PageProps<"/docum
       )}
 
       <p className="mt-5 max-w-[70ch] text-xs text-[var(--encre-faible)]">
-        Un document partiellement signé n&apos;engage personne. Tant qu&apos;un
-        signataire manque, la demande reste ouverte — et le statut se déduit des
-        signataires, il ne se saisit pas : une demande affichée « signée » alors
-        qu&apos;il en manque un produirait un document sans valeur.
+        Signature électronique simple : le certificat joint relève qui a signé, quand, depuis quelle adresse et quel appareil. Ce n&apos;est pas une signature qualifiée délivrée par un prestataire de confiance ; pour un acte qui l&apos;exige, faites signer sur papier ou chez un notaire.
       </p>
     </>
   );

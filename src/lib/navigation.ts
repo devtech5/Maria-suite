@@ -177,6 +177,7 @@ export const GROUPES_MODULES: GroupeModules[] = [
     modules: [
       { href: "/archives/dossiers", racine: "/archives/dossiers", icone: "archives", libelle: "Dossiers", description: "Dossiers partagés de l'entreprise.", droit: "archives.consulter" },
       { href: "/documents", racine: "/documents", icone: "documents", libelle: "Fichiers", description: "Pièces rattachées aux fiches et leurs échéances.", droit: "documents.consulter" },
+      { href: "/documents/signatures", racine: "/documents/signatures", icone: "documents", libelle: "Signatures", description: "Faire signer un document au doigt, en interne ou par un prestataire, avec certificat de preuve.", droit: "documents.signature.demander" },
       { href: "/transmissions", racine: "/transmissions", icone: "transmissions", libelle: "Transmissions", description: "Bordereaux de transmission : entre services, vers une entreprise, ou attendus d'elle.", droit: "transmissions.emettre" },
       { href: "/courrier", racine: "/courrier", icone: "courrier", libelle: "Courrier et colis", description: "Registre des plis arrivés et partis, imputation, décharges.", droit: "courrier.consulter" },
     ],
@@ -241,6 +242,7 @@ export const RACCOURCIS_COMPTE: { href: string; libelle: string; module: string 
   { href: "/taches", libelle: "Mes tâches", module: "taches" },
   { href: "/planning", libelle: "Mon planning", module: "planning" },
   { href: "/meeting", libelle: "Mes réunions", module: "meeting" },
+  { href: "/a-signer", libelle: "À signer", module: "documents" },
   { href: "/documents", libelle: "Mes documents", module: "documents" },
   { href: "/archives", libelle: "Mes archives", module: "archives" },
   { href: "/rh", libelle: "Ressources humaines", module: "personnes" },

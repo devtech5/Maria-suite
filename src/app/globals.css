@@ -272,6 +272,13 @@
   font-display: block;
 }
 
+/** Signature tapée au clavier : la même police que dans le PDF signé. */
+@font-face {
+  font-family: "Maria Signature";
+  src: url("/polices/caveat-signature.ttf") format("truetype");
+  font-display: swap;
+}
+
 /**
  * Police d'interface : Inter (variable, graisses 100 à 900), servie depuis
  * `/polices/` comme le reste du statique — aucun appel à un service tiers,

@@ -19,6 +19,9 @@ const eslintConfig = defineConfig([
     // commit refuse alors du code parfaitement sain.
     "**/.next/**",
     ".claude/**",
+
+    // Lecteur PDF tiers, minifié, recopié tel quel depuis `pdfjs-dist`.
+    "public/pdfjs/**",
   ]),
 ]);
 

@@ -32,7 +32,7 @@ export interface Evenement {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-async function contexteRequete(): Promise<{ ipAddress: string | null; userAgent: string | null }> {
+export async function contexteRequete(): Promise<{ ipAddress: string | null; userAgent: string | null }> {
   try {
     const entetes = await headers();
     return {

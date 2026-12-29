@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { motsRecherche, type FiltresListe } from "@/lib/recherche";
@@ -179,9 +179,13 @@ export async function aUnDocument(organizationId: string): Promise<boolean> {
 
 export interface LigneSignataire {
   id: string;
+  ordre: number;
   nom: string;
   interne: boolean;
+  inviteLe: Date | null;
+  consulteLe: Date | null;
   signeLe: Date | null;
+  refuseLe: Date | null;
 }
 
 export interface LigneDemandeSignature {
@@ -200,7 +204,9 @@ export interface LigneDemandeSignature {
 }
 
 /**
- * Les demandes de signature, avec leurs signataires.
+ * Les demandes de signature, avec leurs signataires : celles que la personne
+ * a faites ou doit signer, toutes si elle administre les documents. Un
+ * contrat en cours de signature ne regarde pas toute l'équipe.
  *
  * Deux requêtes plutôt qu'une jointure aplatie : recomposer les signataires
  * depuis un produit cartésien coûte plus cher en code qu'un second aller-retour,
@@ -212,6 +218,7 @@ export interface LigneDemandeSignature {
  */
 export async function listerDemandesSignature(
   organizationId: string,
+  qui: { userId: string; administre: boolean },
   limite = 40,
   filtres?: FiltresListe,
 ): Promise<LigneDemandeSignature[]> {
@@ -256,6 +263,13 @@ export async function listerDemandesSignature(
       join documents d on d.id = s.document_id
     where s.organization_id = ${organizationId}
       and s.deleted_at is null
+      and (
+        ${qui.administre} or s.user_id = ${qui.userId}
+        or (s.statut <> 'brouillon' and exists (
+          select 1 from signataires g
+          where g.demande_id = s.id and g.user_id = ${qui.userId} and g.invite_le is not null and g.deleted_at is null
+        ))
+      )
       and ${recherche ?? sql`true`}
     order by s.created_at desc
     limit ${limite}
@@ -266,25 +280,35 @@ export async function listerDemandesSignature(
   const lignes = await db.execute<{
     id: string;
     demande_id: string;
+    ordre: string | number;
     nom: string;
     interne: boolean;
+    invite_le: Date | null;
+    consulte_le: Date | null;
     signe_le: Date | null;
+    refuse_le: Date | null;
   }>(sql`
-    select id, demande_id, nom, interne, signe_le
+    select id, demande_id, ordre, nom, interne, invite_le, consulte_le, signe_le, refuse_le
     from signataires
     where organization_id = ${organizationId}
+      and ${inArray(sql`demande_id`, demandes.map((d) => d.id))}
       and deleted_at is null
     order by ordre asc
   `);
 
+  const date = (v: Date | null) => (v === null ? null : new Date(v));
   const parDemande = new Map<string, LigneSignataire[]>();
   for (const ligne of lignes) {
     const liste = parDemande.get(ligne.demande_id) ?? [];
     liste.push({
       id: ligne.id,
+      ordre: Number(ligne.ordre),
       nom: ligne.nom,
       interne: ligne.interne,
-      signeLe: ligne.signe_le === null ? null : new Date(ligne.signe_le),
+      inviteLe: date(ligne.invite_le),
+      consulteLe: date(ligne.consulte_le),
+      signeLe: date(ligne.signe_le),
+      refuseLe: date(ligne.refuse_le),
     });
     parDemande.set(ligne.demande_id, liste);
   }

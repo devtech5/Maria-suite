@@ -912,7 +912,7 @@ export const CHAPITRES_GESTION: Chapitre[] = [
     cle: "documents",
     titre: "Fichiers et courriers",
     entree: "/documents",
-    resume: "Pièces jointes aux fiches, échéances de validité, courriers et signatures.",
+    resume: "Pièces jointes aux fiches, échéances de validité et courriers.",
     sections: [
       {
         ancre: "documents",
@@ -922,15 +922,52 @@ export const CHAPITRES_GESTION: Chapitre[] = [
       },
       {
         ancre: "courriers",
-        titre: "Courriers et signatures",
+        titre: "Courriers",
         chemin: "/documents/courriers",
         texte: [
-          "Un courrier officiel se rédige au papier à en-tête et s'imprime. Une demande de signature suit qui a signé et qui ne l'a pas encore fait.",
+          "Un courrier officiel se rédige au papier à en-tête et s'imprime.",
           "« Mise en forme du texte » change la police (Montserrat de la charte, Arial, Calibri, Times New Roman, Georgia, Garamond) et la taille : A− et A+ par demi-point, ou une taille choisie dans la liste. L'aperçu suit aussitôt ; l'en-tête et le pied de page gardent la charte.",
         ],
       },
     ],
     quiz: [],
+  },
+  {
+    cle: "signatures",
+    titre: "Signatures",
+    entree: "/documents/signatures",
+    resume: "Faire signer un PDF à l'écran, en interne ou par un prestataire, et garder la preuve.",
+    sections: [
+      {
+        ancre: "faire-signer",
+        titre: "Faire signer un document",
+        chemin: "/documents/signatures",
+        texte: [
+          "« Faire signer un document » demande un PDF ou une photo. Ajoutez ensuite les signataires : un collaborateur signe depuis son compte, un extérieur (prestataire, client) depuis un lien personnel, sans compte.",
+          "Choisissez l'ordre (l'un après l'autre, ou tous ensemble), la date limite et la relance automatique. Puis posez sur la page la zone de signature de chacun ; paraphe, date, nom et mention sont facultatifs.",
+          "Un extérieur se prévient par e-mail ou WhatsApp. Si l'envoi automatique n'est pas branché, sa fiche propose « Envoyer par WhatsApp », « Copier le lien » et « Faire signer sur cet appareil ». Son code de sécurité se donne de vive voix, jamais avec le lien.",
+        ],
+      },
+      {
+        ancre: "signer",
+        titre: "Signer",
+        chemin: "/a-signer",
+        texte: [
+          "Un document à signer s'annonce dans la cloche et reste dans « À signer », au menu de votre compte. Lisez-le, touchez la zone, signez au doigt, puis validez. Votre signature peut être gardée pour la fois suivante ; vous seul pouvez l'utiliser.",
+          "Vous pouvez refuser de signer, en disant pourquoi : la demande s'arrête pour tous.",
+          "Quand tous ont signé, le PDF signé porte un certificat (dates, adresses, appareils) et s'archive chez le demandeur, rubrique « Documents signés ».",
+        ],
+      },
+    ],
+    quiz: [
+      {
+        cle: "signatures-code",
+        question: "Comment donner son code de sécurité à un prestataire ?",
+        choix: ["De vive voix", "Dans le même message que le lien", "Il le choisit lui-même"],
+        bonne: 0,
+        explication: "Le lien peut être lu par un autre ; le code dit de vive voix prouve que c'est bien lui.",
+      },
+    ],
   },
   {
     cle: "courrier",
