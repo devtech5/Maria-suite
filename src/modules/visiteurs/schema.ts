@@ -85,6 +85,7 @@ export const visites = pgTable(
     /** Jeton du QR du badge : un scan retrouve la visite, sans rien dire d'autre. */
     jetonBadge: text("jeton_badge").notNull(),
 
+    /** Photos d'avant le 29 décembre 2026 : il ne s'en prend plus. */
     photoRecto: text("photo_recto"),
     photoVerso: text("photo_verso"),
     photoVisiteur: text("photo_visiteur"),
