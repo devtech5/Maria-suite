@@ -1547,7 +1547,7 @@ export const CHAPITRES_GESTION: Chapitre[] = [
       {
         ancre: "journal",
         titre: "La trace de chaque geste",
-        texte: ["Connexions, émissions, approbations, modifications : chaque geste qui compte laisse une trace, avec son auteur, l'heure, l'adresse et l'appareil."],
+        texte: ["Connexions, émissions, approbations, modifications : chaque geste qui compte laisse une trace, avec son auteur, l'heure, l'adresse et l'appareil.", "La direction lit le journal de toute l'entreprise. L'assistant(e) de la PDG y lit celui de son équipe, d'après l'organigramme : connexions, déconnexions et gestes de chacun, sans le détail des modifications."],
       },
     ],
     quiz: [],

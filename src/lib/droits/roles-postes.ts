@@ -95,6 +95,7 @@ export const DROITS_ASSISTANCE: readonly Droit[] = [
   "courrier.imputer",
   "projet.consulter",
   "commercial.piece.consulter",
+  "organisation.journal.equipe",
 ];
 
 /**
@@ -143,7 +144,7 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
     resume: "Direction générale : les droits du gérant et les caméras, tout sauf les paramètres de l'entreprise.",
     motif: /\bpdg\b/,
     encadre: true,
-    droits: [...DROITS_DIRECTION, "bilan.consulter", "planning.direction.gerer", ...DROITS_CAMERAS],
+    droits: [...DROITS_DIRECTION, "bilan.consulter", "planning.direction.gerer", "organisation.journal.equipe", ...DROITS_CAMERAS],
   },
   {
     // Le responsable informatique et communication garde les caméras.

@@ -369,7 +369,9 @@ demande du propriétaire, boîte mail, demande de bon de caisse et budget de
 son département. Ajoutés à
 tout rôle, préréglé ou composé, avant les restrictions (module coupé,
 modules par rôle, niveau de la personne) ; sans case à la composition d'un
-rôle. Demander un bon n'ouvre que « Bon de caisse » : l'entrée
+rôle. La réceptionniste
+n'a ni bon de caisse, ni bon de commande interne, ni budget
+(`ENTREES_RETIREES`, 30 décembre 2026) : menu, page et actions. Demander un bon n'ouvre que « Bon de caisse » : l'entrée
 « Trésorerie » du menu suit `tresorerie.consulter`.
 
 **Responsable informatique** (rôle fourni `responsable_informatique`,
@@ -397,6 +399,12 @@ L'entrée la plus précise décide (masquer « Trésorerie » laisse « Bon de
 caisse ») ; la fiche d'un objet (`…/<uuid>`) reste ouverte si une autre entrée
 du même module est visible (« Mon courrier » ouvre `/courrier/<id>`). Une
 nouvelle entrée de menu se masque d'elle-même.
+
+**Journal d'activité.** `accesJournal` (`src/lib/journal-acces.ts`) décide pour
+la page et l'export : `organisation.journal.consulter` lit tout ;
+`organisation.journal.equipe` (assistance de direction, migration 0178) ne lit
+que les comptes de son équipe (`equipeDe`), sans le détail avant/après, ni à
+l'écran, ni à l'export, ni par la recherche : un salaire s'y lirait.
 
 **Adresses admises — règle stricte.** Seules deux sortes d'adresses ouvrent
 la plateforme : `michael.kadio05@gmail.com`, seule adresse Gmail permise, et
