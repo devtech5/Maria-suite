@@ -9,7 +9,9 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import type { Droit } from "@/lib/droits/catalogue";
 import { peut, refusDroit } from "@/lib/droits/garde";
 import { fmt } from "@/lib/format";
+import { netConvenuPossible } from "@/lib/pays";
 import { symboleCourt } from "@/lib/reglages";
+import { montantOuZero } from "@/lib/saisie-montant";
 import { notifier } from "@/modules/communication/notifications";
 import { employees } from "@/modules/personnes/schema";
 
@@ -20,6 +22,7 @@ import {
   contexteAbsences,
   enregistrerBaremeDans,
   modifierElementsDans,
+  modifierRemunerationDans,
   payerSalairesDans,
   preparerPeriodeDans,
   proposerRappel,
@@ -114,6 +117,28 @@ const schemaElements = z.object({
     .optional(),
   partsFiscales: z.number().int().min(10).max(50).multipleOf(5).optional(),
 });
+
+/**
+ * Change le salaire convenu avec un collaborateur, en brut ou en net. Même
+ * droit que l'embauche, qui fixe ce salaire.
+ */
+export async function modifierRemuneration(employeId: string, saisie: { mode: "brut" | "net"; montant: string }): Promise<Resultat> {
+  return operer("personnes.salarie.gerer", async (organizationId, userId) => {
+    if (!UUID.test(employeId)) return { ok: false, message: "Collaborateur introuvable." };
+    if (saisie.mode !== "brut" && saisie.mode !== "net") return { ok: false, message: "Dites si le salaire est convenu en brut ou en net." };
+    if (saisie.mode === "net" && !netConvenuPossible()) return { ok: false, message: "Le calcul depuis le net suit la paie ivoirienne : saisissez le brut." };
+    const convenu = montantOuZero(String(saisie.montant ?? ""));
+    const { bareme } = await baremeDe(organizationId);
+    const r = await db.transaction((tx) => modifierRemunerationDans(tx, organizationId, employeId, { mode: saisie.mode, montant: convenu }, bareme, userId));
+    return {
+      ok: true,
+      message:
+        r.netConvenu === null
+          ? `Salaire enregistré : ${fr(r.salaireBase)} ${symboleCourt()} brut.`
+          : `Salaire enregistré : ${fr(r.netConvenu)} ${symboleCourt()} net, soit ${fr(r.salaireBase)} ${symboleCourt()} brut.`,
+    };
+  });
+}
 
 /** En préparation : qui prépare la paie, ou qui administre les bulletins. */
 const PREPARATION: readonly Droit[] = ["personnes.paie.preparer", "personnes.paie.administrer"];
