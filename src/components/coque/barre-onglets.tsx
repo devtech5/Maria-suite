@@ -17,11 +17,16 @@ import { useCompteurs } from "./compteurs";
  * Un onglet dont la session n'ouvre pas le module ne s'affiche pas ; le « + »
  * n'apparaît que s'il a au moins une action à proposer. « Menu » ouvre le
  * tiroir de navigation, le même que le bouton ☰ de l'en-tête.
+ *
+ * Sous les onglets, tout en bas de l'écran, la signature de la plateforme sur
+ * son bandeau bleu nuit : au-dessus, le « + » qui déborde la recouvrait. C'est
+ * le bandeau, et non les onglets, qui absorbe la zone de gestes du téléphone.
  */
 export function BarreOnglets({
   validations,
   messagerie,
   actions,
+  signature,
   className = "",
 }: {
   /** La session décide au moins une catégorie de validations. */
@@ -30,6 +35,8 @@ export function BarreOnglets({
   messagerie: boolean;
   /** Les actions du « + », déjà filtrées (`actionsRapides`). */
   actions: ActionRapide[];
+  /** `<SignatureMaria bandeau />`, rendue par le serveur : elle lit les réglages de l'installation. */
+  signature: React.ReactNode;
   className?: string;
 }) {
   const chemin = usePathname();
@@ -41,7 +48,7 @@ export function BarreOnglets({
     <>
       <nav
         aria-label="Navigation principale"
-        className={`z-40 shrink-0 border-t border-[var(--filet)] bg-[var(--surface)] pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgb(15_34_54/0.06)] lg:hidden print:hidden ${className}`}
+        className={`z-40 shrink-0 border-t border-[var(--filet)] bg-[var(--surface)] shadow-[0_-6px_20px_rgb(15_34_54/0.06)] lg:hidden print:hidden ${className}`}
       >
         <ul className="flex h-16 items-stretch justify-around px-1">
           <Onglet href="/accueil" libelle="Accueil" actif={actif === "accueil"} icone={<IconeAccueil />} />
@@ -69,6 +76,7 @@ export function BarreOnglets({
             </button>
           </li>
         </ul>
+        <div className="bg-nuit pb-[calc(0.375rem+env(safe-area-inset-bottom))] pt-1.5">{signature}</div>
       </nav>
       {feuille && <FeuilleActions actions={actions} fermer={() => setFeuille(false)} />}
     </>

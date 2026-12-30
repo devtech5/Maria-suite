@@ -123,12 +123,12 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
             {children}
           </main>
 
-          {/* Pied de page de la plateforme : sa signature. Hors impression, et jamais sur un document de l'entreprise. */}
-          <footer className="shrink-0 bg-nuit py-1.5 print:hidden">
+          {/* Pied de page de la plateforme : sa signature. Hors impression, et jamais sur un document de l'entreprise. Sur téléphone, elle passe sous la barre d'onglets. */}
+          <footer className="hidden shrink-0 bg-nuit py-1.5 lg:block print:hidden">
             <SignatureMaria bandeau />
           </footer>
 
-          <BarreOnglets validations={decide} messagerie={entreesVisibles.has("/messagerie")} actions={actionsRapides(entreesVisibles)} />
+          <BarreOnglets validations={decide} messagerie={entreesVisibles.has("/messagerie")} actions={actionsRapides(entreesVisibles)} signature={<SignatureMaria bandeau />} />
         </div>
       </div>
       <SynchroTheme theme={session.theme} />
