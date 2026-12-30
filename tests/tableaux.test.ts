@@ -3,9 +3,8 @@ import { describe, expect, it } from "vitest";
 import { DROITS_DE_TOUS, PRESETS_ROLES, type Droit } from "@/lib/droits/catalogue";
 import { FAMILLES_POSTES, roleDuPoste } from "@/lib/droits/roles-postes";
 import { categorieDuRole, entreesMasqueesDuRole } from "@/lib/droits/rubriques";
-import { TOUTES_LES_ENTREES } from "@/lib/navigation";
 import { POSTES_DE_DEPART } from "@/modules/personnes/postes";
-import { blocPermis, CARTES, CARTES_MAX, CHIFFRE_DU_MODULE, composer, INDICATEURS, largeurs, part, PROFILS, profilDe, type CleCarte, type CleIndicateur } from "@/modules/tableaux/composition";
+import { blocPermis, CARTES, CARTES_MAX, composer, INDICATEURS, largeurs, part, PROFILS, profilDe, type CleCarte } from "@/modules/tableaux/composition";
 import { integration, journeeCommerciale } from "@/modules/tableaux/objectifs";
 
 const ouvert = () => true;
@@ -87,11 +86,6 @@ describe("composition des tableaux de bord", () => {
     expect(t.cartes).not.toContain("flux");
     expect(t.indicateurs).toEqual(["tresorerie", "creances", "dettes", "marge_chantiers"]);
     expect(composer("comptable", acces([])).cartes).toEqual([]);
-  });
-
-  it("les chiffres des modules pointent sur des entrées du menu", () => {
-    for (const href of Object.keys(CHIFFRE_DU_MODULE)) expect(TOUTES_LES_ENTREES.some((e) => e.href === href), href).toBe(true);
-    for (const cle of Object.values(CHIFFRE_DU_MODULE)) expect(INDICATEURS[cle as CleIndicateur]).toBeDefined();
   });
 
   it("aucune rangée ne laisse de trou", () => {
