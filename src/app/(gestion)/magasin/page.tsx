@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
 import { BoutonsBon, LIEN_SECONDAIRE, ListeBons } from "@/components/magasin/listes";
 import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { CarteIndicateur, EnTetePage, EtatVide, Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
 import { fmtDateIso } from "@/lib/format";
-import { identiteEntreprise } from "@/lib/identite";
 import { aujourdhuiPour } from "@/modules/crm/requetes";
 import { accesMagasin, bonsADecider } from "@/modules/magasin/acces";
 import { pretEnRetard } from "@/modules/magasin/regles";
@@ -42,14 +40,13 @@ export default async function PageMagasin() {
   const ids = sites.map((s) => s.id);
   const aujourdhui = await aujourdhuiPour(a.org);
   const debut = `${aujourdhui.slice(0, 7)}-01`;
-  const [aDecider, attente, comptes, stock, prets, derniers, identite] = await Promise.all([
+  const [aDecider, attente, comptes, stock, prets, derniers] = await Promise.all([
     bonsADecider(),
     bonsDe(a.org, ids, { statut: "a_accepter" }),
     compterBons(a.org, ids, debut, aujourdhui),
     stockDe(a.org, sites),
     materielDehors(a.org, ids),
     bonsDe(a.org, ids, { limite: 6 }),
-    identiteEntreprise(a.org),
   ]);
   const surveiller = stock.filter((l) => l.etat !== "ok");
   const retards = prets.filter((p) => pretEnRetard(p.retourPrevu, aujourdhui));
@@ -58,7 +55,6 @@ export default async function PageMagasin() {
   const noms = new Map(a.sites.map((s) => [s.id, nomComplet(s)]));
   return (
     <>
-      <EnTeteImpression identite={identite} />
       <EnTetePage
         titre="Magasins de chantier"
         sousTitre={`${sites.length} site${sites.length > 1 ? "s" : ""} · situation au ${fmtDateIso(aujourdhui)}`}
@@ -123,7 +119,6 @@ export default async function PageMagasin() {
         <h2 className="mb-2 text-sm font-bold">{aDecider.length ? "À accepter par vous" : "Derniers bons"}</h2>
         <ListeBons bons={aDecider.length ? aDecider.slice(0, 8) : derniers} sites={noms} vide="Le premier bon d'entrée fait le stock de départ." />
       </div>
-      <PiedImpression identite={identite} />
     </>
   );
 }

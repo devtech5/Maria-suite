@@ -124,7 +124,7 @@ export function EnTetePage({
           <p className="mt-0.5 text-sm text-[var(--encre-douce)]">{sousTitre}</p>
         )}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap gap-2 print:hidden">{actions}</div>}
     </div>
   );
 }
@@ -136,7 +136,7 @@ export function EnTetePage({
 export function Tableau({ children }: { children: ReactNode }) {
   return (
     <div className="overflow-x-auto rounded-2xl border border-[var(--filet)] bg-[var(--surface)] shadow-sm">
-      <table className="w-full min-w-[640px] border-collapse text-sm">{children}</table>
+      <table className="tableau-liste w-full min-w-[640px] border-collapse text-sm">{children}</table>
     </div>
   );
 }

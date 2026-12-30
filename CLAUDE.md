@@ -296,6 +296,24 @@ production, où le dossier vit sur un volume sauvegardé ; jamais sur un disque
 Après un arrêt brutal pendant une installation, Turbopack peut servir des
 404 sur toutes les routes : supprimer `.next/dev` et relancer.
 
+## Impressions : toujours sur papier à en-tête
+
+Demande du propriétaire (30 décembre 2026) : tout ce qui s'imprime porte le
+papier à en-tête, sans exception.
+
+- **Écran de gestion** : rien à faire. `PapierImpression`, posé une fois dans
+  `(gestion)/layout.tsx`, met l'en-tête et le pied sur chaque feuille, retire
+  boutons, recherches et filtres, et montre en entier un tableau qui défile
+  (règles `.papier-*` de `globals.css`). Ne pas remettre d'en-tête dans la page.
+  Ce qui reste à cacher prend `print:hidden` ; un tableau large se couche avec
+  `<style>{"@page { size: A4 landscape; }"}</style>`.
+- **Pièce A4** (`/imprimer/...`) : `FeuilleA4` avec `PapierEnTete` et
+  `PiedDocument`. `tests/papier-entete.test.ts` refuse une page sans en-tête,
+  sauf les cartes, badges et étiquettes, trop petits pour une feuille A4.
+- L'impression est toujours en clair, même en thème sombre.
+- **Siège** : `siegeSocial` (`src/lib/pied-document.ts`). La mention « Siège
+  social : … » l'emporte sur l'adresse, qui s'imprime alors « Bureau secondaire ».
+
 ## Déploiement sur VPS
 
 `DEPLOIEMENT.md` décrit la pile : `Dockerfile` (Next `output: "standalone"`),
