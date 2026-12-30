@@ -59,7 +59,7 @@ function requetePieces(organizationId: string) {
   return sql`
     with pieces as (
       select 'facture_fournisseur' as source, f.id, f.date_facture as jour, f.numero as piece,
-             f.fournisseur_nom || ' — ' || f.reference_fournisseur as libelle, f.total_ht as montant,
+             f.fournisseur_nom || ' — ' || f.reference_fournisseur as libelle, f.total_ht - f.avoirs_ht as montant,
              (select l.compte_achat from lignes_facture_fournisseur l where l.facture_id = f.id order by l.quantite * l.prix_unitaire_ht desc, l.ordre limit 1) as indice,
              exists (
                select 1 from receptions_achat r join lignes_reception_achat lr on lr.reception_id = r.id
@@ -328,7 +328,7 @@ export async function chantiersRentabilite(organizationId: string, options: { pr
           from postes_dqe z where z.projet_id = p.id and z.deleted_at is null
         ) q on true
         left join lateral (
-          select sum(x.total_ht) as ht, sum(x.total_ttc) as ttc, sum(x.net_a_payer) as net,
+          select sum(x.total_ht - x.avoirs_partiels_ht) as ht, sum(x.total_ttc - x.avoirs_partiels) as ttc, sum(x.net_a_payer) as net,
                  sum(x.retenue_garantie) as retenue, sum(x.avance_imputee) as imputee
           from pieces_commerciales x
           where x.projet_id = p.id and x.nature = 'facture' and x.statut = 'emise' and x.deleted_at is null ${jusquA(sql`x.date_piece`)}

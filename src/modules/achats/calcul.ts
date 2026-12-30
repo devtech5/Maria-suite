@@ -236,15 +236,41 @@ export function refusReglement(reste: number, montant: number): string | null {
  * l'annule même réglée et la supprime.
  */
 export function gestesFacture(
-  f: { statut: "comptabilisee" | "annulee"; regle: number },
+  f: { statut: "comptabilisee" | "annulee"; regle: number; totalAvoirs: number; reste: number },
   droits: { saisir: boolean; administrer: boolean },
-): { modifier: boolean; annuler: boolean; supprimer: boolean } {
+): { modifier: boolean; annuler: boolean; supprimer: boolean; avoir: boolean } {
   const active = f.statut === "comptabilisee";
+  // Un avoir en vigueur s'annule d'abord : sa part serait contrepassée deux fois.
+  const entiere = f.totalAvoirs === 0;
   return {
-    modifier: active && droits.administrer,
-    annuler: active && (droits.administrer || (droits.saisir && f.regle === 0)),
-    supprimer: droits.administrer,
+    modifier: active && entiere && droits.administrer,
+    annuler: active && entiere && (droits.administrer || (droits.saisir && f.regle === 0)),
+    supprimer: (!active || entiere) && droits.administrer,
+    avoir: active && f.reste > 0 && (droits.saisir || droits.administrer),
   };
+}
+
+/**
+ * Lignes d'un avoir du fournisseur : par ligne de facture, le montant HT
+ * repris, jamais au-delà de ce qui en reste après les avoirs précédents.
+ */
+export function lignesAvoirFournisseur<L extends Pick<LigneAchat, "designation" | "quantite" | "prixUnitaireHt" | "tauxTva" | "compteAchat"> & { ordre: number }>(
+  lignes: readonly L[],
+  dejaRepris: ReadonlyMap<number, number>,
+  demandes: readonly { ordre: number; montantHt: number }[],
+): { ordre: number; designation: string; montantHt: number; tauxTva: number; compteAchat: string }[] {
+  const voulus = new Map(demandes.filter((d) => d.montantHt !== 0).map((d) => [d.ordre, d.montantHt]));
+  if (voulus.size === 0) throw new Error("Indiquez le montant repris sur au moins une ligne.");
+  const reprises = lignes.flatMap((l) => {
+    const montant = voulus.get(l.ordre);
+    if (montant === undefined) return [];
+    voulus.delete(l.ordre);
+    if (!Number.isInteger(montant) || montant < 0) throw new Error("Montant repris invalide.");
+    if (montant > montantHt(l) - (dejaRepris.get(l.ordre) ?? 0)) throw new Error(`« ${l.designation} » : l'avoir reprend plus que ce qui a été facturé.`);
+    return [{ ordre: l.ordre, designation: l.designation, montantHt: montant, tauxTva: l.tauxTva, compteAchat: l.compteAchat }];
+  });
+  if (voulus.size > 0) throw new Error("Une ligne reprise n'est pas sur cette facture.");
+  return reprises;
 }
 
 /** Les lignes changent-elles l'écriture ? Désignation, quantité, prix, TVA, compte. */

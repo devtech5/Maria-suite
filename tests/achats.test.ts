@@ -13,6 +13,7 @@ import {
   gestesCommande,
   gestesFacture,
   gestesReception,
+  lignesAvoirFournisseur,
   lignesFactureChangent,
   montantHt,
   refusQuantitesReception,
@@ -171,12 +172,25 @@ describe("gestesFacture", () => {
   const saisir = { saisir: true, administrer: false };
   const administrer = { saisir: false, administrer: true };
   it("qui saisit annule une facture non réglée, ne la modifie ni ne la supprime", () => {
-    expect(gestesFacture({ statut: "comptabilisee", regle: 0 }, saisir)).toEqual({ modifier: false, annuler: true, supprimer: false });
-    expect(gestesFacture({ statut: "comptabilisee", regle: 1 }, saisir)).toEqual({ modifier: false, annuler: false, supprimer: false });
+    expect(gestesFacture({ statut: "comptabilisee", regle: 0, totalAvoirs: 0, reste: 10_000 }, saisir)).toEqual({ modifier: false, annuler: true, supprimer: false, avoir: true });
+    expect(gestesFacture({ statut: "comptabilisee", regle: 1, totalAvoirs: 0, reste: 10_000 }, saisir)).toEqual({ modifier: false, annuler: false, supprimer: false, avoir: true });
   });
   it("qui administre modifie et annule même réglée, supprime même annulée", () => {
-    expect(gestesFacture({ statut: "comptabilisee", regle: 5_000 }, administrer)).toEqual({ modifier: true, annuler: true, supprimer: true });
-    expect(gestesFacture({ statut: "annulee", regle: 0 }, administrer)).toEqual({ modifier: false, annuler: false, supprimer: true });
+    expect(gestesFacture({ statut: "comptabilisee", regle: 5_000, totalAvoirs: 0, reste: 10_000 }, administrer)).toEqual({ modifier: true, annuler: true, supprimer: true, avoir: true });
+    expect(gestesFacture({ statut: "annulee", regle: 0, totalAvoirs: 0, reste: 0 }, administrer)).toEqual({ modifier: false, annuler: false, supprimer: true, avoir: false });
+  });
+});
+
+describe("lignesAvoirFournisseur", () => {
+  const l = { ordre: 0, designation: "Ciment", quantite: 10_000, prixUnitaireHt: 5_000, tauxTva: 1800, compteAchat: "601" };
+  it("reprend un montant hors taxes, dans la limite de ce qui reste de la ligne", () => {
+    expect(lignesAvoirFournisseur([l], new Map([[0, 40_000]]), [{ ordre: 0, montantHt: 10_000 }])).toEqual([{ ordre: 0, designation: "Ciment", montantHt: 10_000, tauxTva: 1800, compteAchat: "601" }]);
+    expect(() => lignesAvoirFournisseur([l], new Map([[0, 40_000]]), [{ ordre: 0, montantHt: 10_001 }])).toThrow(/plus que ce qui a été facturé/);
+    expect(() => lignesAvoirFournisseur([l], new Map(), [])).toThrow(/au moins une ligne/);
+    expect(() => lignesAvoirFournisseur([l], new Map(), [{ ordre: 3, montantHt: 1 }])).toThrow(/pas sur cette facture/);
+  });
+  it("une facture qui porte un avoir ne s'annule ni ne se modifie", () => {
+    expect(gestesFacture({ statut: "comptabilisee", regle: 0, totalAvoirs: 5_000, reste: 5_000 }, { saisir: true, administrer: true })).toEqual({ modifier: false, annuler: false, supprimer: false, avoir: true });
   });
 });
 

@@ -145,11 +145,17 @@ export function corpsVente(f: FactureFne) {
   };
 }
 
-/** Corps d'un avoir : les articles de la facture d'origine, dans le même ordre, et la quantité reprise. */
-export function corpsAvoir(articles: readonly string[], origine: readonly { quantite: number }[], avoir: readonly { quantite: number }[]): { items: { id: string; quantity: number }[] } | { refus: string } {
-  if (articles.length !== origine.length || avoir.length !== origine.length) return { refus: "Les lignes de l'avoir ne correspondent plus à celles de la facture certifiée : établissez l'avoir sur la plateforme de la DGI." };
-  if (avoir.some((l, i) => l.quantite <= 0 || l.quantite > origine[i].quantite)) return { refus: "L'avoir reprend plus que la facture certifiée." };
-  return { items: articles.map((id, i) => ({ id, quantity: avoir[i].quantite / 1000 })) };
+/**
+ * Corps d'un avoir : les articles de la facture d'origine et la quantité
+ * reprise. Un avoir partiel nomme la ligne de facture que chacune des siennes
+ * reprend ; un avoir d'avant ce lien suit l'ordre de la facture.
+ */
+export function corpsAvoir(articles: readonly string[], origine: readonly { id?: string; quantite: number }[], avoir: readonly { ligneOrigineId?: string | null; quantite: number }[]): { items: { id: string; quantity: number }[] } | { refus: string } {
+  const liees = avoir.length > 0 && avoir.every((l) => l.ligneOrigineId);
+  const rangs = avoir.map((l, i) => (liees ? origine.findIndex((o) => o.id === l.ligneOrigineId) : i));
+  if (articles.length !== origine.length || (!liees && avoir.length !== origine.length) || rangs.includes(-1)) return { refus: "Les lignes de l'avoir ne correspondent plus à celles de la facture certifiée : établissez l'avoir sur la plateforme de la DGI." };
+  if (avoir.some((l, i) => l.quantite <= 0 || l.quantite > origine[rangs[i]].quantite)) return { refus: "L'avoir reprend plus que la facture certifiée." };
+  return { items: avoir.map((l, i) => ({ id: articles[rangs[i]], quantity: l.quantite / 1000 })) };
 }
 
 export interface ReponseFne {

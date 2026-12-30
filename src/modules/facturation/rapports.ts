@@ -48,12 +48,12 @@ export const RAPPORTS_COMMERCIAL: DefinitionRapport[] = [
     periode: "intervalle",
     async executer(organizationId, { du, au }) {
       const lignes = await db.execute<{ client: string; factures: string; ht: string; ttc: string; encaisse: string }>(sql`
-        select p.client_nom as client, count(*) as factures, sum(p.total_ht) as ht, sum(p.total_ttc) as ttc,
+        select p.client_nom as client, count(*) as factures, sum(p.total_ht - p.avoirs_partiels_ht) as ht, sum(p.total_ttc - p.avoirs_partiels) as ttc,
                coalesce(sum((select sum(r.montant) from reglements_piece r where r.piece_id = p.id and r.deleted_at is null and r.annule_le is null and r.date_reglement <= ${au}::date)), 0) as encaisse
         from pieces_commerciales p
         where p.organization_id = ${organizationId} and p.nature = 'facture' and p.statut not in ('brouillon', 'annulee')
           and p.date_piece between ${du}::date and ${au}::date
-        group by p.client_nom order by sum(p.total_ttc) desc
+        group by p.client_nom order by sum(p.total_ttc - p.avoirs_partiels) desc
       `);
       return {
         colonnes: [

@@ -38,7 +38,7 @@ export async function seriesTableauDeBord(
   const [factures, reglements, bons, natures] = await Promise.all([
     voir.ventes
       ? db.execute<Ligne>(sql`
-          select to_char(date_piece, 'YYYY-MM') as mois, coalesce(sum(total_ht), 0) as total
+          select to_char(date_piece, 'YYYY-MM') as mois, coalesce(sum(total_ht - avoirs_partiels_ht), 0) as total
           from pieces_commerciales
           where organization_id = ${organizationId} and deleted_at is null
             and nature = 'facture' and statut in ('emise', 'acceptee', 'convertie')

@@ -14,7 +14,8 @@ import { enregistrerMouvementDans } from "@/modules/stock/creation";
 import { mouvementsStock } from "@/modules/stock/schema";
 import { comptesTresorerie } from "@/modules/tresorerie/schema";
 
-import { annulerFactureDans, client, emettreDans, encaisserDans, enregistrerBrouillonDans, lirePiece, type BrouillonDemande } from "./creation";
+import { annulerFactureDans, avoirsPartielsDe, client, emettreDans, encaisserDans, enregistrerBrouillonDans, lirePiece, type BrouillonDemande } from "./creation";
+import { recalculerAvoirsDans } from "./avoirs-partiels";
 import { piecesCommerciales, reglementsPiece, type MoyenReglementPiece } from "./schema";
 
 /**
@@ -315,7 +316,8 @@ export interface ActeurAvoir {
  * retour en stock défait, datés du jour ; la facture qu'il annulait redevient
  * émise, à encaisser. Les règlements contrepassés à l'annulation de la
  * facture ne reviennent pas d'eux-mêmes : ils se ressaisissent. Refusé si
- * la facture a déjà été remplacée par une rectificative.
+ * la facture a déjà été remplacée par une rectificative. Un avoir partiel
+ * rend simplement à la facture, restée émise, le montant qu'il en déduisait.
  */
 export async function annulerAvoirDans(
   tx: Transaction,
@@ -379,7 +381,10 @@ export async function annulerAvoirDans(
   // Facture et avoir avaient été lettrés ensemble au 411 : on défait ce lettrage,
   // puis l'avoir se lettre avec sa contre-passation et la facture redevient ouverte.
   const fiche = await client(tx, organizationId, avoir.clientId);
-  const pieces = facture ? [id, facture.id] : [id];
+  // Facture encore émise : l'avoir était partiel, d'autres peuvent rester en vigueur.
+  const partiel = facture?.statut === "emise";
+  const autres = facture && partiel ? (await avoirsPartielsDe(tx, organizationId, facture.id)).map((a) => a.id).filter((a) => a !== id) : [];
+  const pieces = facture ? [id, facture.id, ...autres] : [id];
   if (fiche.compte) {
     const codes = await tx
       .selectDistinct({ code: lignesEcriture.lettrage })
@@ -391,13 +396,14 @@ export async function annulerAvoirDans(
       await tx.update(lignesEcriture).set({ lettrage: null }).where(and(eq(lignesEcriture.organizationId, organizationId), inArray(lignesEcriture.lettrage, liste)));
     }
     await lettrerPiecesSoldees(tx, organizationId, [id], fiche.compte);
-    if (facture) await lettrerPiecesSoldees(tx, organizationId, [facture.id], fiche.compte);
+    if (facture) await lettrerPiecesSoldees(tx, organizationId, [facture.id, ...autres], fiche.compte);
   }
 
   await tx
     .update(piecesCommerciales)
     .set({ statut: "annulee", motifAnnulation: motif.trim().slice(0, 300), updatedAt: new Date(), version: sql`${piecesCommerciales.version} + 1` })
     .where(eq(piecesCommerciales.id, id));
+  if (facture && partiel) await recalculerAvoirsDans(tx, organizationId, facture.id);
   if (facture && facture.statut === "annulee") {
     await tx
       .update(piecesCommerciales)

@@ -9,6 +9,7 @@ import { formaterQuantite, type CodeUnite } from "@/lib/quantite";
 import {
   annulerFacture,
   convertirDevis,
+  creerAvoirPartiel,
   annulerAvoir,
   annulerDevis,
   corrigerFacture,
@@ -23,7 +24,7 @@ import {
   type Resultat,
 } from "@/modules/facturation/actions";
 import { envoyerPiece } from "@/modules/communication/actions";
-import { gestesAvoir, gestesDevis, gestesFactureClient, resteDu, totaliserPiece } from "@/modules/facturation/calcul";
+import { gestesAvoir, gestesDevis, gestesFactureClient, lignesAvoirPartiel, resteDu, totaliserPiece } from "@/modules/facturation/calcul";
 import { confirmer, saisir } from "@/components/ui/dialogues";
 import { ChoixCompteTresorerie } from "@/components/tresorerie/choix-compte";
 import type {
@@ -63,7 +64,7 @@ function etat(piece: PieceListee): { libelle: string; ton: TonPastille } {
   }
   if (piece.nature === "avoir") return { libelle: "Émis", ton: "marque" };
   const reste = resteDu(piece.netAPayer, piece.regle);
-  if (reste === 0) return { libelle: "Payée", ton: "valide" };
+  if (reste === 0) return { libelle: piece.regle === 0 && piece.avoirsPartiels > 0 ? "Soldée par avoir" : "Payée", ton: "valide" };
   if (piece.enRetard) return { libelle: "En retard", ton: "danger" };
   if (piece.regle > 0) return { libelle: "Partiellement payée", ton: "alerte" };
   return { libelle: "À encaisser", ton: "marque" };
@@ -374,7 +375,7 @@ function DetailPiece({
   onRectifier: () => void;
   onSelectionner: (id: string) => void;
 }) {
-  const [panneau, setPanneau] = useState<"encaisser" | "annuler" | "envoyer" | null>(null);
+  const [panneau, setPanneau] = useState<"encaisser" | "annuler" | "envoyer" | "avoir" | null>(null);
   const e = etat(piece);
   const reste = resteDu(piece.netAPayer, piece.regle);
   const parTaux = totaliserPiece(
@@ -476,6 +477,12 @@ function DetailPiece({
             <dd>−{fmt(piece.avanceImputee)}</dd>
           </div>
         )}
+        {piece.avoirsPartiels > 0 && (
+          <div className="flex justify-between text-[var(--encre-douce)]">
+            <dt>Avoirs déduits</dt>
+            <dd>−{fmt(piece.avoirsPartiels)}</dd>
+          </div>
+        )}
         {piece.netAPayer !== piece.totalTtc && (
           <div className="flex justify-between font-semibold">
             <dt>Net à payer</dt>
@@ -568,7 +575,7 @@ function DetailPiece({
               const motif = await saisir({
                 titre: `Annuler l'avoir ${piece.numero} ?`,
                 detail:
-                  "Son écriture est contrepassée et son retour en stock défait, datés du jour. La facture qu'il annulait redevient émise, à encaisser ; les règlements contrepassés à son annulation se ressaisissent.",
+                  "Son écriture est contrepassée et son retour en stock défait, datés du jour. Son montant redevient dû sur la facture. S'il annulait la facture entière, elle redevient émise ; les règlements contrepassés à ce moment-là se ressaisissent.",
                 libelle: "Motif de l'annulation",
                 placeholder: "Avoir émis par erreur…",
                 minimum: 3,
@@ -589,7 +596,7 @@ function DetailPiece({
             onClick={async () => {
               if (
                 await confirmer(
-                  `Supprimer l'avoir ${piece.numero} ?${piece.statut === "emise" ? " Il est d'abord annulé : la facture qu'il annulait redevient à encaisser." : ""} Il sort des listes ; son numéro n'est jamais réattribué.`,
+                  `Supprimer l'avoir ${piece.numero} ?${piece.statut === "emise" ? " Il est d'abord annulé : son montant redevient dû sur la facture." : ""} Il sort des listes ; son numéro n'est jamais réattribué.`,
                 )
               ) {
                 agir(() => supprimerAvoir(piece.id));
@@ -632,6 +639,12 @@ function DetailPiece({
             }}
           >
             Supprimer
+          </BoutonAction>
+        )}
+
+        {gestes.avoirPartiel && (
+          <BoutonAction disabled={enCours} onClick={() => setPanneau("avoir")}>
+            Avoir partiel
           </BoutonAction>
         )}
 
@@ -699,6 +712,8 @@ function DetailPiece({
           agir={agir}
         />
       )}
+
+      {panneau === "avoir" && <FormulaireAvoirPartiel piece={piece} lignes={lignes} reste={reste} enCours={enCours} onFermer={() => setPanneau(null)} agir={agir} />}
 
       {panneau === "annuler" && (
         <FormulaireAnnulation
@@ -819,6 +834,123 @@ function FormulaireEncaissement({
           className="h-cible rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white disabled:opacity-50"
         >
           Enregistrer le règlement
+        </button>
+        <button type="button" onClick={onFermer} className="text-sm text-[var(--encre-faible)] hover:underline">
+          Annuler
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Quantité saisie (« 2,5 ») en millièmes ; vide vaut zéro, illisible vaut null. */
+function lireQuantite(saisie: string): number | null {
+  const s = saisie.trim().replace(",", ".");
+  if (s === "") return 0;
+  return /^\d{1,9}(\.\d{1,3})?$/.test(s) ? Math.round(Number(s) * 1000) : null;
+}
+
+/**
+ * Avoir partiel : le client rend une partie, la facture reste due pour le
+ * reste. L'aperçu applique la règle du serveur, qui revérifie tout.
+ */
+function FormulaireAvoirPartiel({
+  piece,
+  lignes,
+  reste,
+  enCours,
+  onFermer,
+  agir,
+}: {
+  piece: PieceListee;
+  lignes: LignePieceVue[];
+  reste: number;
+  enCours: boolean;
+  onFermer: () => void;
+  agir: (action: () => Promise<Resultat>, apres?: (r: Resultat) => void) => void;
+}) {
+  const [saisies, setSaisies] = useState<Record<string, string>>({});
+  const [motif, setMotif] = useState("");
+  const demandes = lignes.map((l) => ({ ligneId: l.id, quantite: lireQuantite(saisies[l.id] ?? "") }));
+  const trop = lignes.some((l, i) => (demandes[i].quantite ?? 0) > l.quantite - l.repris);
+  const illisible = demandes.some((d) => d.quantite === null);
+  const lisibles = demandes.map((d) => ({ ligneId: d.ligneId, quantite: d.quantite ?? 0 }));
+  const montant =
+    trop || illisible || lisibles.every((d) => d.quantite === 0)
+      ? 0
+      : totaliserPiece(lignesAvoirPartiel(lignes, new Map(lignes.map((l) => [l.id, l.repris])), lisibles).map((r) => ({ ...r.ligne, quantite: r.quantite, remise: r.remise }))).totalTtc;
+  // Deux francs d'arrondi de TVA, comme au serveur.
+  const depasse = montant > reste + 2;
+
+  return (
+    <div className="space-y-3 border-t border-[var(--filet)] bg-[var(--surface-creuse)] p-4">
+      <p className="text-sm text-[var(--encre-douce)]">
+        Indiquez ce que le client rend. Un avoir est émis pour cette part, la marchandise suivie revient en stock, et la facture {piece.numero} reste due pour le reste.
+      </p>
+      <ul className="divide-y divide-[var(--filet)] rounded-lg border border-[var(--filet)] bg-[var(--surface)]">
+        {lignes.map((l) => {
+          const possible = l.quantite - l.repris;
+          return (
+            <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
+              <span className="min-w-0 flex-1">
+                {l.designation}
+                <span className="chiffres block text-xs text-[var(--encre-faible)]">
+                  Facturé {formaterQuantite(l.quantite, l.unite as CodeUnite)}
+                  {l.repris > 0 && `, déjà repris ${formaterQuantite(l.repris, l.unite as CodeUnite)}`}
+                </span>
+              </span>
+              <span className="flex items-center gap-2">
+                <span className="w-24">
+                  <input
+                    inputMode="decimal"
+                    value={saisies[l.id] ?? ""}
+                    disabled={possible === 0}
+                    onChange={(e) => setSaisies((s) => ({ ...s, [l.id]: e.target.value }))}
+                    placeholder="0"
+                    aria-label={`Quantité reprise : ${l.designation}`}
+                    className={`${CLASSE_CHAMP} chiffres text-right`}
+                  />
+                </span>
+                <button
+                  type="button"
+                  disabled={possible === 0}
+                  onClick={() => setSaisies((s) => ({ ...s, [l.id]: String(possible / 1000).replace(".", ",") }))}
+                  className="text-xs font-semibold text-marque-600 hover:underline disabled:opacity-40"
+                >
+                  Tout
+                </button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <input
+        value={motif}
+        onChange={(e) => setMotif(e.target.value)}
+        maxLength={300}
+        placeholder="Motif : deux sacs rendus, marchandise abîmée…"
+        aria-label="Motif de l'avoir"
+        className={CLASSE_CHAMP}
+      />
+      <p role="status" className={`chiffres text-sm ${trop || illisible || depasse ? "text-danger-600" : ""}`}>
+        {illisible
+          ? "Une quantité est illisible."
+          : trop
+            ? "Un avoir ne reprend pas plus que ce qui a été facturé."
+            : depasse
+              ? `Avoir de ${fmt(montant)} F : il dépasse le reste dû (${fmt(reste)} F). Cette part est déjà payée.`
+              : montant > 0
+                ? `Avoir de ${fmt(montant)} F TTC. Reste dû après l'avoir : ${fmt(Math.max(0, reste - montant))} F.`
+                : `Reste dû aujourd'hui : ${fmt(reste)} F.`}
+      </p>
+      <div className="flex gap-3">
+        <button
+          type="button"
+          disabled={enCours || montant === 0 || depasse || motif.trim().length < 3}
+          onClick={() => agir(() => creerAvoirPartiel(piece.id, { motif, lignes: lisibles.filter((d) => d.quantite > 0) }), (r) => r.ok && onFermer())}
+          className="h-cible rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white disabled:opacity-50"
+        >
+          Émettre l&apos;avoir partiel
         </button>
         <button type="button" onClick={onFermer} className="text-sm text-[var(--encre-faible)] hover:underline">
           Annuler

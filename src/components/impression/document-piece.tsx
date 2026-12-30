@@ -59,7 +59,7 @@ export async function DocumentPiece({ organizationId, pieceId: id, interne = fal
     })),
   ).parTaux;
   const reste = resteDu(piece.netAPayer, piece.regle);
-  const deductions = piece.retenueGarantie + piece.avanceImputee;
+  const deductions = piece.retenueGarantie + piece.avanceImputee + piece.avoirsPartiels;
 
   return (
   <article className="mx-auto max-w-[210mm] bg-white px-[14mm] py-[12mm] text-[10.5pt] leading-snug text-black shadow print:shadow-none">
@@ -143,6 +143,12 @@ export async function DocumentPiece({ organizationId, pieceId: id, interne = fal
             <div className="flex justify-between">
               <dt>Remboursement de l&apos;avance de démarrage</dt>
               <dd>− {fmt(piece.avanceImputee)}</dd>
+            </div>
+          )}
+          {piece.avoirsPartiels > 0 && (
+            <div className="flex justify-between">
+              <dt>Avoirs déduits</dt>
+              <dd>− {fmt(piece.avoirsPartiels)}</dd>
             </div>
           )}
           <div className="flex justify-between border-t border-black/40 pt-1 text-base font-bold">

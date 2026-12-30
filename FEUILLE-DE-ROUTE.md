@@ -283,5 +283,7 @@ que la direction financière ne l'a pas revue.
    sens exact du champ `discount` et des montants d'un client étranger.
 3. Double vérification à la connexion (facultative, par compte), rappels sans
    visite, alertes de panne, en-têtes de sécurité : **livrés**.
-4. Avoirs partiels, avoirs fournisseurs, tâches répétitives.
+4. Avoirs partiels, avoirs fournisseurs, tâches répétées : **livrés**. Pas
+   encore : remboursement d'une part déjà payée par avoir partiel, avoir partiel
+   sur une facture de situation.
 5. Centimes, puis langue anglaise ; plans comptables et paies des autres pays.
