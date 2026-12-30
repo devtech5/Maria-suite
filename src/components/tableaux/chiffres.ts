@@ -406,6 +406,23 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
       ? { libelle: "Besoins à traiter", valeur: fmtEntier(aTraiter), detail: "Demandés à votre département", ton: alarme(aTraiter, "alerte") }
       : { libelle: "Mes besoins exprimés", valeur: fmtEntier(attente), detail: "En attente de réponse", ton: alarme(attente, "alerte") };
   },
+  magasin_a_accepter: async () => {
+    const { attente, sites } = await d.magasin();
+    return { libelle: "Bons de magasin à accepter", valeur: fmtEntier(attente.length), detail: sites.length > 0 ? `Sur ${sites.length} site${s(sites.length)}` : "Aucun magasin confié", ton: alarme(attente.length, "alerte") };
+  },
+  magasin_mouvements: async () => {
+    const { comptes } = await d.magasin();
+    const total = (sens: string) => comptes.filter((c) => c.sens === sens).reduce((t, c) => t + c.nombre, 0);
+    return { libelle: "Entrées et sorties du mois", valeur: `${fmtEntier(total("entree"))} / ${fmtEntier(total("sortie"))}`, detail: "Bons de magasin acceptés" };
+  },
+  magasin_prets: async () => {
+    const { prets, retards } = await d.magasin();
+    return { libelle: "Matériel prêté", valeur: fmtEntier(prets.length), detail: retards.length > 0 ? `${retards.length} en retard` : "Aucun retard", ton: retards.length > 0 ? "danger" : "neutre" };
+  },
+  magasin_alertes: async () => {
+    const { alertes } = await d.magasin();
+    return { libelle: "Stock de chantier à surveiller", valeur: fmtEntier(alertes.length), detail: "Bientôt épuisé, épuisé ou à vérifier", ton: alarme(alertes.length, "alerte") };
+  },
   campagnes: async () => {
     const liste = (await listerCampagnes((await d.contexte()).org)).filter((c) => c.statut === "envoyee");
     const envoyes = liste.reduce((t, c) => t + c.envoyes, 0);

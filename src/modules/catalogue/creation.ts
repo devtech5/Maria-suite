@@ -26,6 +26,8 @@ export interface NouvelArticle {
   /** Déclinaison d'un modèle : son modèle et la valeur de chaque axe. */
   modeleId?: string | null;
   attributs?: Record<string, string> | null;
+  /** Matériel durable, qui se prête et se rend. */
+  materiel?: boolean;
 }
 
 export interface NouvelleFamille {
@@ -107,6 +109,7 @@ export async function creerArticleDans(
     fournisseurId: donnees.fournisseurId ?? null,
     modeleId: donnees.modeleId ?? null,
     attributs: donnees.attributs ?? null,
+    materiel: donnees.materiel ?? false,
   });
 
   if (userId) {

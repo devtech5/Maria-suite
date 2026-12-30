@@ -8,6 +8,7 @@ import { CourbeChiffreAffaires, Evolutions, ProjetsEnCours, Tendance } from "@/c
 import { Anneau, Barres, Courbes } from "@/components/ui/graphiques";
 import { Pastille, type TonPastille } from "@/components/ui/primitives";
 import { fmt, fmtCompact, fmtDateIso, fmtEntier } from "@/lib/format";
+import { formaterQuantite } from "@/lib/quantite";
 import { libelleMois } from "@/lib/series-mensuelles";
 import { dernieresOperations } from "@/lib/series-tableau-de-bord";
 import { avancement as versObjectif, DELAI_OFFRE_HEURES, LIBELLE_OBJECTIF, TAUX_TRANSFORMATION_VISE } from "@/modules/activite-commerciale/regles";
@@ -20,6 +21,7 @@ import { ETAPES_OUVERTES, LIBELLE_ETAPE, type Etape } from "@/modules/crm/regles
 import { suivisAFaire } from "@/modules/crm/requetes";
 import { aSignerPar } from "@/modules/documents/signatures/donnees";
 import { fichesASigner } from "@/modules/documents/visas/attente";
+import { LIBELLE_ETAT_STOCK, LIBELLE_STATUT as STATUT_BON_MAGASIN, NATURES } from "@/modules/magasin/regles";
 import { ETATS_CONVENTION, STATUTS_SOUMISSION } from "@/modules/marches/calcul";
 import { listerConventions, listerSoumissions } from "@/modules/marches/creation";
 import { LIBELLE_STATUT as STATUT_MISSION } from "@/modules/missions/suivi";
@@ -1094,6 +1096,45 @@ export const CARTES_RENDUES: Record<CleCarte, () => Promise<ReactNode>> = {
     return (
       <Contenu titre={recus ? "Besoins demandés à votre département" : "Mes besoins exprimés"} href="/besoins" lien="Besoins">
         <Lignes vide="Aucun besoin en attente." lignes={(recus ? attente : miens).slice(0, 5).map((b) => ({ id: b.id, titre: b.objet, detail: recus ? `${b.demandeurNom} · ${b.numero}` : b.numero, pastille: recus ? { ton: "alerte", texte: "À traiter" } : { ton: avancement(b.lignes) === "repondu" ? "valide" : "neutre", texte: LIBELLE_AVANCEMENT[avancement(b.lignes)] }, href: `/besoins/${b.id}` }))} />
+      </Contenu>
+    );
+  },
+  magasin_sites: async () => {
+    const { sites, attente } = await d.magasin();
+    return (
+      <Contenu titre="Magasins de chantier" href="/magasin" lien="Récapitulatif">
+        <Lignes
+          vide="Aucun magasin ne vous est confié."
+          lignes={sites.slice(0, 6).map((x) => {
+            const n = attente.filter((b) => b.siteId === x.id).length;
+            return { id: x.id, titre: `${x.projetNom} · ${x.nom}`, detail: x.magasiniers.map((m) => m.nom).join(", ") || "Sans magasinier", pastille: n > 0 ? { ton: "alerte" as const, texte: `${n} à accepter` } : { ton: "valide" as const, texte: "À jour" }, href: `/magasin/stock?site=${x.id}` };
+          })}
+        />
+      </Contenu>
+    );
+  },
+  magasin_bons: async () => {
+    const { derniers, noms } = await d.magasin();
+    return (
+      <Contenu titre="Derniers bons de magasin" href="/magasin/bons" lien="Bons">
+        <Lignes vide="Aucun bon pour l'instant." lignes={derniers.map((b) => ({ id: b.id, titre: `${b.numero} · ${NATURES[b.nature].libelle}`, detail: noms.get(b.siteId) ?? "", pastille: { ton: b.statut === "accepte" ? "valide" : b.statut === "a_accepter" ? "alerte" : b.statut === "refuse" ? "danger" : "neutre", texte: STATUT_BON_MAGASIN[b.statut] }, href: `/magasin/bons/${b.id}` }))} />
+      </Contenu>
+    );
+  },
+  magasin_prets: async () => {
+    const { prets, retards, noms } = await d.magasin();
+    const premiers = [...retards, ...prets.filter((p) => !retards.includes(p))].slice(0, 6);
+    return (
+      <Contenu titre="Matériel prêté, à rendre" href="/magasin/materiel" lien="Matériel prêté">
+        <Lignes vide="Tout est rentré." lignes={premiers.map((p) => ({ id: `${p.bonId}:${p.articleId}`, titre: `${p.designation} (${formaterQuantite(p.prete - p.rendu, p.unite)})`, detail: [p.detenteur, noms.get(p.siteId)].filter(Boolean).join(" · "), pastille: retards.includes(p) ? { ton: "danger" as const, texte: "En retard" } : undefined, href: `/magasin/bons/${p.bonId}` }))} />
+      </Contenu>
+    );
+  },
+  magasin_alertes: async () => {
+    const { alertes, noms } = await d.magasin();
+    return (
+      <Contenu titre="Stock de chantier à surveiller" href="/magasin/stock?etat=surveiller" lien="Stock">
+        <Lignes vide="Rien à signaler." lignes={alertes.slice(0, 6).map((l) => ({ id: `${l.siteId}:${l.id}`, titre: l.designation, detail: noms.get(l.siteId) ?? "", valeur: formaterQuantite(l.reste, l.unite), pastille: { ton: l.etat === "alerte" ? "alerte" : "danger", texte: LIBELLE_ETAT_STOCK[l.etat] }, href: `/magasin/stock?site=${l.siteId}` }))} />
       </Contenu>
     );
   },

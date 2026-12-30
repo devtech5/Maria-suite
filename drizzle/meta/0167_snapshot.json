@@ -1,5 +1,5 @@
 {
-  "id": "be3a3f59-b60c-42fb-8425-041a67129958",
+  "id": "88511553-aa14-4330-ba81-ff98dba42c11",
   "prevId": "1404c588-a707-403a-993a-058e48373490",
   "version": "7",
   "dialect": "postgresql",
@@ -1238,44 +1238,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "nom_application": {
-          "name": "nom_application",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "nom_court": {
-          "name": "nom_court",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "domaines_email": {
-          "name": "domaines_email",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "prefixe_matricule": {
-          "name": "prefixe_matricule",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "titre_direction": {
-          "name": "titre_direction",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "taux_tva_defaut": {
-          "name": "taux_tva_defaut",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1800
-        },
         "status": {
           "name": "status",
           "type": "organization_status",
@@ -1364,10 +1326,6 @@
         "organizations_delai_verrouillage": {
           "name": "organizations_delai_verrouillage",
           "value": "\"organizations\".\"delai_verrouillage_minutes\" BETWEEN 1 AND 240"
-        },
-        "organizations_taux_tva_defaut": {
-          "name": "organizations_taux_tva_defaut",
-          "value": "\"organizations\".\"taux_tva_defaut\" BETWEEN 0 AND 5000"
         },
         "organizations_couleur": {
           "name": "organizations_couleur",
@@ -2935,6 +2893,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
+        },
+        "materiel": {
+          "name": "materiel",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "seuil_alerte": {
           "name": "seuil_alerte",
@@ -35732,6 +35697,797 @@
           "value": "\"reserves_chantier\".\"levee_le\" is null or \"reserves_chantier\".\"levee_note\" is not null"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.bons_magasin": {
+      "name": "bons_magasin",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sens": {
+          "name": "sens",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nature": {
+          "name": "nature",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "site_id": {
+          "name": "site_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jour": {
+          "name": "jour",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tiers_nom": {
+          "name": "tiers_nom",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motif": {
+          "name": "motif",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "retour_prevu": {
+          "name": "retour_prevu",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "autre_site_id": {
+          "name": "autre_site_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bon_origine_id": {
+          "name": "bon_origine_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "statut": {
+          "name": "statut",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'a_accepter'"
+        },
+        "etabli_par_user_id": {
+          "name": "etabli_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decide_par_user_id": {
+          "name": "decide_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decide_le": {
+          "name": "decide_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decision_note": {
+          "name": "decision_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "bons_magasin_site_idx": {
+          "name": "bons_magasin_site_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "site_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "statut",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "jour",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "bons_magasin_origine_idx": {
+          "name": "bons_magasin_origine_idx",
+          "columns": [
+            {
+              "expression": "bon_origine_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "bons_magasin_organization_id_organizations_id_fk": {
+          "name": "bons_magasin_organization_id_organizations_id_fk",
+          "tableFrom": "bons_magasin",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "bons_magasin_site_id_sites_projet_id_fk": {
+          "name": "bons_magasin_site_id_sites_projet_id_fk",
+          "tableFrom": "bons_magasin",
+          "tableTo": "sites_projet",
+          "columnsFrom": [
+            "site_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "bons_magasin_autre_site_id_sites_projet_id_fk": {
+          "name": "bons_magasin_autre_site_id_sites_projet_id_fk",
+          "tableFrom": "bons_magasin",
+          "tableTo": "sites_projet",
+          "columnsFrom": [
+            "autre_site_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "bons_magasin_bon_origine_id_bons_magasin_id_fk": {
+          "name": "bons_magasin_bon_origine_id_bons_magasin_id_fk",
+          "tableFrom": "bons_magasin",
+          "tableTo": "bons_magasin",
+          "columnsFrom": [
+            "bon_origine_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "bons_magasin_etabli_par_user_id_users_id_fk": {
+          "name": "bons_magasin_etabli_par_user_id_users_id_fk",
+          "tableFrom": "bons_magasin",
+          "tableTo": "users",
+          "columnsFrom": [
+            "etabli_par_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "bons_magasin_decide_par_user_id_users_id_fk": {
+          "name": "bons_magasin_decide_par_user_id_users_id_fk",
+          "tableFrom": "bons_magasin",
+          "tableTo": "users",
+          "columnsFrom": [
+            "decide_par_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "bons_magasin_numero_unique": {
+          "name": "bons_magasin_numero_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "numero"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "bons_magasin_statut": {
+          "name": "bons_magasin_statut",
+          "value": "\"bons_magasin\".\"statut\" in ('a_accepter', 'accepte', 'refuse', 'annule')"
+        },
+        "bons_magasin_nature": {
+          "name": "bons_magasin_nature",
+          "value": "(\"bons_magasin\".\"sens\" = 'entree' and \"bons_magasin\".\"nature\" in ('livraison', 'retour', 'transfert_recu', 'inventaire')) or (\"bons_magasin\".\"sens\" = 'sortie' and \"bons_magasin\".\"nature\" in ('chantier', 'pret', 'transfert', 'perte'))"
+        },
+        "bons_magasin_transfert": {
+          "name": "bons_magasin_transfert",
+          "value": "(\"bons_magasin\".\"nature\" in ('transfert', 'transfert_recu')) = (\"bons_magasin\".\"autre_site_id\" is not null) and (\"bons_magasin\".\"autre_site_id\" is null or \"bons_magasin\".\"autre_site_id\" <> \"bons_magasin\".\"site_id\")"
+        },
+        "bons_magasin_origine": {
+          "name": "bons_magasin_origine",
+          "value": "(\"bons_magasin\".\"nature\" in ('retour', 'transfert_recu')) = (\"bons_magasin\".\"bon_origine_id\" is not null)"
+        },
+        "bons_magasin_refus_motive": {
+          "name": "bons_magasin_refus_motive",
+          "value": "\"bons_magasin\".\"statut\" <> 'refuse' or \"bons_magasin\".\"decision_note\" is not null"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.lignes_bon_magasin": {
+      "name": "lignes_bon_magasin",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bon_id": {
+          "name": "bon_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rang": {
+          "name": "rang",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "article_id": {
+          "name": "article_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quantite": {
+          "name": "quantite",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quantite_acceptee": {
+          "name": "quantite_acceptee",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "etat": {
+          "name": "etat",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "observation": {
+          "name": "observation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "lignes_bon_magasin_article_idx": {
+          "name": "lignes_bon_magasin_article_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "article_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "lignes_bon_magasin_organization_id_organizations_id_fk": {
+          "name": "lignes_bon_magasin_organization_id_organizations_id_fk",
+          "tableFrom": "lignes_bon_magasin",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "lignes_bon_magasin_bon_id_bons_magasin_id_fk": {
+          "name": "lignes_bon_magasin_bon_id_bons_magasin_id_fk",
+          "tableFrom": "lignes_bon_magasin",
+          "tableTo": "bons_magasin",
+          "columnsFrom": [
+            "bon_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "lignes_bon_magasin_article_id_articles_id_fk": {
+          "name": "lignes_bon_magasin_article_id_articles_id_fk",
+          "tableFrom": "lignes_bon_magasin",
+          "tableTo": "articles",
+          "columnsFrom": [
+            "article_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "lignes_bon_magasin_article_unique": {
+          "name": "lignes_bon_magasin_article_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "bon_id",
+            "article_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "lignes_bon_magasin_quantite": {
+          "name": "lignes_bon_magasin_quantite",
+          "value": "\"lignes_bon_magasin\".\"quantite\" > 0 and (\"lignes_bon_magasin\".\"quantite_acceptee\" is null or (\"lignes_bon_magasin\".\"quantite_acceptee\" >= 0 and \"lignes_bon_magasin\".\"quantite_acceptee\" <= \"lignes_bon_magasin\".\"quantite\"))"
+        },
+        "lignes_bon_magasin_etat": {
+          "name": "lignes_bon_magasin_etat",
+          "value": "\"lignes_bon_magasin\".\"etat\" is null or \"lignes_bon_magasin\".\"etat\" in ('bon', 'abime', 'hors_service')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.magasiniers_site": {
+      "name": "magasiniers_site",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "site_id": {
+          "name": "site_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "affecte_par_user_id": {
+          "name": "affecte_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "magasiniers_site_unique": {
+          "name": "magasiniers_site_unique",
+          "columns": [
+            {
+              "expression": "site_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"magasiniers_site\".\"deleted_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "magasiniers_site_user_idx": {
+          "name": "magasiniers_site_user_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "magasiniers_site_organization_id_organizations_id_fk": {
+          "name": "magasiniers_site_organization_id_organizations_id_fk",
+          "tableFrom": "magasiniers_site",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "magasiniers_site_site_id_sites_projet_id_fk": {
+          "name": "magasiniers_site_site_id_sites_projet_id_fk",
+          "tableFrom": "magasiniers_site",
+          "tableTo": "sites_projet",
+          "columnsFrom": [
+            "site_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "magasiniers_site_user_id_users_id_fk": {
+          "name": "magasiniers_site_user_id_users_id_fk",
+          "tableFrom": "magasiniers_site",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "magasiniers_site_affecte_par_user_id_users_id_fk": {
+          "name": "magasiniers_site_affecte_par_user_id_users_id_fk",
+          "tableFrom": "magasiniers_site",
+          "tableTo": "users",
+          "columnsFrom": [
+            "affecte_par_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.sites_projet": {
+      "name": "sites_projet",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "projet_id": {
+          "name": "projet_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nom": {
+          "name": "nom",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "localite": {
+          "name": "localite",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "depot_id": {
+          "name": "depot_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actif": {
+          "name": "actif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "sites_projet_projet_idx": {
+          "name": "sites_projet_projet_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "projet_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "sites_projet_organization_id_organizations_id_fk": {
+          "name": "sites_projet_organization_id_organizations_id_fk",
+          "tableFrom": "sites_projet",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "sites_projet_projet_id_projets_id_fk": {
+          "name": "sites_projet_projet_id_projets_id_fk",
+          "tableFrom": "sites_projet",
+          "tableTo": "projets",
+          "columnsFrom": [
+            "projet_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "sites_projet_depot_id_depots_id_fk": {
+          "name": "sites_projet_depot_id_depots_id_fk",
+          "tableFrom": "sites_projet",
+          "tableTo": "depots",
+          "columnsFrom": [
+            "depot_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "sites_projet_depot_unique": {
+          "name": "sites_projet_depot_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "depot_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.budgets_chantier": {

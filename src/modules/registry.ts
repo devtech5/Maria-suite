@@ -339,6 +339,21 @@ export const MODULES: ModuleDefinition[] = [
   },
 
   {
+    key: "magasin",
+    name: "Magasins de chantier",
+    layer: "metier",
+    // En base : sites d'un projet, chacun avec son magasin et ses magasiniers ;
+    // bons d'entrée (BE-) et de sortie (BS-) acceptés par qui conduit le
+    // chantier ; matériel prêté et ses retours ; envois entre sites. Le stock
+    // vient des mouvements du module Stock, sans que ses écrans soient ouverts.
+    // Restent la réception d'une commande fournisseur par le magasinier et le
+    // coût des sorties dans la marge du chantier.
+    status: "en_cours",
+    requires: ["projet"],
+    description: "Matériel et matériaux de chaque site : bons d'entrée et de sortie, acceptations, prêts, magasiniers.",
+  },
+
+  {
     key: "besoins",
     name: "Expression de besoins",
     layer: "socle",
