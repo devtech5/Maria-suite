@@ -6,8 +6,10 @@ import { identiteEntreprise } from "@/lib/identite";
 import { fmt, fmtDateIso, fmtTauxBp } from "@/lib/format";
 import { formaterQuantite, type CodeUnite } from "@/lib/quantite";
 import { resteDu, totaliserPiece } from "@/modules/facturation/calcul";
+import { certificationImprimee } from "@/modules/fne/service";
+import { Qr } from "@/components/visiteurs/qr";
 import { detailsPieces, listerPieces } from "@/modules/facturation/requetes";
-import { symboleDevise } from "@/lib/reglages";
+import { dateLocale, symboleDevise } from "@/lib/reglages";
 
 const TITRE = { devis: "Devis", facture: "Facture", avoir: "Avoir" } as const;
 
@@ -20,8 +22,8 @@ const TITRE = { devis: "Devis", facture: "Facture", avoir: "Avoir" } as const;
  * accès. Rend `null` pour une pièce inconnue ou un brouillon, qui n'a pas de
  * numéro et ne se montre pas comme une pièce.
  */
-export async function DocumentPiece({ organizationId, pieceId: id }: { organizationId: string; pieceId: string }) {
-  const [pieces, details, identite, clients] = await Promise.all([
+export async function DocumentPiece({ organizationId, pieceId: id, interne = false }: { organizationId: string; pieceId: string; /** Impression par l'entreprise : montre aussi une certification d'essai, marquée comme telle. */ interne?: boolean }) {
+  const [pieces, details, identite, clients, certification] = await Promise.all([
     listerPieces(organizationId),
     detailsPieces(organizationId),
     identiteEntreprise(organizationId),
@@ -36,6 +38,7 @@ export async function DocumentPiece({ organizationId, pieceId: id }: { organizat
       from tiers t
         join pieces_commerciales p on p.client_id = t.id
       where p.id = ${id} and p.organization_id = ${organizationId}`),
+    certificationImprimee(organizationId, id),
   ]);
 
   const piece = pieces.find((p) => p.id === id);
@@ -175,6 +178,19 @@ export async function DocumentPiece({ organizationId, pieceId: id }: { organizat
       <p className="mt-6 rounded border border-black/40 p-2 text-center font-semibold uppercase">
         Pièce annulée
       </p>
+    )}
+    {certification && (certification.environnement === "production" || interne) && (
+      <section className="mt-6 flex break-inside-avoid items-center gap-4 rounded border border-black/30 p-3 text-[9pt]">
+        <Qr texte={certification.jeton!} titre="Code QR de vérification de la DGI" className="size-[26mm] shrink-0" />
+        <div>
+          <p className="text-[10.5pt] font-bold uppercase">Facture normalisée électronique</p>
+          <p>
+            Numéro FNE : <span className="font-mono">{certification.reference}</span>
+          </p>
+          {certification.certifieeLe && <p>Certifiée le {dateLocale({ dateStyle: "short", timeStyle: "short" }).format(certification.certifieeLe)}</p>}
+          {certification.environnement === "test" && <p className="mt-1 font-bold uppercase">Spécimen d&apos;essai, sans valeur fiscale</p>}
+        </div>
+      </section>
     )}
     <PiedDocument identite={identite} />
   </article>

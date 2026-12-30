@@ -26,7 +26,7 @@ export default async function PageImpressionPiece({
   const session = await exigerEntreprise();
   if (!(await peut("commercial.piece.consulter"))) notFound();
 
-  const document = await DocumentPiece({ organizationId: session.organizationId, pieceId: id });
+  const document = await DocumentPiece({ organizationId: session.organizationId, pieceId: id, interne: true });
   if (!document) notFound();
 
   return (

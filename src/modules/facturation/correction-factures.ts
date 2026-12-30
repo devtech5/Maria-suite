@@ -9,6 +9,7 @@ import type { Transaction } from "@/lib/sequences";
 import { enregistrerEcritureDans } from "@/modules/comptabilite/enregistrement";
 import { lettrerPiecesSoldees } from "@/modules/comptabilite/lettrage-auto";
 import { ecritures, lignesEcriture } from "@/modules/comptabilite/schema";
+import { refuserSiCertifiee } from "@/modules/fne/service";
 import { enregistrerMouvementDans } from "@/modules/stock/creation";
 import { mouvementsStock } from "@/modules/stock/schema";
 import { comptesTresorerie } from "@/modules/tresorerie/schema";
@@ -211,6 +212,7 @@ export async function supprimerFactureClientDans(
   if (!acteur.administre) throw new Error("Seul qui administre les factures clients les supprime.");
   const { piece } = await factureEmise(tx, organizationId, id);
   if (piece.statut === "brouillon") throw new Error("Un brouillon se supprime par « Supprimer » du brouillon.");
+  await refuserSiCertifiee(tx, organizationId, id, "Cette facture est connue de la DGI (FNE) : elle ne se supprime pas. Annulez-la par un avoir, puis certifiez l'avoir.");
   const avoir = piece.statut === "emise" ? (await annulerFactureClientDans(tx, organizationId, id, "Facture supprimée", acteur)).avoir : null;
   const maintenant = new Date();
   await tx
@@ -327,6 +329,7 @@ export async function annulerAvoirDans(
   const { piece: avoir } = await lirePiece(tx, organizationId, id);
   if (avoir.nature !== "avoir") throw new Error("Cette pièce n'est pas un avoir.");
   if (avoir.statut !== "emise") throw new Error(`${avoir.numero ?? "Cet avoir"} n'est pas un avoir émis.`);
+  await refuserSiCertifiee(tx, organizationId, id, "Cet avoir est connu de la DGI (FNE) : il ne s'annule pas. Émettez une nouvelle facture.");
 
   let facture: Awaited<ReturnType<typeof lirePiece>>["piece"] | null = null;
   if (avoir.origineId) {
@@ -414,6 +417,7 @@ export async function supprimerAvoirDans(tx: Transaction, organizationId: string
   if (!acteur.administre) throw new Error("Seul qui administre les avoirs les supprime.");
   const { piece } = await lirePiece(tx, organizationId, id);
   if (piece.nature !== "avoir" || piece.statut === "brouillon") throw new Error("Cette pièce n'est pas un avoir émis.");
+  await refuserSiCertifiee(tx, organizationId, id, "Cet avoir est connu de la DGI (FNE) : il ne se supprime pas. Émettez une nouvelle facture.");
   const facture = piece.statut === "emise" ? (await annulerAvoirDans(tx, organizationId, id, "Avoir supprimé", acteur)).facture : null;
   await tx
     .update(piecesCommerciales)

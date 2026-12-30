@@ -33,6 +33,7 @@ import * as courrier from "@/modules/courrier/schema";
 import * as documents from "@/modules/documents/schema";
 import * as enquetes from "@/modules/enquetes/schema";
 import * as facturation from "@/modules/facturation/schema";
+import * as fne from "@/modules/fne/schema";
 import * as fiscalite from "@/modules/fiscalite/schema";
 import * as guide from "@/modules/guide/schema";
 import * as magasin from "@/modules/magasin/schema";
@@ -90,7 +91,7 @@ const GROUPES: { libelle: string; schemas: Record<string, unknown>[] }[] = [
   { libelle: "Catalogue", schemas: [catalogueArticles] },
   { libelle: "Stock", schemas: [stock] },
   { libelle: "Ventes", schemas: [ventes, ventesSession] },
-  { libelle: "Devis et factures", schemas: [facturation] },
+  { libelle: "Devis et factures", schemas: [facturation, fne] },
   { libelle: "Commerciaux", schemas: [commerciaux] },
   { libelle: "Prospection", schemas: [prospection] },
   { libelle: "Affaires et échanges clients", schemas: [crm] },

@@ -277,7 +277,10 @@ Europe, en Amérique et en Asie. La FNE y entre, **sans être obligatoire** tant
 que la direction financière ne l'a pas revue.
 
 1. Identité et pays propres à chaque installation : **livré**.
-2. FNE, facultative.
+2. FNE, facultative : **livrée**, éteinte par défaut. Restent, avec la direction
+   financière : inscription sur la plateforme d'essai, essais réels, spécimens
+   et validation par la DGI, visuel officiel de la FNE à poser sur la facture,
+   sens exact du champ `discount` et des montants d'un client étranger.
 3. Double vérification à la connexion, rappels sans visite, alertes de panne.
 4. Avoirs partiels, avoirs fournisseurs, tâches répétitives.
 5. Centimes, puis langue anglaise ; plans comptables et paies des autres pays.

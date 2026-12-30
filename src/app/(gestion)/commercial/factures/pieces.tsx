@@ -33,17 +33,19 @@ import type {
   ReglementVue,
 } from "@/modules/facturation/requetes";
 
+import { aCertifier, FnePiece, type SuiviFne } from "./fne-piece";
 import { EditeurPiece, type PieceAEditer } from "./editeur-piece";
 
 const NATURE = { devis: "Devis", facture: "Facture", avoir: "Avoir" } as const;
 
-type Filtre = "tout" | "devis" | "facture" | "avoir";
+type Filtre = "tout" | "devis" | "facture" | "avoir" | "fne";
 
 const ONGLET: Record<Filtre, string> = {
   tout: "Toutes",
   facture: "Factures",
   devis: "Devis",
   avoir: "Avoirs",
+  fne: "À certifier",
 };
 
 /** Statut tel que le lit l'utilisateur : « payée » se déduit des règlements. */
@@ -82,6 +84,7 @@ export function PiecesCommerciales({
   options,
   aujourdHui,
   droits,
+  fne,
   ouvrir,
 }: {
   /** Pièces à lister, déjà filtrées par la recherche de la page. */
@@ -95,6 +98,8 @@ export function PiecesCommerciales({
   options: OptionsPiece;
   aujourdHui: string;
   droits: { gerer: boolean; annuler: boolean; encaisser: boolean; envoyer: boolean; administrer: boolean; administrerDevis: boolean; administrerAvoirs: boolean };
+  /** Certifications de la DGI. Nul : FNE éteinte, rien ne s'affiche. */
+  fne: SuiviFne | null;
   /** Pièce à ouvrir d'emblée, demandée depuis la fiche d'un client. */
   ouvrir?: { nature: "devis" | "facture"; clientId: string };
 }) {
@@ -120,7 +125,7 @@ export function PiecesCommerciales({
   const [enCours, demarrer] = useTransition();
   const routeur = useRouter();
 
-  const visibles = pieces.filter((p) => filtre === "tout" || p.nature === filtre);
+  const visibles = pieces.filter((p) => filtre === "tout" || (filtre === "fne" ? aCertifier(p, fne) : p.nature === filtre));
   const selection = pieces.find((p) => p.id === selectionId) ?? null;
 
   function agir(action: () => Promise<Resultat>, apres?: (r: Resultat) => void) {
@@ -181,15 +186,15 @@ export function PiecesCommerciales({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" className="flex gap-1 rounded-lg bg-[var(--surface-creuse)] p-1 text-sm">
-          {(["tout", "facture", "devis", "avoir"] as const).map((f) => (
+        <div role="tablist" className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-[var(--surface-creuse)] p-1 text-sm">
+          {(["tout", "facture", "devis", "avoir", ...(fne ? (["fne"] as const) : [])] as const).map((f) => (
             <button
               key={f}
               type="button"
               role="tab"
               aria-selected={filtre === f}
               onClick={() => setFiltre(f)}
-              className={`rounded-md px-3 py-1.5 font-medium ${
+              className={`shrink-0 rounded-md px-3 py-1.5 font-medium ${
                 filtre === f ? "bg-[var(--surface)] shadow-sm" : "text-[var(--encre-douce)]"
               }`}
             >
@@ -288,6 +293,7 @@ export function PiecesCommerciales({
               reglements={reglements[selection.id] ?? []}
               aujourdHui={aujourdHui}
               droits={droits}
+              fne={fne}
               enCours={enCours}
               agir={agir}
               onRectifier={() => {
@@ -348,6 +354,7 @@ function DetailPiece({
   reglements,
   aujourdHui,
   droits,
+  fne,
   enCours,
   agir,
   onModifier,
@@ -359,6 +366,7 @@ function DetailPiece({
   reglements: ReglementVue[];
   aujourdHui: string;
   droits: { gerer: boolean; annuler: boolean; encaisser: boolean; envoyer: boolean; administrer: boolean; administrerDevis: boolean; administrerAvoirs: boolean };
+  fne: SuiviFne | null;
   enCours: boolean;
   agir: (action: () => Promise<Resultat>, apres?: (r: Resultat) => void) => void;
   onModifier: () => void;
@@ -668,6 +676,8 @@ function DetailPiece({
           </a>
         )}
       </div>
+
+      {fne && <FnePiece piece={piece} fne={fne} gerer={droits.gerer} />}
 
       {panneau === "encaisser" && (
         <FormulaireEncaissement

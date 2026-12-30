@@ -37,6 +37,8 @@ export const TABLES_GARDEES = [
   "reglages_presence",
   "reglages_calculs",
   "circuits_signature",
+  // Le raccordement à la DGI et sa clé : un réglage, pas une donnée d'essai.
+  "reglages_fne",
   // La bibliothèque d'ouvrages : des prix unitaires de l'entreprise, pas des données d'essai.
   "ouvrages",
   "parametres_paie",
