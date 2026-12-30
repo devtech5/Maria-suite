@@ -459,7 +459,7 @@ export function FormulaireReglages({ r }: { r: ValeursReglages }) {
   );
 }
 
-const jourLong = (j: string) => new Date(`${j}T00:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const jourLong = (j: string) => new Date(`${j}T00:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).replace(/^1 /, "1er ");
 
 /** Horaires collectifs et pause, datés : en changer ne rejuge pas les journées passées. */
 export function GestionHoraires({ horaires, aujourdhui }: { horaires: Horaire[]; aujourdhui: string }) {
