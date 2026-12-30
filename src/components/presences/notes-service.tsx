@@ -51,7 +51,7 @@ function ChampsNote({ initial, calendrier }: { initial: SaisieNote; calendrier: 
       </div>
       <div className="sm:col-span-2">
         <Champ libelle="Texte de la note">
-          <textarea name="corps" required minLength={20} maxLength={3000} rows={9} value={s.corps} onChange={(e) => setS({ ...s, corps: e.target.value })} className={`${CLASSE_CHAMP} h-auto py-2`} />
+          <textarea name="corps" required minLength={20} maxLength={3000} rows={9} value={s.corps} onChange={(e) => setS({ ...s, corps: e.target.value })} className={`${CLASSE_CHAMP} min-h-52 py-2 leading-relaxed`} />
         </Champ>
       </div>
     </div>
@@ -76,8 +76,8 @@ export function GestesNote({ id, saisie, gestes, calendrier }: { id: string; sai
   const periode = periodeNote(saisie.du, saisie.au);
 
   return (
-    <div className="actions-ligne">
-      <div className="flex flex-wrap justify-end gap-2">
+    <div className="max-sm:w-full">
+      <div className="actions-ligne flex flex-wrap justify-end gap-2">
         {gestes.publier && (
           <button
             type="button"
@@ -135,7 +135,7 @@ export function GestesNote({ id, saisie, gestes, calendrier }: { id: string; sai
             }}
             className="px-5 py-4 text-left"
           >
-            <ChampsNote initial={saisie} calendrier={calendrier} />
+            <ChampsNote key={JSON.stringify(saisie)} initial={saisie} calendrier={calendrier} />
             <Retour resultat={correction.resultat} />
             <div className="mt-4 flex justify-end">
               <button type="submit" disabled={correction.enCours} className="h-cible rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white hover:bg-marque-700 disabled:opacity-50">

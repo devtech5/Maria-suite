@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { GestesNote, NouvelleNote } from "@/components/presences/notes-service";
-import { EnTetePage, EtatVide, Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
+import { EnTetePage, EtatVide, Pastille } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { droitsActifs } from "@/lib/droits/garde";
 import { ajouterJours, jourLocal } from "@/modules/presences/calcul";
@@ -31,36 +31,23 @@ export default async function PageNotes() {
       {notes.length === 0 ? (
         <EtatVide titre="Aucune note de service" message="Les jours déclarés fériés par la direction apparaîtront ici." />
       ) : (
-        <Tableau>
-          <thead>
-            <tr>
-              <Th>Note</Th>
-              <Th>Jour férié</Th>
-              <Th>État</Th>
-              <Th aligne="droite"> </Th>
-            </tr>
-          </thead>
-          <tbody>
-            {notes.map((n) => (
-              <tr key={n.id}>
-                <Td fort>
-                  <span translate="no">{n.objet}</span>
-                  <span className="block text-xs font-normal text-[var(--encre-faible)]">
-                    {[n.numero, n.publieePar ? `publiée par ${n.publieePar}` : n.preparePar && `préparée par ${n.preparePar}`].filter(Boolean).join(" · ")}
-                  </span>
-                </Td>
-                <Td>{periodeNote(n.du, n.au)}</Td>
-                <Td>
+        <ul className="divide-y divide-[var(--filet)] rounded-xl border border-[var(--filet)] bg-[var(--surface)]">
+          {notes.map((n) => (
+            <li key={n.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5">
+              <div className="min-w-0 flex-1 basis-60">
+                <p className="text-sm font-semibold" translate="no">
+                  {n.objet}
+                </p>
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--encre-faible)]">
                   <Pastille ton={STATUTS_NOTE[n.statut].ton}>{STATUTS_NOTE[n.statut].libelle}</Pastille>
-                  {n.motifAnnulation && <span className="block text-xs text-[var(--encre-faible)]">{n.motifAnnulation}</span>}
-                </Td>
-                <Td aligne="droite">
-                  <GestesNote key={n.version} id={n.id} saisie={{ du: n.du, au: n.au, libelle: n.libelle, objet: n.objet, corps: n.corps }} gestes={gestesNote(n.statut, droits)} calendrier={calendrier} />
-                </Td>
-              </tr>
-            ))}
-          </tbody>
-        </Tableau>
+                  <span>{[n.numero, periodeNote(n.du, n.au), n.publieePar ? `publiée par ${n.publieePar}` : n.preparePar && `préparée par ${n.preparePar}`].filter(Boolean).join(" · ")}</span>
+                </p>
+                {n.motifAnnulation && <p className="mt-1 text-xs text-[var(--encre-faible)]">Motif : {n.motifAnnulation}</p>}
+              </div>
+              <GestesNote id={n.id} saisie={{ du: n.du, au: n.au, libelle: n.libelle, objet: n.objet, corps: n.corps }} gestes={gestesNote(n.statut, droits)} calendrier={calendrier} />
+            </li>
+          ))}
+        </ul>
       )}
     </>
   );
