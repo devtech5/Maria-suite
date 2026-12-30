@@ -78,6 +78,24 @@ export function cumulAu(p: PlanAmortissement, exercice: string): number {
   return p.cumulAnterieur + amorti(base - p.cumulAnterieur, arret - reprise, terme - reprise);
 }
 
+/** Amortissements cumulés au soir d'un jour, jour compris. */
+export function cumulAuJour(p: PlanAmortissement, jour: string): number {
+  if (jour < p.miseEnService) return 0;
+  const arret = p.sortieLe && p.sortieLe < jour ? p.sortieLe : jour;
+  return cumulAu({ ...p, sortieLe: arret }, jour.slice(0, 4));
+}
+
+/** Dernier jour d'amortissement : la fin de la durée, jour compris. */
+export function finAmortissement(p: Pick<PlanAmortissement, "miseEnService" | "dureeMois">): string {
+  const dernier = rang(p.miseEnService) + p.dureeMois * 30 - 1;
+  const a = Math.floor(dernier / 360);
+  const m = Math.floor((dernier % 360) / 30);
+  const fin = new Date(Date.UTC(a, m + 1, 0)).getUTCDate();
+  // Le trentième jour est la fin du mois, quel que soit le mois.
+  const j = (dernier % 30) + 1;
+  return `${a}-${String(m + 1).padStart(2, "0")}-${String(j === 30 ? fin : Math.min(j, fin)).padStart(2, "0")}`;
+}
+
 function amorti(base: number, ecoules: number, total: number): number {
   if (ecoules <= 0) return 0;
   if (ecoules >= total) return base;

@@ -31,6 +31,7 @@ export const TYPES_FICHE = {
   hebdo_chantier: "Rapport hebdomadaire de chantier",
   controle_chantier: "Contrôle de chantier",
   bon_magasin: "Bon de magasin",
+  ordre_mission: "Ordre de mission",
   note_service: "Note de service",
 } as const;
 
@@ -201,6 +202,7 @@ export const CIRCUITS_DEPART: Record<TypeFiche, readonly Depart[]> = {
     { place: "responsable_travaux", qualite: "Le responsable des travaux" },
     { place: "client", qualite: "Le client ou son représentant", mention: "Nom et qualité" },
   ],
+  ordre_mission: [{ place: "missionnaire", qualite: "Le chef de mission" }, { place: "assistant", qualite: "L'Assistant(e)" }, PDG],
   // Celui qui livre ou qui reçoit signe sur le téléphone du magasinier, au moment de la remise.
   bon_magasin: [
     { place: "magasinier", qualite: "Le magasinier" },

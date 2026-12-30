@@ -95,6 +95,7 @@ export const DROITS_ASSISTANCE: readonly Droit[] = [
   "courrier.imputer",
   "projet.consulter",
   "commercial.piece.consulter",
+  "missions.ordre.reviser",
   "consultants.consulter",
   "organisation.journal.equipe",
 ];
@@ -103,7 +104,7 @@ export const DROITS_ASSISTANCE: readonly Droit[] = [
  * La direction : les droits du gérant, et la première validation des budgets
  * des départements. La seconde reste à la comptabilité : deux regards.
  */
-const DROITS_DIRECTION: readonly Droit[] = [...droitsDe("gerant").filter((d) => d !== "budgets.comptabilite.valider"), "budgets.direction.valider"];
+const DROITS_DIRECTION: readonly Droit[] = [...droitsDe("gerant").filter((d) => d !== "budgets.comptabilite.valider"), "budgets.direction.valider", "missions.ordre.reviser", "missions.ordre.valider"];
 
 export interface FamillePoste {
   cle: string;
