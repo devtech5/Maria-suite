@@ -7,7 +7,7 @@ import { imageMarque } from "@/lib/marque";
 import { CLASSE_CHAMP_COMPACT } from "@/components/ui/primitives";
 import { assombrir } from "@/components/impression/entete-document";
 import { LogoEntete } from "@/components/impression/logo-entete";
-import { lignesPied } from "@/lib/pied-document";
+import { lignesPied, siegeEnMention } from "@/lib/pied-document";
 import { clavierMontant, montantSaisi } from "@/lib/saisie-montant";
 import { modifierIdentite } from "@/lib/identite-actions";
 import { domainePrincipal, reglages, symboleDevise } from "@/lib/reglages";
@@ -139,7 +139,7 @@ export function FormulaireIdentite({ initial, libelles }: { initial: Identite; l
           <Champ libelle="Téléphone">
             <input {...champ("telephone")} inputMode="tel" />
           </Champ>
-          <Champ libelle="Adresse">
+          <Champ libelle={siegeEnMention(v.piedDePage) ? "Adresse du bureau secondaire" : "Adresse"} aide="Si le siège est ailleurs, écrivez « Siège social : … » dans les mentions de pied de page : cette adresse s'imprime alors comme « Bureau secondaire ».">
             <input {...champ("adresse")} />
           </Champ>
           <Champ libelle="Ville">

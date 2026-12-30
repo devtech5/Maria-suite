@@ -1,4 +1,7 @@
 {
+"Liste filtrée": "Filtered list",
+"Adresse du bureau secondaire": "Branch office address",
+"Si le siège est ailleurs, écrivez « Siège social : … » dans les mentions de pied de page : cette adresse s'imprime alors comme « Bureau secondaire ».": "If the head office is elsewhere, write \"Siège social : …\" in the footer notes: this address then prints as the branch office.",
 "Accueil": "Home",
 "Accès non ouvert": "Access not open",
 "Accès réservé": "Restricted access",

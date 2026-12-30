@@ -5,6 +5,7 @@ import { FeuilleA4 } from "@/components/impression/feuille-a4";
 import { fmt, fmtTauxBp } from "@/lib/format";
 import type { IdentiteEntreprise } from "@/lib/identite";
 import { montantEnLettres } from "@/lib/lettres";
+import { siegeEnMention, siegeSocial } from "@/lib/pied-document";
 import { chargesPatronalesDe, finDeMois, libelleMois, libelleParts, lignesDuBulletin, taxesEmployeurDe } from "@/modules/paie/calcul";
 import type { bulletinDetail, complementsBulletin } from "@/modules/paie/requetes";
 import { CIVILITES, PAIEMENTS_SALAIRE } from "@/modules/personnes/calcul";
@@ -48,14 +49,9 @@ function dureeContrat(debut: string, fin: string | null): string | null {
   return f.getUTCDate() === d.getUTCDate() && mois > 0 ? `${mois} mois` : null;
 }
 
-/**
- * Siège social : la mention « Siège social : … » des mentions de pied de page
- * quand l'entreprise l'y porte (le siège n'est pas toujours le bureau), sinon
- * l'adresse.
- */
-function siegeSocial(i: IdentiteEntreprise): string | null {
-  const mention = i.piedDePage?.match(/si[èe]ge social\s*:\s*([^·,\n]+)/i)?.[1]?.trim();
-  return mention || [i.adresse, i.ville].filter(Boolean).join(", ") || null;
+/** Le siège sur une ligne étroite : la ville seule quand la mention donne aussi le quartier. */
+function siegeCourt(i: IdentiteEntreprise): string | null {
+  return siegeEnMention(i.piedDePage)?.split(",")[0].trim() || siegeSocial({ mentions: null, adresse: i.adresse, ville: i.ville });
 }
 
 interface Ligne {
@@ -142,7 +138,7 @@ export function BulletinDocument({ detail, identite, complements, visas = [] }: 
     ["RCCM", identite.rccm ?? PointilleVide],
     ["N° compte contribuable", identite.identifiantFiscal ?? PointilleVide],
     ["N° employeur CNPS", identite.numeroEmployeurSocial ?? PointilleVide],
-    ["Siège social", siegeSocial(identite) ?? PointilleVide],
+    ["Siège social", siegeCourt(identite) ?? PointilleVide],
     ["Établissement", identite.ville ?? identite.adresse ?? PointilleVide],
     ["Période de paie", `Du ${dateFr(`${periode.mois}-01`)} au ${dateFr(dateFin)}`],
     ["Date de paiement", dateFr(datePaiement)],

@@ -43,11 +43,11 @@ export default async function PagePointages({ searchParams }: PageProps<"/presen
     <>
       <EnTetePage
         titre="Pointages"
-        sousTitre={`${fmtJour(jour)} · ${lignes.length} pointage(s)${administrer ? " · corriger ou supprimer, toujours avec un motif" : ""}`}
-        actions={<span className="print:hidden"><BoutonImprimer /></span>}
+        sousTitre={`${fmtJour(jour)} · ${lignes.length} pointage(s)`}
+        actions={<BoutonImprimer />}
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
         <Link href={`/presences/pointages?jour=${veille}`} className={bouton}>
           ← Veille
         </Link>
@@ -67,6 +67,7 @@ export default async function PagePointages({ searchParams }: PageProps<"/presen
             </Link>
           </>
         )}
+        {administrer && <p className="text-sm text-[var(--encre-douce)]">Corriger ou supprimer se fait toujours avec un motif.</p>}
       </div>
 
       <TablePointages

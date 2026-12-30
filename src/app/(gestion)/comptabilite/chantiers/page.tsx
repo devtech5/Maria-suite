@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
 import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { CarteIndicateur, EnTetePage, EtatVide, Pastille, Tableau, Td, Th, type TonPastille } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { fmt, fmtCompact, fmtTauxBp } from "@/lib/format";
-import { identiteEntreprise } from "@/lib/identite";
 import { chantiersRentabilite, resteAImputer } from "@/modules/comptabilite/chantiers";
 import { LIBELLE_ETAT_CHANTIER, type EtatChantier } from "@/modules/comptabilite/chantiers-regles";
 import { LIBELLE_STATUT_PROJET } from "@/modules/projets/calcul";
@@ -27,10 +25,9 @@ const ouTiret = (n: number | null) => (n === null ? "—" : signe(n));
  */
 export default async function PageChantiers() {
   const session = await exigerEntreprise();
-  const [chantiers, aImputer, identite] = await Promise.all([
+  const [chantiers, aImputer] = await Promise.all([
     chantiersRentabilite(session.organizationId),
     resteAImputer(session.organizationId),
-    identiteEntreprise(session.organizationId),
   ]);
   const somme = (f: (c: (typeof chantiers)[number]) => number | null) => chantiers.reduce((s, c) => s + (f(c) ?? 0), 0);
   const marge = somme((c) => c.rentabilite.margeReelle);
@@ -42,7 +39,6 @@ export default async function PageChantiers() {
 
   return (
     <>
-      <EnTeteImpression identite={identite} />
       <EnTetePage
         titre="Rentabilité des chantiers"
         sousTitre="Travaux exécutés face à tous leurs coûts, hors taxes"
@@ -189,7 +185,6 @@ export default async function PageChantiers() {
           </p>
         </>
       )}
-      <PiedImpression identite={identite} />
     </>
   );
 }
