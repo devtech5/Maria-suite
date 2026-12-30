@@ -15,6 +15,7 @@ import * as actifs from "@/modules/actifs/schema";
 import * as archives from "@/modules/archives/schema";
 import * as activiteCommerciale from "@/modules/activite-commerciale/schema";
 import * as besoins from "@/modules/besoins/schema";
+import * as discipline from "@/modules/discipline/schema";
 import * as courriersImputes from "@/modules/courriers/schema";
 import * as boiteMail from "@/modules/boite-mail/schema";
 import * as bilan from "@/modules/bilan/schema";
@@ -132,6 +133,7 @@ const GROUPES: { libelle: string; schemas: Record<string, unknown>[] }[] = [
   { libelle: "Messagerie", schemas: [messagerie] },
   { libelle: "Boîte mail", schemas: [boiteMail] },
   { libelle: "Règlement intérieur", schemas: [reglement] },
+  { libelle: "Discipline", schemas: [discipline] },
   { libelle: "Guide", schemas: [guide] },
   { libelle: "Enquêtes", schemas: [enquetes] },
   { libelle: "Sécurité", schemas: [securite] },

@@ -14,7 +14,7 @@
 import { reglages } from "./reglages";
 
 /** `heure` : minutes depuis minuit. Les autres unités s'affichent telles quelles. */
-export type Unite = "jours" | "jours ouvrés" | "heures" | "minutes" | "mois" | "%" | "Mo" | "heure" | "essais" | "caractères" | "questions" | "personnes" | "du mois" | "h par semaine";
+export type Unite = "jours" | "jours ouvrés" | "jours ouvrables" | "heures" | "minutes" | "mois" | "%" | "Mo" | "heure" | "essais" | "caractères" | "questions" | "personnes" | "du mois" | "h par semaine";
 
 export interface Parametre {
   libelle: string;
@@ -74,6 +74,11 @@ export const GROUPES_PARAMETRES = {
       anniversaireJours: p("Annoncer un anniversaire", "jours", 7, 1, 31, "Avant la date."),
       regularisationJours: p("Régulariser une permission sous", "jours", 30, 1, 180),
       absenceMaxJours: p("Durée d'une absence, au plus", "jours", 31, 1, 180, "Au-delà, c'est un congé."),
+      disciplineReponseHeures: p("Discipline : répondre à une demande d'explications sous", "heures", 72, 24, 240, "Délai du règlement intérieur, compté depuis la remise."),
+      disciplineSanctionJours: p("Discipline : notifier la sanction sous", "jours ouvrables", 15, 1, 60, "Après les explications. À accorder avec le règlement intérieur."),
+      disciplinePrescriptionMois: p("Discipline : ne plus sanctionner des faits connus depuis plus de", "mois", 3, 1, 12, "À accorder avec le règlement intérieur."),
+      disciplineAntecedentMois: p("Discipline : une sanction en appuie une autre pendant", "mois", 6, 1, 36, "À accorder avec le règlement intérieur."),
+      disciplineRecoursJours: p("Discipline : répondre à une réclamation sous", "jours", 15, 1, 60),
     },
   },
   equipe: {

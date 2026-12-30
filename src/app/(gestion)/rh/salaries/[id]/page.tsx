@@ -17,6 +17,7 @@ import { tracer } from "@/lib/audit";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt } from "@/lib/format";
+import { moduleOuvert } from "@/lib/modules/garde";
 import { stockageConfigure } from "@/lib/stockage";
 import { collegues, piecesDuSalarie, salarieDe } from "@/modules/personnes/dossier";
 import { etatsPieces, piecesManquantes, suiviDocuments } from "@/modules/personnes/pieces";
@@ -64,6 +65,7 @@ export default async function PageFicheSalarie({ params }: { params: Promise<{ i
     peut("personnes.fiche.supprimer"),
   ]);
   const voitLeDossier = consulter || gerer;
+  const voitLaDiscipline = moduleOuvert("discipline") && ((await peut("discipline.consulter")) || (await peut("discipline.prononcer"))) && salarie.userId !== session.userId;
 
   const aujourdhui = new Date().toISOString().slice(0, 10);
   const [pieces, autres, postes, sesPostes, services] = await Promise.all([
@@ -278,6 +280,11 @@ export default async function PageFicheSalarie({ params }: { params: Promise<{ i
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold">Dossier</h2>
+            {voitLaDiscipline && (
+              <Link href={`/discipline?salarie=${id}`} className="text-sm font-semibold text-marque-600 hover:underline">
+                Avertissements et sanctions
+              </Link>
+            )}
             {voitLeDossier && (
               <p className="mt-0.5 text-xs text-[var(--encre-faible)]">
                 Données sensibles : chaque consultation et chaque ouverture de fichier est inscrite au journal d&apos;activité.

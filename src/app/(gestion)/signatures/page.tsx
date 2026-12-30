@@ -30,7 +30,7 @@ export default async function PageDocumentsSignes({ searchParams }: PageProps<"/
   const p = await searchParams;
   const filtres = lireFiltresListe(p);
   const type = estTypeRegistre(p.type) ? p.type : null;
-  const r = await lireRegistre(session.organizationId, session.userId, tout, filtres, type);
+  const r = await lireRegistre(session.organizationId, session.userId, tout, filtres, type, droits.has("discipline.consulter"));
   const adresse = new URLSearchParams({ ...(filtres.q && { q: filtres.q }), ...(type && { type }), ...(filtres.periode.du && { du: filtres.periode.du }), ...(filtres.periode.au && { au: filtres.periode.au }) }).toString();
 
   return (

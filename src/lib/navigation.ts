@@ -159,6 +159,8 @@ export const GROUPES_MODULES: GroupeModules[] = [
       { href: "/presences", racine: "/presences", icone: "presences", libelle: "Présences et congés", description: "Pointage à la connexion, retards, congés et soldes.", droit: "conges.demander" },
       { href: "/planning", racine: "/planning", icone: "planning", libelle: "Planning", get description() { return `Qui fait quoi et qui est disponible, l'agenda ${deLaDirection()}, les plannings des départements.`; }, droit: "planning.utiliser" },
       { href: "/taches", racine: "/taches", icone: "taches", libelle: "Tâches", description: "Ce qui est à faire, par qui et pour quand.", droit: "taches.consulter" },
+      // Ouvert à tous (`DROITS_DE_TOUS`) : chacun répond à ce qui lui est demandé et lit l'échelle des sanctions.
+      { href: "/discipline", racine: "/discipline", icone: "reglement", libelle: "Discipline", description: "Avertissements et sanctions selon le règlement intérieur : rapporter des faits, s'expliquer, décider.", droit: "discipline.utiliser" },
     ],
   },
   {

@@ -141,6 +141,8 @@ export const conges = pgTable(
     decideParUserId: uuid("decide_par_user_id"),
     decideLe: timestamp("decide_le", { withTimezone: true }),
     commentaire: text("commentaire"),
+    /** Posé par une décision disciplinaire : il ne s'annule qu'avec elle. */
+    impose: boolean("impose").notNull().default(false),
     ...timestamps,
     ...rowVersion,
   },

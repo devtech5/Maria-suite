@@ -879,6 +879,34 @@ export const DROITS = [
     description: "Voir les besoins de tous les départements et y répondre à leur place.",
   },
 
+  // ---------------------------------------------------------- discipline
+  {
+    cle: "discipline.utiliser",
+    moduleKey: "discipline",
+    libelle: "Répondre et rapporter des faits",
+    description:
+      "Lire l'échelle des sanctions, répondre à une demande d'explications reçue, contester une décision, et rapporter " +
+      "des faits pour ceux de son équipe dans l'organigramme. Accordé à tous les comptes.",
+  },
+  {
+    cle: "discipline.consulter",
+    moduleKey: "discipline",
+    libelle: "Consulter tous les dossiers disciplinaires",
+    description: "Lire les rapports, les explications et les sanctions de toute l'entreprise. Jamais son propre dossier au-delà de ce que chacun voit du sien.",
+  },
+  {
+    cle: "discipline.prononcer",
+    moduleKey: "discipline",
+    libelle: "Prononcer une sanction",
+    description: "Demander des explications, décider d'une sanction ou classer sans suite, répondre aux réclamations, annuler une sanction. Le geste de la direction.",
+  },
+  {
+    cle: "discipline.avertir",
+    moduleKey: "discipline",
+    libelle: "Prononcer un avertissement par délégation",
+    description: "Conduire la procédure pour son équipe et prononcer un avertissement écrit, rien de plus. À n'accorder qu'avec une délégation écrite de la direction.",
+  },
+
   // ------------------------------------------------------- procès-verbaux
   {
     cle: "pv.consulter",
@@ -1350,6 +1378,7 @@ export const DROITS_DE_TOUS: readonly Droit[] = [
   "courrier.rediger",
   "transmissions.recevoir",
   "besoins.exprimer",
+  "discipline.utiliser",
   // Sans affectation ni chantier conduit, l'écran est vide.
   "magasin.utiliser",
   "projet.terrain.collecter",
@@ -1492,6 +1521,9 @@ export const DROITS_CAMERAS = [
 
 const CAMERAS = new Set<string>(DROITS_CAMERAS);
 
+/** Lire et décider des dossiers disciplinaires : la direction, et qui elle désigne. */
+export const DROITS_DISCIPLINE: readonly Droit[] = ["discipline.consulter", "discipline.prononcer", "discipline.avertir"];
+
 /**
  * Vrai si le rôle de cette clé peut tenir les caméras. La clé d'un rôle de
  * poste est tirée de son libellé (« pdg », « responsable-informatique-et-
@@ -1624,8 +1656,9 @@ export const PRESETS_ROLES = [
     // Ni la validation des budgets pour la direction : c'est le geste de la PDG.
     // Ni le bilan général : la PDG et ses associés (29 décembre 2026).
     // Ni l'agenda de la Présidente, dont certains rendez-vous sont confidentiels.
+    // Ni les dossiers disciplinaires : une sanction est prononcée par la direction.
     droits: TOUS_LES_DROITS.filter(
-      (cle) => cle !== "organisation.parametres.gerer" && cle !== "budgets.direction.valider" && cle !== "planning.direction.gerer" && cle !== "bilan.consulter" && !CAMERAS.has(cle),
+      (cle) => !DROITS_DISCIPLINE.includes(cle) && cle !== "organisation.parametres.gerer" && cle !== "budgets.direction.valider" && cle !== "planning.direction.gerer" && cle !== "bilan.consulter" && !CAMERAS.has(cle),
     ),
   },
   {
@@ -1833,6 +1866,7 @@ export const PRESETS_ROLES = [
       "presences.consulter",
       "planning.equipe.consulter",
       "taches.rapport.suivre",
+      "discipline.consulter",
       "perdiem.consulter",
       "boite_mail.utiliser",
       "visiteurs.annoncer",

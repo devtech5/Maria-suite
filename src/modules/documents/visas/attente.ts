@@ -41,7 +41,7 @@ const RECLAMEES: Partial<Record<TypeFiche, { table: string; ouvertes: string; ch
   commande_interne: { table: "bons_commande_interne", ouvertes: "statut = 'approuve'", charger: async (org, t, id) => si(await commandeInterne(org, org, true, id), (c) => ficheCommandeInterne(t, c)) },
   avance: { table: "avances_tresorerie", ouvertes: "annule_le is null", charger: async (org, t, id) => si(await avanceTresorerie(org, id), (a) => ficheAvance(t, a)) },
   commande_achat: { table: "commandes_achat", ouvertes: "statut not in ('brouillon', 'annulee')", charger: async (org, t, id) => si(await commandeDetail(org, id), (d) => ficheCommandeAchat(t, d.commande, d.lignes)) },
-  conge: { table: "conges", ouvertes: "statut in ('demande', 'approuve')", charger: async (org, t, id) => si(await congeAImprimer(org, id), (c) => ficheConge(t, c)) },
+  conge: { table: "conges", ouvertes: "statut in ('demande', 'approuve') and not impose", charger: async (org, t, id) => si(await congeAImprimer(org, id), (c) => ficheConge(t, c)) },
   permission: { table: "demandes_permission", ouvertes: "statut in ('demande', 'approuve')", charger: async (org, t, id) => si(await permissionAImprimer(org, id), (p) => fichePermission(t, p)) },
   evaluation: { table: "evaluations_collaborateurs", ouvertes: "statut = 'publiee'", charger: async (org, t, id) => si(await evaluationComplete(org, id), (e) => ficheEvaluation(t, e)) },
   contrat_travail: { table: "contrats_travail", ouvertes: "annule_le is null", charger: async (org, t, id) => si(await contratAImprimer(org, id), (c) => ficheContrat(t, c)) },

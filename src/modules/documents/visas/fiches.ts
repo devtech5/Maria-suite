@@ -8,6 +8,7 @@ import { LIBELLE_SENS } from "@/modules/magasin/regles";
 import type { BonVu } from "@/modules/magasin/requetes";
 import { LIBELLE_NATURE } from "@/modules/technicien/regles";
 import type { ControleVu, HebdoVu, PlanVu } from "@/modules/technicien/requetes";
+import type { DossierVue } from "@/modules/discipline/requetes";
 import type { DossierMensuel } from "@/modules/comptabilite/dossier";
 import type { AttestationTravail } from "@/modules/personnes/attestations-donnees";
 import type { ContratTravail } from "@/modules/personnes/contrats-donnees";
@@ -448,5 +449,44 @@ export function ficheCourrier(t: Titulaires, c: { id: string; numero: string; ob
     lien: `/imprimer/courrier/${c.id}`,
     faits: [c.numero, c.objet, c.corps, c.destinataire, c.dateCourrier, c.signataire, c.fonction],
     cases: casesDe("courrier", { signataire: { ...t.nomme(c.signataire), droits: DIRECTION } }),
+  };
+}
+
+/**
+ * Les trois lettres d'un dossier disciplinaire. Titre neutre : il paraît au
+ * registre et dans la cloche, hors de ceux qui suivent le dossier.
+ */
+export function ficheDiscipline(t: Titulaires, d: DossierVue, piece: "rapport" | "demande" | "sanction"): FicheAViser {
+  const commun = { cle: d.id, numero: d.numero, titre: "Dossier confidentiel", lien: `/imprimer/discipline/${d.id}?piece=${piece}` };
+  // Par délégation, celui qui a décidé signe en son nom ; sinon c'est la direction.
+  const direction = (delegue: boolean, nom: string | null, compte: string | null) => {
+    if (delegue) return { nom, comptes: [compte] };
+    const { comptes, ...titulaire } = pdg(t);
+    // Mise en cause, la direction ne signe pas aussi pour elle-même.
+    return { ...titulaire, comptes: comptes?.filter((u) => u !== d.salarieUserId), droits: ["discipline.prononcer"] satisfies Droit[] };
+  };
+  const salarie = { nom: d.nom, comptes: [d.salarieUserId], surPlace: ["discipline.prononcer", "discipline.avertir"] satisfies Droit[] };
+  if (piece === "rapport") {
+    return {
+      ...commun,
+      type: "rapport_faits",
+      faits: [d.numero, d.employeeId, d.categorie, d.faitsLe, d.connuLe, d.lieu, d.faits, d.temoins, d.sanctionProposee],
+      cases: casesDe("rapport_faits", { auteur: { nom: d.signaleParNom, comptes: [d.signaleParUserId] } }),
+    };
+  }
+  if (piece === "demande") {
+    return {
+      ...commun,
+      type: "demande_explications",
+      faits: [d.numero, d.employeeId, d.categorie, d.faitsLe, d.lieu, d.faits, d.delaiHeures],
+      cases: casesDe("demande_explications", { direction: direction(d.demandeDeleguee, d.demandeParNom, d.demandeParUserId), salarie }),
+    };
+  }
+  return {
+    ...commun,
+    type: "notification_sanction",
+    faits: [d.numero, d.employeeId, d.sanction, d.fauteLourde, d.motifs, d.miseAPiedDebut, d.miseAPiedFin],
+    fermee: d.statut === "annule",
+    cases: casesDe("notification_sanction", { direction: direction(d.decisionDeleguee, d.decideParNom, d.decideParUserId), salarie }),
   };
 }

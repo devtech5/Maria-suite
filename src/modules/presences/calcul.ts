@@ -294,13 +294,15 @@ export interface GestesConge {
  * - `valider` (conges.valider) accorde ou refuse, et annule tout congé en cours ;
  * - `administrer` (conges.administrer) modifie, annule et supprime n'importe
  *   lequel, même accordé ou entamé ;
- * - le collaborateur retire le sien tant qu'il n'a pas commencé.
+ * - le collaborateur retire le sien tant qu'il n'a pas commencé ;
+ * - une absence imposée par une sanction ne bouge qu'avec elle, pour personne.
  */
 export function gestesConge(
-  c: { statut: string; debut: string; sien: boolean },
+  c: { statut: string; debut: string; sien: boolean; impose?: boolean },
   droits: { valider: boolean; administrer: boolean },
   aujourdhui: string,
 ): GestesConge {
+  if (c.impose) return { decider: false, modifier: false, annuler: false, supprimer: false };
   const enCours = (STATUTS_EN_COURS_CONGE as readonly string[]).includes(c.statut);
   const responsable = droits.valider || droits.administrer;
   return {

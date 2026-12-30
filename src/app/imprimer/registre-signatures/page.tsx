@@ -33,7 +33,7 @@ export default async function ImpressionRegistre({ searchParams }: { searchParam
   const p = await searchParams;
   const filtres = lireFiltresListe(p);
   const type = estTypeRegistre(p.type) ? p.type : null;
-  const [r, identite] = await Promise.all([lireRegistre(session.organizationId, session.userId, tout, filtres, type), identiteEntreprise(session.organizationId)]);
+  const [r, identite] = await Promise.all([lireRegistre(session.organizationId, session.userId, tout, filtres, type, droits.has("discipline.consulter")), identiteEntreprise(session.organizationId)]);
   await tracer({ action: "signatures.registre.imprimer", entite: "registre_signatures", apres: { documents: r.documents.length, q: filtres.q || undefined, type: type ?? undefined, ...filtres.periode } });
   const { du, au } = filtres.periode;
   const portee = [
