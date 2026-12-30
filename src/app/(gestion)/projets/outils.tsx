@@ -245,6 +245,7 @@ export function PilotageProjet({
   responsableUserId,
   budget,
   prixVente,
+  termineLe,
   membres,
 }: {
   id: string;
@@ -252,6 +253,7 @@ export function PilotageProjet({
   responsableUserId: string | null;
   budget: number | null;
   prixVente: number | null;
+  termineLe: string | null;
   membres: { userId: string; nom: string }[];
 }) {
   const op = useOperation();
@@ -336,6 +338,23 @@ export function PilotageProjet({
           </button>
         </div>
       </label>
+      {statut === "termine" && (
+        <label className="block">
+          <span className="mb-1 block text-xs font-semibold text-[var(--encre-faible)]">Terminé le</span>
+          <input
+            key={termineLe}
+            type="date"
+            defaultValue={termineLe ?? ""}
+            disabled={op.enCours}
+            onBlur={(e) => {
+              const jour = e.target.value;
+              if (jour && jour !== termineLe) op.lancer(() => modifierProjet(id, { termineLe: jour }));
+            }}
+            className={`${CLASSE_CHAMP} chiffres h-9`}
+          />
+          <span className="mt-1 block text-xs text-[var(--encre-faible)]">Le projet reste classé dans cette année.</span>
+        </label>
+      )}
       {op.resultat && (
         <div className="sm:col-span-2 xl:col-span-4">
           <Retour resultat={op.resultat} />

@@ -1531,6 +1531,18 @@ planning, sinon la dernière situation active, sinon le journal de chantier.
 `journaux_chantier.avancement` ou une situation à la main pour dire où en est
 un projet.
 
+## Projets par année : reconduits, jamais recopiés
+
+Demande de la direction (29 décembre 2026). `/projets?annee=` : règle pure
+dans `src/modules/projets/annees.ts`, à reprendre partout où l'on range un
+projet par année. Ouvert (préparation, en cours, suspendu), il figure dans
+l'année en cours et les suivantes (« Reconduit de 2026 ») ; terminé ou
+annulé, il s'arrête à l'année de sa clôture (`closLe` : `termine_le`,
+corrigeable sur la fiche, ou la date d'annulation lue dans l'audit). C'est la
+même ligne `projets` d'une année à l'autre : aucune copie, aucune tâche de
+fin d'année. Une recherche sans année porte sur toutes les années.
+`?modele=<id>` ouvre un nouveau projet prérempli d'après un ancien.
+
 ## Précisions d'une tâche : texte ou liste de points
 
 Demande de la direction (18 décembre 2026). `taches.description` (texte,
