@@ -1000,6 +1000,19 @@ un courrier ne se modifie plus. Envoi à l'extérieur par lien signé de 60 jour
 (`/consulter/<jeton>`), consigné dans `envois_courrier`. Relance quotidienne
 des retards (`relancerCourriersApresReponse`, coque de gestion).
 
+**Deux regards avant la sortie** (direction, 30 décembre 2026) :
+`courriers.statut` brouillon → `a_verifier` (conformité, `courrier.verifier`,
+l'assistant(e)) → `a_valider` (`courrier.valider`, la PDG) → `valide`. Rien ne
+s'imprime, ne s'envoie, ne s'impute ni ne se remet en réponse avant
+(`gestesCourrier`, revérifié par chaque action, `/imprimer/courrier` et le lien
+public) ; seule exception, un courrier IMPORTÉ, peut-être reçu de l'extérieur,
+s'impute sans attendre. Renvoyer (motif) ou reprendre ramène au brouillon et
+l'examen repart au début. Décider exige la `version` lue. Personne n'examine
+son propre courrier, sauf la PDG et le propriétaire : `statutSoumis` envoie
+celui de l'assistant(e) droit à la PDG, et valide d'emblée celui de la PDG, qui
+peut aussi valider dès la vérification (`gestesExamen`). Un confidentiel soumis
+se lit par qui l'examine. Histoire dans `etapes_courrier`, file `/courriers/examen`.
+
 ## Transmissions
 
 `src/modules/transmissions/` (règles pures dans `regles.ts`). Bordereau

@@ -18,6 +18,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { primaryId, rowVersion, timestamps } from "@/db/schema/_shared";
+import { users } from "@/db/schema/auth";
 import { organizations } from "@/db/schema/tenancy";
 
 /**
@@ -562,10 +563,21 @@ export const courriers = pgTable(
     /** Le courrier auquel celui-ci répond. */
     enReponseA: uuid("en_reponse_a").references((): AnyPgColumn => courriers.id, { onDelete: "set null" }),
 
+    /** Circuit avant impression et envoi : règles dans `modules/courriers/regles.ts`. */
+    statut: text("statut").$type<"brouillon" | "a_verifier" | "a_valider" | "valide">().notNull().default("brouillon"),
+    verifieParUserId: uuid("verifie_par_user_id").references(() => users.id, { onDelete: "set null" }),
+    verifieLe: timestamp("verifie_le", { withTimezone: true }),
+    valideParUserId: uuid("valide_par_user_id").references(() => users.id, { onDelete: "set null" }),
+    valideLe: timestamp("valide_le", { withTimezone: true }),
+    /** Ce qu'il faut corriger, jusqu'à la prochaine soumission. */
+    motifRenvoi: text("motif_renvoi"),
+
     ...timestamps,
     ...rowVersion,
   },
   (t) => [
+    check("courriers_statut", sql`${t.statut} IN ('brouillon', 'a_verifier', 'a_valider', 'valide')`),
+    index("courriers_statut_idx").on(t.organizationId, t.statut),
     unique("courriers_numero_unique").on(t.organizationId, t.numero),
     index("courriers_date_idx").on(t.organizationId, t.dateCourrier),
     index("courriers_auteur_idx").on(t.organizationId, t.redigeParUserId),

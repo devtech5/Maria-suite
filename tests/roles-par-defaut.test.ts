@@ -58,7 +58,7 @@ describe("responsable informatique", () => {
   it("ne s'attribue que par qui détient tous ses droits", () => {
     const droits = presetRole("responsable_informatique")!.droits;
     const gerant = avecDroitsDeTous(new Set(presetRole("gerant")!.droits));
-    expect(droitsHorsPortee(gerant, droits).sort()).toEqual(["bilan.consulter", "budgets.direction.valider", "organisation.parametres.gerer", "planning.direction.gerer", ...DROITS_CAMERAS].sort());
+    expect(droitsHorsPortee(gerant, droits).sort()).toEqual(["bilan.consulter", "budgets.direction.valider", "courrier.valider", "courrier.verifier", "organisation.parametres.gerer", "planning.direction.gerer", ...DROITS_CAMERAS].sort());
     expect(droitsHorsPortee(avecDroitsDeTous(new Set(TOUS_LES_DROITS)), droits)).toEqual([]);
     expect(droitsHorsPortee(avecDroitsDeTous(new Set(droits)), droits)).toEqual([]);
     expect(droitsHorsPortee(gerant, presetRole("magasinier")!.droits)).toEqual([]);

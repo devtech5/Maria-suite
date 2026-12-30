@@ -1262,7 +1262,7 @@ export const CHAPITRES_GESTION: Chapitre[] = [
     cle: "courriers",
     titre: "Courriers",
     entree: "/courriers",
-    resume: "Écrire ou importer un courrier sur papier à en-tête, l'imprimer, l'envoyer, l'imputer à un département.",
+    resume: "Écrire ou importer un courrier sur papier à en-tête, le faire valider, puis l'imprimer, l'envoyer ou l'imputer à un département.",
     sections: [
       {
         ancre: "ecrire",
@@ -1271,7 +1271,7 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         texte: [
           "« Écrire un courrier » : destinataire, objet, corps. Le logo, les coordonnées et les mentions légales de l'entreprise se posent d'eux-mêmes ; l'aperçu montre la feuille telle qu'elle s'imprimera. Le numéro s'attribue à l'enregistrement.",
           "« Mise en forme du texte » change la police et la taille : A− et A+ par demi-point, ou une taille choisie dans la liste. L'en-tête et le pied de page gardent la charte.",
-          "« Confidentiel » réserve la lecture à vous, au signataire, aux destinataires et au propriétaire de l'entreprise.",
+          "« Confidentiel » réserve la lecture à vous, au signataire, aux destinataires, au propriétaire de l'entreprise et à ceux qui le vérifient et le valident.",
         ],
       },
       {
@@ -1284,11 +1284,22 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         ],
       },
       {
+        ancre: "valider",
+        titre: "Faire vérifier et valider un courrier",
+        chemin: "/courriers/examen",
+        texte: [
+          "Un courrier ne s'imprime et ne s'envoie qu'après deux regards : la vérification de conformité, tenue par l'assistant(e), puis la validation définitive de la direction. Tant qu'il n'est pas validé, l'aperçu porte la mention « Non validé ».",
+          "Renvoyé, il revient en brouillon avec ce qu'il faut corriger ; corrigé, il repart au début. « Reprendre pour corriger » fait de même pour un courrier soumis ou validé, tant qu'il n'est pas transmis.",
+          "Qui vérifie ou valide retrouve sa file dans « À valider ». Il peut corriger une coquille lui-même : l'historique du courrier le dit. En l'absence de l'assistant(e), la direction valide directement.",
+        ],
+        etapes: ["Ouvrir le courrier enregistré.", "« Soumettre à la vérification ».", "La cloche vous prévient : à corriger, ou validé."],
+      },
+      {
         ancre: "transmettre",
         titre: "Imprimer, envoyer ou imputer",
         chemin: "/courriers",
         texte: [
-          "Depuis la fiche du courrier : « Imprimer » sort la feuille ; « Envoyer » adresse un lien par e-mail ou WhatsApp ; « Imputer » le transmet à un ou plusieurs départements, avec des instructions, une date de réponse et une priorité.",
+          "Une fois le courrier validé, depuis sa fiche : « Imprimer » sort la feuille ; « Envoyer » adresse un lien par e-mail ou WhatsApp ; « Imputer » le transmet à un ou plusieurs départements, avec des instructions, une date de réponse et une priorité. Un courrier importé, reçu de l'extérieur, s'impute sans attendre de validation.",
           "Une fois transmis, un courrier ne se modifie plus. Une imputation que personne n'a encore reçue se reprend. La cloche vous prévient à l'accusé de réception et à la réponse.",
         ],
         etapes: ["Ouvrir le courrier.", "« Imputer », puis cocher les départements.", "Suivre l'accusé de réception et la réponse dans « Suivi »."],

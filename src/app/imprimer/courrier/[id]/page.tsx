@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { CourrierDocument } from "@/components/impression/courrier-document";
 import { ApercuA4 } from "@/components/impression/feuille-a4";
@@ -25,6 +25,8 @@ export default async function ImpressionCourrier({ params }: { params: Promise<{
   const l = await courrierLisible(id);
   if (!l) notFound();
   const courrier = l.fiche.courrier;
+  // La fiche dit où en est l'examen ; la feuille ne sort qu'une fois validée.
+  if (courrier.statut !== "valide") redirect(`/courriers/${id}`);
   const [identite, etat] = await Promise.all([identiteEntreprise(l.org), visasDeFiche(l.visee)]);
   return (
     <main className="min-h-dvh bg-[var(--fond)] py-6 print:bg-white print:py-0">

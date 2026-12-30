@@ -48,7 +48,8 @@ const RECLAMEES: Partial<Record<TypeFiche, { table: string; ouvertes: string; ch
   attestation_travail: { table: "attestations_travail", ouvertes: "annule_le is null", charger: async (org, t, id) => si(await attestationAImprimer(org, id), (a) => ficheAttestation(t, a)) },
   courrier: {
     table: "courriers",
-    ouvertes: "true",
+    // On signe un courrier validé, pas un brouillon.
+    ouvertes: "statut = 'valide'",
     // Un signataire sans compte signe sur papier ; qui signe sa propre lettre sait qu'elle l'attend.
     charger: async (org, t, id) => {
       const c = await courrierDe(org, id);

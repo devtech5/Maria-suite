@@ -13,7 +13,7 @@ export function ListeCourriers({ liste, aujourdhui, avecAuteur = false, recus = 
   return (
     <ul className="divide-y divide-[var(--filet)] overflow-hidden rounded-2xl border border-[var(--filet)] bg-[var(--surface)] shadow-sm">
       {liste.map((c) => {
-        const suivi = resumeSuivi(c.imputations, c.envoye, c.remisEnReponse);
+        const suivi = resumeSuivi(c.imputations, c.envoye, c.remisEnReponse, c.statut, c.aCorriger);
         const pour = lignesDe(c.destinataire)[0]?.replace(/^à\s+/i, "");
         const retard = c.imputations.some((i) => enRetard(i, aujourdhui));
         const priorite = c.imputations.find((i) => i.priorite === "urgente")?.priorite ?? c.imputations.find((i) => i.priorite === "haute")?.priorite;

@@ -13,7 +13,7 @@ const PERSONNE = { userId: "", nom: "", droits: new Set<never>() };
 /** Le courrier ouvert par le lien envoyé à son destinataire, avec sa signature si elle est posée. */
 export async function CourrierPublic({ organizationId, courrierId }: { organizationId: string; courrierId: string }) {
   const courrier = await courrierDe(organizationId, courrierId);
-  if (!courrier) return null;
+  if (!courrier || courrier.statut !== "valide") return null;
   const [identite, titulaires] = await Promise.all([identiteEntreprise(organizationId), titulairesVisas(organizationId)]);
   const { cases } = await etatVisas(organizationId, PERSONNE, ficheCourrier(titulaires, courrier));
   return (

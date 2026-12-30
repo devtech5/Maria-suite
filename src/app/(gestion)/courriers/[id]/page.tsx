@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { BoutonEnvoyer, BoutonImputer, BoutonOriginal, BoutonRemettre, BoutonRetirer, GestesImputation } from "@/components/courriers/gestes-courrier";
+import { BoutonEnvoyer, BoutonImputer, BoutonOriginal, BoutonRemettre, BoutonReprendre, BoutonRetirer, BoutonSoumettre, GestesExamenCourrier, GestesImputation } from "@/components/courriers/gestes-courrier";
 import { TON_IMPUTATION } from "@/components/courriers/liste-courriers";
 import { CourrierDocument } from "@/components/impression/courrier-document";
 import { ApercuA4 } from "@/components/impression/feuille-a4";
@@ -12,10 +12,10 @@ import { fmtDateIso } from "@/lib/format";
 import { identiteEntreprise } from "@/lib/identite";
 import { departementsPossibles } from "@/modules/besoins/requetes";
 import { courrierLisible } from "@/modules/courriers/acces";
-import { aujourdhuiPour, personnesParDepartement, type Envoi, type Imputation } from "@/modules/courriers/donnees";
-import { CANAUX_ENVOI, enRetard, gestesCourrier, LIBELLE_IMPUTATION, peutReprendre, peutTraiter, PRIORITES } from "@/modules/courriers/regles";
+import { aujourdhuiPour, personnesParDepartement, type Envoi, type FicheCourrier, type Imputation } from "@/modules/courriers/donnees";
+import { CANAUX_ENVOI, enRetard, gestesCourrier, gestesExamen, LIBELLE_ACTION_COURRIER, LIBELLE_IMPUTATION, peutReprendre, peutTraiter, PRIORITES, resumeSuivi } from "@/modules/courriers/regles";
 import { visasDeFiche } from "@/modules/documents/visas/ecran";
-import { dateLocale } from "@/lib/reglages";
+import { dateLocale, deLaDirection } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Courrier" };
 
@@ -32,6 +32,9 @@ export default async function PageCourrier({ params }: { params: Promise<{ id: s
   const { acteur, fiche, vu, org } = l;
   const c = fiche.courrier;
   const gestes = gestesCourrier(acteur, vu, fiche.transmis);
+  const examen = gestesExamen(acteur, vu);
+  const valide = c.statut === "valide";
+  const etat = resumeSuivi([], false, false, c.statut, c.motifRenvoi !== null);
   const [identite, departements, personnes, aujourdhui, visas, origine] = await Promise.all([
     identiteEntreprise(org),
     departementsPossibles(org),
@@ -52,6 +55,7 @@ export default async function PageCourrier({ params }: { params: Promise<{ id: s
           <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-[var(--encre-faible)]">
             <span className="chiffres">{c.numero}</span>
             {fiche.auteur && <span>par {fiche.auteur}</span>}
+            {!valide && <Pastille ton={etat.ton}>{etat.libelle}</Pastille>}
             {c.confidentiel && <Pastille ton="alerte">Confidentiel</Pastille>}
           </p>
         </div>
@@ -62,20 +66,35 @@ export default async function PageCourrier({ params }: { params: Promise<{ id: s
               Modifier
             </Link>
           )}
-          <Link href={`/imprimer/courrier/${id}`} className={LIEN}>
-            Imprimer
-          </Link>
+          {gestes.reprendre && !examen.renvoyer && <BoutonReprendre id={id} valide={valide} />}
+          {gestes.imprimer && (
+            <Link href={`/imprimer/courrier/${id}`} className={LIEN}>
+              Imprimer
+            </Link>
+          )}
           {gestes.envoyer && <BoutonEnvoyer id={id} />}
           {gestes.imputer && <BoutonImputer id={id} departements={departements.filter((d) => !dejaImputes.has(d.id))} personnes={personnes} aujourdhui={aujourdhui} />}
+          {gestes.soumettre && <BoutonSoumettre id={id} direct={acteur.estPdg && c.redigeParUserId === acteur.userId} />}
         </div>
       </div>
 
+      {(examen.verifier || examen.valider) && (
+        <section className="mb-4 rounded-2xl border border-marque-500 bg-[var(--surface)] p-4 shadow-sm print:hidden">
+          <h2 className="font-semibold">{c.statut === "a_verifier" ? "Vérifier la conformité" : "Validation définitive"}</h2>
+          <p className="mt-1 text-sm text-[var(--encre-douce)]">
+            {c.statut === "a_verifier" ? "Relisez le destinataire, l'objet, le texte et le signataire. Déclaré conforme, le courrier passe à la validation." : "Une fois validé, le courrier peut s'imprimer et partir chez son destinataire."}
+          </p>
+          <GestesExamenCourrier id={id} version={c.version} gestes={examen} />
+        </section>
+      )}
+
       <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_18rem]">
         <aside className="flex flex-wrap items-start gap-4 *:min-w-0 *:flex-1 *:basis-72 2xl:order-2 2xl:flex-col 2xl:items-stretch 2xl:*:flex-none 2xl:*:basis-auto">
-          {aRemettre && (
+          <Examen fiche={fiche} />
+          {aRemettre && valide && (
             <section className={CARTE}>
               <h2 className="font-semibold">Réponse au {fiche.repondA!.numero}</h2>
-              <p className="mb-3 mt-1 text-sm text-[var(--encre-douce)]">Relisez, faites signer si besoin, puis remettez-la : elle clôt le courrier reçu.</p>
+              <p className="mb-3 mt-1 text-sm text-[var(--encre-douce)]">Faites signer si besoin, puis remettez-la : elle clôt le courrier reçu.</p>
               <BoutonRemettre imputationId={aRemettre.id} courrierId={id} a={origine!.fiche.auteur ?? "l'expéditeur"} />
             </section>
           )}
@@ -91,7 +110,7 @@ export default async function PageCourrier({ params }: { params: Promise<{ id: s
               </p>
             )}
             {fiche.imputations.length === 0 ? (
-              <p className="mt-2 text-sm text-[var(--encre-douce)]">{fiche.envois.length > 0 || fiche.remisEnReponse ? "Imputé à aucun département." : "Pas encore transmis. Imprimez-le, envoyez-le, ou imputez-le à un département."}</p>
+              <p className="mt-2 text-sm text-[var(--encre-douce)]">{fiche.envois.length > 0 || fiche.remisEnReponse ? "Imputé à aucun département." : valide ? "Pas encore transmis. Imprimez-le, envoyez-le, ou imputez-le à un département." : "Pas encore transmis."}</p>
             ) : (
               <ul className="divide-y divide-[var(--filet)]">
                 {fiche.imputations.map((i) => (
@@ -123,13 +142,76 @@ export default async function PageCourrier({ params }: { params: Promise<{ id: s
           )}
         </aside>
         <div className="min-w-0">
-          <BarreVisas etat={visas} />
-          <ApercuA4>
-            <CourrierDocument courrier={c} identite={identite} cases={visas.cases} />
-          </ApercuA4>
+          {valide ? (
+            <>
+              <BarreVisas etat={visas} />
+              <ApercuA4>
+                <CourrierDocument courrier={c} identite={identite} cases={visas.cases} />
+              </ApercuA4>
+            </>
+          ) : (
+            <>
+              <div className="relative overflow-hidden print:hidden">
+                <ApercuA4>
+                  <CourrierDocument courrier={c} identite={identite} cases={visas.cases} />
+                </ApercuA4>
+                <p aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <span className="-rotate-45 whitespace-nowrap text-5xl font-black uppercase tracking-widest text-danger-600 opacity-20 sm:text-7xl">Non validé</span>
+                </p>
+              </div>
+              <p className="hidden print:block">Ce courrier n&apos;est pas encore validé : il ne s&apos;imprime qu&apos;après.</p>
+            </>
+          )}
         </div>
       </div>
     </>
+  );
+}
+
+/** Les deux regards avant la sortie, et leur histoire. */
+function Examen({ fiche }: { fiche: FicheCourrier }) {
+  const c = fiche.courrier;
+  // Transmis avant que l'examen n'existe : rien à raconter.
+  if (c.statut === "valide" && fiche.etapes.length === 0) return null;
+  const pas = [
+    { titre: "Vérification de conformité", fait: c.verifieLe !== null, passe: c.valideLe !== null && c.verifieLe === null, enCours: c.statut === "a_verifier" },
+    { titre: `Validation ${deLaDirection()}`, fait: c.valideLe !== null, passe: false, enCours: c.statut === "a_valider" },
+  ];
+  return (
+    <section className={CARTE}>
+      <h2 className="font-semibold">Examen</h2>
+      {c.motifRenvoi && (
+        <p className="mt-2 whitespace-pre-line rounded-lg bg-alerte-50 px-3 py-2 text-sm text-alerte-600">
+          <span className="block font-semibold">À corriger</span>
+          <span translate="no">{c.motifRenvoi}</span>
+        </p>
+      )}
+      <ol className="mt-2 space-y-2 text-sm">
+        {pas.map((p) => (
+          <li key={p.titre} className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-auto">{p.titre}</span>
+            <Pastille ton={p.fait ? "valide" : p.enCours ? "alerte" : "neutre"}>{p.fait ? "Fait" : p.enCours ? "En attente" : p.passe ? "Non requise" : "À venir"}</Pastille>
+          </li>
+        ))}
+      </ol>
+      {c.statut !== "valide" && <p className="mt-3 text-sm text-[var(--encre-douce)]">L&apos;impression et l&apos;envoi s&apos;ouvrent après la validation.</p>}
+      {fiche.etapes.length > 0 && (
+        <details className="mt-3 text-sm">
+          <summary className="cursor-pointer font-semibold text-marque-600">Historique</summary>
+          <ul className="mt-2 space-y-2">
+            {fiche.etapes.map((e) => (
+              <li key={e.id}>
+                {LIBELLE_ACTION_COURRIER[e.action]}
+                <span className="block text-xs text-[var(--encre-faible)]">
+                  {e.par ?? "Compte supprimé"}, {MOMENT.format(e.le)}
+                </span>
+                {e.commentaire && <span translate="no" className="block whitespace-pre-line text-[var(--encre-douce)]">« {e.commentaire} »</span>}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
   );
 }
 

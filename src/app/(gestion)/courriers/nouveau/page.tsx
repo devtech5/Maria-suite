@@ -34,7 +34,7 @@ export default async function PageNouveauCourrier({ searchParams }: { searchPara
     <>
       <EnTetePage
         titre={origine ? `Répondre au ${origine.numero}` : "Nouveau courrier"}
-        sousTitre={origine ? "Enregistrez, faites signer si besoin, puis remettez la réponse depuis sa fiche" : "Le numéro s'attribue à l'enregistrement"}
+        sousTitre={origine ? "Enregistrez, soumettez-la, puis remettez-la depuis sa fiche une fois validée" : "Le numéro s'attribue à l'enregistrement"}
       />
       <FormulaireCourrier initial={initial} identite={identite} enReponseA={origine?.id} />
     </>

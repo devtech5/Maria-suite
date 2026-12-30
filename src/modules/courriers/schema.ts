@@ -7,7 +7,7 @@ import { organizations } from "@/db/schema/tenancy";
 import { courriers } from "@/modules/documents/schema";
 import { services } from "@/modules/personnes/schema";
 
-import type { CanalEnvoi, Priorite, StatutImputation } from "./regles";
+import type { ActionCourrier, CanalEnvoi, Priorite, StatutImputation } from "./regles";
 
 /**
  * Un courrier rédigé (`courriers`, module Documents) imputé à un département.
@@ -52,6 +52,29 @@ export const imputationsCourrier = pgTable(
     index("imputations_courrier_file_idx").on(t.organizationId, t.serviceId, t.statut),
     check("imputations_courrier_statut", sql`${t.statut} IN ('impute', 'recu', 'traite')`),
     check("imputations_courrier_priorite", sql`${t.priorite} IN ('normale', 'haute', 'urgente')`),
+  ],
+);
+
+/** L'histoire de l'examen : qui a soumis, vérifié, validé ou renvoyé, et pourquoi. On y ajoute, on ne corrige pas. */
+export const etapesCourrier = pgTable(
+  "etapes_courrier",
+  {
+    id: primaryId(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    courrierId: uuid("courrier_id")
+      .notNull()
+      .references(() => courriers.id, { onDelete: "cascade" }),
+    action: text("action").$type<ActionCourrier>().notNull(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    commentaire: text("commentaire"),
+    ...timestamps,
+    ...rowVersion,
+  },
+  (t) => [
+    index("etapes_courrier_idx").on(t.organizationId, t.courrierId, t.createdAt),
+    check("etapes_courrier_action", sql`${t.action} IN ('soumettre', 'verifier', 'valider', 'renvoyer', 'corriger', 'reprendre')`),
   ],
 );
 
