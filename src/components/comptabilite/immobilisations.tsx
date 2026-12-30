@@ -6,7 +6,7 @@ import { confirmer } from "@/components/ui/dialogues";
 import { FormulaireRepliable, Retour, useOperation } from "@/components/ui/operations";
 import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
-import { symboleCourt } from "@/lib/reglages";
+import { reglages, symboleCourt } from "@/lib/reglages";
 import { clavierMontant, montantSaisi } from "@/lib/saisie-montant";
 import { annulerDotations, enregistrerPlan, passerDotations } from "@/modules/comptabilite/amortissements-actions";
 import { CATEGORIES_IMMOBILISATION, ORDRE_CATEGORIES, refusPlan, tableauAmortissement, type CategorieImmobilisation, type PlanAmortissement } from "@/modules/comptabilite/amortissements-regles";
@@ -36,6 +36,12 @@ export function FormulairePlan({ initial }: { initial: PlanInitial }) {
 }
 
 const annees = (mois: number) => String(Math.round((mois / 12) * 100) / 100).replace(".", ",");
+
+/** Le Code ivoirien fixe un taux pour l'informatique et les logiciels seulement (article 18) ; ailleurs, l'usage. */
+const precisionDuree = (categorie: string): string =>
+  reglages().pays === "CI" && (categorie === "informatique" || categorie === "logiciel")
+    ? "Le Code général des impôts fixe 50 % par an, soit 2 ans. L'usage du secteur est admis sur option, 5 ans au plus."
+    : "Durée d'usage proposée, à confirmer par le comptable.";
 
 function Champs({ initial }: { initial: PlanInitial }) {
   const p = initial.plan;
@@ -80,7 +86,7 @@ function Champs({ initial }: { initial: PlanInitial }) {
             ))}
           </select>
         </Champ>
-        <Champ libelle="Durée, en années" precision="Durée d'usage proposée, à confirmer par le comptable.">
+        <Champ libelle="Durée, en années" precision={precisionDuree(v.categorie)}>
           <input {...champ("dureeAnnees")} inputMode="decimal" required className={`${CLASSE_CHAMP} chiffres`} />
         </Champ>
         <Champ libelle="Valeur d'acquisition HT, F">
@@ -102,7 +108,7 @@ function Champs({ initial }: { initial: PlanInitial }) {
           <Champ libelle="Valeur résiduelle, F">
             <input {...champ("valeurResiduelle")} inputMode={clavierMontant()} placeholder="0" className={`${CLASSE_CHAMP} chiffres`} />
           </Champ>
-          <Champ libelle="Cédé ou mis au rebut le" precision="L'écriture de sortie se passe à part, en opérations diverses.">
+          <Champ libelle="Cédé ou mis au rebut le" precision="Pour une sortie déjà écrite à la main. Sinon, enregistrez le plan puis « Vendre ou sortir ».">
             <input {...champ("sortieLe")} type="date" className={CLASSE_CHAMP} />
           </Champ>
         </div>

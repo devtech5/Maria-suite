@@ -21,7 +21,7 @@ import {
   type CategorieImmobilisation,
   type PlanAmortissement,
 } from "./amortissements-regles";
-import { dotationsAmortissement, plansAmortissement } from "./amortissements-schema";
+import { cessionsImmobilisation, dotationsAmortissement, plansAmortissement } from "./amortissements-schema";
 import { enregistrerEcritureDans } from "./enregistrement";
 import { soldesAuJour } from "./requetes";
 
@@ -132,17 +132,17 @@ export async function dotationsPassees(organizationId: string): Promise<{ exerci
 
 // --------------------------------------------------------------- écriture
 
-async function journaliser(tx: Transaction, organizationId: string, userId: string, action: string, entiteId: string, apres: Record<string, unknown>) {
+export async function journaliserImmobilisation(tx: Transaction, organizationId: string, userId: string, action: string, entiteId: string, apres: Record<string, unknown>) {
   await tx.insert(auditLogs).values({ id: newId(), organizationId, userId, action, entityType: "immobilisation", entityId: entiteId, after: apres });
 }
 
-const verrouiller = (tx: Transaction, organizationId: string) => tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`cloture:${organizationId}`}))`);
+export const verrouillerImmobilisations = (tx: Transaction, organizationId: string) => tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`cloture:${organizationId}`}))`);
 
 export async function enregistrerPlanDans(tx: Transaction, organizationId: string, actifId: string, categorie: string, plan: PlanAmortissement, userId: string): Promise<{ code: string }> {
   if (!categorieImmobilisationConnue(categorie)) throw new Error("Choisissez la catégorie de l'immobilisation.");
   const refus = refusPlan(plan);
   if (refus) throw new Error(refus);
-  await verrouiller(tx, organizationId);
+  await verrouillerImmobilisations(tx, organizationId);
   const [actif] = await tx
     .select({ code: actifs.code, proprietaireId: actifs.proprietaireId })
     .from(actifs)
@@ -150,10 +150,17 @@ export async function enregistrerPlanDans(tx: Transaction, organizationId: strin
   if (!actif) throw new Error("Actif introuvable.");
   if (actif.proprietaireId) throw new Error("Ce bien appartient à un client : l'entreprise ne l'amortit pas.");
   const [existant] = await tx.select().from(plansAmortissement).where(eq(plansAmortissement.actifId, actifId));
+  if (existant) {
+    const [sortie] = await tx
+      .select({ numero: cessionsImmobilisation.numero })
+      .from(cessionsImmobilisation)
+      .where(and(eq(cessionsImmobilisation.planId, existant.id), isNull(cessionsImmobilisation.annuleeLe)));
+    if (sortie) throw new Error(`Ce bien est sorti (${sortie.numero}) : annulez d'abord sa sortie.`);
+  }
   const passees = existant ? await tx.select({ exercice: dotationsAmortissement.exercice }).from(dotationsAmortissement).where(eq(dotationsAmortissement.planId, existant.id)) : [];
   if (existant && passees.length > 0) {
     // Une dotation passée fige le plan, sauf la sortie du bien, qui arrive après.
-    const { sortieLe: avant, ...fige } = extraire(existant);
+    const { sortieLe: avant, ...fige } = extrairePlan(existant);
     const { sortieLe: apres, ...voulu } = plan;
     const dernier = passees.map((p) => p.exercice).sort().at(-1)!;
     const sortieLibre = apres === avant || ((apres === null || apres > `${dernier}-12-31`) && (avant === null || avant > `${dernier}-12-31`));
@@ -167,7 +174,7 @@ export async function enregistrerPlanDans(tx: Transaction, organizationId: strin
     .values({ organizationId, actifId, ...valeurs })
     .onConflictDoUpdate({ target: plansAmortissement.actifId, set: { ...valeurs, deletedAt: null, updatedAt: new Date(), version: sql`${plansAmortissement.version} + 1` } })
     .returning({ id: plansAmortissement.id });
-  await journaliser(tx, organizationId, userId, "immobilisation.plan", p.id, { actif: actif.code, ...valeurs });
+  await journaliserImmobilisation(tx, organizationId, userId, "immobilisation.plan", p.id, { actif: actif.code, ...valeurs });
   return { code: actif.code };
 }
 
@@ -180,12 +187,12 @@ const ordonner = (p: PlanFige): PlanFige => ({
   repriseExercice: p.repriseExercice,
   cumulAnterieur: p.cumulAnterieur,
 });
-const extraire = (l: typeof plansAmortissement.$inferSelect): PlanAmortissement => ({ ...ordonner(l), sortieLe: l.sortieLe });
+export const extrairePlan = (l: typeof plansAmortissement.$inferSelect): PlanAmortissement => ({ ...ordonner(l), sortieLe: l.sortieLe });
 
 /** Passe en une écriture les dotations de tous les plans pour un exercice terminé. */
 export async function passerDotationsDans(tx: Transaction, organizationId: string, exercice: string, aujourdhui: string, userId: string): Promise<{ montant: number; ecriture: string }> {
   if (!/^\d{4}$/.test(exercice)) throw new Error("Exercice invalide.");
-  await verrouiller(tx, organizationId);
+  await verrouillerImmobilisations(tx, organizationId);
   if (!exerciceTermine(exercice, aujourdhui)) throw new Error(`L'exercice ${exercice} n'est pas terminé : ses dotations se passent à partir du 1er janvier ${Number(exercice) + 1}.`);
   await exigerExerciceOuvert(tx, organizationId, exercice);
   const [deja] = await tx.select({ id: dotationsAmortissement.id }).from(dotationsAmortissement).where(and(eq(dotationsAmortissement.organizationId, organizationId), eq(dotationsAmortissement.exercice, exercice))).limit(1);
@@ -207,13 +214,13 @@ export async function passerDotationsDans(tx: Transaction, organizationId: strin
   });
   await tx.insert(dotationsAmortissement).values(dotations.map((d) => ({ organizationId, planId: d.planId, exercice, montant: d.montant, ecriture })));
   const montant = dotations.reduce((s, d) => s + d.montant, 0);
-  await journaliser(tx, organizationId, userId, "immobilisation.doter", dotations[0].planId, { exercice, montant, biens: dotations.length, ecriture });
+  await journaliserImmobilisation(tx, organizationId, userId, "immobilisation.doter", dotations[0].planId, { exercice, montant, biens: dotations.length, ecriture });
   return { montant, ecriture };
 }
 
 /** Annule les dotations d'un exercice ouvert : l'écriture est contrepassée au même jour. */
 export async function annulerDotationsDans(tx: Transaction, organizationId: string, exercice: string, userId: string): Promise<{ annulation: string }> {
-  await verrouiller(tx, organizationId);
+  await verrouillerImmobilisations(tx, organizationId);
   await exigerExerciceOuvert(tx, organizationId, exercice);
   const retirees = await tx
     .delete(dotationsAmortissement)
@@ -221,12 +228,12 @@ export async function annulerDotationsDans(tx: Transaction, organizationId: stri
     .returning({ planId: dotationsAmortissement.planId, ecriture: dotationsAmortissement.ecriture });
   if (retirees.length === 0) throw new Error(`Aucune dotation passée sur ${exercice}.`);
   const annulation = await contrepasserDans(tx, organizationId, retirees[0].ecriture, { origine: "amortissement", date: `${exercice}-12-31`, motif: "dotations à refaire", pieceId: null }, userId);
-  await journaliser(tx, organizationId, userId, "immobilisation.annuler_dotation", retirees[0].planId, { exercice, ecriture: retirees[0].ecriture, annulation });
+  await journaliserImmobilisation(tx, organizationId, userId, "immobilisation.annuler_dotation", retirees[0].planId, { exercice, ecriture: retirees[0].ecriture, annulation });
   return { annulation };
 }
 
 /** Une dotation change le résultat : ni après la clôture, ni après l'impôt calculé sur lui. */
-async function exigerExerciceOuvert(tx: Transaction, organizationId: string, exercice: string): Promise<void> {
+export async function exigerExerciceOuvert(tx: Transaction, organizationId: string, exercice: string): Promise<void> {
   if (await exerciceClos(tx, organizationId, exercice)) throw new Error(`L'exercice ${exercice} est clôturé : rouvrez-le d'abord.`);
   const [impot] = await tx
     .select({ id: impotsBenefices.id })

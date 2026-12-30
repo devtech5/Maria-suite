@@ -13,6 +13,8 @@ import type { AttestationTravail } from "@/modules/personnes/attestations-donnee
 import type { ContratTravail } from "@/modules/personnes/contrats-donnees";
 import type { NoteVue } from "@/modules/presences/notes";
 import type { CongeAImprimer, PermissionAImprimer } from "@/modules/presences/requetes";
+import type { OrdreComplet } from "@/modules/ordres-mission/ordres";
+import { estValide } from "@/modules/ordres-mission/regles";
 import type { PageJournal } from "@/modules/projets/journal";
 import type { VisiteVue } from "@/modules/projets/visites";
 import type { EvaluationComplete } from "@/modules/taches/evaluations";
@@ -182,6 +184,25 @@ export function fichePermission(t: Titulaires, p: PermissionAImprimer): FicheAVi
       demandeur: { nom: p.nom, comptes: [p.salarieUserId], surPlace: ["conges.valider"] },
       responsable: { ...t.superieurDe(p), droits: ["conges.valider"] },
       direction: { droits: ["conges.permission.administrer"] },
+    }),
+  };
+}
+
+export function ficheOrdreMission(t: Titulaires, { ordre: o, missionnaires }: OrdreComplet): FicheAViser {
+  const [chef] = missionnaires;
+  const assistant = t.du("Assistant(e)");
+  return {
+    type: "ordre_mission",
+    cle: o.id,
+    numero: o.numero ?? "Brouillon",
+    titre: `${chef.nom}${missionnaires.length > 1 ? ` et ${missionnaires.length - 1} autre${missionnaires.length > 2 ? "s" : ""}` : ""}, ${o.destination} ${periode(o.depart, o.retour)}`,
+    lien: `/imprimer/ordre-mission/${o.id}`,
+    faits: [o.numero, o.objet, o.destination, o.depart, o.retour, o.transport, o.transportPrecision, o.hebergement, o.instructions, missionnaires.map((m) => [m.employeeId, m.nom]), o.montantJournalier, o.frais, o.total],
+    fermee: !estValide(o.statut),
+    cases: casesDe("ordre_mission", {
+      missionnaire: { nom: chef.nom, comptes: [chef.userId], surPlace: ["missions.ordre.reviser"], date: o.valideLe },
+      assistant: { ...(assistant.nom ? assistant : t.du("Assistant(e) de direction")), droits: ["missions.ordre.reviser"], date: o.reviseLe },
+      pdg: { ...pdg(t), date: o.valideLe },
     }),
   };
 }

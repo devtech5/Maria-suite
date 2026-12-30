@@ -844,7 +844,8 @@ export const CHAPITRES_GESTION: Chapitre[] = [
           "Un équipement qui sert plusieurs années ne se compte pas en charge d'un coup : son usure se répartit sur sa durée. Chaque actif de l'entreprise reçoit ici un plan : catégorie, valeur, date de mise en service et durée. La durée proposée suit l'usage ; le comptable la confirme. Les annuités s'affichent pendant la saisie.",
           "L'amortissement est linéaire, au prorata du temps la première année. Un bien déjà amorti dans une autre comptabilité se reprend avec le premier exercice tenu ici et les amortissements déjà pratiqués.",
           "Une fois l'exercice terminé, « Passer les dotations » écrit une seule opération diverse au 31 décembre. Elle se passe avant de constater l'impôt et de clôturer, et s'annule tant que l'exercice reste ouvert.",
-          "Un avertissement compare les plans aux comptes d'immobilisation : un achat passé en charge se corrige avant de l'amortir. La vente ou la mise au rebut arrête l'amortissement ; son écriture de sortie se passe à part.",
+          "Un avertissement compare les plans aux comptes d'immobilisation : un achat passé en charge se corrige avant de l'amortir. La vente ou la mise au rebut arrête l'amortissement.",
+          "« Vendre ou sortir » compare le prix de vente à la valeur restante : au-dessus, un gain ; en dessous, une perte. Les écritures se passent seules, encaissement compris. Le prix conseillé est une aide : la valeur restante, jamais sous 10 % du prix d'achat, réduite si le bien est en état moyen ou mauvais. Ces parts se règlent dans Entreprise › Règles, et le prix de vente reste libre.",
         ],
         etapes: ["Établir le plan de chaque équipement.", "En fin d'exercice, vérifier l'écart avec la comptabilité.", "Passer les dotations, puis constater l'impôt et clôturer."],
       },
@@ -1427,6 +1428,43 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         choix: ["Deux formulaires, un par département", "Un seul formulaire, avec le département sur chaque ligne", "Un message au gérant"],
         bonne: 1,
         explication: "Chaque ligne part d'elle-même au département choisi ; un seul formulaire suffit.",
+      },
+    ],
+  },
+  {
+    cle: "ordres-mission",
+    titre: "Ordres de mission",
+    entree: "/ordres-mission",
+    resume: "Demander un déplacement : le département émet, l'assistant(e) ou la direction révise, la direction valide, la comptabilité paie.",
+    sections: [
+      {
+        ancre: "emettre",
+        titre: "Émettre un ordre de mission",
+        chemin: "/ordres-mission",
+        texte: [
+          "Tout déplacement professionnel hors de la commune du lieu de travail demande un ordre de mission. Il dit qui part, où, quand, pourquoi, par quel moyen, et ce que le déplacement coûte : perdiem par jour, départ et retour compris, et frais prévus. Le premier missionnaire est le chef de mission.",
+          "Seuls les départements ouverts par la direction émettent. Si le vôtre ne l'est pas, vous voyez seulement les ordres qui vous envoient en déplacement.",
+          "Au retour, un rapport écrit est remis au supérieur direct dans les cinq jours ouvrables.",
+        ],
+        etapes: ["« Nouvel ordre de mission ».", "Remplir la mission, les missionnaires et les frais.", "« Soumettre », puis suivre les étapes dans la cloche."],
+      },
+      {
+        ancre: "circuit",
+        titre: "Réviser, valider, mettre en paiement",
+        chemin: "/ordres-mission",
+        texte: [
+          "L'assistant(e) ou la direction révise : corriger directement, marquer « Révisé », ou renvoyer au département avec un motif. La direction valide ensuite ; elle peut aussi valider sans attendre la révision. Personne ne révise ni ne valide sa propre demande ou son propre déplacement, sauf la direction.",
+          "L'ordre validé s'imprime sur papier à en-tête et part à la comptabilité. « Mettre en paiement » ouvre un perdiem à payer par missionnaire et un bon de caisse déjà approuvé pour les frais.",
+        ],
+      },
+    ],
+    quiz: [
+      {
+        cle: "ordres-mission-circuit",
+        question: "Votre ordre de mission vient d'être révisé par l'assistant(e). Que manque-t-il avant le paiement ?",
+        choix: ["Rien, la comptabilité peut payer", "La validation de la direction", "Un nouvel envoi par le département"],
+        bonne: 1,
+        explication: "La direction valide après la révision ; la comptabilité ne paie qu'un ordre validé.",
       },
     ],
   },

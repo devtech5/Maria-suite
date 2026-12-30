@@ -38,6 +38,7 @@ const FAMILLES: Record<string, Famille> = {
   comptabilite: { libelle: "Comptabilité", icone: "comptabilite" },
   signature: { libelle: "Signatures", icone: "documents" },
   budget: { libelle: "Budgets", icone: "comptabilite" },
+  ordre_mission: { libelle: "Ordres de mission", icone: "missions" },
   crm: { libelle: "Relation client", icone: "commercial" },
 };
 

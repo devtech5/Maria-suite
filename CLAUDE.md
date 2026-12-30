@@ -1117,6 +1117,31 @@ reçoit ce que personne d'autre ne peut traiter. `besoins.exprimer` est dans
 `DROITS_DE_TOUS`. Accepter n'engage pas d'argent : l'achat garde son circuit
 (bon de caisse, commande interne, Achats).
 
+## Ordres de mission
+
+`src/modules/ordres-mission/` (règles pures dans `regles.ts`). À ne pas
+confondre avec `missions` (travail de terrain par étapes). `OM-AAAA-NNNNN` est
+numéroté à la première soumission. Circuit : brouillon → soumis (à réviser) →
+révisé (à valider) → validé (chez la comptabilité) → réglé ; renvoi, rejet et
+annulation exigent un motif. `gestesOrdre` décide seul de qui fait quoi, et
+l'écran comme l'action passent par lui. Droits : `missions.ordre.emettre`
+(tous), `.reviser` (Assistant(e), direction), `.valider` (direction), `.regler`
+(comptabilité). Nul ne révise ni ne valide sa demande ou son propre départ,
+sauf propriétaire et PDG. Règlement intérieur, article 11 : la PDG signe, ou
+l'assistant(e) dans la limite de sa délégation. Cette délégation se donne par
+le droit `.valider` et un pouvoir de dépense, sans code.
+
+- Seuls les départements `services.ordres_mission` émettent ; la direction les
+  choisit sur `/ordres-mission/departements`.
+- `refusPlafond` est vérifié à la validation, sur le total.
+- La mise en paiement crée, dans une transaction, un perdiem à payer par
+  missionnaire (`attribuerDans`, montant figé de l'ordre, pas du barème du
+  jour) et un bon de caisse approuvé pour les frais, au chef de mission. Rien
+  n'est écrit en comptabilité avant le paiement de ces pièces.
+- L'ordre s'imprime seulement une fois validé (`/imprimer/ordre-mission/[id]`).
+- Au planning, l'ordre validé donne « En mission » ; ses perdiems en sont
+  exclus pour ne pas compter le déplacement deux fois.
+
 ## Cabinets consultants
 
 `src/modules/consultants/` (règles pures dans `regles.ts`). Un cabinet suit
@@ -1396,8 +1421,19 @@ la différence de deux cumuls arrondis, la somme retombe donc sur la base.
 `passerDotationsDans` écrit une OD par exercice terminé (origine
 `amortissement`, pièce `AMO-AAAA`), refusée après l'impôt constaté ou la
 clôture ; une dotation passée fige le plan, sauf une sortie postérieure.
-Comptes et durées par catégorie dans `amortissements-regles.ts`. L'écriture de
-cession (81/82) reste manuelle.
+Comptes et durées par catégorie dans `amortissements-regles.ts`.
+
+**Vente et sortie** (`cessions-regles.ts` pur, `cessions.ts`, table
+`cessions_immobilisation`, numéro `CES-AAAA-NNNNN`, origine `cession`) : le
+plan s'arrête au jour dit, l'actif passe « Cédé », une OD solde brut et usure
+(le reste en 811/812), une autre constate le prix (485 contre 821/822, taxe en
+4431), l'encaissement solde 485 en une fois. La dotation de l'année de sortie
+passe avec les autres en fin d'exercice ; les années d'avant doivent être
+passées. Une sortie ne se modifie pas : elle s'annule (motif), ses écritures
+sont contrepassées à leur date. Le prix conseillé n'est PAS une règle fiscale
+(`prixPlancherBien`, `prixEtatMoyen`, `prixEtatMauvais` dans les règles) : ne
+pas le présenter comme telle. La taxe sur la vente se choisit à chaque fois :
+le régime ivoirien des biens d'occasion n'a pas été vérifié.
 
 ## Programme comptable et échéances
 

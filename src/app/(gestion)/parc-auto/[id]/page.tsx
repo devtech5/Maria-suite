@@ -8,6 +8,7 @@ import { FormulaireIntervention } from "@/components/actifs/formulaire-intervent
 import { ListeEcheances } from "@/components/actifs/liste-echeances";
 import { STATUT_ACTIF } from "@/components/actifs/statut";
 import { FormulaireFicheVehicule, FormulairePlein, RetirerPlein } from "@/components/parc-auto/formulaires";
+import { ValeurBien } from "@/components/comptabilite/valeur-bien";
 import { ActionsFiche } from "@/components/ui/actions-fiche";
 import { CarteIndicateur, Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
@@ -82,6 +83,8 @@ export default async function PageVehicule({ params }: { params: Promise<{ id: s
         <CarteIndicateur libelle="Entretien" valeur={fmtCompact(vehicule.coutMaintenance)} unite={symboleDevise()} precision={`${vehicule.interventions} intervention${vehicule.interventions > 1 ? "s" : ""}`} />
         <CarteIndicateur libelle="Coût au km" valeur={vehicule.coutAuKm !== null ? fmt(vehicule.coutAuKm) : "—"} unite={symboleDevise()} precision="Carburant et entretien" />
       </section>
+
+      {(await peut("comptabilite.ecriture.consulter")) && <ValeurBien organizationId={session.organizationId} actifId={id} />}
 
       <section className="mb-8">
         <h2 className="mb-3 text-base font-semibold">Carte grise et conducteur</h2>
