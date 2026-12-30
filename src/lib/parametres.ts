@@ -81,6 +81,12 @@ export const GROUPES_PARAMETRES = {
       disciplineRecoursJours: p("Discipline : répondre à une réclamation sous", "jours", 15, 1, 60),
     },
   },
+  consultants: {
+    titre: "Consultants",
+    regles: {
+      termeCabinetJours: p("Annoncer la fin du contrat d'un cabinet", "jours", 30, 1, 180, "Avant le terme."),
+    },
+  },
   equipe: {
     titre: "Tâches et organisation",
     regles: {
