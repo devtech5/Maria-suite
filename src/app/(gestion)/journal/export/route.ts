@@ -1,7 +1,6 @@
-import { exigerEntreprise } from "@/lib/auth/dal";
 import { tracer } from "@/lib/audit";
-import { peut } from "@/lib/droits/garde";
 import { appareil, categorieAction, CATEGORIES, libelleAction, moduleAction, resumeDetail } from "@/lib/journal";
+import { accesJournal } from "@/lib/journal-acces";
 import { acteursJournal, lireJournal } from "@/lib/journal-requetes";
 
 import { lireFiltres } from "../filtres";
@@ -30,18 +29,19 @@ function cellule(valeur: string): string {
  * lui-même se trace — sortir le journal est un geste.
  */
 export async function GET(requete: Request) {
-  const session = await exigerEntreprise();
-  if (!(await peut("organisation.journal.consulter"))) return new Response("Accès refusé.", { status: 403 });
+  const acces = await accesJournal();
+  if (!acces) return new Response("Accès refusé.", { status: 403 });
 
+  const { organizationId, portee } = acces;
   const filtres = lireFiltres(Object.fromEntries(new URL(requete.url).searchParams));
   const [{ lignes, total }, personnes] = await Promise.all([
-    lireJournal(session.organizationId, filtres, 1, LIGNES_MAX),
-    acteursJournal(session.organizationId),
+    lireJournal(organizationId, filtres, 1, LIGNES_MAX, portee),
+    acteursJournal(organizationId, portee),
   ]);
   const noms = new Map(personnes.map((p) => [p.userId, p.nom]));
   const familles = new Map(CATEGORIES.map((c) => [c.cle, c.libelle]));
 
-  const entete = ["Date", "Personne", "Famille", "Module", "Geste", "Code", "Avant", "Après", "Appareil", "Adresse IP"];
+  const entete = ["Date", "Personne", "Famille", "Module", "Geste", "Code", ...(portee ? [] : ["Avant", "Après"]), "Appareil", "Adresse IP"];
   const corps = lignes.map((l) =>
     [
       MOMENT.format(l.le),
@@ -50,8 +50,7 @@ export async function GET(requete: Request) {
       moduleAction(l.action),
       libelleAction(l.action),
       l.action,
-      resumeDetail(l.avant, noms),
-      resumeDetail(l.apres, noms),
+      ...(portee ? [] : [resumeDetail(l.avant, noms), resumeDetail(l.apres, noms)]),
       appareil(l.userAgent),
       l.ipAddress ?? "",
     ]

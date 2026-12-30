@@ -32,7 +32,9 @@ describe("la réceptionniste n'a pas les budgets (29 décembre 2026)", () => {
     const droits = avecDroitsDeTous(new Set(droitsDuPoste("Réceptionniste")));
     const menu = groupesVisibles(droits, ["budgets", "tresorerie", "presences", "visiteurs", "planning"], masquees).flatMap((g) => g.modules.map((m) => m.href));
     expect(menu).not.toContain("/budgets");
-    expect(menu).toEqual(expect.arrayContaining(["/tresorerie/caisse", "/presences", "/visiteurs", "/planning"]));
+    // Le bon de caisse lui est retiré depuis le 30 décembre 2026.
+    expect(menu).not.toContain("/tresorerie/caisse");
+    expect(menu).toEqual(expect.arrayContaining(["/presences", "/visiteurs", "/planning"]));
     for (const page of ["/budgets", `/budgets/${SERVICE}`, "/budgets/depenses"]) expect(cheminMasque(page, masquees), page).toBe(true);
   });
 
