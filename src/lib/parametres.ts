@@ -76,6 +76,12 @@ export const GROUPES_PARAMETRES = {
       absenceMaxJours: p("Durée d'une absence, au plus", "jours", 31, 1, 180, "Au-delà, c'est un congé."),
     },
   },
+  consultants: {
+    titre: "Consultants",
+    regles: {
+      termeCabinetJours: p("Annoncer la fin du contrat d'un cabinet", "jours", 30, 1, 180, "Avant le terme."),
+    },
+  },
   equipe: {
     titre: "Tâches et organisation",
     regles: {

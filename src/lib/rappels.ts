@@ -14,6 +14,7 @@ import { relancerDossierApresReponse } from "@/modules/comptabilite/dossier";
 import { rappelerEcheancesApresReponse } from "@/modules/comptabilite/programme";
 import { relancerApresReponse as relancerCourrier } from "@/modules/courrier/requetes";
 import { relancerCourriersApresReponse } from "@/modules/courriers/donnees";
+import { rappelerConsultantsApresReponse } from "@/modules/consultants/requetes";
 import { rappelerApresReponse as rappelerSuivisClients } from "@/modules/crm/rappels";
 import { relancerSignaturesApresReponse } from "@/modules/documents/signatures/relances";
 import { annoncerApresReponse } from "@/modules/personnes/anniversaires-annonces";
@@ -50,6 +51,8 @@ export function lancerRappels(organizationId: string): void {
   relancerDossierApresReponse(organizationId);
   // Échéance fiscale à moins de sept jours, ou dépassée.
   rappelerEcheancesApresReponse(organizationId);
+  // Contrat d'un cabinet à renouveler, mission ou recommandation en retard.
+  rappelerConsultantsApresReponse(organizationId);
   // Bon de caisse décaissé sans facture ni reçu.
   relancerPreuvesApresReponse(organizationId);
   relancerSignaturesApresReponse(organizationId);
