@@ -44,6 +44,7 @@ import { bonsDe, compterBons, materielDehors, nomComplet, stockDe } from "@/modu
 import { listerPeriodes } from "@/modules/paie/requetes";
 import { listerPleins, listerVehicules } from "@/modules/parc-auto/requetes";
 import { listerEquipements, listerLicences } from "@/modules/parc-informatique/requetes";
+import { equipeDe } from "@/modules/personnes/equipe";
 import { listerSalaries } from "@/modules/personnes/requetes";
 import { aReplacer, evenementsEntre } from "@/modules/planning/agenda";
 import { etatActuel } from "@/modules/planning/calcul";
@@ -431,13 +432,15 @@ export const presence = cache(async () => {
   return { parJour, aujourdhui: parJour[dernier], equipe, retardsMois };
 });
 
-/** Congés et permissions qui attendent une décision. */
+/** Congés et permissions qui attendent la décision du compte : toutes avec le droit, sinon celles de son équipe. */
 export const demandesEnAttente = cache(async () => {
-  const { org } = await contexte();
-  const [conges, permissions] = await Promise.all([listerConges(org, { statuts: ["demande"], limite: 50 }), listerPermissions(org, { statuts: ["demande"], limite: 50 })]);
+  const { org, userId, a } = await contexte();
+  const siens = a("conges.valider") ? null : (await equipeDe(org, userId)).fiches;
+  if (siens?.size === 0) return [];
+  const [conges, permissions] = await Promise.all([listerConges(org, { statuts: ["demande"], limite: 300 }), listerPermissions(org, { statuts: ["demande"], limite: 300 })]);
   return [
-    ...conges.map((c) => ({ id: c.id, nom: c.nom, libelle: c.libelleNature, debut: c.debut, fin: c.fin, href: "/presences/conges", creeLe: c.creeLe })),
-    ...permissions.map((p) => ({ id: p.id, nom: p.nom, libelle: `Permission · ${p.libelleMotif}`, debut: p.debut, fin: p.fin, href: "/presences/permissions", creeLe: p.creeLe })),
+    ...conges.filter((c) => !siens || siens.has(c.employeeId)).map((c) => ({ id: c.id, nom: c.nom, libelle: c.libelleNature, debut: c.debut, fin: c.fin, href: "/presences/conges", creeLe: c.creeLe })),
+    ...permissions.filter((p) => !siens || siens.has(p.employeeId)).map((p) => ({ id: p.id, nom: p.nom, libelle: `Permission · ${p.libelleMotif}`, debut: p.debut, fin: p.fin, href: "/presences/permissions", creeLe: p.creeLe })),
   ].sort((x, y) => x.creeLe.getTime() - y.creeLe.getTime());
 });
 

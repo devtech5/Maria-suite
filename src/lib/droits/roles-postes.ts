@@ -234,7 +234,7 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
   {
     cle: "analyse",
     resume: "Analyse financière : consulte écritures, rapports, trésorerie et pièces, sans rien saisir.",
-    motif: /analyste|financi(er|ere)|controleu(r|se) de gestion|auditeur|auditrice|comptable/,
+    motif: /analyste|financi(er|ere)|controleu(r|se) de gestion|auditeur|auditrice|^(?!assistant).*comptable/,
     droits: [
       "comptabilite.ecriture.consulter",
       "rapports.consulter",

@@ -100,7 +100,7 @@ describe("rôle d'un poste", () => {
 
   it.each([
     ["finance", ["DAF", "RAF", "Directeur financier", "Directrice financière", "Directrice administrative et financière", "Directeur(trice) administratif(ve) et financier(ère)", "Chef comptable", "Trésorière"]],
-    ["analyse", ["Aide-comptable", "Contrôleuse de gestion", "Assistant comptable"]],
+    ["analyse", ["Aide-comptable", "Contrôleuse de gestion"]],
     ["direction_rh", ["DRH", "Directeur des ressources humaines", "Directrice RH"]],
     ["rh", ["Assistante RH", "Gestionnaire de paie", "Assistant DRH"]],
     ["direction_technique", ["Directeur technique", "DIRECTEUR TECHNIQUE", "Directrice des travaux", "Directeur de projet", "Directeur des opérations", "Responsable technique"]],
@@ -110,8 +110,8 @@ describe("rôle d'un poste", () => {
     ["direction_commerciale", ["Directeur commercial", "Directrice commerciale"]],
     ["direction", ["DG", "Directrice générale", "Directeur général adjoint"]],
     ["pdg", ["PDG"]],
-    ["assistance_direction", ["Assistante de la PDG", "Assistant du directeur général", "Secrétaire de direction", "Assistante de la Présidente"]],
-    ["secretariat", ["Assistant(e)", "Assistante du DAF", "Assistante de la direction technique"]],
+    ["assistance_direction", ["Assistant(e)", "Assistante de la PDG", "Assistant du directeur général", "Secrétaire de direction", "Assistante de la Présidente"]],
+    ["secretariat", ["Assistant comptable", "Assistante du DAF", "Assistante de la direction technique"]],
     ["logistique", ["Responsable logistique", "Directeur logistique", "Chef des moyens généraux"]],
     ["architecture", ["Architecte", "Ingénieur(e) génie civil", "Dessinatrice", "Métreur(se)"]],
     ["qhse", ["Responsable QHSE", "Responsable sécurité chantier", "Responsable hygiène et environnement"]],

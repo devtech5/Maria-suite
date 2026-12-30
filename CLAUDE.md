@@ -1707,6 +1707,9 @@ dirige, si bien que l'assistant du DRH n'en reçoit pas les droits. Une famille
 nouvelle demande son profil ici et sa place dans les rubriques du menu
 (`rubriques.ts`), sinon le tableau reste presque vide.
 
+Un bloc marqué `equipe` s'ouvre aussi sans son droit à qui a des collaborateurs
+sous lui dans l'organigramme, et ne compte alors que son équipe (`equipeDe`).
+
 **Ajouter un bloc** : une entrée dans `INDICATEURS` ou `CARTES` (avec ses
 droits), son rendu sous la même clé dans `chiffres.ts` ou `cartes.tsx`, puis la
 clé dans les profils concernés. Les lectures vont dans `donnees.ts`, derrière

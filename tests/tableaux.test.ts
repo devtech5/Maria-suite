@@ -76,7 +76,7 @@ describe("composition des tableaux de bord", () => {
   ])("%s a son propre tableau, et ses droits en ouvrent les premiers blocs", (poste, profil) => {
     const role = roleDuPoste(poste);
     if (role.genre !== "compose") throw new Error("rôle fourni");
-    const t = composer(categorieDuRole(role.cle), acces([...role.droits, ...DROITS_DE_TOUS], entreesMasqueesDuRole(role.cle)));
+    const t = composer(categorieDuRole(role.cle), { ...acces([...role.droits, ...DROITS_DE_TOUS], entreesMasqueesDuRole(role.cle)), dirige: true });
     expect(t.profil).toBe(profil);
     expect(t.indicateurs.slice(0, 6)).toEqual(PROFILS[t.profil].indicateurs.slice(0, 6));
     expect(t.cartes.slice(0, 5)).toEqual(PROFILS[t.profil].cartes.slice(0, 5));

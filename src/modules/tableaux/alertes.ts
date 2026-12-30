@@ -19,7 +19,7 @@ import { etatDepenses } from "@/modules/projets/requetes";
 import { joursRestants } from "@/modules/stock/requetes";
 import { etatTresorerie, planDeTresorerie } from "@/modules/tresorerie/requetes";
 
-import { achats as lireAchats, aCommander as lireACommander, contexte, echeancesMateriel, retardsEquipe, stock } from "./donnees";
+import { achats as lireAchats, aCommander as lireACommander, contexte, demandesEnAttente, echeancesMateriel, retardsEquipe, stock } from "./donnees";
 
 /**
  * « Ce qui demande une décision » : les alertes de tous les modules, réduites
@@ -64,6 +64,13 @@ function droitRequis(href: string): Droit | null {
   return entree ? entree[1] : null;
 }
 
+/** Sans le droit de décider pour tous, un supérieur ne compte que les demandes des siens. */
+async function demandesDeLEquipe() {
+  const liste = await demandesEnAttente();
+  const conges = liste.filter((x) => x.href === "/presences/conges").length;
+  return { demandesEnAttente: conges, permissionsEnAttente: liste.length - conges };
+}
+
 export const alertesDuCompte = cache(async (): Promise<Alerte[]> => {
   const { session, org, jour, droits, a } = await contexte();
   const tresorerie = a("tresorerie.consulter");
@@ -84,7 +91,7 @@ export const alertesDuCompte = cache(async (): Promise<Alerte[]> => {
     a("personnes.dossier.consulter") ? etatDossiers(org, jour) : null,
     a("parc_informatique.consulter") ? etatLicences(org) : null,
     a("marches.consulter") ? etatMarches(org) : null,
-    a("conges.valider") ? etatPresences(org, jour) : null,
+    a("conges.valider") ? etatPresences(org, jour) : demandesDeLEquipe(),
   ]);
 
   const toutesLesAlertes = alertes(

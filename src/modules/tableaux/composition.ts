@@ -25,6 +25,8 @@ export interface DefinitionBloc {
   href: string;
   /** Un seul de ces droits suffit. */
   droits: readonly Droit[];
+  /** S'ouvre aussi à qui a une équipe dans l'organigramme, pour cette équipe seule. */
+  equipe?: boolean;
 }
 
 export interface DefinitionCarte extends DefinitionBloc {
@@ -78,7 +80,7 @@ export const INDICATEURS = {
   pieces_personnel: { href: "/rh", droits: ["personnes.dossier.consulter"] },
   presents: { href: "/presences", droits: ["presences.consulter"] },
   retards: { href: "/presences", droits: ["presences.consulter"] },
-  demandes: { href: "/presences", droits: ["conges.valider"] },
+  demandes: { href: "/presences", droits: ["conges.valider"], equipe: true },
   rapports: { href: "/taches", droits: ["taches.rapport.suivre"] },
   visiteurs: { href: "/visiteurs", droits: ["visiteurs.accueillir", "visiteurs.superviser"] },
   rendez_vous: { href: "/visiteurs", droits: ["visiteurs.accueillir", "visiteurs.superviser"] },
@@ -158,7 +160,7 @@ export const CARTES = {
   equipe_jour: { taille: 2, href: "/presences", droits: ["presences.consulter"] },
   presence_jours: { taille: 2, href: "/presences", droits: ["presences.consulter"] },
   retards_mois: { taille: 2, href: "/presences", droits: ["presences.consulter"] },
-  demandes: { taille: 2, href: "/presences", droits: ["conges.valider"] },
+  demandes: { taille: 2, href: "/presences", droits: ["conges.valider"], equipe: true },
   absences: { taille: 2, href: "/presences", droits: ["presences.consulter"] },
   visites: { taille: 2, href: "/visiteurs", droits: ["visiteurs.accueillir", "visiteurs.superviser"] },
   visiteurs_jours: { taille: 2, href: "/visiteurs", droits: ["visiteurs.accueillir", "visiteurs.superviser"] },
@@ -357,8 +359,8 @@ export const PROFILS = {
     titre: "Assistanat",
     categories: ["assistance_direction", "secretariat", "secretaire"],
     raccourcis: ["agenda", "suivi_direction", "courrier", "visiteur", "planning", "tache", "conge"],
-    indicateurs: ["agenda_jour", "suivi_direction", "courrier", "visiteurs", "rendez_vous", "disponibles"],
-    cartes: ["agenda_jour", "suivi_direction", "equipe_maintenant", "courrier", "visites", "a_signer", "reunions", "mes_taches", "plans", "visiteurs_jours", "anniversaires", "mes_rapports"],
+    indicateurs: ["agenda_jour", "suivi_direction", "demandes", "courrier", "visiteurs", "disponibles", "rendez_vous", "mes_taches", "mes_taches_faites", "reunions", "mon_solde_conges", "besoins"],
+    cartes: ["agenda_jour", "suivi_direction", "demandes", "equipe_maintenant", "taches_equipe", "courrier", "visites", "a_signer", "reunions", "mes_taches", "plans", "visiteurs_jours", "anniversaires", "mes_rapports"],
   },
   accueil: {
     titre: "Accueil",
@@ -385,8 +387,8 @@ export const PROFILS = {
     titre: "Projets et chantiers",
     categories: ["chef_projet", "projet"],
     raccourcis: ["projet", "suivi", "journal", "calcul", "mission", "bon"],
-    indicateurs: ["projets", "budget_projets", "fiches_chantier", "effectif_chantier", "depenses_projet", "missions"],
-    cartes: ["projets", "suivi_chantiers", "statut_projets", "etudes", "rapports_chantier", "missions", "securite_chantier", "receptions", "taches_equipe", "mes_taches", "reunions", "affaires", "relances"],
+    indicateurs: ["projets", "budget_projets", "demandes", "fiches_chantier", "effectif_chantier", "depenses_projet", "missions", "rapports_chantier", "receptions", "etudes", "securite_chantier", "mes_taches"],
+    cartes: ["projets", "suivi_chantiers", "statut_projets", "demandes", "etudes", "rapports_chantier", "missions", "securite_chantier", "receptions", "taches_equipe", "mes_taches", "reunions", "affaires", "relances"],
   },
   // Chez MARIA GROUP, l'architecte d'intérieur est aussi technicien BTP et
   // chef de projet (29 décembre 2026) : la vue d'ensemble du responsable
@@ -539,11 +541,13 @@ export interface Acces {
   droits: ReadonlySet<Droit>;
   moduleOuvert: (cle: string) => boolean;
   masquees: readonly string[];
+  /** Le compte a des collaborateurs sous lui dans l'organigramme. */
+  dirige?: boolean;
 }
 
 /** Vrai si le compte peut lire l'écran d'où viennent ces chiffres. */
 export function blocPermis(bloc: DefinitionBloc, a: Acces): boolean {
-  return bloc.droits.some((d) => a.droits.has(d) && a.moduleOuvert(definitionDroit(d).moduleKey)) && !cheminMasque(bloc.href, a.masquees);
+  return bloc.droits.some((d) => (a.droits.has(d) || (bloc.equipe && a.dirige)) && a.moduleOuvert(definitionDroit(d).moduleKey)) && !cheminMasque(bloc.href, a.masquees);
 }
 
 function choisir<C extends string>(voulus: readonly C[], catalogue: Record<C, DefinitionBloc>, a: Acces, max: number): C[] {

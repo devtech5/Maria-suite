@@ -15,6 +15,7 @@ import { fmtEntier } from "@/lib/format";
 import { moduleOuvert, modulesOuverts } from "@/lib/modules/garde";
 import { groupesVisibles } from "@/lib/navigation";
 import type { Gravite } from "@/lib/tableau-de-bord";
+import { equipeDe } from "@/modules/personnes/equipe";
 import { alertesDuCompte } from "@/modules/tableaux/alertes";
 import { blocPermis, CHIFFRE_DU_MODULE, composer, INDICATEURS, largeurs, type CleCarte, type CleIndicateur } from "@/modules/tableaux/composition";
 import { contexte } from "@/modules/tableaux/donnees";
@@ -106,7 +107,7 @@ async function ChiffreModule({ cle, secours }: { cle: CleIndicateur; secours: st
 
 export default async function PageTableauDeBord() {
   const { session, droits } = await contexte();
-  const acces = { droits, moduleOuvert, masquees: session.entreesMasquees };
+  const acces = { droits, moduleOuvert, masquees: session.entreesMasquees, dirige: (await equipeDe(session.organizationId, session.userId)).fiches.size > 0 };
   const tableau = composer(categorieDuRole(session.roleCle), acces);
   const colonnes = largeurs(tableau.cartes);
   const groupes = groupesVisibles(droits, modulesOuverts(), session.entreesMasquees);

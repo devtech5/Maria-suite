@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactElement } from "react";
 
 import type { db as Db } from "@/db";
-import { memberships, organizations, roles, users } from "@/db/schema";
+import { and, eq } from "drizzle-orm";
+import { employees, memberships, organizations, roles, users } from "@/db/schema";
 import { newId } from "@/lib/ids";
 
 import { ouvrirBaseDeTest } from "./base";
@@ -76,6 +77,19 @@ describe("les chiffres", () => {
     const f = await d.fluxMensuels();
     expect(f.entrees.reduce((a, b) => a + b, 0)).toBe(13_900_000);
     expect(f.sorties.reduce((a, b) => a + b, 0)).toBe(450_000);
+  });
+  it("ne montrent à un supérieur que les demandes de son équipe", async () => {
+    const sansDroit = new Set(["conges.demander"]);
+    poser(pleine, sansDroit);
+    expect(await d.demandesEnAttente()).toEqual([]);
+    const [chef] = await db.select({ id: employees.id }).from(employees).where(and(eq(employees.organizationId, pleine), eq(employees.userId, agent)));
+    await db.update(employees).set({ superieurId: chef.id }).where(and(eq(employees.organizationId, pleine), eq(employees.nom, "Agent Trois")));
+    poser(pleine, sansDroit);
+    expect((await d.demandesEnAttente()).map((x) => x.nom)).toEqual(["Agent Trois"]);
+    expect((await alertesDuCompte()).map((x) => x.id)).toContain("conges-a-decider");
+    await db.update(employees).set({ superieurId: null }).where(eq(employees.superieurId, chef.id));
+    poser(pleine, tous());
+    expect((await d.demandesEnAttente()).length).toBe(2);
   });
   it("séparent les bons avec et sans pièce", async () => {
     poser(pleine, tous());
