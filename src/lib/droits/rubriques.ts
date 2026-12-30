@@ -50,7 +50,7 @@ export interface RubriqueReservee {
   secteur: string;
   /** Les entrées réservées ; absentes = toutes celles du secteur sauf `ouvertes`. */
   entrees?: readonly string[];
-  /** Entrées du secteur qui restent à tous (« Bon de caisse » en Finance). */
+  /** Entrées du secteur que cette rubrique ne réserve pas (« Bon de caisse » en Finance). */
   ouvertes?: readonly string[];
   /** Catégories de rôle qui les voient, en plus d'ADMIN. */
   categories: readonly string[];
@@ -126,6 +126,8 @@ export const RUBRIQUES_RESERVEES: readonly RubriqueReservee[] = [
 export const ENTREES_RETIREES: readonly { entree: string; categories: readonly string[] }[] = [
   // La réceptionniste n'établit aucun budget (propriétaire, 29 décembre 2026).
   { entree: "/budgets", categories: ["reception"] },
+  // Ni bon de caisse ni bon de commande interne (propriétaire, 30 décembre 2026).
+  { entree: "/tresorerie/caisse", categories: ["reception"] },
 ];
 
 /**
@@ -136,7 +138,7 @@ export const ENTREES_RETIREES: readonly { entree: string; categories: readonly s
  */
 export const ENTREES_RENDUES: readonly { categories: readonly string[]; entrees: readonly string[] | "toutes" }[] = [
   { categories: ["direction"], entrees: "toutes" },
-  { categories: ["assistance_direction"], entrees: ["/projets", "/projets/suivi", "/projets/journal", "/commercial", "/commercial/fournisseurs", "/commercial/factures"] },
+  { categories: ["assistance_direction"], entrees: ["/projets", "/projets/suivi", "/projets/journal", "/commercial", "/commercial/fournisseurs", "/commercial/factures", "/journal"] },
   { categories: ["caisse"], entrees: ["/tresorerie"] },
   { categories: ["achats"], entrees: ["/achats", "/commercial/fournisseurs"] },
   { categories: ["conduite"], entrees: ["/parc-auto"] },

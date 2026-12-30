@@ -1312,6 +1312,14 @@ export const DROITS = [
       "supprimé quoi, quand et depuis quel appareil. Exporter le journal.",
   },
   {
+    cle: "organisation.journal.equipe",
+    moduleKey: TRANSVERSE,
+    libelle: "Consulter le journal de son équipe",
+    description:
+      "Voir les connexions et les gestes de ceux qui dépendent de soi dans " +
+      "l'organigramme, sans le détail de ce qui a été modifié.",
+  },
+  {
     cle: "organisation.parametres.gerer",
     moduleKey: TRANSVERSE,
     libelle: "Gérer l'entreprise",

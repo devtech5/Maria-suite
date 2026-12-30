@@ -28,6 +28,8 @@ export interface EntreeModule {
   description: string;
   /** Droit sans lequel l'entrée ne s'affiche pas. */
   droit: Droit;
+  /** Un autre droit qui l'affiche aussi, du même module : la page y montre moins. */
+  droitRestreint?: Droit;
   /** Clé d'icône, résolue par `components/coque/icone-module` : ce fichier reste sans React. */
   icone: CleIcone;
 }
@@ -218,7 +220,7 @@ export const GROUPES_MODULES: GroupeModules[] = [
       { href: "/contrats", racine: "/contrats", icone: "documents", libelle: "Contrats", description: "Contrats des collaborateurs et des fournisseurs, échéances en tête.", droit: "personnes.consulter" },
       { href: "/membres", racine: "/membres", icone: "utilisateurs", libelle: "Utilisateurs", description: "Comptes, rôles et accès.", droit: "organisation.membre.gerer" },
       // Le journal suit les utilisateurs : qui a fait quoi se lit à côté de qui a accès à quoi.
-      { href: "/journal", racine: "/journal", icone: "journal", libelle: "Journal d'activité", description: "Qui a fait quoi, et quand.", droit: "organisation.journal.consulter" },
+      { href: "/journal", racine: "/journal", icone: "journal", libelle: "Journal d'activité", description: "Qui a fait quoi, et quand.", droit: "organisation.journal.consulter", droitRestreint: "organisation.journal.equipe" },
       // Réservée au propriétaire : la page et ses actions le revérifient, au-delà de ce droit.
       { href: "/donnees", racine: "/donnees", icone: "documents", libelle: "Données", description: "Toutes les lignes de tous les modules : voir, modifier, désactiver, supprimer.", droit: "organisation.parametres.gerer" },
       ...(REPRISE_OUVERTE
@@ -292,7 +294,7 @@ export function groupesVisibles(
   return GROUPES_MODULES.map((g) => ({
     ...g,
     modules: g.modules.filter(
-      (m) => accordes.has(m.droit) && ouverts.has(definitionDroit(m.droit).moduleKey) && !masquees.includes(m.href),
+      (m) => (accordes.has(m.droit) || (m.droitRestreint !== undefined && accordes.has(m.droitRestreint))) && ouverts.has(definitionDroit(m.droit).moduleKey) && !masquees.includes(m.href),
     ),
   })).filter((g) => g.modules.length > 0);
 }
