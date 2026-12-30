@@ -8,6 +8,7 @@ import { FormulaireIntervention } from "@/components/actifs/formulaire-intervent
 import { ListeEcheances } from "@/components/actifs/liste-echeances";
 import { STATUT_ACTIF } from "@/components/actifs/statut";
 import { DesinstallerLicence, FormulaireFicheEquipement, InstallerLicence } from "@/components/parc-informatique/formulaires";
+import { ValeurBien } from "@/components/comptabilite/valeur-bien";
 import { ActionsFiche } from "@/components/ui/actions-fiche";
 import { CarteIndicateur, Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
@@ -80,6 +81,8 @@ export default async function PageEquipement({ params }: { params: Promise<{ id:
         <CarteIndicateur libelle="Garantie" valeur={equipement.garantie ? (equipement.garantie.gravite === "depassee" ? "Échue" : "En cours") : "—"} ton={equipement.garantie?.gravite === "depassee" ? "alerte" : undefined} precision={equipement.garantie?.echeanceLe ?? "Non renseignée"} />
         <CarteIndicateur libelle="Licences installées" valeur={String(installees.length)} precision="Logiciels sous licence" />
       </section>
+
+      {(await peut("comptabilite.ecriture.consulter")) && <ValeurBien organizationId={session.organizationId} actifId={id} />}
 
       <section className="mb-8">
         <h2 className="mb-3 text-base font-semibold">Fiche technique et utilisateur</h2>
