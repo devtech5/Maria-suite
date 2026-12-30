@@ -189,7 +189,7 @@ export function couverturePays(p: Pays, sansCentimes: boolean): { sujet: string;
       ? { sujet: "Paie", etat: "pret", detail: "Bulletin ivoirien : CNPS, CMU, ITS." }
       : { sujet: "Paie", etat: "a_construire", detail: "Les cotisations et l'impôt du pays restent à ajouter." },
     p.code === "CI"
-      ? { sujet: "Facture électronique", etat: "a_construire", detail: "FNE : raccordement en préparation, sans obligation." }
+      ? { sujet: "Facture électronique", etat: "a_regler", detail: "FNE : facultative. Clé de la DGI à saisir dans l'onglet FNE, essais et validation par la DGI à mener." }
       : { sujet: "Facture électronique", etat: "a_construire", detail: "Raccordement à étudier selon les règles du pays." },
   ];
 }

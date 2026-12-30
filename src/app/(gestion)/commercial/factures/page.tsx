@@ -10,6 +10,8 @@ import { correspond, dansPeriode, lireFiltresListe } from "@/lib/recherche";
 import { resteDu } from "@/modules/facturation/calcul";
 import { detailsPieces, listerPieces, optionsPiece } from "@/modules/facturation/requetes";
 
+import { situationFne } from "@/modules/fne/service";
+
 import { PiecesCommerciales } from "./pieces";
 import { symboleDevise } from "@/lib/reglages";
 
@@ -39,7 +41,7 @@ export default async function PageFactures({ searchParams }: PageProps<"/commerc
     return <AccesRefuse droit="commercial.piece.consulter" />;
   }
 
-  const [pieces, details, options, gerer, annuler, encaisser, envoyer, administrer, administrerDevis, administrerAvoirs] = await Promise.all([
+  const [pieces, details, options, gerer, annuler, encaisser, envoyer, administrer, administrerDevis, administrerAvoirs, fne] = await Promise.all([
     listerPieces(session.organizationId),
     detailsPieces(session.organizationId),
     optionsPiece(session.organizationId, session.userId),
@@ -50,6 +52,7 @@ export default async function PageFactures({ searchParams }: PageProps<"/commerc
     peut("commercial.facture.administrer"),
     peut("commercial.devis.administrer"),
     peut("commercial.avoir.administrer"),
+    situationFne(session.organizationId),
   ]);
 
   // Toutes les pièces sont déjà là, sans limite : la recherche filtre la liste en
@@ -129,6 +132,7 @@ export default async function PageFactures({ searchParams }: PageProps<"/commerc
         reglements={Object.fromEntries(details.reglements)}
         options={options}
         aujourdHui={aujourdHui}
+        fne={fne}
         droits={{ gerer, annuler, encaisser, envoyer, administrer, administrerDevis, administrerAvoirs }}
         ouvrir={gerer ? nouvelle : undefined}
       />

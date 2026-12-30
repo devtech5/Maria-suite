@@ -44,6 +44,7 @@ export interface PieceListee {
   /** Devis : jour de la dernière relance envoyée, `AAAA-MM-JJ`. */
   derniereRelance: string | null;
   ecritureNumero: string | null;
+  origineId: string | null;
   origineNumero: string | null;
   depotId: string | null;
   notes: string | null;
@@ -84,6 +85,7 @@ export async function listerPieces(organizationId: string): Promise<PieceListee[
     a_relancer: boolean;
     derniere_relance: string | Date | null;
     ecriture_numero: string | null;
+    origine_id: string | null;
     origine_numero: string | null;
     depot_id: string | null;
     notes: string | null;
@@ -103,6 +105,7 @@ export async function listerPieces(organizationId: string): Promise<PieceListee[
         and (p.derniere_relance_le is null or p.derniere_relance_le::date <= ${limite}::date)) as a_relancer,
       p.derniere_relance_le::date as derniere_relance,
       p.ecriture_numero,
+      p.origine_id,
       o.numero as origine_numero,
       p.depot_id, p.notes, p.commercial_id, p.contact_id, p.contact_nom
     from pieces_commerciales p
@@ -140,6 +143,7 @@ export async function listerPieces(organizationId: string): Promise<PieceListee[
     aRelancer: l.a_relancer === true,
     derniereRelance: enDateIso(l.derniere_relance),
     ecritureNumero: l.ecriture_numero,
+    origineId: l.origine_id,
     origineNumero: l.origine_numero,
     depotId: l.depot_id,
     notes: l.notes,

@@ -1747,3 +1747,27 @@ ce que MARIA GROUP utilise depuis l'origine.
   restent des unités ENTIÈRES : les centimes ne sont pas encore gérés.
 - **Installer un client** : `ENTREPRISE_NOM`, `ENTREPRISE_PAYS`,
   `ENTREPRISE_DOMAINES`, `MARIA_ADMIN_EMAIL`, `MARIA_ADMIN_MOT_DE_PASSE`.
+
+## Facture normalisée (FNE)
+
+`src/modules/fne/` : certification des factures par la DGI de Côte d'Ivoire.
+**Facultative et éteinte par défaut** (décision du 30 décembre 2026) : ne jamais
+en faire une condition d'émission. Réglage : Entreprise, onglet FNE
+(`organisation.parametres.gerer`), visible en CI et en XOF seulement
+(`fneDisponible`). Certifier : `commercial.piece.gerer`, sur la facture émise.
+
+- **Jamais deux certifications.** La ligne `en_cours` est posée avant l'appel,
+  par un INSERT que seul un `echec` laisse refaire. Sans réponse lisible, le
+  statut est `incertaine` : on vérifie dans l'espace FNE (`leverDoute`), on ne
+  renvoie pas d'office. L'appel reste hors transaction.
+- **Certifiée en production, une pièce ne se supprime plus**
+  (`refuserSiCertifiee`), et son avoir ne s'annule plus. L'avoir se certifie à
+  son tour, avec les articles rendus par la DGI, dans l'ordre de nos lignes.
+- **Clés** chiffrées, jamais rendues au navigateur ni au journal. L'adresse de
+  production finit par `dgi.gouv.ci`, en HTTPS. Celle d'essai est en HTTP
+  clair : factures d'essai seulement.
+- **Remise** : déduite du prix unitaire, `discount` vaut 0, car la procédure de
+  la DGI n'en dit pas l'unité.
+- Une certification d'essai ne s'imprime que pour l'entreprise, marquée
+  « Spécimen », jamais sur le lien public du client.
+- Tests : `appel` remplace `fetch`. **Jamais essayée contre la vraie DGI.**

@@ -133,7 +133,10 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
               contexte={<FilAriane entreprise={session.organizationNom} exercice={exerciceCourant} exercices={[exerciceCourant]} />}
               outils={
                 <>
-                  <BasculeTheme />
+                  {/* Sur téléphone, la bascule reste à l'accueil : l'en-tête n'a pas la place. */}
+                  <span className="hidden sm:contents">
+                    <BasculeTheme />
+                  </span>
                   {aides && <AideContextuelle aides={aides} />}
                   <Calculette />
                   <SynchroHorsLigne />

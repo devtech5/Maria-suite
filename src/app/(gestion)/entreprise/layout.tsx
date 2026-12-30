@@ -1,5 +1,6 @@
 import { SousNavigation } from "@/components/coque/sous-navigation";
 import { peut } from "@/lib/droits/garde";
+import { fneDisponible } from "@/modules/fne/service";
 
 const SECTIONS = [
   { href: "/entreprise", libelle: "Identité" },
@@ -10,7 +11,7 @@ const SECTIONS = [
 export default async function LayoutEntreprise({ children }: LayoutProps<"/entreprise">) {
   return (
     <>
-      {(await peut("organisation.parametres.gerer")) && <SousNavigation entrees={SECTIONS} />}
+      {(await peut("organisation.parametres.gerer")) && <SousNavigation entrees={fneDisponible() ? [...SECTIONS, { href: "/entreprise/fne", libelle: "FNE" }] : SECTIONS} />}
       {children}
     </>
   );

@@ -266,6 +266,16 @@ export const CHAPITRES_GESTION: Chapitre[] = [
           "Un avoir ne se modifie pas : il annule toujours une facture entière. Pour changer un montant, on modifie la facture, qui émet elle-même l'avoir et la facture rectificative. L'avoir d'une facture rectifiée ne s'annule plus.",
         ],
       },
+      {
+        ancre: "certifier-fne",
+        titre: "Certifier une facture auprès de la DGI (FNE)",
+        chemin: "/commercial/factures",
+        texte: [
+          "La certification est facultative et ne concerne que la Côte d'Ivoire. Elle s'allume dans Entreprise, onglet FNE, avec la clé de l'espace FNE. Éteinte, rien ne change.",
+          "Allumée, un bouton « Certifier la facture » paraît sous chaque facture émise, et l'onglet « À certifier » liste celles qui restent. Le numéro FNE et le code QR s'impriment ensuite sur la facture.",
+          "Si la DGI ne répond pas, la facture passe « À vérifier » : cherchez-la dans l'espace FNE avant de la renvoyer, pour ne pas la certifier deux fois. Une facture certifiée ne se supprime plus : elle s'annule par un avoir, certifié à son tour.",
+        ],
+      },
     ],
     quiz: [
       {

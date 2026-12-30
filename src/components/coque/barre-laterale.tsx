@@ -325,7 +325,7 @@ export function EnTete({
           <path d="M4 7h16M4 12h16M4 17h16" />
         </svg>
       </button>
-      <Link href="/accueil" aria-label={`${reglages().nomCourt} — accueil`} className="shrink-0 lg:hidden">
+      <Link href="/accueil" aria-label={`${reglages().nomCourt} — accueil`} className="hidden shrink-0 sm:block lg:hidden">
         <Image src={imageMarque("clair")} alt="" width={230} height={237} unoptimized className="size-8" />
       </Link>
 
