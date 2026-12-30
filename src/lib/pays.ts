@@ -180,6 +180,9 @@ export const referentielEntreprise = (): ReferentielPays => referentielPays(regl
 /** Les devises du référentiel, sans doublon, en ordre alphabétique. */
 export const DEVISES: readonly string[] = [...new Set(PAYS.map((p) => p.devise))].sort();
 
+/** Un salaire ne se convient en net que là où la paie du pays sait en déduire le brut. */
+export const netConvenuPossible = (): boolean => reglages().pays === "CI";
+
 export type EtatCouverture = "pret" | "a_regler" | "a_construire";
 
 /**

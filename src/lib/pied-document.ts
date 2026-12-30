@@ -3,12 +3,29 @@
  * caractères, tout sur la même ligne, séparé par « · ».
  *
  *   MARIA GROUP - RCCM N° … · NCC … · Capital : 10 000 000 FCFA · Siège social : …
- *   Bureaux : … · Tél. : … · hello@… · www.…
+ *   Bureau secondaire : … · Tél. : … · hello@… · www.…
  *
  * Sans dépendance : partagé par les documents imprimés et l'aperçu de l'écran
  * « Entreprise ». Une mention absente disparaît, rien n'est inventé : un NCC
  * non saisi ne laisse pas de « [N°] » sur le papier.
+ *
+ * Quand les mentions portent « Siège social : … », l'adresse est celle d'un
+ * bureau secondaire et se nomme ainsi ; sinon l'adresse est la seule connue
+ * et se dit « Bureaux ».
  */
+
+/** Le siège tel que la mention « Siège social : … » le porte, ligne entière. */
+export function siegeEnMention(mentions: string | null): string | null {
+  return mentions?.match(/si[èe]ge(?: social)?\s*:\s*([^·\n]+)/i)?.[1]?.trim() || null;
+}
+
+/**
+ * Le siège social : la mention quand l'entreprise la porte (le siège n'est
+ * pas toujours le bureau), sinon l'adresse.
+ */
+export function siegeSocial(e: { mentions: string | null; adresse: string | null; ville: string | null }): string | null {
+  return siegeEnMention(e.mentions) ?? ([e.adresse, e.ville].filter(Boolean).join(", ") || null);
+}
 
 export interface EntreePied {
   nom: string;
@@ -53,7 +70,7 @@ export function lignesPied(e: EntreePied): string[] {
     ...mentions,
   ].filter((x): x is string => Boolean(x));
   const lieu = [e.adresse, e.ville].filter(Boolean).join(", ");
-  const coordonnees = [lieu ? `Bureaux : ${lieu}` : null, e.telephone ? `Tél. : ${e.telephone}` : null, e.email, e.siteWeb].filter((x): x is string => Boolean(x));
+  const coordonnees = [lieu ? `${siegeEnMention(e.mentions) ? "Bureau secondaire" : "Bureaux"} : ${lieu}` : null, e.telephone ? `Tél. : ${e.telephone}` : null, e.email, e.siteWeb].filter((x): x is string => Boolean(x));
 
   const premiere = identite.length > 0 ? `${marque(e.nom, e.formeJuridique)} - ${identite.join(SEPARATEUR)}` : "";
   return [premiere, coordonnees.join(SEPARATEUR)].filter(Boolean);

@@ -11,6 +11,7 @@ import {
   SITUATIONS,
   type PieceAffichee,
 } from "@/components/personnes/dossier";
+import { FormulaireRemuneration } from "@/components/paie/salaire-convenu";
 import { ActionsFiche } from "@/components/ui/actions-fiche";
 import { Pastille } from "@/components/ui/primitives";
 import { tracer } from "@/lib/audit";
@@ -19,6 +20,8 @@ import { peut } from "@/lib/droits/garde";
 import { fmt } from "@/lib/format";
 import { moduleOuvert } from "@/lib/modules/garde";
 import { stockageConfigure } from "@/lib/stockage";
+import { partsFiscalesDe } from "@/modules/paie/calcul";
+import { baremeDe } from "@/modules/paie/creation";
 import { collegues, piecesDuSalarie, salarieDe } from "@/modules/personnes/dossier";
 import { etatsPieces, piecesManquantes, suiviDocuments } from "@/modules/personnes/pieces";
 import { DocumentsAdministratifs } from "@/components/personnes/documents-administratifs";
@@ -59,21 +62,23 @@ export default async function PageFicheSalarie({ params }: { params: Promise<{ i
   const salarie = await salarieDe(session.organizationId, id);
   if (!salarie) notFound();
 
-  const [consulter, gerer, supprimer] = await Promise.all([
+  const [consulter, gerer, supprimer, embauche] = await Promise.all([
     peut("personnes.dossier.consulter"),
     peut("personnes.dossier.gerer"),
     peut("personnes.fiche.supprimer"),
+    peut("personnes.salarie.gerer"),
   ]);
   const voitLeDossier = consulter || gerer;
   const voitLaDiscipline = moduleOuvert("discipline") && ((await peut("discipline.consulter")) || (await peut("discipline.prononcer"))) && salarie.userId !== session.userId;
 
   const aujourdhui = new Date().toISOString().slice(0, 10);
-  const [pieces, autres, postes, sesPostes, services] = await Promise.all([
+  const [pieces, autres, postes, sesPostes, services, paie] = await Promise.all([
     voitLeDossier ? piecesDuSalarie(session.organizationId, id) : Promise.resolve([]),
     collegues(session.organizationId, id),
     gerer ? postesActifs(session.organizationId) : Promise.resolve([]),
     postesDuSalarie(session.organizationId, id),
     gerer ? servicesActifs(session.organizationId) : Promise.resolve([]),
+    embauche ? baremeDe(session.organizationId) : Promise.resolve(null),
   ]);
   // Le principal d'abord, tel que la fiche l'écrit ; les autres ensuite.
   const postesAutres = sesPostes.filter((p) => p.toLocaleLowerCase("fr") !== salarie.poste.toLocaleLowerCase("fr"));
@@ -144,7 +149,7 @@ export default async function PageFicheSalarie({ params }: { params: Promise<{ i
               Depuis le {date(salarie.debut)}
               {salarie.fin ? ` · jusqu'au ${date(salarie.fin)}` : ""}
             </span>
-            <span className="chiffres text-[var(--encre-douce)]">· {fmt(salarie.salaireBase)} {symboleDevise()} brut</span>
+            <span className="chiffres text-[var(--encre-douce)]">· {salarie.netConvenu !== null ? `${fmt(salarie.netConvenu)} ${symboleDevise()} net convenu, ` : ""}{fmt(salarie.salaireBase)} {symboleDevise()} brut</span>
           </p>
         </div>
         <ActionsFiche type="salarie" id={id} libelle={salarie.nom} peutGerer={false} peutSupprimer={supprimer} retour="/rh" />
@@ -275,6 +280,22 @@ export default async function PageFicheSalarie({ params }: { params: Promise<{ i
           )}
         </div>
       </section>
+
+      {paie && (
+        <section className="mb-8">
+          <h2 className="mb-3 text-base font-semibold">Rémunération</h2>
+          <div className="rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-4">
+            <FormulaireRemuneration
+              employeId={id}
+              salaireBase={salarie.salaireBase}
+              netConvenu={salarie.netConvenu}
+              partsFiscales={partsFiscalesDe(salarie.situationFamiliale, salarie.enfantsACharge)}
+              bareme={paie.bareme}
+              verifie={paie.verifie}
+            />
+          </div>
+        </section>
+      )}
 
       <section>
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">

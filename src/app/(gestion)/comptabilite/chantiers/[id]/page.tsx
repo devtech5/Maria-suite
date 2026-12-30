@@ -4,13 +4,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { BudgetPrevisionnel, ListePieces } from "@/components/comptabilite/chantiers";
-import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
 import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { CarteIndicateur, EnTetePage, EtatVide, Tableau, Td, Th } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt, fmtTauxBp } from "@/lib/format";
-import { identiteEntreprise } from "@/lib/identite";
 import { symboleCourt } from "@/lib/reglages";
 import { chantiersImputables, chantiersRentabilite, piecesDuChantier } from "@/modules/comptabilite/chantiers";
 import { LIBELLE_ORIGINE, POSTES_COUT, type OrigineBudget } from "@/modules/comptabilite/chantiers-regles";
@@ -41,13 +39,12 @@ export default async function PageChantier({ params }: PageProps<"/comptabilite/
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const session = await exigerEntreprise();
-  const [[chantier], pieces, chantiers, gerer, voitProjet, identite] = await Promise.all([
+  const [[chantier], pieces, chantiers, gerer, voitProjet] = await Promise.all([
     chantiersRentabilite(session.organizationId, { projetId: id }),
     piecesDuChantier(session.organizationId, id),
     chantiersImputables(session.organizationId),
     peut("comptabilite.ecriture.enregistrer"),
     peut("projet.consulter"),
-    identiteEntreprise(session.organizationId),
   ]);
   if (!chantier) notFound();
   const r = chantier.rentabilite;
@@ -69,7 +66,6 @@ export default async function PageChantier({ params }: PageProps<"/comptabilite/
 
   return (
     <>
-      <EnTeteImpression identite={identite} />
       <p className="mb-2 text-sm print:hidden">
         <Link href="/comptabilite/chantiers" className="text-marque-600 hover:underline">
           ← Rentabilité des chantiers
@@ -219,7 +215,6 @@ export default async function PageChantier({ params }: PageProps<"/comptabilite/
           <ListePieces pieces={pieces} chantiers={chantiers} gerer={gerer} />
         </section>
       )}
-      <PiedImpression identite={identite} />
     </>
   );
 }

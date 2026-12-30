@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
 import { AjouterPosteLibre, AjouterPosteOuvrage, CollerDqe, GestesPoste, PreparerDevis, type OuvrageChoix } from "@/components/projets/dqe";
 import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { CarteIndicateur, EnTetePage, EtatVide, Tableau, Td, Th } from "@/components/ui/primitives";
@@ -11,7 +10,6 @@ import { db } from "@/db";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt, fmtTauxBp } from "@/lib/format";
-import { identiteEntreprise } from "@/lib/identite";
 import { montantEnLettres } from "@/lib/lettres";
 import { dqeDe, listerOuvrages } from "@/modules/projets/dqe";
 import { UNITES, fmtQuantite, tauxMargeBp, type Lot, type Unite } from "@/modules/projets/dqe-regles";
@@ -51,11 +49,10 @@ export default async function PageDqe({ params, searchParams }: PageProps<"/proj
     .where(and(eq(projets.id, id), eq(projets.organizationId, session.organizationId), isNull(projets.deletedAt)));
   if (!projet) notFound();
 
-  const [gerer, faireDevis, dqe, identite] = await Promise.all([
+  const [gerer, faireDevis, dqe] = await Promise.all([
     peut("projet.dqe.gerer"),
     peut("commercial.piece.gerer"),
     dqeDe(session.organizationId, id),
-    identiteEntreprise(session.organizationId),
   ]);
   const demandee = (await searchParams).vue;
   const vue: Vue = demandee === "bpu" ? "bpu" : demandee === "debourse" && gerer ? "debourse" : "dqe";
@@ -76,7 +73,6 @@ export default async function PageDqe({ params, searchParams }: PageProps<"/proj
 
   return (
     <>
-      <EnTeteImpression identite={identite} />
       <p className="mb-2 text-sm print:hidden">
         <Link href={`/projets/${id}`} className="text-marque-600 hover:underline">
           ← {projet.code} — {projet.nom}
@@ -374,7 +370,6 @@ export default async function PageDqe({ params, searchParams }: PageProps<"/proj
           )}
         </>
       )}
-      <PiedImpression identite={identite} />
     </>
   );
 }

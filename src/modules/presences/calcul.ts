@@ -348,10 +348,10 @@ export interface ContexteJour {
 
 /**
  * État d'un collaborateur pour un jour donné. Une présence pointée l'emporte sur
- * tout — quelqu'un venu un jour férié est venu.
+ * tout — quelqu'un venu un jour férié est venu, et n'y est jamais en retard.
  */
 export function etatDuJour(c: ContexteJour): EtatJour {
-  if (c.presence) return { etat: "present", arrivee: c.presence.arrivee, derniere: c.presence.derniere, retard: retardMinutes(c.presence.arrivee, c.heureArrivee, c.tolerance) };
+  if (c.presence) return { etat: "present", arrivee: c.presence.arrivee, derniere: c.presence.derniere, retard: c.feries.has(c.jour) ? 0 : retardMinutes(c.presence.arrivee, c.heureArrivee, c.tolerance) };
   if (c.jour < c.contrat.debut || (c.contrat.fin && c.jour > c.contrat.fin)) return { etat: "hors_contrat" };
   if (c.conge) return { etat: "conge", nature: c.conge };
   if (c.permission) return { etat: "permission" };

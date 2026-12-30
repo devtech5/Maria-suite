@@ -26,6 +26,7 @@ export default async function LayoutPresences({ children }: LayoutProps<"/presen
     ...(equipe || droits.has("presences.pointage.administrer") ? [{ href: "/presences/pointages", libelle: "Pointages" }] : []),
     { href: "/presences/conges", libelle: "Congés" },
     { href: "/presences/permissions", libelle: "Permissions" },
+    { href: "/presences/notes", libelle: "Notes de service" },
     ...(equipe || superieur || droits.has("conges.valider") ? [{ href: "/presences/soldes", libelle: "Soldes" }] : []),
     ...(droits.has("presences.gerer") ? [{ href: "/presences/reglages", libelle: "Réglages" }] : []),
   ];

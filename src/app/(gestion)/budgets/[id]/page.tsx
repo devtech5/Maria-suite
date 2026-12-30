@@ -4,11 +4,9 @@ import { notFound } from "next/navigation";
 
 import { Consommation, StatutDuBudget } from "@/components/budgets/apparence";
 import { DecisionsBudget, EditeurBudget } from "@/components/budgets/gestes";
-import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
 import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { CarteIndicateur, EnTetePage, Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
 import { fmt, fmtDateIso } from "@/lib/format";
-import { identiteEntreprise } from "@/lib/identite";
 import { accesBudgets } from "@/modules/budgets/acces";
 import { budgetPour } from "@/modules/budgets/budgets";
 import { depensesDepartements } from "@/modules/budgets/depenses";
@@ -34,10 +32,9 @@ export default async function PageBudget({ params }: PageProps<"/budgets/[id]">)
   const trouve = await budgetPour(org, acteur, id);
   if (!trouve) notFound();
   const { budget, etapes } = trouve;
-  const [depenses, precedentes, identite] = await Promise.all([
+  const [depenses, precedentes] = await Promise.all([
     depensesDepartements(org, budget.exercice, { serviceId: budget.serviceId }),
     depensesDepartements(org, budget.exercice - 1, { serviceId: budget.serviceId }),
-    identiteEntreprise(org),
   ]);
   const gestes = gestesBudget(budget, acteur);
   const suivi = suivreBudget(budget.lignes, depenses);
@@ -49,7 +46,6 @@ export default async function PageBudget({ params }: PageProps<"/budgets/[id]">)
 
   return (
     <>
-      <EnTeteImpression identite={identite} />
       <p className="mb-2 text-sm print:hidden">
         <Link href={`/budgets?exercice=${budget.exercice}`} className="text-marque-600 hover:underline">
           ← Budgets {budget.exercice}
@@ -199,7 +195,6 @@ export default async function PageBudget({ params }: PageProps<"/budgets/[id]">)
           </section>
         )}
       </div>
-      <PiedImpression identite={identite} />
     </>
   );
 }

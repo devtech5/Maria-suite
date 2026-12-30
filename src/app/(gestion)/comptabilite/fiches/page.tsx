@@ -2,14 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { EmploiSorties, TableauCaisse, TableauDepenses, TableauRepartition, TableauSynthese } from "@/components/comptabilite/fiches";
-import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
 import { AccesRefuse } from "@/components/coque/acces-refuse";
 import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { CarteIndicateur, CLASSE_CHAMP_COMPACT, EnTetePage } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt, fmtEntier } from "@/lib/format";
-import { identiteEntreprise } from "@/lib/identite";
 import { symboleDevise } from "@/lib/reglages";
 import { anneesDesFiches, caissesEspeces, depensesDeLaPeriode, operationsDeCaisse } from "@/modules/comptabilite/fiches";
 import { bornesFiches, syntheseParMois, totalDepenses, vueFiches, VUES_FICHES, type VueFiches } from "@/modules/comptabilite/fiches-regles";
@@ -38,7 +36,7 @@ export default async function PageFiches({ searchParams }: PageProps<"/comptabil
   const courante = Number(aujourdhui.slice(0, 4));
   const vue = vueFiches(params.vue);
 
-  const [annees, caisses, identite, exporter] = await Promise.all([anneesDesFiches(org, courante), caissesEspeces(org), identiteEntreprise(org), peut("rapports.consulter")]);
+  const [annees, caisses, exporter] = await Promise.all([anneesDesFiches(org, courante), caissesEspeces(org), peut("rapports.consulter")]);
   const annee = annees.find((a) => String(a) === lire("annee")) ?? courante;
   const mois = /^([1-9]|1[0-2])$/.test(lire("mois")) ? Number(lire("mois")) : null;
   const caisse = caisses.find((c) => c.id === lire("caisse")) ?? null;
@@ -128,7 +126,6 @@ export default async function PageFiches({ searchParams }: PageProps<"/comptabil
       </div>
 
       <div id="fiche-comptable">
-        <EnTeteImpression identite={identite} />
         <div className="mb-3 hidden items-baseline justify-between print:flex">
           <p className="text-lg font-bold uppercase">
             {vue === "synthese" ? "Synthèse des dépenses et de la caisse" : VUES_FICHES[vue]} {periode}
@@ -164,7 +161,6 @@ export default async function PageFiches({ searchParams }: PageProps<"/comptabil
             </div>
           </>
         )}
-        <PiedImpression identite={identite} />
       </div>
 
       <p className="mt-4 text-sm text-[var(--encre-douce)] print:hidden">

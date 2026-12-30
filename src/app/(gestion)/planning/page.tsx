@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
 import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { Avatar } from "@/components/ui/courrier";
 import { CarteIndicateur, CLASSE_CHAMP_COMPACT, EnTetePage, EtatVide, Tableau, Td, Th } from "@/components/ui/primitives";
 import { fmtEntier } from "@/lib/format";
-import { identiteEntreprise } from "@/lib/identite";
 import { moduleOuvert } from "@/lib/modules/garde";
 import { accesPlanning } from "@/modules/planning/acces";
 import { bornesMois, bornesSemaine, formaterEcheance, moisAffiche, moisDe, moisVoisin, titreJour, titreMois } from "@/modules/planning/affichage";
@@ -41,7 +39,7 @@ export default async function PagePlanningCommun({ searchParams }: PageProps<"/p
   const { session, droits, titulaire } = await accesPlanning();
   const { vue: vueDemandee, jour: jourDemande, service: serviceDemande, q: recherche, filtre: filtreDemande } = await searchParams;
   const org = session.organizationId;
-  const [reglages, equipe, identite] = await Promise.all([reglagesDe(org), equipePlanning(org), identiteEntreprise(org)]);
+  const [reglages, equipe] = await Promise.all([reglagesDe(org), equipePlanning(org)]);
   const { fuseau } = reglages;
   const maintenant = new Date();
   const aujourdhui = jourLocal(maintenant, fuseau);
@@ -94,7 +92,6 @@ export default async function PagePlanningCommun({ searchParams }: PageProps<"/p
 
   return (
     <>
-      <EnTeteImpression identite={identite} />
       <EnTetePage
         titre="Planning commun"
         sousTitre={vue === "jour" && jour === aujourdhui ? `Il est ${heureLocale(maintenant, fuseau)} : qui fait quoi, qui est sorti, qui est disponible.` : "Qui fait quoi, qui est sorti, qui est disponible."}
@@ -151,7 +148,6 @@ export default async function PagePlanningCommun({ searchParams }: PageProps<"/p
       <p className="mb-3 hidden text-sm font-semibold print:block">{periode}</p>
 
       {personnes.length === 0 ? <EtatVide titre="Personne ne correspond" message="Changez de service ou de recherche." /> : vue === "jour" ? <VueJour /> : vue === "semaine" ? <VueSemaine /> : <VueMois />}
-      <PiedImpression identite={identite} />
     </>
   );
 

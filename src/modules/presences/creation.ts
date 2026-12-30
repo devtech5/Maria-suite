@@ -134,8 +134,8 @@ export async function ajouterFeriePour(organizationId: string, userId: string, j
 }
 
 export async function retirerFeriePour(organizationId: string, userId: string, id: string): Promise<void> {
-  const [l] = await db.delete(joursFeries).where(and(eq(joursFeries.id, id), eq(joursFeries.organizationId, organizationId))).returning({ jour: joursFeries.jour });
-  if (!l) throw new Error("Jour férié introuvable.");
+  const [l] = await db.delete(joursFeries).where(and(eq(joursFeries.id, id), eq(joursFeries.organizationId, organizationId), isNull(joursFeries.noteId))).returning({ jour: joursFeries.jour });
+  if (!l) throw new Error("Jour férié introuvable, ou posé par une note de service : c'est la note qui s'annule.");
   await journaliser(db, organizationId, userId, "presence.ferie", "jour_ferie", id, { retire: l.jour });
 }
 

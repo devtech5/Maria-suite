@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
 import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { EnTetePage } from "@/components/ui/primitives";
-import { identiteEntreprise } from "@/lib/identite";
 import { accesPlanning } from "@/modules/planning/acces";
 import { bornesSemaine, titreJour } from "@/modules/planning/affichage";
 import { aReplacer, evenementsEntre } from "@/modules/planning/agenda";
@@ -32,7 +30,7 @@ export default async function PageAgenda({ searchParams }: PageProps<"/planning/
   const org = session.organizationId;
   const { semaine } = await searchParams;
   const maintenant = new Date();
-  const [fuseau, identite] = await Promise.all([fuseauEntreprise(org), identiteEntreprise(org)]);
+  const fuseau = await fuseauEntreprise(org);
   const aujourdhui = jourLocal(maintenant, fuseau);
   const lundi = lundiDe(typeof semaine === "string" && jourReel(semaine) ? semaine : aujourdhui);
   const { du, au } = bornesSemaine(lundi, fuseau);
@@ -107,7 +105,6 @@ export default async function PageAgenda({ searchParams }: PageProps<"/planning/
 
   return (
     <>
-      <EnTeteImpression identite={identite} />
       <EnTetePage
         titre={`Agenda ${deLaDirection()}`}
         sousTitre={titulaire ? `${titulaire.nom}, semaine du ${titreJour(lundi)} au ${titreJour(ajouterJours(lundi, 6))}.` : `Semaine du ${titreJour(lundi)} au ${titreJour(ajouterJours(lundi, 6))}.`}
@@ -137,7 +134,6 @@ export default async function PageAgenda({ searchParams }: PageProps<"/planning/
       <GrilleAgenda jours={visibles} debut={debut} fin={fin} minute={minuteActuelle} saisie={saisie} />
 
       {agenda.tient && <ChoixTitulaire membres={membres} actuel={titulaire?.userId ?? ""} />}
-      <PiedImpression identite={identite} />
     </>
   );
 }
