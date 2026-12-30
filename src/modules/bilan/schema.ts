@@ -1,7 +1,8 @@
 import { sql } from "drizzle-orm";
-import { check, integer, jsonb, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, integer, jsonb, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
 
 import { primaryId, rowVersion, timestamps } from "@/db/schema/_shared";
+import { users } from "@/db/schema/auth";
 import { organizations } from "@/db/schema/tenancy";
 
 import type { Saisies } from "./regles";
@@ -30,4 +31,25 @@ export const bilansReference = pgTable(
     unique("bilans_reference_exercice").on(t.organizationId, t.exercice),
     check("bilans_reference_annee", sql`${t.exercice} BETWEEN 2020 AND 2100`),
   ],
+);
+
+/**
+ * L'accès d'un compte au bilan général, décidé par la PDG. Sans ligne, le rôle
+ * décide (`roleVoitBilan`). La décision vaut pour tous, administrateur compris.
+ */
+export const accesBilan = pgTable(
+  "acces_bilan",
+  {
+    id: primaryId(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    ouvert: boolean("ouvert").notNull(),
+    decideParUserId: uuid("decide_par_user_id").notNull(),
+    ...timestamps,
+  },
+  (t) => [unique("acces_bilan_compte").on(t.organizationId, t.userId)],
 );

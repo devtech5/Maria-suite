@@ -23,7 +23,8 @@ import { SANS_DOUBLE } from "@/lib/auth/double-verification";
 import { genererMotDePasseProvisoire, hacherMotDePasse } from "@/lib/auth/mot-de-passe";
 import { droitsDuRoleId } from "@/lib/auth/roles";
 import { droitsHorsPortee } from "@/lib/droits/catalogue";
-import { droitsDuRoleCourant, exigerDroit, refusDroit } from "@/lib/droits/garde";
+import { estRoleAssocie } from "@/lib/droits/rubriques";
+import { bilanFerme, droitsDuRoleCourant, exigerDroit, refusDroit } from "@/lib/droits/garde";
 import { newId } from "@/lib/ids";
 import { TOUTES_LES_ENTREES, entreeMasquable } from "@/lib/navigation";
 import { getModule } from "@/modules/registry";
@@ -34,7 +35,10 @@ import { estDoublon } from "@/lib/erreurs-pg";
  * Le propriétaire détient tout : il attribue tout rôle.
  */
 async function refusRoleHorsPortee(organizationId: string, roleId: string, nom: string): Promise<string | null> {
-  const manquants = droitsHorsPortee(await droitsDuRoleCourant(), await droitsDuRoleId(organizationId, roleId));
+  const [detenus, duRole] = [await droitsDuRoleCourant(), await droitsDuRoleId(organizationId, roleId)];
+  // La PDG lui a fermé le bilan : il ne l'ouvre pas à un autre, ni à lui-même sous un autre compte.
+  if (duRole.includes("bilan.consulter") && (await bilanFerme())) return `La PDG vous a retiré le bilan : vous ne pouvez pas attribuer le rôle « ${nom} », qui l'ouvre.`;
+  const manquants = droitsHorsPortee(detenus, duRole);
   if (manquants.length === 0) return null;
   return `Le rôle « ${nom} » ouvre des droits que vous n'avez pas : seul qui les détient tous peut l'attribuer.`;
 }
@@ -50,6 +54,13 @@ export interface EtatMembre {
   motDePasse?: string;
   email?: string;
 }
+
+/** Un associé n'est pas un salarié : son nom se saisit, sans fiche au personnel. */
+const schemaAssocie = z.object({
+  nom: z.string().trim().min(2, "Indiquez le nom de l'associé.").max(120, "Ce nom est trop long."),
+  email: z.string().trim().min(1, "Indiquez une adresse e-mail."),
+  roleId: z.uuid("Choisissez un rôle."),
+});
 
 const schemaAjout = z.object({
   employeeId: z.uuid("Choisissez la personne dans le personnel."),
@@ -67,6 +78,10 @@ const schemaAjout = z.object({
  * Une adresse déjà connue est simplement rattachée : son mot de passe ne
  * change pas, et rien n'est affiché. Sans cette règle, donner un accès à
  * quelqu'un qui a déjà un compte reviendrait à en prendre le contrôle.
+ *
+ * Seul le rôle « Associé(e) » s'ouvre sans fiche au personnel (`sansFiche`) :
+ * un associé ne compte ni dans l'effectif, ni dans les présences, ni dans les
+ * rapports attendus.
  */
 export async function ajouterMembre(
   _precedent: EtatMembre,
@@ -77,11 +92,11 @@ export async function ajouterMembre(
   const refus = await refusDroit("organisation.membre.gerer");
   if (refus) return refus;
 
-  const analyse = schemaAjout.safeParse({
-    employeeId: donnees.get("employeeId"),
-    email: donnees.get("email"),
-    roleId: donnees.get("roleId"),
-  });
+  const sansFiche = donnees.get("sansFiche") === "1";
+  const champs = { email: donnees.get("email"), roleId: donnees.get("roleId") };
+  const analyse = sansFiche
+    ? schemaAssocie.safeParse({ ...champs, nom: donnees.get("nom") })
+    : schemaAjout.safeParse({ ...champs, employeeId: donnees.get("employeeId") });
 
   if (!analyse.success) return { erreur: analyse.error.issues[0].message };
 
@@ -89,23 +104,29 @@ export async function ajouterMembre(
   if (!email) return { erreur: "Adresse e-mail invalide." };
   if (!adresseAutorisee(email)) return { erreur: motifAdresseRefusee() };
 
-  // La personne vient du personnel, jamais d'un nom saisi : son compte se
+  // Un collaborateur vient du personnel, jamais d'un nom saisi : son compte se
   // rattache à sa fiche, et c'est ce lien qui lui ouvre son espace. La fiche
   // est relue ici, l'identifiant venant du navigateur.
-  const [fiche] = await db
-    .select({ id: employees.id, nom: employees.nom })
-    .from(employees)
-    .where(
-      and(
-        eq(employees.id, analyse.data.employeeId),
-        eq(employees.organizationId, session.organizationId),
-        eq(employees.actif, true),
-        isNull(employees.deletedAt),
-      ),
-    );
-  if (!fiche) return { erreur: "Ce collaborateur n'est pas dans le personnel en poste." };
-  if (!(await collaborateursSansAcces(session.organizationId)).some((c) => c.employeeId === fiche.id)) {
-    return { erreur: `${fiche.nom} a déjà un accès au logiciel.` };
+  let fiche: { id: string | null; nom: string };
+  if ("nom" in analyse.data) {
+    fiche = { id: null, nom: analyse.data.nom };
+  } else {
+    const [trouvee] = await db
+      .select({ id: employees.id, nom: employees.nom })
+      .from(employees)
+      .where(
+        and(
+          eq(employees.id, analyse.data.employeeId),
+          eq(employees.organizationId, session.organizationId),
+          eq(employees.actif, true),
+          isNull(employees.deletedAt),
+        ),
+      );
+    if (!trouvee) return { erreur: "Ce collaborateur n'est pas dans le personnel en poste." };
+    if (!(await collaborateursSansAcces(session.organizationId)).some((c) => c.employeeId === trouvee.id)) {
+      return { erreur: `${trouvee.nom} a déjà un accès au logiciel.` };
+    }
+    fiche = trouvee;
   }
 
   // Le rôle vient du navigateur : il doit appartenir à cette entreprise, sinon
@@ -123,6 +144,9 @@ export async function ajouterMembre(
   // serveur est une route HTTP, et l'identifiant du rôle vient du navigateur.
   if (role.cle === "proprietaire") {
     return { erreur: "Le rôle de propriétaire ne s'attribue pas." };
+  }
+  if (sansFiche && !estRoleAssocie(role.cle)) {
+    return { erreur: "Seul un associé reçoit un accès sans fiche au personnel." };
   }
   const horsPortee = await refusRoleHorsPortee(session.organizationId, role.id, role.nom);
   if (horsPortee) return { erreur: horsPortee };
@@ -145,7 +169,7 @@ export async function ajouterMembre(
           and(
             eq(employees.organizationId, session.organizationId),
             eq(employees.userId, existant.id),
-            ne(employees.id, fiche.id),
+            fiche.id ? ne(employees.id, fiche.id) : undefined,
             isNull(employees.deletedAt),
           ),
         );
@@ -217,10 +241,12 @@ export async function ajouterMembre(
         });
       }
 
-      await tx
-        .update(employees)
-        .set({ userId, updatedAt: new Date() })
-        .where(eq(employees.id, fiche.id));
+      if (fiche.id) {
+        await tx
+          .update(employees)
+          .set({ userId, updatedAt: new Date() })
+          .where(eq(employees.id, fiche.id));
+      }
 
       await tx.insert(auditLogs).values({
         id: newId(),

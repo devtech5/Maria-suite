@@ -947,7 +947,8 @@ export const DROITS = [
     libelle: "Consulter le bilan général",
     description:
       "La vue d'ensemble de l'entreprise pour la PDG et ses associés : finances, chantiers, clients, équipe, pôles, " +
-      "comparés au point précédent. Montre des totaux, dont la masse salariale et la trésorerie, sans autre droit.",
+      "comparés au point précédent. Coché ici, ce droit ne vaut que pour la PDG, ses associés et l'administrateur : " +
+      "la PDG l'ouvre aux autres comptes depuis Bilan › Accès.",
   },
   {
     cle: "budgets.comptabilite.valider",
@@ -1486,19 +1487,43 @@ const CAMERAS = new Set<string>(DROITS_CAMERAS);
  * communication ») ; une copie modifiée d'un rôle fourni porte « -modifie ».
  */
 export function rolePeutVoirCameras(cleRole: string | null | undefined): boolean {
-  if (!cleRole) return false;
-  const mots = cleRole
+  return cleRole ? /^(poste )?(proprietaire|pdg|responsable informatique( et communication)?)( modifie( \d+)?)?$/.test(motsDeCle(cleRole)) : false;
+}
+
+const motsDeCle = (cleRole: string) =>
+  cleRole
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
-  return /^(poste )?(proprietaire|pdg|responsable informatique( et communication)?)( modifie( \d+)?)?$/.test(mots);
+
+const PDG = "pdg|president directeur general|presidente directrice generale";
+
+/** Le rôle de la PDG, et lui seul : pas celui de son assistante. */
+export const estRolePdg = (cleRole: string | null | undefined): boolean => (cleRole ? new RegExp(`^(poste )?(${PDG})( modifie( \\d+)?)?$`).test(motsDeCle(cleRole)) : false);
+
+/**
+ * Qui voit le bilan général sans rien demander : l'administrateur, la PDG et
+ * ses associés (décision du propriétaire, 29 décembre 2026). Cocher le droit
+ * sur un autre rôle ne l'ouvre pas : la PDG l'ouvre compte par compte
+ * (`acces_bilan`), et peut le fermer à chacun, administrateur compris.
+ */
+export const roleVoitBilan = (cleRole: string | null | undefined): boolean =>
+  cleRole ? new RegExp(`^(poste )?(proprietaire|associe|responsable informatique|${PDG})( modifie( \\d+)?)?$`).test(motsDeCle(cleRole)) : false;
+
+/** La décision de la PDG pour un compte passe avant son rôle ; sans décision, le rôle décide. */
+export function appliquerDecisionBilan(droits: ReadonlySet<Droit>, ouvert: boolean | undefined, moduleCoupe: boolean): Set<Droit> {
+  const effectifs = new Set(droits);
+  if (ouvert === false) effectifs.delete("bilan.consulter");
+  if (ouvert === true && !moduleCoupe) effectifs.add("bilan.consulter");
+  return effectifs;
 }
 
-/** Les droits sans les caméras, sauf pour les rôles qui les tiennent. */
-export function sansCamerasSiInterdit(cleRole: string | null | undefined, droits: readonly Droit[]): Droit[] {
-  return rolePeutVoirCameras(cleRole) ? [...droits] : droits.filter((d) => !CAMERAS.has(d));
+/** Les droits sans les caméras ni le bilan général, sauf pour les rôles qui les tiennent. */
+function sansDroitsReserves(cleRole: string | null | undefined, droits: readonly Droit[]): Droit[] {
+  const [cameras, bilan] = [rolePeutVoirCameras(cleRole), roleVoitBilan(cleRole)];
+  return droits.filter((d) => (cameras || !CAMERAS.has(d)) && (bilan || d !== "bilan.consulter"));
 }
 
 /** Chacun archive ce qui le concerne ; l'administration — propriétaire et gérant — voit tout. */
@@ -1934,7 +1959,7 @@ export function resoudreDroits(contexte: ContexteDroits): Set<Droit> {
   if (contexte.estProprietaire) return new Set(TOUS_LES_DROITS);
 
   const preset = presetRole(contexte.cleRole);
-  if (preset) return new Set(sansCamerasSiInterdit(contexte.cleRole, preset.droits));
+  if (preset) return new Set(sansDroitsReserves(contexte.cleRole, preset.droits));
 
   const effectifs = new Set<Droit>();
   for (const accord of contexte.accords ?? []) {
@@ -1944,7 +1969,7 @@ export function resoudreDroits(contexte: ContexteDroits): Set<Droit> {
   }
   // Une case « caméras » cochée sur un rôle composé ne les ouvre pas : elles
   // restent au propriétaire, à la PDG et au responsable informatique.
-  return new Set(sansCamerasSiInterdit(contexte.cleRole, [...effectifs]));
+  return new Set(sansDroitsReserves(contexte.cleRole, [...effectifs]));
 }
 
 /**

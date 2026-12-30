@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Fenetre } from "@/components/ui/fenetre";
 import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
 import type { CollaborateurSansAcces, RoleAttribuable } from "@/lib/auth/membres";
+import { estRoleAssocie } from "@/lib/droits/rubriques";
 import { ajouterMembre, type EtatMembre } from "./actions";
 import { MotDePasseRemis } from "./mot-de-passe-remis";
 import { OptionsRoles } from "./options-roles";
@@ -18,6 +19,9 @@ import { domainePrincipal, domainesTexte } from "@/lib/reglages";
  * le rôle. Le nom ne se saisit pas : il vient de la fiche du collaborateur, à
  * laquelle le compte se rattache pour lui ouvrir son espace. L'adresse
  * professionnelle de la fiche est proposée, et reste modifiable.
+ *
+ * Un associé n'est pas un salarié : son nom se saisit, sans fiche, et son
+ * rôle est fixé. Le choix n'apparaît qu'à qui peut attribuer ce rôle.
  */
 export function FormulaireMembre({
   roles,
@@ -40,12 +44,21 @@ export function FormulaireMembre({
   const [remis, setRemis] = useState<EtatMembre | null>(null);
   const [employeeId, setEmployeeId] = useState("");
   const [email, setEmail] = useState("");
+  const [associe, setAssocie] = useState(false);
+  const roleAssocie = roles.find((role) => estRoleAssocie(role.cle));
+  const sansFiche = associe && roleAssocie !== undefined;
+  const choisirNature = (valeur: boolean) => {
+    setAssocie(valeur);
+    setEmployeeId("");
+    setEmail("");
+  };
   if (etat !== dernierAjout) {
     setDernierAjout(etat);
     if (etat.ajoute) {
       setOuvert(false);
       setEmployeeId("");
       setEmail("");
+      setAssocie(false);
       if (etat.motDePasse) setRemis(etat);
     }
   }
@@ -92,7 +105,22 @@ export function FormulaireMembre({
       <Fenetre ouverte={ouvert} titre="Nouvel accès" presentation="ample" onFermer={() => setOuvert(false)}>
     <form action={action} className="px-5 py-4 text-left">
 
-      {collaborateurs.length === 0 ? (
+      {roleAssocie && (
+        <fieldset className="mb-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <legend className="mb-1.5 font-semibold">Pour qui ?</legend>
+          {[
+            { valeur: false, libelle: "Un collaborateur du personnel" },
+            { valeur: true, libelle: "Un associé, sans fiche au personnel" },
+          ].map((o) => (
+            <label key={String(o.valeur)} className="flex min-h-11 items-center gap-2">
+              <input type="radio" name="sansFiche" value={o.valeur ? "1" : ""} checked={sansFiche === o.valeur} onChange={() => choisirNature(o.valeur)} className="size-4 accent-marque-600" />
+              {o.libelle}
+            </label>
+          ))}
+        </fieldset>
+      )}
+
+      {collaborateurs.length === 0 && !sansFiche ? (
         <p className="mb-4 rounded-lg bg-[var(--surface-creuse)] px-3 py-2.5 text-sm text-[var(--encre-douce)]">
           Tous les collaborateurs en poste ont déjà un accès, ou le personnel est vide. Ajoutez d&apos;abord la
           personne dans{" "}
@@ -104,6 +132,11 @@ export function FormulaireMembre({
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
+        {sansFiche ? (
+          <Champ libelle="Nom de l'associé" precision="Il ne compte ni dans l'effectif, ni dans les présences.">
+            <input name="nom" required minLength={2} maxLength={120} autoFocus autoComplete="off" className={CLASSE_CHAMP} />
+          </Champ>
+        ) : (
         <Champ libelle="Collaborateur" precision="Le nom vient de sa fiche du personnel, et son compte s'y rattache.">
           <select
             name="employeeId"
@@ -130,6 +163,7 @@ export function FormulaireMembre({
             ))}
           </select>
         </Champ>
+        )}
 
         <Champ
           libelle="Adresse e-mail"
@@ -149,7 +183,13 @@ export function FormulaireMembre({
           />
         </Champ>
 
-        <Champ libelle="Rôle" precision={retenu?.description ?? undefined}>
+        <Champ libelle="Rôle" precision={(sansFiche ? roleAssocie : retenu)?.description ?? undefined}>
+          {sansFiche ? (
+            <>
+              <input type="hidden" name="roleId" value={roleAssocie.id} />
+              <input readOnly value={roleAssocie.nom} className={CLASSE_CHAMP} />
+            </>
+          ) : (
           <select
             name="roleId"
             value={retenu?.id}
@@ -158,6 +198,7 @@ export function FormulaireMembre({
           >
             <OptionsRoles roles={roles} />
           </select>
+          )}
         </Champ>
       </div>
 
@@ -173,7 +214,7 @@ export function FormulaireMembre({
       <div className="mt-4 flex justify-end">
         <button
           type="submit"
-          disabled={enCours || collaborateurs.length === 0}
+          disabled={enCours || (collaborateurs.length === 0 && !sansFiche)}
           className="h-cible rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white hover:bg-marque-700 disabled:opacity-50"
         >
           {enCours ? "Enregistrement…" : "Ouvrir l'accès"}

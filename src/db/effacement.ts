@@ -30,6 +30,7 @@ export const TABLES_GARDEES = [
   "organization_modules",
   "acces_modules",
   "acces_modules_roles",
+  "acces_bilan",
   // Référentiels de l'installation.
   "postes",
   "services",
@@ -49,6 +50,8 @@ export const TABLES_GARDEES = [
   // À qui est l'agenda de direction, et les semaines réutilisables.
   "reglages_agenda",
   "programmes_agenda",
+  // Les totaux d'un exercice passé, saisis pour servir de comparaison.
+  "bilans_reference",
   "baremes_perdiem",
   "taches_colonnes",
   "comptes_courriel",
