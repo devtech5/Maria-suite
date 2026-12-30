@@ -20,6 +20,8 @@ export async function register() {
       await migrerAuDemarrage();
     }
     if (url) await reglagesAuDemarrage();
+    // Rappels sans visite. L'import reste ICI : sous le test du moteur, Next ne l'empaquette pas pour Edge.
+    if (url) (await import("./lib/minuterie")).demarrerMinuterie();
     return;
   }
 
@@ -27,6 +29,7 @@ export async function register() {
   const instance = await ouvrirPglite(url);
   (globalThis as { mariaDb?: unknown }).mariaDb = instance;
   await reglagesAuDemarrage();
+  (await import("./lib/minuterie")).demarrerMinuterie();
 }
 
 /**

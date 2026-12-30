@@ -259,6 +259,10 @@ export async function installerEntreprise(
       on conflict (email) do update set
         password_hash = excluded.password_hash,
         must_change_password = true,
+        totp_secret_chiffre = null,
+        totp_actif_le = null,
+        totp_dernier_pas = null,
+        codes_secours_hash = '{}',
         failed_logins = 0,
         locked_until = null
       returning id`,

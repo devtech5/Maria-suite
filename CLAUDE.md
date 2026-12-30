@@ -1771,3 +1771,24 @@ en faire une condition d'émission. Réglage : Entreprise, onglet FNE
 - Une certification d'essai ne s'imprime que pour l'entreprise, marquée
   « Spécimen », jamais sur le lien public du client.
 - Tests : `appel` remplace `fetch`. **Jamais essayée contre la vraie DGI.**
+
+## Double vérification, rappels et pannes
+
+- **Double vérification** (`src/lib/auth/double-verification.ts`, `totp.ts`) :
+  facultative, chacun la règle depuis le menu de son compte
+  (`/double-verification`). Entre le mot de passe et le code, il n'y a pas de
+  session, seulement un cookie chiffré de cinq minutes. Un code se consomme
+  dans une écriture conditionnelle. Le compteur d'échecs ne revient à zéro
+  qu'après le code. Un nouveau mot de passe donné par un responsable retire la
+  double vérification ; `installer --reinitialiser` le fait pour le
+  propriétaire. Le lien « mot de passe oublié » n'y touche pas.
+- **Rappels** : `lancerRappels` (`src/lib/rappels.ts`) les réunit tous. Un
+  rappel nouveau s'y ajoute. La coque l'appelle à chaque page, et la minuterie
+  (`src/lib/minuterie.ts`) tous les quarts d'heure par `/api/rappels`, avec un
+  jeton dérivé d'`AUTH_SECRET`. `RAPPELS_AUTOMATIQUES=0` l'arrête. Un rappel
+  n'a donc pas toujours de session ni d'en-têtes : ne pas s'y appuyer.
+- **Pannes** : `alerterErreurs` prévient le propriétaire dans la cloche, une
+  fois par heure au plus, sans le message d'erreur. Un serveur éteint est vu de
+  l'extérieur par `.github/workflows/surveillance.yml`.
+- **En-têtes de sécurité** : `next.config.ts`. `frame-ancestors 'self'` interdit
+  d'afficher l'application dans le site d'un autre.

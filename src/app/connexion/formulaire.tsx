@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
-import { seConnecter, type EtatConnexion } from "@/lib/auth/actions";
+import { seConnecter, validerCode, type EtatConnexion } from "@/lib/auth/actions";
 import { ChampMotDePasse } from "@/components/ui/mot-de-passe";
 import { preparerConnexion } from "@/lib/hors-ligne/base-locale";
 import { domainePrincipal } from "@/lib/reglages";
@@ -20,10 +20,18 @@ export const CLASSE_SAISIE =
  * papier collé à la caisse.
  */
 export function FormulaireConnexion({ suite }: { suite?: string }) {
+  // Une étape du code expirée ramène au mot de passe : le formulaire repart de zéro.
+  const [essai, setEssai] = useState(0);
+  return <Saisie key={essai} suite={suite} onRetour={() => setEssai((n) => n + 1)} />;
+}
+
+function Saisie({ suite, onRetour }: { suite?: string; onRetour: () => void }) {
   const [etat, action, enCours] = useActionState<EtatConnexion, FormData>(
     seConnecter,
     {},
   );
+
+  if (etat.etape === "code") return <FormulaireCode suite={suite} onRetour={onRetour} />;
 
   return (
     <form
@@ -81,6 +89,41 @@ export function FormulaireConnexion({ suite }: { suite?: string }) {
         className="sans-selection mt-2 h-touche w-full rounded-xl bg-marque-600 text-base font-bold text-white ring-1 ring-or/40 transition-colors hover:bg-marque-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-or/50 disabled:opacity-50"
       >
         {enCours ? "Un instant…" : "Se connecter"}
+      </button>
+    </form>
+  );
+}
+
+/** Seconde étape, pour qui a choisi la double vérification. */
+function FormulaireCode({ suite, onRetour }: { suite?: string; onRetour: () => void }) {
+  const [etat, action, enCours] = useActionState<EtatConnexion, FormData>(validerCode, { etape: "code" });
+  if (etat.etape !== "code") {
+    return (
+      <div className="flex flex-col gap-4">
+        <p role="alert" className="rounded-lg bg-danger-50 px-3 py-2.5 text-sm font-medium text-danger-600">
+          {etat.erreur}
+        </p>
+        <button type="button" onClick={onRetour} className="h-touche w-full rounded-xl bg-marque-600 text-base font-bold text-white">
+          Revenir à la connexion
+        </button>
+      </div>
+    );
+  }
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      {suite && <input type="hidden" name="suite" value={suite} />}
+      <label className="block">
+        <span className="mb-1.5 block text-sm font-medium">Code de vérification</span>
+        <input name="code" autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} autoFocus required maxLength={16} className={`${CLASSE_SAISIE} chiffres tracking-widest`} />
+        <span className="mt-1.5 block text-sm text-[var(--encre-douce)]">Les six chiffres affichés par l&apos;application de votre téléphone. Sans téléphone, tapez un code de secours.</span>
+      </label>
+      {etat.erreur && (
+        <p role="alert" className="rounded-lg bg-danger-50 px-3 py-2.5 text-sm font-medium text-danger-600">
+          {etat.erreur}
+        </p>
+      )}
+      <button type="submit" disabled={enCours} className="sans-selection h-touche w-full rounded-xl bg-marque-600 text-base font-bold text-white hover:bg-marque-700 disabled:opacity-50">
+        {enCours ? "Un instant…" : "Valider"}
       </button>
     </form>
   );

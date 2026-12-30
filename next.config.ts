@@ -19,6 +19,20 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // Protections du navigateur, sur toutes les réponses. La politique de
+        // contenu ne limite ni les scripts ni les styles : Next en pose en
+        // ligne, et la restreindre demanderait un jeton par page.
+        source: "/:chemin*",
+        headers: [
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(self), display-capture=(self), payment=()" },
+          { key: "Content-Security-Policy", value: "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'" },
+        ],
+      },
+      {
         source: "/sw.js",
         headers: [
           { key: "Content-Type", value: "application/javascript; charset=utf-8" },

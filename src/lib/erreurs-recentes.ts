@@ -43,3 +43,8 @@ export function erreurParDigest(digest: string): ErreurRecente | null {
   }
   return null;
 }
+
+/** Les erreurs survenues après un instant (millisecondes). */
+export function erreursDepuis(instant: number): ErreurRecente[] {
+  return (registre.mariaErreurs ?? []).filter((e) => Date.parse(e.horodatage) > instant);
+}

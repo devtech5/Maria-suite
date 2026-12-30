@@ -14,24 +14,13 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { definitionDroit } from "@/lib/droits/catalogue";
 import { droitsActifs } from "@/lib/droits/garde";
 import { moduleOuvert, modulesOuverts } from "@/lib/modules/garde";
+import { lancerRappels } from "@/lib/rappels";
 import { groupesVisibles } from "@/lib/navigation";
 import { actionsRapides } from "@/lib/navigation-mobile";
 import { categoriesVisibles } from "@/modules/validations/regles";
 import { chapitres, RACINES } from "@/modules/guide/chapitres";
 import { chapitresPour, cheminsAide } from "@/modules/guide/regles";
-import { annoncerApresReponse } from "@/modules/personnes/anniversaires-annonces";
 import { pointerApresReponse } from "@/modules/presences/pointage";
-import { purgerApresReponse } from "@/modules/visiteurs/requetes";
-import { rappelerActiviteApresReponse } from "@/modules/activite-commerciale/rappels";
-import { rappelerRapportsApresReponse } from "@/modules/taches/rapports";
-import { relancerApresReponse } from "@/modules/courrier/requetes";
-import { relancerCourriersApresReponse } from "@/modules/courriers/donnees";
-import { relancerApresReponse as relancerTransmissions } from "@/modules/transmissions/requetes";
-import { rappelerApresReponse as rappelerSuivisClients } from "@/modules/crm/rappels";
-import { relancerDossierApresReponse } from "@/modules/comptabilite/dossier";
-import { rappelerEcheancesApresReponse } from "@/modules/comptabilite/programme";
-import { relancerSignaturesApresReponse } from "@/modules/documents/signatures/relances";
-import { relancerPreuvesApresReponse } from "@/modules/tresorerie/rappels-preuves";
 import { jourLocal } from "@/modules/presences/calcul";
 
 /**
@@ -55,30 +44,8 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
   const session = await exigerEntreprise();
   // Ouvrir un écran, c'est être là : le pointage du jour se pose ou s'étend.
   pointerApresReponse(session.organizationId, session.userId);
-  // Les anniversaires du jour s'annoncent au premier passage, après la réponse.
-  annoncerApresReponse(session.organizationId);
-  // Photos de visiteurs encore stockées : effacées après la réponse, au plus une fois l'heure.
-  purgerApresReponse(session.organizationId);
-  // Courrier imputé resté sans réponse à son délai : relancé, au plus une fois par jour et par pli.
-  relancerApresReponse(session.organizationId);
-  // Courriers rédigés ici, imputés à un département et restés sans réponse à leur délai.
-  relancerCourriersApresReponse(session.organizationId);
-  // Transmissions attendues ou dues, date limite passée : le responsable est relancé.
-  relancerTransmissions(session.organizationId);
-  // Suivis clients du jour et devis restés sans réponse : rappelés dans la cloche.
-  rappelerSuivisClients(session.organizationId);
-  // Rapport commercial de la semaine : rappelé le vendredi à 15 h, signalé à la Gérance passé 16 h 30.
-  rappelerActiviteApresReponse(session.organizationId);
-  // Rapport du jour non soumis à 17 h 30, récap de la semaine prêt le vendredi soir : rappelés dans la cloche.
-  rappelerRapportsApresReponse(session.organizationId);
-  // Dossier financier du mois précédent pas encore remis à la direction : rappelé au comptable.
-  relancerDossierApresReponse(session.organizationId);
-  // Échéance fiscale à moins de sept jours, ou dépassée : rappelée à qui déclare.
-  rappelerEcheancesApresReponse(session.organizationId);
-  // Bon de caisse décaissé sans facture ni reçu : son demandeur est relancé.
-  relancerPreuvesApresReponse(session.organizationId);
-  // Demandes de signature : date limite passée, signataire à relancer.
-  relancerSignaturesApresReponse(session.organizationId);
+  // Tous les rappels, après la réponse. La minuterie du serveur les lance aussi (`src/lib/rappels.ts`).
+  lancerRappels(session.organizationId);
   const droits = [...(await droitsActifs())];
   const ouverts = modulesOuverts();
   // Le « ? » de chaque écran : les sections du guide que cette session peut lire.
