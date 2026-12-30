@@ -3,10 +3,9 @@ import Link from "next/link";
 
 import { AccesRefuse } from "@/components/coque/acces-refuse";
 import { CLASSE_CHAMP, EnTetePage, EtatVide, Pastille, Tableau, Td, Th, type TonPastille } from "@/components/ui/primitives";
-import { exigerEntreprise } from "@/lib/auth/dal";
-import { peut } from "@/lib/droits/garde";
 import { fmtEntier } from "@/lib/format";
 import { appareil, CATEGORIES, categorieAction, libelleAction, moduleAction, resumeDetail, type Categorie } from "@/lib/journal";
+import { accesJournal } from "@/lib/journal-acces";
 import { acteursJournal, lireJournal, PAR_PAGE, presences } from "@/lib/journal-requetes";
 
 import { adresse, lireFiltres } from "./filtres";
@@ -39,14 +38,15 @@ const TON: Record<Categorie, TonPastille> = {
  * s'efface pas, même par le propriétaire.
  */
 export default async function PageJournal({ searchParams }: PageProps<"/journal">) {
-  const session = await exigerEntreprise();
-  if (!(await peut("organisation.journal.consulter"))) return <AccesRefuse droit="organisation.journal.consulter" />;
+  const acces = await accesJournal();
+  if (!acces) return <AccesRefuse droit="organisation.journal.consulter" />;
 
+  const { organizationId, portee } = acces;
   const filtres = lireFiltres(await searchParams);
   const [{ lignes, total, parCategorie }, personnes, presence] = await Promise.all([
-    lireJournal(session.organizationId, filtres, filtres.page),
-    acteursJournal(session.organizationId),
-    presences(session.organizationId),
+    lireJournal(organizationId, filtres, filtres.page, PAR_PAGE, portee),
+    acteursJournal(organizationId, portee),
+    presences(organizationId, portee),
   ]);
 
   const noms = new Map(personnes.map((p) => [p.userId, p.nom]));
@@ -62,7 +62,7 @@ export default async function PageJournal({ searchParams }: PageProps<"/journal"
     <>
       <EnTetePage
         titre="Journal d'activité"
-        sousTitre="Connexions, créations, modifications, affectations et suppressions — qui, quoi, quand, depuis où"
+        sousTitre={portee ? "Les connexions et les gestes de votre équipe — qui, quoi, quand, depuis où" : "Connexions, créations, modifications, affectations et suppressions — qui, quoi, quand, depuis où"}
         actions={
           <a
             href={adresse("/journal/export", filtres, { page: null })}
@@ -77,12 +77,12 @@ export default async function PageJournal({ searchParams }: PageProps<"/journal"
         {filtres.categorie && <input type="hidden" name="categorie" value={filtres.categorie} />}
         <label className="block">
           <span className={libelleChamp}>Rechercher</span>
-          <input name="q" defaultValue={filtres.recherche ?? ""} placeholder="Numéro, nom, geste…" className={CLASSE_CHAMP} />
+          <input name="q" defaultValue={filtres.recherche ?? ""} placeholder={portee ? "Nom, geste…" : "Numéro, nom, geste…"} className={CLASSE_CHAMP} />
         </label>
         <label className="block">
           <span className={libelleChamp}>Personne</span>
           <select name="membre" defaultValue={filtres.membre ?? ""} className={CLASSE_CHAMP}>
-            <option value="">Tout le monde</option>
+            <option value="">{portee ? "Toute l'équipe" : "Tout le monde"}</option>
             {personnes.map((p) => (
               <option key={p.userId} value={p.userId}>
                 {p.nom}
@@ -134,7 +134,7 @@ export default async function PageJournal({ searchParams }: PageProps<"/journal"
                 <Th>Quand</Th>
                 <Th>Qui</Th>
                 <Th>Geste</Th>
-                <Th>Détail</Th>
+                {!portee && <Th>Détail</Th>}
                 <Th>Depuis</Th>
               </tr>
             </thead>
@@ -153,12 +153,14 @@ export default async function PageJournal({ searchParams }: PageProps<"/journal"
                         <span className={l.action === "connexion.refusee" ? "font-semibold text-danger-600" : ""}>{libelleAction(l.action)}</span>
                       </span>
                     </Td>
-                    <Td>
-                      <span className="block max-w-[420px] text-xs text-[var(--encre-douce)]">
-                        {avant && <span className="block text-[var(--encre-faible)]">avant : {avant}</span>}
-                        {apres || (avant ? "" : "—")}
-                      </span>
-                    </Td>
+                    {!portee && (
+                      <Td>
+                        <span className="block max-w-[420px] text-xs text-[var(--encre-douce)]">
+                          {avant && <span className="block text-[var(--encre-faible)]">avant : {avant}</span>}
+                          {apres || (avant ? "" : "—")}
+                        </span>
+                      </Td>
+                    )}
                     <Td>
                       <span className="block whitespace-nowrap text-xs">
                         {appareil(l.userAgent)}
@@ -192,7 +194,7 @@ export default async function PageJournal({ searchParams }: PageProps<"/journal"
       )}
 
       <section className="mt-8">
-        <h2 className="mb-2 text-sm font-semibold text-[var(--encre-douce)]">Présence des membres</h2>
+        <h2 className="mb-2 text-sm font-semibold text-[var(--encre-douce)]">{portee ? "Présence de votre équipe" : "Présence des membres"}</h2>
         <Tableau>
           <thead>
             <tr>
@@ -221,6 +223,12 @@ export default async function PageJournal({ searchParams }: PageProps<"/journal"
             ))}
           </tbody>
         </Tableau>
+        {portee && (
+          <p className="mt-3 max-w-[70ch] text-xs text-[var(--encre-faible)]">
+            Votre équipe suit l&apos;organigramme : tous ceux qui dépendent de vous, à tous les niveaux. Le détail des
+            modifications reste à la direction.
+          </p>
+        )}
         <p className="mt-3 max-w-[70ch] text-xs text-[var(--encre-faible)]">
           Le journal ne s&apos;efface pas, même par le propriétaire. Une personne qui ferme son navigateur sans se
           déconnecter n&apos;a pas de ligne de déconnexion : sa session expire d&apos;elle-même.

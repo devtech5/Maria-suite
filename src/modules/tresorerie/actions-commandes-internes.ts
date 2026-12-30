@@ -8,6 +8,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import type { Droit } from "@/lib/droits/catalogue";
 import { peut, refusDroit } from "@/lib/droits/garde";
 import { fmt } from "@/lib/format";
+import { cheminMasque } from "@/lib/navigation";
 import { notifier, notifierDetenteurs } from "@/modules/communication/notifications";
 import { servicesActifs } from "@/modules/personnes/referentiel-services";
 
@@ -35,6 +36,8 @@ async function operer(droit: Droit | readonly Droit[], travail: (ctx: Contexte) 
   const droits = typeof droit === "string" ? [droit] : droit;
   const refus = (await Promise.all(droits.map((d) => peut(d)))).some(Boolean) ? null : await refusDroit(droits[0]);
   if (refus) return { ok: false, message: refus.erreur };
+  // Écran masqué au rôle ou au compte : fermé aussi à une action appelée depuis un autre écran.
+  if (droits.includes("tresorerie.bon.demander") && cheminMasque(LIEN, session.entreesMasquees)) return { ok: false, message: "Votre compte n'ouvre pas les bons de commande internes." };
   try {
     const r = await travail({ organizationId: session.organizationId, userId: session.userId, estProprietaire: session.estProprietaire });
     if (r.ok) revalidatePath(LIEN);
