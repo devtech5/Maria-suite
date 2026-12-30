@@ -16,6 +16,7 @@ import {
   resumeStock,
 } from "@/modules/stock/requetes";
 import { FormulaireDepot } from "./formulaire-depot";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Stock" };
 
@@ -61,7 +62,7 @@ export default async function PageStock() {
             <CarteIndicateur
               libelle="Valeur du stock"
               valeur={fmtCompact(resume.valeur)}
-              unite="FCFA"
+              unite={symboleDevise()}
               precision={`${fmt(resume.valeur)} au coût moyen pondéré`}
             />
             <CarteIndicateur
@@ -168,7 +169,7 @@ export default async function PageStock() {
                   <p className="chiffres mt-3 text-lg font-bold">
                     {fmtCompact(lieu.valeur)}
                     <span className="ml-1 text-xs font-medium text-[var(--encre-faible)]">
-                      FCFA
+                      {symboleDevise()}
                     </span>
                   </p>
                   <p className="chiffres mt-0.5 text-xs text-[var(--encre-faible)]">

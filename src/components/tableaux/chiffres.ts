@@ -19,9 +19,9 @@ import * as d from "@/modules/tableaux/donnees";
 import { ETUDE_JOURS } from "@/modules/tableaux/objectifs";
 
 import type { ChiffreCle, Ton } from "./socle";
+import { symboleDevise } from "@/lib/reglages";
 
 const s = (n: number) => (n > 1 ? "s" : "");
-const FCFA = "FCFA";
 /** Rouge dès qu'il y en a, vert sinon. */
 const alarme = (n: number, ton: Ton = "danger"): Ton => (n > 0 ? ton : "valide");
 
@@ -46,7 +46,7 @@ async function duBilan(cle: CleBilan): Promise<ChiffreCle> {
   return {
     libelle: `${definition(cle).libelle} ${b.periode.exercice}`,
     valeur: valeurBilan(cle, c.valeur),
-    unite: definition(cle).unite === "montant" && c.valeur !== null ? FCFA : undefined,
+    unite: definition(cle).unite === "montant" && c.valeur !== null ? symboleDevise() : undefined,
     detail: `${evolution(c)}${c.avant === null ? "" : ` · avant : ${valeurBilan(cle, c.avant)}`}`,
     ton: c.sens === "mieux" ? "valide" : c.sens === "moins_bien" ? "danger" : "neutre",
   };
@@ -65,7 +65,7 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
   tresorerie: async () => {
     const { total, soldes } = await d.disponible();
     const banque = soldes.find((x) => x.libelle === "Banque")?.montant ?? 0;
-    return { libelle: "Trésorerie disponible", valeur: fmtCompact(total), unite: FCFA, detail: `dont ${fmtCompact(banque)} en banque`, ton: total < 0 ? "danger" : "neutre" };
+    return { libelle: "Trésorerie disponible", valeur: fmtCompact(total), unite: symboleDevise(), detail: `dont ${fmtCompact(banque)} en banque`, ton: total < 0 ? "danger" : "neutre" };
   },
   a_declarer: async () => {
     const [{ jour }, liste] = [await d.contexte(), await d.fiscales()];
@@ -74,18 +74,18 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
     return {
       libelle: "À déclarer ou à payer",
       valeur: fmtCompact(proches.reduce((t, e) => t + (e.montant ?? 0), 0)),
-      unite: FCFA,
+      unite: symboleDevise(),
       detail: retard > 0 ? `${retard} échéance${s(retard)} en retard` : proches[0] ? `${proches.length} sous 30 jours, la première ${delaiEnMots(proches[0].echeance, jour).toLowerCase()}` : "Rien sous 30 jours",
       ton: retard > 0 ? "danger" : proches.length > 0 ? "alerte" : "valide",
     };
   },
   masse_salariale: async () => {
     const [p] = await d.periodes();
-    if (!p) return { libelle: "Masse salariale", valeur: "0", unite: FCFA, detail: "Aucune paie préparée" };
+    if (!p) return { libelle: "Masse salariale", valeur: "0", unite: symboleDevise(), detail: "Aucune paie préparée" };
     return {
       libelle: "Masse salariale",
       valeur: fmtCompact(p.totalBrut + p.totalPatronal),
-      unite: FCFA,
+      unite: symboleDevise(),
       taux: part(p.payes, p.bulletins),
       detail: `${p.payes} salaire${s(p.payes)} payé${s(p.payes)} sur ${p.bulletins}`,
       ton: p.bulletins > 0 && p.payes === p.bulletins ? "valide" : "alerte",
@@ -98,7 +98,7 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
       libelle: "Dépenses justifiées",
       valeur: taux === null ? "Aucune" : `${taux} %`,
       taux,
-      detail: j.sans > 0 ? `${j.sans} pièce${s(j.sans)} attendue${s(j.sans)}, ${fmtCompact(j.montantSans)} ${FCFA}` : "Toutes les pièces sont là",
+      detail: j.sans > 0 ? `${j.sans} pièce${s(j.sans)} attendue${s(j.sans)}, ${fmtCompact(j.montantSans)} ${symboleDevise()}` : "Toutes les pièces sont là",
       ton: j.sans > 0 ? "alerte" : "valide",
     };
   },
@@ -109,7 +109,7 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
   },
   fournisseurs_echus: async () => {
     const a = await d.achats();
-    return { libelle: "Fournisseurs échus", valeur: fmtCompact(a.montantEchu), unite: FCFA, detail: `${a.facturesEchues} facture${s(a.facturesEchues)} échue${s(a.facturesEchues)}, ${a.aPayerSous7Jours} sous 7 jours`, ton: alarme(a.facturesEchues) };
+    return { libelle: "Fournisseurs échus", valeur: fmtCompact(a.montantEchu), unite: symboleDevise(), detail: `${a.facturesEchues} facture${s(a.facturesEchues)} échue${s(a.facturesEchues)}, ${a.aPayerSous7Jours} sous 7 jours`, ton: alarme(a.facturesEchues) };
   },
   budget: async () => {
     const b = await d.budgets();
@@ -117,7 +117,7 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
       libelle: `Budget ${b.exercice} consommé`,
       valeur: b.taux === null ? "Aucun" : `${b.taux} %`,
       taux: b.taux,
-      detail: b.taux === null ? `${b.enCours} budget${s(b.enCours)} à valider` : `${fmtCompact(b.depense)} sur ${fmtCompact(b.prevu)} ${FCFA}`,
+      detail: b.taux === null ? `${b.enCours} budget${s(b.enCours)} à valider` : `${fmtCompact(b.depense)} sur ${fmtCompact(b.prevu)} ${symboleDevise()}`,
       ton: b.taux === null ? "neutre" : b.taux > 100 ? "danger" : b.taux >= 80 ? "alerte" : "valide",
     };
   },
@@ -126,20 +126,20 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
   facture_mois: async () => {
     const { factureHt } = await d.series();
     const v = variation(factureHt);
-    return { libelle: "Facturé ce mois", valeur: fmtCompact(factureHt.at(-1) ?? 0), unite: FCFA, detail: v === null ? "Hors taxes" : `${v >= 0 ? "+" : "−"}${Math.abs(v)} % sur le mois dernier`, ton: v === null ? "neutre" : v >= 0 ? "valide" : "danger" };
+    return { libelle: "Facturé ce mois", valeur: fmtCompact(factureHt.at(-1) ?? 0), unite: symboleDevise(), detail: v === null ? "Hors taxes" : `${v >= 0 ? "+" : "−"}${Math.abs(v)} % sur le mois dernier`, ton: v === null ? "neutre" : v >= 0 ? "valide" : "danger" };
   },
   pipeline: async () => {
     const { bilan, ouvertes } = await d.affaires();
-    return { libelle: "Affaires en cours", valeur: fmtCompact(bilan.ouvert.montant), unite: FCFA, detail: bilan.enRetard > 0 ? `${ouvertes.length} affaire${s(ouvertes.length)}, ${bilan.enRetard} en retard` : `${ouvertes.length} affaire${s(ouvertes.length)}`, ton: bilan.enRetard > 0 ? "alerte" : "neutre" };
+    return { libelle: "Affaires en cours", valeur: fmtCompact(bilan.ouvert.montant), unite: symboleDevise(), detail: bilan.enRetard > 0 ? `${ouvertes.length} affaire${s(ouvertes.length)}, ${bilan.enRetard} en retard` : `${ouvertes.length} affaire${s(ouvertes.length)}`, ton: bilan.enRetard > 0 ? "alerte" : "neutre" };
   },
   prevision: async () => {
     const { pondere, bilan } = await d.affaires();
-    return { libelle: "Prévision de signature", valeur: fmtCompact(pondere), unite: FCFA, taux: part(pondere, bilan.ouvert.montant), detail: "Selon la chance de signer" };
+    return { libelle: "Prévision de signature", valeur: fmtCompact(pondere), unite: symboleDevise(), taux: part(pondere, bilan.ouvert.montant), detail: "Selon la chance de signer" };
   },
   reussite: async () => {
     const { bilan } = await d.affaires();
     const t = bilan.tauxReussite;
-    return { libelle: "Affaires gagnées", valeur: t === null ? "Aucune" : `${t} %`, taux: t, detail: `${bilan.gagneAnnee.nombre} cette année, ${fmtCompact(bilan.gagneAnnee.montant)} ${FCFA}`, ton: t === null ? "neutre" : t >= 50 ? "valide" : "alerte" };
+    return { libelle: "Affaires gagnées", valeur: t === null ? "Aucune" : `${t} %`, taux: t, detail: `${bilan.gagneAnnee.nombre} cette année, ${fmtCompact(bilan.gagneAnnee.montant)} ${symboleDevise()}`, ton: t === null ? "neutre" : t >= 50 ? "valide" : "alerte" };
   },
   objectif: async () => {
     const [{ superviser, monCommercialId }, lignes] = [await d.monEquipe(), await d.commissionsDuMois()];
@@ -148,7 +148,7 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
     const objectif = vues.reduce((t, l) => t + l.commercial.objectifMensuel, 0);
     const bp = atteinteObjectif(ca, objectif);
     const taux = bp === null ? null : Math.round(bp / 100);
-    return { libelle: "Objectif du mois", valeur: taux === null ? fmtCompact(ca) : `${taux} %`, unite: taux === null ? FCFA : undefined, taux, detail: taux === null ? "Facturé, aucun objectif fixé" : `${fmtCompact(ca)} sur ${fmtCompact(objectif)} ${FCFA}`, ton: taux === null ? "neutre" : taux >= 80 ? "valide" : "alerte" };
+    return { libelle: "Objectif du mois", valeur: taux === null ? fmtCompact(ca) : `${taux} %`, unite: taux === null ? symboleDevise() : undefined, taux, detail: taux === null ? "Facturé, aucun objectif fixé" : `${fmtCompact(ca)} sur ${fmtCompact(objectif)} ${symboleDevise()}`, ton: taux === null ? "neutre" : taux >= 80 ? "valide" : "alerte" };
   },
   visites_semaine: () => activite("visitesChantier"),
   rdv_semaine: () => activite("rendezVous"),
@@ -163,7 +163,7 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
   },
   marge: async () => {
     const { tauxMarge: t, ca } = await d.semaineCommerciale();
-    return { libelle: "Marge brute du mois", valeur: t === null ? "Aucune" : `${t} %`, taux: t, detail: t === null ? "Rien de facturé ce mois" : `Sur ${fmtCompact(ca)} ${FCFA} facturés`, ton: t !== null && t < 0 ? "danger" : "neutre" };
+    return { libelle: "Marge brute du mois", valeur: t === null ? "Aucune" : `${t} %`, taux: t, detail: t === null ? "Rien de facturé ce mois" : `Sur ${fmtCompact(ca)} ${symboleDevise()} facturés`, ton: t !== null && t < 0 ? "danger" : "neutre" };
   },
   devis_relance: async () => {
     const liste = (await d.pieces()).filter((p) => p.nature === "devis" && p.statut === "emise");
@@ -172,7 +172,7 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
   },
   impayes: async () => {
     const liste = (await d.pieces()).filter((p) => p.nature === "facture" && p.enRetard);
-    return { libelle: "Factures en retard", valeur: fmtCompact(liste.reduce((t, p) => t + p.netAPayer - p.regle, 0)), unite: FCFA, detail: `${liste.length} facture${s(liste.length)} à encaisser`, ton: alarme(liste.length) };
+    return { libelle: "Factures en retard", valeur: fmtCompact(liste.reduce((t, p) => t + p.netAPayer - p.regle, 0)), unite: symboleDevise(), detail: `${liste.length} facture${s(liste.length)} à encaisser`, ton: alarme(liste.length) };
   },
 
   // ------------------------------------------------------------- terrain
@@ -186,7 +186,7 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
     const actifs = (await d.projets()).filter((p) => p.statut === "en_cours" && p.budget);
     const budget = actifs.reduce((t, p) => t + (p.budget ?? 0), 0);
     const taux = part(actifs.reduce((t, p) => t + p.suivi.engage, 0), budget);
-    return { libelle: "Budget des chantiers engagé", valeur: taux === null ? "Aucun" : `${taux} %`, taux, detail: `sur ${fmtCompact(budget)} ${FCFA}`, ton: taux === null ? "neutre" : taux > 100 ? "danger" : taux >= 80 ? "alerte" : "valide" };
+    return { libelle: "Budget des chantiers engagé", valeur: taux === null ? "Aucun" : `${taux} %`, taux, detail: `sur ${fmtCompact(budget)} ${symboleDevise()}`, ton: taux === null ? "neutre" : taux > 100 ? "danger" : taux >= 80 ? "alerte" : "valide" };
   },
   fiches_chantier: async () => {
     const liste = await d.suiviChantiers();
@@ -200,7 +200,7 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
   depenses_projet: async () => {
     const liste = await d.projets();
     const attente = liste.reduce((t, p) => t + p.suivi.enAttente, 0);
-    return { libelle: "Dépenses à approuver", valeur: fmtCompact(attente), unite: FCFA, detail: "Demandes en attente sur les projets", ton: alarme(attente, "alerte") };
+    return { libelle: "Dépenses à approuver", valeur: fmtCompact(attente), unite: symboleDevise(), detail: "Demandes en attente sur les projets", ton: alarme(attente, "alerte") };
   },
   etudes: async () => {
     const liste = await d.etudes();
@@ -300,7 +300,7 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
   // --------------------------------------------------------------- stock
   stock_valeur: async () => {
     const r = await d.stock();
-    return { libelle: "Valeur du stock", valeur: fmtCompact(r.valeur), unite: FCFA, detail: `${r.references} article${s(r.references)} suivi${s(r.references)}` };
+    return { libelle: "Valeur du stock", valeur: fmtCompact(r.valeur), unite: symboleDevise(), detail: `${r.references} article${s(r.references)} suivi${s(r.references)}` };
   },
   stock_ruptures: async () => {
     const r = await d.stock();
@@ -325,7 +325,7 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
   carburant: async () => {
     const { montants } = await d.carburantMensuel();
     const v = variation(montants);
-    return { libelle: "Carburant du mois", valeur: fmtCompact(montants.at(-1) ?? 0), unite: FCFA, detail: v === null ? "Pas de mois de comparaison" : `${v >= 0 ? "+" : "−"}${Math.abs(v)} % sur le mois dernier`, ton: v !== null && v > 20 ? "alerte" : "neutre" };
+    return { libelle: "Carburant du mois", valeur: fmtCompact(montants.at(-1) ?? 0), unite: symboleDevise(), detail: v === null ? "Pas de mois de comparaison" : `${v >= 0 ? "+" : "−"}${Math.abs(v)} % sur le mois dernier`, ton: v !== null && v > 20 ? "alerte" : "neutre" };
   },
   echeances_parc: async () => {
     const liste = await d.echeancesMateriel();
@@ -342,7 +342,7 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
   // -------------------------------------------------------- informatique
   equipements: async () => {
     const liste = await d.equipements();
-    return { libelle: "Équipements du parc", valeur: fmtEntier(liste.length), detail: `${fmtCompact(liste.reduce((t, e) => t + e.valeurAcquisition, 0))} ${FCFA} à l'achat` };
+    return { libelle: "Équipements du parc", valeur: fmtEntier(liste.length), detail: `${fmtCompact(liste.reduce((t, e) => t + e.valeurAcquisition, 0))} ${symboleDevise()} à l'achat` };
   },
   parc_attribue: async () => {
     const liste = await d.equipements();
@@ -371,7 +371,7 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
   abonnements: async () => {
     const liste = (await d.licences()).filter((l) => l.type === "abonnement");
     const proches = liste.filter((l) => l.etat === "expire_bientot" || l.etat === "expiree").length;
-    return { libelle: "Packs et abonnements", valeur: fmtCompact(liste.reduce((t, l) => t + l.cout, 0)), unite: FCFA, detail: proches > 0 ? `${proches} à renouveler sur ${liste.length}` : `${liste.length} abonnement${s(liste.length)} à jour`, ton: alarme(proches, "alerte") };
+    return { libelle: "Packs et abonnements", valeur: fmtCompact(liste.reduce((t, l) => t + l.cout, 0)), unite: symboleDevise(), detail: proches > 0 ? `${proches} à renouveler sur ${liste.length}` : `${liste.length} abonnement${s(liste.length)} à jour`, ton: alarme(proches, "alerte") };
   },
 
   // ----------------------------------------------------- travail de chacun
@@ -396,7 +396,7 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
   },
   mes_bons: async () => {
     const b = await d.mesBons();
-    return { libelle: "Mes bons de caisse", valeur: fmtEntier(b.attente + b.approuves), detail: b.attente + b.approuves > 0 ? `${fmt(b.montant)} ${FCFA} demandés` : "Aucun bon en cours", ton: alarme(b.attente, "alerte") };
+    return { libelle: "Mes bons de caisse", valeur: fmtEntier(b.attente + b.approuves), detail: b.attente + b.approuves > 0 ? `${fmt(b.montant)} ${symboleDevise()} demandés` : "Aucun bon en cours", ton: alarme(b.attente, "alerte") };
   },
   besoins: async () => {
     const { miens, file } = await d.besoins();
@@ -405,6 +405,23 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
     return file.length > 0
       ? { libelle: "Besoins à traiter", valeur: fmtEntier(aTraiter), detail: "Demandés à votre département", ton: alarme(aTraiter, "alerte") }
       : { libelle: "Mes besoins exprimés", valeur: fmtEntier(attente), detail: "En attente de réponse", ton: alarme(attente, "alerte") };
+  },
+  magasin_a_accepter: async () => {
+    const { attente, sites } = await d.magasin();
+    return { libelle: "Bons de magasin à accepter", valeur: fmtEntier(attente.length), detail: sites.length > 0 ? `Sur ${sites.length} site${s(sites.length)}` : "Aucun magasin confié", ton: alarme(attente.length, "alerte") };
+  },
+  magasin_mouvements: async () => {
+    const { comptes } = await d.magasin();
+    const total = (sens: string) => comptes.filter((c) => c.sens === sens).reduce((t, c) => t + c.nombre, 0);
+    return { libelle: "Entrées et sorties du mois", valeur: `${fmtEntier(total("entree"))} / ${fmtEntier(total("sortie"))}`, detail: "Bons de magasin acceptés" };
+  },
+  magasin_prets: async () => {
+    const { prets, retards } = await d.magasin();
+    return { libelle: "Matériel prêté", valeur: fmtEntier(prets.length), detail: retards.length > 0 ? `${retards.length} en retard` : "Aucun retard", ton: retards.length > 0 ? "danger" : "neutre" };
+  },
+  magasin_alertes: async () => {
+    const { alertes } = await d.magasin();
+    return { libelle: "Stock de chantier à surveiller", valeur: fmtEntier(alertes.length), detail: "Bientôt épuisé, épuisé ou à vérifier", ton: alarme(alertes.length, "alerte") };
   },
   campagnes: async () => {
     const liste = (await listerCampagnes((await d.contexte()).org)).filter((c) => c.statut === "envoyee");

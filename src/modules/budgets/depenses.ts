@@ -11,6 +11,7 @@ import { NATURES_BON, type NatureBon } from "@/modules/tresorerie/calcul";
 
 import { posteBudgetConnu, posteBudgetDuCompte, sourceDepenseConnue, type PosteBudget, type SourceDepense } from "./regles";
 import { imputationsBudget } from "./schema";
+import { FUSEAU_SQL } from "@/lib/fuseau-sql";
 
 export interface DepenseDepartement {
   source: SourceDepense;
@@ -35,16 +36,16 @@ export interface DepenseDepartement {
 function requeteDepenses(organizationId: string, exercice: number) {
   return sql`
     with pieces as (
-      select 'bon_caisse' as source, b.id, (b.decaisse_le at time zone 'Africa/Abidjan')::date as jour, b.numero as piece,
+      select 'bon_caisse' as source, b.id, (b.decaisse_le at time zone ${FUSEAU_SQL})::date as jour, b.numero as piece,
              b.beneficiaire || ' — ' || b.motif as libelle, b.montant, b.nature::text as indice, b.demande_par_user_id as compte, null::uuid as employe
       from bons_caisse b
       where b.organization_id = ${organizationId} and b.deleted_at is null and b.statut = 'decaisse'
       union all
-      select 'depense', d.id, (d.payee_le at time zone 'Africa/Abidjan')::date, d.numero, d.objet, d.montant, d.categorie, d.demandee_par_user_id, null
+      select 'depense', d.id, (d.payee_le at time zone ${FUSEAU_SQL})::date, d.numero, d.objet, d.montant, d.categorie, d.demandee_par_user_id, null
       from depenses d
       where d.organization_id = ${organizationId} and d.deleted_at is null and d.statut = 'payee' and d.projet_id is null
       union all
-      select 'avance_justifiee', g.id, (g.created_at at time zone 'Africa/Abidjan')::date, a.numero,
+      select 'avance_justifiee', g.id, (g.created_at at time zone ${FUSEAU_SQL})::date, a.numero,
              a.beneficiaire || ' — ' || coalesce(g.libelle, a.motif), g.montant, g.nature::text, a.beneficiaire_user_id, a.beneficiaire_employe_id
       from regularisations_avance g join avances_tresorerie a on a.id = g.avance_id
       where g.organization_id = ${organizationId} and g.type = 'justification' and g.deleted_at is null and a.annule_le is null and a.deleted_at is null

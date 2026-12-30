@@ -14,8 +14,9 @@ import { CelluleIntervenants } from "./intervenants-ui";
 import { useTaches } from "./contexte";
 import { Avatar, depuis, jourLong, LIBELLE_GESTE, TexteEcheance } from "./elements";
 import type { TacheAffichee } from "./types";
+import { dateLocale } from "@/lib/reglages";
 
-const MOMENT = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" });
+const MOMENT = dateLocale({ day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 /**
  * La fiche d'une tâche, ouverte depuis n'importe quelle vue : tout ce qu'on

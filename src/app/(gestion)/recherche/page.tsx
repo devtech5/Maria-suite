@@ -8,6 +8,7 @@ import { modulesOuverts } from "@/lib/modules/garde";
 import { groupesVisibles, relevDe } from "@/lib/navigation";
 import { correspond, LONGUEUR_MAX_RECHERCHE, motsRecherche } from "@/lib/recherche";
 import { rechercherPartout } from "@/modules/recherche/globale";
+import { nomApplication } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Recherche" };
 
@@ -48,8 +49,8 @@ export default async function PageRecherche({ searchParams }: PageProps<"/recher
           name="q"
           defaultValue={q}
           autoFocus={!q}
-          placeholder="Rechercher dans Maria Suite"
-          aria-label="Rechercher dans Maria Suite"
+          placeholder={`Rechercher dans ${nomApplication()}`}
+          aria-label={`Rechercher dans ${nomApplication()}`}
           className="h-cible min-w-0 flex-1 rounded-lg border border-[var(--filet)] bg-[var(--fond)] px-3.5 text-sm outline-none focus:border-marque-500"
         />
         <button type="submit" className="h-cible rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white hover:bg-marque-700">

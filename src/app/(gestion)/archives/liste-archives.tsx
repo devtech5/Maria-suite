@@ -26,6 +26,7 @@ import {
   tailleLisible,
   type Famille,
 } from "@/modules/archives/calcul";
+import { dateLocale } from "@/lib/reglages";
 
 export interface ArchiveAffichee {
   id: string;
@@ -47,16 +48,14 @@ export interface ArchiveAffichee {
   verification: { leIso: string; etat: string } | null;
 }
 
-const MOMENT = new Intl.DateTimeFormat("fr-FR", {
+const MOMENT = dateLocale({
   day: "2-digit",
   month: "2-digit",
   year: "numeric",
   hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Africa/Abidjan",
-});
+  minute: "2-digit" });
 
-const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "short", year: "numeric", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ day: "2-digit", month: "short", year: "numeric" });
 
 /** Fond de la vignette quand le fichier ne se montre pas : la teinte de sa famille, très douce. */
 const FOND_FAMILLE: Record<Famille, string> = {

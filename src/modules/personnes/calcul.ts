@@ -1,11 +1,12 @@
 /**
  * Personnel : règles pures, sans base ni React.
  */
+import { reglages } from "../../lib/reglages";
 
 /**
  * Matricule d'un collaborateur : MG-2601-007.
  *
- *   MG    — MARIA GROUP ;
+ *   MG    — préfixe de l'entreprise (« Entreprise ») ;
  *   2601  — année et mois d'entrée (janvier 2026) ;
  *   007   — rang dans l'effectif : septième collaborateur enregistré.
  *
@@ -14,7 +15,7 @@
  * rang sur des papiers d'époques différentes. La date d'embauche ne se
  * modifie pas après coup, le matricule reste donc vrai.
  */
-export const PREFIXE_MATRICULE = "MG";
+const prefixe = () => reglages().prefixeMatricule;
 
 /** Trois chiffres de rang ; au-delà de 999, le rang s'allonge sans se tronquer. */
 const CHIFFRES_RANG = 3;
@@ -23,12 +24,12 @@ export function formaterMatricule(debut: string, rang: number): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(debut)) throw new Error("Date d'embauche illisible.");
   if (!Number.isInteger(rang) || rang < 1) throw new Error("Rang dans l'effectif invalide.");
   const aamm = debut.slice(2, 4) + debut.slice(5, 7);
-  return `${PREFIXE_MATRICULE}-${aamm}-${String(rang).padStart(CHIFFRES_RANG, "0")}`;
+  return `${prefixe()}-${aamm}-${String(rang).padStart(CHIFFRES_RANG, "0")}`;
 }
 
 /** Ce qu'un matricule dit de son porteur, ou nul s'il n'est pas au format. */
 export function lireMatricule(matricule: string): { annee: number; mois: number; rang: number } | null {
-  const m = new RegExp(`^${PREFIXE_MATRICULE}-(\\d{2})(\\d{2})-(\\d{${CHIFFRES_RANG},})$`).exec(matricule);
+  const m = new RegExp(`^${prefixe()}-(\\d{2})(\\d{2})-(\\d{${CHIFFRES_RANG},})$`).exec(matricule);
   if (!m) return null;
   const mois = Number(m[2]);
   if (mois < 1 || mois > 12) return null;

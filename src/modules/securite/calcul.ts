@@ -1,3 +1,5 @@
+import { nomApplication } from "@/lib/reglages";
+
 /**
  * Sécurité : vidéosurveillance des sites.
  *
@@ -86,7 +88,7 @@ export function configurationRelais(site: {
 }): string {
   const nomFlux = (camera: CameraRelais, q: Qualite) => `c${camera.canal}_${q}`;
   const lignes = [
-    `# Relais Maria Suite — ${site.nom}`,
+    `# Relais ${nomApplication()} — ${site.nom}`,
     "# Variables à définir sur le boîtier : NVR_UTILISATEUR, NVR_MOT_DE_PASSE, RELAIS_CLE.",
     "# Le boîtier se connecte au serveur vidéo de lui-même : aucun port à ouvrir sur la box.",
     "",

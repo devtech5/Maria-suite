@@ -1,8 +1,9 @@
 import Link from "next/link";
 
 import { TYPES_REGISTRE, type DocumentSigne, type SignatureRegistre } from "@/modules/documents/visas/registre";
+import { dateLocale } from "@/lib/reglages";
 
-const MOMENT = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const MOMENT = dateLocale({ dateStyle: "short", timeStyle: "short" });
 
 /** « pour ordre de… », « recueillie par… » : ce qui nuance une signature. */
 export const precisionSignature = (s: SignatureRegistre): string =>

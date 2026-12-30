@@ -6,8 +6,9 @@ import { resumeDepotCourt, resumeVisibilite, resumeVisibiliteCourt, tailleLisibl
 import type { DossierVue } from "@/modules/archives/requetes";
 
 import { RenommerDossier } from "./renommer-dossier";
+import { dateLocale } from "@/lib/reglages";
 
-const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ day: "2-digit", month: "2-digit", year: "numeric" });
 
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 

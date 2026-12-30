@@ -7,11 +7,12 @@ import { Qr } from "@/components/visiteurs/qr";
 import { urlAbsolue } from "@/lib/liens-publics";
 import { accesVisiteurs } from "@/modules/visiteurs/acces";
 import { visiteDe } from "@/modules/visiteurs/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Badge visiteur" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ dateStyle: "long" });
 
 /**
  * Badge du visiteur, au format carte (85,6 × 54 mm). Son QR mène à la fiche

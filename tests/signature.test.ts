@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { GROUPES_MODULES } from "@/lib/navigation";
-import { TEXTE_SIGNATURE } from "@/components/coque/signature";
+import { texteSignature } from "@/components/coque/signature";
 
 /**
  * La signature de la plateforme — « Maria Suite — propulsé par Fiessou ERP » —
@@ -21,7 +21,7 @@ function sources(dossier: string): string[] {
 
 describe("signature de la plateforme", () => {
   it("dit « Maria Suite — propulsé par Fiessou ERP »", () => {
-    expect(TEXTE_SIGNATURE).toBe("Maria Suite — propulsé par Fiessou ERP");
+    expect(texteSignature()).toBe("Maria Suite — propulsé par Fiessou ERP");
   });
 
   it("n'apparaît dans aucun document imprimé de l'entreprise", () => {
@@ -29,7 +29,7 @@ describe("signature de la plateforme", () => {
     expect(fichiers.length).toBeGreaterThan(5);
     for (const f of fichiers) {
       const texte = readFileSync(f, "utf8");
-      expect(texte, f).not.toMatch(/Fiessou|SignatureMaria|TEXTE_SIGNATURE|propulsé par/);
+      expect(texte, f).not.toMatch(/Fiessou|SignatureMaria|texteSignature|propulsé par/);
     }
   });
 

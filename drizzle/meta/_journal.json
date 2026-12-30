@@ -1142,6 +1142,27 @@
       "when": 1798587429675,
       "tag": "0166_bilan_general",
       "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1798589475507,
+      "tag": "0167_magasins_chantier",
+      "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1798591115358,
+      "tag": "0168_identite_installation",
+      "breakpoints": true
+    },
+    {
+      "idx": 169,
+      "version": "7",
+      "when": 1798591200000,
+      "tag": "0169_acces_bilan",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,8 @@ import { categoriesVisibles } from "@/modules/validations/regles";
 import { IconeModule } from "./icone-module";
 import { MenuCompte } from "./menu-compte";
 import { RechercheGlobale } from "./recherche-globale";
+import { imageMarque } from "@/lib/marque";
+import { nomApplication, reglages } from "@/lib/reglages";
 
 interface Entree {
   href: string;
@@ -60,19 +62,19 @@ function Marque({ reduite = false }: { reduite?: boolean }) {
   return (
     <Link
       href="/accueil"
-      aria-label="MARIA GROUP — accueil"
+      aria-label={`${reglages().nomCourt} — accueil`}
       // Carte blanche, comme sur le modèle : le logo garde ses couleurs sur le bleu nuit.
       className={`group flex items-center gap-3 rounded-2xl bg-white shadow-[0_4px_14px_rgb(0_0_0/0.22)] ring-1 ring-or/30 outline-none transition-shadow hover:shadow-[0_6px_18px_rgb(0_0_0/0.28)] focus-visible:ring-2 focus-visible:ring-or ${
         reduite ? "size-11 justify-center" : "w-full px-3 py-2.5"
       }`}
     >
-      <Image src="/marque/icone-couleur-detouree.png" alt="" width={230} height={237} unoptimized className={`${reduite ? "size-8" : "size-9"} shrink-0`} />
+      <Image src={imageMarque("clair")} alt="" width={230} height={237} unoptimized className={`${reduite ? "size-8" : "size-9"} shrink-0 object-contain`} />
       {!reduite && (
         <span className="min-w-0 leading-tight">
-          <span className="block whitespace-nowrap text-[13px] font-bold tracking-[0.12em] text-nuit">MARIA GROUP</span>
+          <span className="block truncate text-[13px] font-bold tracking-[0.12em] text-nuit">{reglages().nomCourt}</span>
           <span className="mt-0.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-or-700">
             <span aria-hidden className="h-px w-3 bg-or" />
-            Maria Suite
+            {nomApplication()}
           </span>
         </span>
       )}
@@ -323,8 +325,8 @@ export function EnTete({
           <path d="M4 7h16M4 12h16M4 17h16" />
         </svg>
       </button>
-      <Link href="/accueil" aria-label="MARIA GROUP — accueil" className="shrink-0 lg:hidden">
-        <Image src="/marque/icone-couleur-detouree.png" alt="" width={230} height={237} unoptimized className="size-8" />
+      <Link href="/accueil" aria-label={`${reglages().nomCourt} — accueil`} className="shrink-0 lg:hidden">
+        <Image src={imageMarque("clair")} alt="" width={230} height={237} unoptimized className="size-8" />
       </Link>
 
       <div className="hidden min-w-0 shrink items-center md:flex">{contexte}</div>

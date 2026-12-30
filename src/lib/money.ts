@@ -10,11 +10,24 @@
  * arrondi une division. C'est exactement ce que ce module empêche.
  */
 
+import { reglages } from "./reglages";
+
 /** Nombre de décimales par devise (ISO 4217). */
 const EXPONENTS: Record<string, number> = {
   XOF: 0, // franc CFA — UEMOA
   XAF: 0, // franc CFA — CEMAC
   GNF: 0,
+  BIF: 0,
+  CLP: 0,
+  DJF: 0,
+  JPY: 0,
+  KMF: 0,
+  KRW: 0,
+  PYG: 0,
+  RWF: 0,
+  UGX: 0,
+  VND: 0,
+  TND: 3,
   EUR: 2,
   USD: 2,
 };
@@ -29,7 +42,7 @@ export function exponentOf(currency: string): number {
  */
 export function formatMoney(
   amount: number,
-  currency = "XOF",
+  currency = reglages().devise,
   locale = "fr-CI",
 ): string {
   const exponent = exponentOf(currency);

@@ -10,6 +10,7 @@ import { newId } from "@/lib/ids";
 
 import { CLASSE_BOUTON_PRINCIPAL, CLASSE_BOUTON_SECONDAIRE, CLASSE_CARTE } from "./chantiers";
 import type { DonneesEcran } from "./ecran";
+import { symboleDevise } from "@/lib/reglages";
 
 const fcfa = (n: number) => `${n.toLocaleString("fr-FR")} F`;
 
@@ -135,7 +136,7 @@ export function OngletBons({ donnees }: { donnees: DonneesEcran }) {
               </select>
             </label>
             <label className="block">
-              <span className="mb-1 block text-sm font-medium">Montant (F CFA)</span>
+              <span className="mb-1 block text-sm font-medium">Montant ({symboleDevise()})</span>
               <input name="montant" inputMode="numeric" required className={CLASSE_CHAMP} />
             </label>
             <label className="block">

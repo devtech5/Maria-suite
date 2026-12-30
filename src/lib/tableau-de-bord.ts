@@ -1,4 +1,5 @@
 import type { SoldeCompte } from "@/lib/comptabilite/etats";
+import { symboleDevise } from "@/lib/reglages";
 
 /**
  * Agrégation du tableau de bord.
@@ -187,7 +188,7 @@ export function alertes(
       source: "base",
       module: "Fiscalité",
       titre: fiscalite.paiementsEnRetard > 0 ? "Paiement de TVA en retard" : "TVA déclarée à payer",
-      detail: `${fiscalite.montantAPayer.toLocaleString("fr-FR")} FCFA dus à la DGI`,
+      detail: `${fiscalite.montantAPayer.toLocaleString("fr-FR")} ${symboleDevise()} dus à la DGI`,
       href: "/comptabilite/fiscalite",
       nombre: fiscalite.aPayer,
     });
@@ -201,7 +202,7 @@ export function alertes(
       source: "base",
       module: "Paie",
       titre: "Salaires validés non payés",
-      detail: `${paie.montantNonPaye.toLocaleString("fr-FR")} FCFA de nets à verser`,
+      detail: `${paie.montantNonPaye.toLocaleString("fr-FR")} ${symboleDevise()} de nets à verser`,
       href: "/paie",
       nombre: paie.salairesNonPayes,
     });
@@ -213,7 +214,7 @@ export function alertes(
       source: "base",
       module: "Paie",
       titre: paie.declarationsEchues > 0 ? "Versements CNPS ou impôt en retard" : "Versements CNPS et impôt à faire",
-      detail: `${paie.montantDeclarations.toLocaleString("fr-FR")} FCFA dus aux organismes`,
+      detail: `${paie.montantDeclarations.toLocaleString("fr-FR")} ${symboleDevise()} dus aux organismes`,
       href: "/paie",
       nombre: paie.declarationsDues,
     });
@@ -227,7 +228,7 @@ export function alertes(
       source: "base",
       module: "Achats",
       titre: "Factures fournisseurs échues",
-      detail: `${achats.montantEchu.toLocaleString("fr-FR")} FCFA dus et non payés`,
+      detail: `${achats.montantEchu.toLocaleString("fr-FR")} ${symboleDevise()} dus et non payés`,
       href: "/achats/dettes",
       nombre: achats.facturesEchues,
     });
@@ -294,7 +295,7 @@ export function alertes(
       source: "base",
       module: "Commercial",
       titre: "Factures impayées",
-      detail: `${facturation.montantEnRetard.toLocaleString("fr-FR")} FCFA en souffrance`,
+      detail: `${facturation.montantEnRetard.toLocaleString("fr-FR")} ${symboleDevise()} en souffrance`,
       href: "/commercial/factures",
       nombre: facturation.enRetard,
     });
@@ -337,7 +338,7 @@ export function alertes(
       source: "base",
       module: "Projets",
       titre: "Dépenses à approuver",
-      detail: `${depenses.montantAApprouver.toLocaleString("fr-FR")} FCFA en attente de décision`,
+      detail: `${depenses.montantAApprouver.toLocaleString("fr-FR")} ${symboleDevise()} en attente de décision`,
       href: "/projets/depenses",
       nombre: depenses.aApprouver,
     });
@@ -411,7 +412,7 @@ export function alertes(
       source: "base",
       module: "Trésorerie",
       titre: "Avances non soldées",
-      detail: `${tresorerie.montantAvancesEchues.toLocaleString("fr-FR")} FCFA à récupérer ou justifier`,
+      detail: `${tresorerie.montantAvancesEchues.toLocaleString("fr-FR")} ${symboleDevise()} à récupérer ou justifier`,
       href: "/tresorerie/caisse",
       nombre: tresorerie.avancesEchues,
     });

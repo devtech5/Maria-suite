@@ -36,7 +36,7 @@ const HOSTINGER: Reglages = {
   smtpSecurise: true,
   motDePasse: "boite",
   conseil:
-    "Saisissez le mot de passe de votre boîte @maria-groupe.com. Oublié ? L'administrateur le réinitialise dans hPanel (E-mails › Comptes de messagerie).",
+    "Saisissez le mot de passe de votre boîte professionnelle. Oublié ? L'administrateur le réinitialise dans hPanel (E-mails › Comptes de messagerie).",
 };
 
 const GMAIL: Reglages = {

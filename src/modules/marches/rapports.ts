@@ -7,6 +7,7 @@ import { divideMoney } from "@/lib/money";
 import { jourIso, type DefinitionRapport } from "@/lib/rapports/types";
 
 import { ETATS_CONVENTION, etatConvention, STATUTS_SOUMISSION, TYPES_MARCHE, type StatutSoumission } from "./calcul";
+import { FUSEAU_SQL } from "@/lib/fuseau-sql";
 
 const SENS: Record<string, string> = { client: "Client", fournisseur: "Fournisseur", partenariat: "Partenariat" };
 
@@ -37,7 +38,7 @@ export const RAPPORTS_MARCHES: DefinitionRapport[] = [
                coalesce(sum(s.montant_propose) filter (where s.statut = 'gagnee'), 0) as gagne
         from soumissions s
         where s.organization_id = ${organizationId} and s.deleted_at is null and s.deposee_le is not null
-          and (s.deposee_le at time zone 'Africa/Abidjan')::date between ${du}::date and ${au}::date
+          and (s.deposee_le at time zone ${FUSEAU_SQL})::date between ${du}::date and ${au}::date
         group by s.type
         order by count(*) desc
       `);
@@ -88,11 +89,11 @@ export const RAPPORTS_MARCHES: DefinitionRapport[] = [
         caution: string;
       }>(sql`
         select s.numero, s.intitule, s.autorite, s.statut,
-               (s.deposee_le at time zone 'Africa/Abidjan')::date as deposee_le, s.caution
+               (s.deposee_le at time zone ${FUSEAU_SQL})::date as deposee_le, s.caution
         from soumissions s
         where s.organization_id = ${organizationId} and s.deleted_at is null
           and s.caution > 0 and not s.caution_restituee
-          and s.deposee_le is not null and (s.deposee_le at time zone 'Africa/Abidjan')::date <= ${au}::date
+          and s.deposee_le is not null and (s.deposee_le at time zone ${FUSEAU_SQL})::date <= ${au}::date
         order by s.deposee_le, s.numero
       `);
       return {

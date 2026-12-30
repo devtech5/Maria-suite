@@ -23,6 +23,7 @@ import {
   type Decompte,
 } from "./situations-regles";
 import { conditionsSituations, situationsTravaux } from "./situations-schema";
+import { fuseauEntreprise } from "@/lib/reglages";
 
 const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -145,7 +146,7 @@ export async function etablirSituationPour(organizationId: string, userId: strin
     const rang = (derniere?.rang ?? 0) + 1;
 
     const [o] = await tx.select({ fuseau: organizations.timezone }).from(organizations).where(eq(organizations.id, organizationId));
-    const annee = jourLocal(new Date(), o?.fuseau ?? "Africa/Abidjan").slice(0, 4);
+    const annee = jourLocal(new Date(), o?.fuseau ?? fuseauEntreprise()).slice(0, 4);
     const numero = await prochainNumero(tx, organizationId, { cle: "situation_travaux", prefix: `${PREFIXE_SITUATION}-${annee}-`, padding: 5, periode: annee });
     const id = newId();
     await tx.insert(situationsTravaux).values({

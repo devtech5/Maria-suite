@@ -6,6 +6,7 @@ import { Retour, useOperation } from "@/components/ui/operations";
 import { Pastille, type TonPastille } from "@/components/ui/primitives";
 import { examinerReleve, signerPreuves } from "@/modules/projets/terrain-actions";
 import { LIBELLE_PREUVE, LIBELLE_STATUT_RELEVE, lienCarte, libellePosition, type NaturePreuve, type StatutReleve } from "@/modules/projets/terrain-regles";
+import { dateLocale } from "@/lib/reglages";
 
 export interface ReleveAffiche {
   id: string;
@@ -27,7 +28,7 @@ export interface ReleveAffiche {
 
 const TON: Record<StatutReleve, TonPastille> = { soumis: "alerte", valide: "valide", a_refaire: "danger" };
 
-const HEURE = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const HEURE = dateLocale({ dateStyle: "medium", timeStyle: "short" });
 
 /**
  * Les relevés d'un projet, avec leurs preuves et leur position, et — pour

@@ -16,6 +16,7 @@ import {
 } from "@/modules/parc-informatique/actions";
 import { CATEGORIES_EQUIPEMENT, masquerCle } from "@/modules/parc-informatique/calcul";
 import { Fenetre } from "@/components/ui/fenetre";
+import { symboleDevise } from "@/lib/reglages";
 
 export interface OptionUtilisateur {
   id: string;
@@ -152,7 +153,7 @@ export function FormulaireNouvelEquipement({ utilisateurs }: { utilisateurs: Opt
             <Champ libelle="Date d'achat">
               <input name="dateAcquisition" type="date" className={`${CLASSE_CHAMP} chiffres`} />
             </Champ>
-            <Champ libelle="Valeur d'achat (FCFA)">
+            <Champ libelle={`Valeur d'achat (${symboleDevise()})`}>
               <input name="valeurAcquisition" inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
             </Champ>
             <Champ libelle="Fin de garantie" precision="Une alerte prévient avant d'en sortir.">
@@ -250,7 +251,7 @@ export function FormulaireLicence({ fournisseurs }: { fournisseurs: { id: string
             <Champ libelle={type === "abonnement" ? "Fin d'abonnement" : "Fin du support (facultatif)"}>
               <input name="expireLe" type="date" required={type === "abonnement"} className={`${CLASSE_CHAMP} chiffres`} />
             </Champ>
-            <Champ libelle="Coût (FCFA)">
+            <Champ libelle={`Coût (${symboleDevise()})`}>
               <input name="cout" inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
             </Champ>
             <Champ libelle="Fournisseur">

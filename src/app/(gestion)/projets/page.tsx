@@ -2,11 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { BarreAvancement } from "@/components/projets/avancement";
-import { FormulaireRepliable } from "@/components/ui/operations";
 import {
   CarteIndicateur,
-  Champ,
-  CLASSE_CHAMP,
   EnTetePage,
   EtatVide,
   Pastille,
@@ -17,11 +14,15 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt, fmtCompact, fmtEntier } from "@/lib/format";
 import { correspond, dansPeriode, lireFiltresListe } from "@/lib/recherche";
-import { creerProjet } from "@/modules/projets/actions";
+import { anneeChoisie, anneesProposees, mentionAnnee, projetClos, projetDansAnnee, repriseProjet } from "@/modules/projets/annees";
 import { LIBELLE_STATUT_PROJET, tauxReussitePortefeuille } from "@/modules/projets/calcul";
+import { aujourdhuiLocal } from "@/modules/projets/journal";
 import { listerProjets, membresActifs } from "@/modules/projets/requetes";
 import type { StatutProjet } from "@/modules/projets/schema";
 import { listerTiers } from "@/modules/tiers/requetes";
+
+import { FormulaireProjet } from "./formulaire-projet";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Projets" };
 
@@ -39,21 +40,31 @@ const TON: Record<StatutProjet, TonPastille> = {
  */
 export default async function PageProjets({ searchParams }: PageProps<"/projets">) {
   const session = await exigerEntreprise();
-  const filtres = lireFiltresListe(await searchParams);
-  const [projets, gerer, membres, clients] = await Promise.all([
+  const parametres = await searchParams;
+  const filtres = lireFiltresListe(parametres);
+  const [portefeuilleComplet, gerer, membres, clients] = await Promise.all([
     listerProjets(session.organizationId),
     peut("projet.gerer"),
     membresActifs(session.organizationId),
     listerTiers(session.organizationId, "client"),
   ]);
 
+  const aujourdhui = aujourdhuiLocal();
+  const anneeEnCours = Number(aujourdhui.slice(0, 4));
+  const annees = anneesProposees(portefeuilleComplet, anneeEnCours);
+  const annee = anneeChoisie(parametres.annee, annees, anneeEnCours, filtres.actif);
+  const projets = annee === "toutes" ? portefeuilleComplet : portefeuilleComplet.filter((p) => projetDansAnnee(p, annee, anneeEnCours));
+  const modele = (gerer && portefeuilleComplet.find((p) => p.id === parametres.modele)) || null;
+  const lienAnnee = (a: number | "toutes") => `/projets?${new URLSearchParams({ annee: String(a), ...(filtres.q ? { q: filtres.q } : {}) })}`;
+
   const actifs = projets.filter((p) => p.statut === "en_cours" || p.statut === "preparation");
   const engage = actifs.reduce((s, p) => s + p.suivi.engage, 0);
-  const enAttente = projets.reduce((s, p) => s + p.suivi.enAttente, 0);
+  // Une demande attend sa signature quelle que soit l'année affichée.
+  const enAttente = portefeuilleComplet.reduce((s, p) => s + p.suivi.enAttente, 0);
   const depasses = actifs.filter((p) => p.suivi.reste !== null && p.suivi.reste < 0).length;
   const resultatCumule = projets.filter((p) => p.statut !== "annule").reduce((s, p) => s + p.bilan.resultat, 0);
   const portefeuille = tauxReussitePortefeuille(projets);
-  // Les indicateurs portent sur tout le portefeuille ; seules les cartes suivent la recherche.
+  // Les indicateurs portent sur les projets de l'année choisie ; seules les cartes suivent la recherche.
   const affiches = projets.filter(
     (p) =>
       correspond(filtres.q, [p.code, p.nom, p.client, p.responsable, p.description]) && dansPeriode(p.debut, filtres.periode),
@@ -67,73 +78,45 @@ export default async function PageProjets({ searchParams }: PageProps<"/projets"
         actions={
           gerer ? (
             <div className="flex flex-col items-end gap-2">
-              <FormulaireRepliable libelle="Nouveau projet" titre="Nouveau projet" presentation="ample" action={creerProjet}>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  <Champ libelle="Nom du projet">
-                    <input name="nom" required placeholder="Ouverture boutique Yopougon" className={CLASSE_CHAMP} />
-                  </Champ>
-                  <Champ libelle="Responsable" precision="Il suit le projet et en rend compte.">
-                    <select name="responsableUserId" className={CLASSE_CHAMP}>
-                      <option value="">Non affecté</option>
-                      {membres.map((m) => (
-                        <option key={m.userId} value={m.userId}>
-                          {m.nom}
-                        </option>
-                      ))}
-                    </select>
-                  </Champ>
-                  <Champ libelle="Client (facultatif)">
-                    <select name="clientId" className={CLASSE_CHAMP}>
-                      <option value="">Projet interne</option>
-                      {clients.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.nom}
-                        </option>
-                      ))}
-                    </select>
-                  </Champ>
-                  <Champ libelle="Budget TTC" precision="Vide : pas de plafond.">
-                    <input name="budget" inputMode="numeric" placeholder="2 500 000" className={`${CLASSE_CHAMP} chiffres`} />
-                  </Champ>
-                  <Champ libelle="Prix de vente HT" precision="Ce que le client paiera. Vide : projet interne.">
-                    <input name="prixVente" inputMode="numeric" placeholder="3 200 000" className={`${CLASSE_CHAMP} chiffres`} />
-                  </Champ>
-                  <Champ libelle="Début">
-                    <input name="debut" type="date" className={CLASSE_CHAMP} />
-                  </Champ>
-                  <Champ libelle="Fin prévue">
-                    <input name="fin" type="date" className={CLASSE_CHAMP} />
-                  </Champ>
-                  <div className="sm:col-span-2 lg:col-span-3">
-                    <Champ libelle="Description">
-                      <textarea name="description" rows={2} className={`${CLASSE_CHAMP} h-auto py-2`} />
-                    </Champ>
-                  </div>
-                </div>
-              </FormulaireRepliable>
+              <FormulaireProjet membres={membres} clients={clients} modele={modele} aujourdhui={aujourdhui} />
             </div>
           ) : undefined
         }
       />
 
-      {projets.length === 0 ? (
+      {portefeuilleComplet.length === 0 ? (
         <EtatVide
           titre="Aucun projet"
           message="Un projet regroupe des dépenses : un chantier, une ouverture de boutique, un aménagement. Chaque achat s'y rattache avec sa preuve."
         />
       ) : (
         <>
+          <nav aria-label="Année des projets" className="mb-4 flex flex-wrap items-center gap-2">
+            {[...annees, "toutes" as const].map((a) => (
+              <Link
+                key={a}
+                href={lienAnnee(a)}
+                aria-current={a === annee ? "page" : undefined}
+                className={`h-cible inline-flex items-center rounded-lg border px-3.5 text-sm font-semibold ${
+                  a === annee ? "border-marque-600 bg-marque-600 text-white" : "border-[var(--filet)] bg-[var(--surface)] hover:bg-[var(--surface-creuse)]"
+                }`}
+              >
+                {a === "toutes" ? "Toutes les années" : a}
+              </Link>
+            ))}
+          </nav>
+
           <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4 max-xl:[&>*:last-child:nth-child(odd)]:col-span-2">
             <CarteIndicateur
               libelle="Projets actifs"
               valeur={fmtEntier(actifs.length)}
-              precision={`${projets.length} au total${depasses > 0 ? ` · ${depasses} hors budget` : ""}`}
+              precision={`${projets.length} ${annee === "toutes" ? "au total" : `en ${annee}`}${depasses > 0 ? ` · ${depasses} hors budget` : ""}`}
               ton={depasses > 0 ? "alerte" : "neutre"}
             />
             <CarteIndicateur
               libelle={resultatCumule >= 0 ? "Résultat à date : bénéfice" : "Résultat à date : perte"}
               valeur={`${resultatCumule < 0 ? "− " : ""}${fmtCompact(Math.abs(resultatCumule))}`}
-              unite="FCFA"
+              unite={symboleDevise()}
               ton={resultatCumule >= 0 ? "valide" : "danger"}
               precision={`Facturé moins coûts engagés, HT · ${fmtCompact(engage)} F engagés sur les projets actifs`}
             />
@@ -151,7 +134,7 @@ export default async function PageProjets({ searchParams }: PageProps<"/projets"
             <CarteIndicateur
               libelle="Demandes à approuver"
               valeur={fmtCompact(enAttente)}
-              unite="FCFA"
+              unite={symboleDevise()}
               ton={enAttente > 0 ? "alerte" : "valide"}
             />
 
@@ -165,12 +148,18 @@ export default async function PageProjets({ searchParams }: PageProps<"/projets"
             resultats={filtres.actif ? `${fmtEntier(affiches.length)} sur ${fmtEntier(projets.length)}` : undefined}
           />
 
-          {affiches.length === 0 ? (
+          {projets.length === 0 && annee !== "toutes" ? (
+            <EtatVide
+              titre={`Aucun projet en ${annee}`}
+              message={annee >= anneeEnCours ? "Tous vos projets sont terminés ou annulés : retrouvez-les dans leur année." : "Choisissez une autre année."}
+            />
+          ) : affiches.length === 0 ? (
             <EtatVide titre="Aucun projet ne répond" message="Élargissez la période ou retirez un mot de la recherche." />
           ) : (
             <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
               {affiches.map((p) => {
                 const taux = p.suivi.taux ?? 0;
+                const mention = annee === "toutes" ? null : mentionAnnee(p, annee, anneeEnCours);
                 return (
                   <li key={p.id}>
                     <Link
@@ -185,7 +174,10 @@ export default async function PageProjets({ searchParams }: PageProps<"/projets"
                           </p>
                           <p className="truncate text-sm font-semibold">{p.nom}</p>
                         </div>
-                        <Pastille ton={TON[p.statut]}>{LIBELLE_STATUT_PROJET[p.statut]}</Pastille>
+                        <span className="flex shrink-0 flex-col items-end gap-1">
+                          <Pastille ton={TON[p.statut]}>{LIBELLE_STATUT_PROJET[p.statut]}</Pastille>
+                          {mention && <span className="text-xs font-semibold text-marque-600">{mention}</span>}
+                        </span>
                       </div>
                       <p className="mt-1 text-xs text-[var(--encre-douce)]">
                         {p.responsable ? `Responsable : ${p.responsable}` : "Non affecté"} · {p.depenses} dépense
@@ -257,6 +249,14 @@ export default async function PageProjets({ searchParams }: PageProps<"/projets"
                         <p className="mt-2 text-xs font-medium text-alerte-600">{fmt(p.suivi.enAttente)} F en attente d&apos;approbation</p>
                       )}
                     </Link>
+                    {gerer && projetClos(p.statut) && (
+                      <Link
+                        href={`/projets?annee=${repriseProjet(p, aujourdhui).annee}&modele=${p.id}`}
+                        className="mt-1 inline-flex min-h-9 items-center px-1 text-sm font-semibold text-marque-600 hover:underline"
+                      >
+                        Créer un projet {repriseProjet(p, aujourdhui).annee} à partir de celui-ci →
+                      </Link>
+                    )}
                   </li>
                 );
               })}

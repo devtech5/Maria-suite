@@ -17,11 +17,12 @@ import { listerEcheances, listerInterventions } from "@/modules/actifs/requetes"
 import { salariesEnPoste } from "@/modules/personnes/requetes";
 import { CATEGORIES_EQUIPEMENT } from "@/modules/parc-informatique/calcul";
 import { equipementDe, listerLicences } from "@/modules/parc-informatique/requetes";
+import { dateLocale, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Équipement informatique" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ day: "2-digit", month: "2-digit", year: "numeric" });
 
 /** Fiche d'un équipement : fiche technique, utilisateur, pannes, garantie, licences installées. */
 export default async function PageEquipement({ params }: { params: Promise<{ id: string }> }) {
@@ -74,8 +75,8 @@ export default async function PageEquipement({ params }: { params: Promise<{ id:
       </header>
 
       <section className="mb-6 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
-        <CarteIndicateur libelle="Valeur d'achat" valeur={fmtCompact(equipement.valeurAcquisition)} unite="FCFA" precision={equipement.dateAcquisition ? `Acheté le ${JOUR.format(new Date(`${equipement.dateAcquisition}T12:00:00Z`))}` : "Date d'achat inconnue"} />
-        <CarteIndicateur libelle="Réparations" valeur={fmtCompact(equipement.coutMaintenance)} unite="FCFA" precision={`${equipement.interventions} intervention${equipement.interventions > 1 ? "s" : ""}`} />
+        <CarteIndicateur libelle="Valeur d'achat" valeur={fmtCompact(equipement.valeurAcquisition)} unite={symboleDevise()} precision={equipement.dateAcquisition ? `Acheté le ${JOUR.format(new Date(`${equipement.dateAcquisition}T12:00:00Z`))}` : "Date d'achat inconnue"} />
+        <CarteIndicateur libelle="Réparations" valeur={fmtCompact(equipement.coutMaintenance)} unite={symboleDevise()} precision={`${equipement.interventions} intervention${equipement.interventions > 1 ? "s" : ""}`} />
         <CarteIndicateur libelle="Garantie" valeur={equipement.garantie ? (equipement.garantie.gravite === "depassee" ? "Échue" : "En cours") : "—"} ton={equipement.garantie?.gravite === "depassee" ? "alerte" : undefined} precision={equipement.garantie?.echeanceLe ?? "Non renseignée"} />
         <CarteIndicateur libelle="Licences installées" valeur={String(installees.length)} precision="Logiciels sous licence" />
       </section>

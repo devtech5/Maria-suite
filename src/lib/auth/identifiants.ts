@@ -1,3 +1,5 @@
+import { adressesException, domainesTexte, nomApplication, reglages } from "../reglages";
+
 /**
  * Règles d'identifiants : adresse e-mail et mot de passe.
  *
@@ -21,20 +23,27 @@ export function normaliserEmail(saisie: string): string | null {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? email : null;
 }
 
-/** Propriétaire et super administrateur du logiciel : la seule adresse Gmail admise. */
+/** Propriétaire et super administrateur de l'installation de MARIA GROUP : la seule adresse Gmail admise. */
 export const ADRESSE_PROPRIETAIRE = "michael.kadio05@gmail.com";
 
-/** Domaine des adresses du personnel de MARIA GROUP. */
-export const DOMAINE_AUTORISE = "maria-groupe.com";
+/** Refus d'une adresse, avec les domaines réglés dans « Entreprise ». */
+export const motifAdresseRefusee = () => `Seules les adresses ${domainesTexte()} ont accès à ${nomApplication()}.`;
 
-export const MOTIF_ADRESSE_REFUSEE =
-  `Seules les adresses @${DOMAINE_AUTORISE} ont accès à Maria Suite.`;
+/** Vrai si l'adresse est EXACTEMENT dans un des domaines de l'entreprise. */
+function duDomaine(adresse: string): boolean {
+  const [locale, domaine, ...reste] = adresse.split("@");
+  return reste.length === 0 && locale.length > 0 && !!domaine && reglages().domaines.includes(domaine);
+}
 
 /**
  * Vrai pour une adresse admise sur la plateforme : celle du propriétaire, ou
- * une adresse du domaine `maria-groupe.com` — le domaine exact, pas un
- * sous-domaine ni un domaine qui s'en approche (`maria-groupe.com.ci`,
- * `faux-maria-groupe.com`).
+ * une adresse d'un domaine de l'entreprise (`reglages().domaines`, pour MARIA
+ * GROUP `maria-groupe.com`) — le domaine exact, pas un sous-domaine ni un
+ * domaine qui s'en approche (`maria-groupe.com.ci`, `faux-maria-groupe.com`).
+ *
+ * L'adresse du propriétaire vient de la base (`adressesException`) ; la
+ * constante ne vaut que chez MARIA GROUP, jamais sur l'installation d'un
+ * autre client.
  *
  * Règle d'accès, pas seulement d'inscription : la connexion, la session en
  * cours, l'invitation, la réinitialisation et l'installation l'appliquent.
@@ -43,24 +52,21 @@ export const MOTIF_ADRESSE_REFUSEE =
 export function adresseAutorisee(email: string | null | undefined): boolean {
   if (!email) return false;
   const adresse = email.trim().toLowerCase();
-  if (adresse === ADRESSE_PROPRIETAIRE) return true;
-  const [locale, domaine, ...reste] = adresse.split("@");
-  return reste.length === 0 && locale.length > 0 && domaine === DOMAINE_AUTORISE;
+  if (reglages().marque === "maria" && adresse === ADRESSE_PROPRIETAIRE) return true;
+  return adressesException().includes(adresse) || duDomaine(adresse);
 }
 
 /**
- * Adresse e-mail PROFESSIONNELLE d'un collaborateur : le domaine
- * `maria-groupe.com` seul, sans l'exception du propriétaire. Rend l'adresse
+ * Adresse e-mail PROFESSIONNELLE d'un collaborateur : un domaine de
+ * l'entreprise seul, sans l'exception du propriétaire. Rend l'adresse
  * normalisée, ou `null` si elle n'en est pas une.
  */
 export function emailProfessionnelNormalise(saisie: string): string | null {
   const adresse = normaliserEmail(saisie);
-  if (!adresse) return null;
-  const [locale, domaine, ...reste] = adresse.split("@");
-  return reste.length === 0 && locale.length > 0 && domaine === DOMAINE_AUTORISE ? adresse : null;
+  return adresse && duDomaine(adresse) ? adresse : null;
 }
 
-export const MOTIF_EMAIL_PROFESSIONNEL = `L'adresse professionnelle se termine par @${DOMAINE_AUTORISE}.`;
+export const motifEmailProfessionnel = () => `L'adresse professionnelle se termine par ${domainesTexte()}.`;
 
 export const LONGUEUR_MIN_MOT_DE_PASSE = 8;
 /** Au-delà, Argon2 travaille pour rien et une requête devient une arme. */

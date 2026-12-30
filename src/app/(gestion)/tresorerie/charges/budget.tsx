@@ -6,6 +6,7 @@ import { Retour, useOperation } from "@/components/ui/operations";
 import { fmt } from "@/lib/format";
 import { definirBudget } from "@/modules/tresorerie/actions-charges";
 import { Fenetre } from "@/components/ui/fenetre";
+import { symboleDevise } from "@/lib/reglages";
 
 /**
  * Enveloppe mensuelle d'une famille, modifiable sur place par qui gère les
@@ -40,14 +41,14 @@ export function CelluleBudget({ famille, budget, modifiable }: { famille: string
       className="space-y-4 px-5 py-4"
     >
       <label className="block">
-        <span className="mb-1 block text-xs font-semibold text-[var(--encre-faible)]">Budget mensuel (FCFA) — vider le champ retire l&apos;enveloppe</span>
+        <span className="mb-1 block text-xs font-semibold text-[var(--encre-faible)]">Budget mensuel ({symboleDevise()}) — vider le champ retire l&apos;enveloppe</span>
       <input
         name="montant"
         autoFocus
         inputMode="numeric"
         defaultValue={budget ? String(budget) : ""}
         placeholder="0"
-        aria-label="Budget mensuel en FCFA"
+        aria-label={`Budget mensuel en ${symboleDevise()}`}
         onKeyDown={(e) => e.key === "Escape" && setEdition(false)}
         className="chiffres h-cible w-full rounded-lg border border-[var(--filet)] bg-[var(--fond)] px-3 text-right text-sm outline-none focus:border-marque-500"
       />

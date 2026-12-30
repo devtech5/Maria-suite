@@ -3,6 +3,7 @@ import { FormulaireRepliable } from "@/components/ui/operations";
 import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
 import { demanderDepense } from "@/modules/projets/actions";
 import { CATEGORIES_DEPENSE } from "@/modules/projets/calcul";
+import { tauxTvaTexte } from "@/lib/reglages";
 
 /**
  * Demande de dépense. Le devis du fournisseur se joint dès la demande :
@@ -82,7 +83,7 @@ export function FormulaireDepense({
         </div>
         <label className="flex items-center gap-2 self-end pb-2 text-sm">
           <input name="avecTva" type="checkbox" />
-          Facture normalisée avec TVA 18 % (récupérable)
+          Facture normalisée avec TVA {tauxTvaTexte()} % (récupérable)
         </label>
       </div>
     </FormulaireRepliable>

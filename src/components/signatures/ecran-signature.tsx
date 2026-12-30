@@ -11,9 +11,10 @@ import { ZONES, type Zone } from "@/modules/documents/signatures/regles";
 import { Marque, MarquesDePage, styleZone, TexteZone } from "./marque";
 import { PagesPdf } from "./pages-pdf";
 import { SaisirSignature, type Pose } from "./saisir-signature";
+import { dateLocale } from "@/lib/reglages";
 
-const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Abidjan" });
-const JOUR_COURT = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ day: "numeric", month: "long", year: "numeric" });
+const JOUR_COURT = dateLocale({ dateStyle: "short" });
 
 const AVIS: Record<Empechement, { titre: string; texte: string }> = {
   signe: { titre: "Vous avez signé", texte: "Votre signature est enregistrée. L'exemplaire complet s'ouvrira ici, à cette même adresse, dès que tous auront signé." },

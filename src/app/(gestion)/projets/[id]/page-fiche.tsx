@@ -15,10 +15,11 @@ import { FICHES, LIBELLE_METEO, LIBELLE_SENS_MATERIEL, LIBELLE_STATUT_JOURNAL, a
 import { ajouterJours } from "@/modules/presences/calcul";
 
 import { OngletsChantier } from "./onglets";
+import { dateLocale } from "@/lib/reglages";
 
 const DATE = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const COURT = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const HORODATE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" });
+const HORODATE = dateLocale({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 const TON: Record<StatutJournal, "neutre" | "marque" | "valide" | "alerte"> = { brouillon: "neutre", soumis: "marque", valide: "valide", a_reprendre: "alerte" };
 

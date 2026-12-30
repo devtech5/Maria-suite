@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 
 import { SynchroTheme } from "@/components/coque/bascule-theme";
+import { imageMarque } from "@/lib/marque";
 import { SignatureMaria } from "@/components/coque/signature";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { connexionPrecedente } from "@/lib/auth/session";
@@ -13,6 +14,7 @@ import { ACCUEIL, destinationApresConnexion, TABLEAU_DE_BORD } from "@/lib/navig
 import { composer, tableauVide } from "@/modules/tableaux/composition";
 
 import { Passage } from "./passage";
+import { reglages } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Bienvenue" };
 
@@ -48,7 +50,7 @@ export default async function PageBienvenue({ searchParams }: PageProps<"/bienve
       <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-nuit-profond to-transparent" />
 
       <div className="bienvenue-entree relative flex w-full max-w-2xl flex-1 flex-col items-center justify-center">
-        <Image src="/marque/icone-blanc-or-detouree.png" alt="MARIA GROUP" width={230} height={237} loading="eager" unoptimized className="size-20 object-contain sm:size-24" />
+        <Image src={imageMarque("sombre")} alt={reglages().nomCourt} width={230} height={237} loading="eager" unoptimized className="size-20 object-contain sm:size-24" />
         <h1 className="mt-8 text-balance break-words text-3xl font-bold tracking-tight sm:text-5xl">{titre}</h1>
         <p className="mt-4 text-balance text-base text-white/85 sm:text-lg">{message}</p>
         <Passage destination={destination} />

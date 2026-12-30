@@ -39,9 +39,15 @@ import {
   type MoyenReglementPiece,
   type NaturePiece,
 } from "./schema";
+import { tauxTvaDefaut } from "@/lib/reglages";
 
 /** Valeurs retenues pour une ligne libre, sans article. */
-const DEFAUTS = { tauxTva: 1800, compteVente: "706" };
+const DEFAUTS = {
+  /** Le taux de l'entreprise, lu à chaque pièce. */
+  get tauxTva() {
+    return tauxTvaDefaut();
+  },
+  compteVente: "706" };
 
 export interface LigneDemandee {
   articleId: string | null;

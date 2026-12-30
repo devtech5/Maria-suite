@@ -5,9 +5,10 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { divideMoney } from "@/lib/money";
 import type { DefinitionRapport } from "@/lib/rapports/types";
+import { FUSEAU_SQL } from "@/lib/fuseau-sql";
 
 /** Les mouvements se datent à l'heure d'Abidjan, comme les ventes. */
-const JOUR_MOUVEMENT = sql`(m.effectue_le at time zone 'Africa/Abidjan')::date`;
+const JOUR_MOUVEMENT = sql`(m.effectue_le at time zone ${FUSEAU_SQL})::date`;
 
 export const RAPPORTS_STOCK: DefinitionRapport[] = [
   {

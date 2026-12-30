@@ -8,6 +8,7 @@ import { confirmer } from "@/components/ui/dialogues";
 import { ecrireEnSalle, entrerDansLaSalle, quitterLaSalle, reagirEnSalle, signalerPresence, terminerDepuisLaSalle, type Jetons } from "@/modules/meeting/actions";
 import { PAS_SIGNAL_MS, REACTIONS, REACTION_MS, adresseFlux, cheminFlux, colonnesMosaique, lienDeSalle } from "@/modules/meeting/calcul";
 import type { MessageSalle, ParticipantVue } from "@/modules/meeting/requetes";
+import { nomApplication } from "@/lib/reglages";
 
 /**
  * Salle de réunion.
@@ -843,7 +844,7 @@ function SalleOuverte({
                   <button type="button" onClick={copier} className="mt-2 flex items-center gap-2 rounded-full px-3 py-1.5 font-medium text-[#1a73e8] hover:bg-[#e8f0fe]">
                     <Icone nom="lien" className="size-4" /> {copie ? "Lien copié" : "Copier le lien"}
                   </button>
-                  <p className="mt-1 text-xs text-[#5f6368]">Seuls les invités, connectés à Maria Suite, peuvent entrer.</p>
+                  <p className="mt-1 text-xs text-[#5f6368]">Seuls les invités, connectés à {nomApplication()}, peuvent entrer.</p>
                   {!lienActif && <p className="mt-2 rounded-lg bg-[#fef7e0] px-3 py-2 text-xs text-[#b06000]">Lien désactivé : personne d&apos;autre n&apos;entre tant qu&apos;il n&apos;est pas réactivé.</p>}
                 </div>
                 {pilote && (

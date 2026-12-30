@@ -1,10 +1,11 @@
 import { referenceVisa, type CaseImprimee } from "@/modules/documents/visas/regles";
 
 import { Marque } from "./marque";
+import { dateLocale } from "@/lib/reglages";
 
-const MOMENT = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const MOMENT = dateLocale({ dateStyle: "short", timeStyle: "short" });
 
-const JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ dateStyle: "short" });
 
 /** Le tracé et ses preuves, dans une case ; rien si elle n'est pas signée, ou plus valable. */
 export function ZoneVisa({ c, className = "min-h-0 flex-1" }: { c: CaseImprimee | undefined; className?: string }) {

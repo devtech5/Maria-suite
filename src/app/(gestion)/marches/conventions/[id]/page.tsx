@@ -13,6 +13,7 @@ import { ajouterAvenant, joindreConvention, resilierConvention } from "@/modules
 import { ETATS_CONVENTION } from "@/modules/marches/calcul";
 import { listerConventions } from "@/modules/marches/creation";
 import { suitesDe } from "@/modules/marches/suites";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Convention" };
 
@@ -64,7 +65,7 @@ export default async function PageConvention({ params }: { params: Promise<{ id:
         <CarteIndicateur libelle="Début" valeur={date(c.debut)} precision={c.reconductionTacite ? "Reconduction tacite" : "Sans reconduction"} />
         <CarteIndicateur libelle="Fin effective" valeur={c.finEffective ? date(c.finEffective) : "Indéterminée"} ton={c.etat === "a_renouveler" ? "alerte" : c.etat === "expiree" ? "danger" : undefined} precision={c.jours !== null && c.etat !== "a_venir" ? (c.jours >= 0 ? `Dans ${c.jours} jours` : `Depuis ${-c.jours} jours`) : "—"} />
         <CarteIndicateur libelle="Préavis" valeur={`${c.preavisJours} j`} precision="Pour dénoncer ou renégocier" />
-        <CarteIndicateur libelle="Montant" valeur={c.montantEffectif !== null ? fmtCompact(c.montantEffectif) : "—"} unite="FCFA" precision={c.montant !== c.montantEffectif ? `Initial ${fmt(c.montant ?? 0)} F` : "Annuel ou plafond"} />
+        <CarteIndicateur libelle="Montant" valeur={c.montantEffectif !== null ? fmtCompact(c.montantEffectif) : "—"} unite={symboleDevise()} precision={c.montant !== c.montantEffectif ? `Initial ${fmt(c.montant ?? 0)} F` : "Annuel ou plafond"} />
       </section>
 
       {(executable || suites.projet || suites.devis) && (

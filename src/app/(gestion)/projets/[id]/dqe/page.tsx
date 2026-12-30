@@ -18,6 +18,7 @@ import { UNITES, fmtQuantite, tauxMargeBp, type Lot, type Unite } from "@/module
 import { projets } from "@/modules/projets/schema";
 import { tiers } from "@/modules/tiers/schema";
 import { OngletsChantier } from "../onglets";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "DQE" };
 
@@ -363,7 +364,7 @@ export default async function PageDqe({ params, searchParams }: PageProps<"/proj
               </div>
               <p className="self-end text-sm break-inside-avoid">
                 Arrêté le présent devis quantitatif et estimatif à la somme de <strong>{montantEnLettres(dqe.totalTtc)}</strong> toutes taxes comprises (
-                <span className="chiffres">{fmt(dqe.totalTtc)} F CFA TTC</span>).
+                <span className="chiffres">{fmt(dqe.totalTtc)} {symboleDevise()} TTC</span>).
               </p>
             </div>
           )}

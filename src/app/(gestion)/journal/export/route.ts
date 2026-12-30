@@ -5,19 +5,18 @@ import { appareil, categorieAction, CATEGORIES, libelleAction, moduleAction, res
 import { acteursJournal, lireJournal } from "@/lib/journal-requetes";
 
 import { lireFiltres } from "../filtres";
+import { dateLocale } from "@/lib/reglages";
 
 /** Plafond d'un export : au-delà, resserrer la période. */
 const LIGNES_MAX = 20_000;
 
-const MOMENT = new Intl.DateTimeFormat("fr-FR", {
+const MOMENT = dateLocale({
   day: "2-digit",
   month: "2-digit",
   year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
-  second: "2-digit",
-  timeZone: "Africa/Abidjan",
-});
+  second: "2-digit" });
 
 /** Cellule CSV : guillemets doublés, et pas de formule — un « = » en tête s'exécuterait dans un tableur. */
 function cellule(valeur: string): string {

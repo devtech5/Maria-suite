@@ -1,5 +1,6 @@
 import { boiteTrace, ECHELLE, type ModeTrace, type Zone } from "@/modules/documents/signatures/regles";
 import type { MarquePosee } from "@/modules/documents/signatures/donnees";
+import { dateLocale } from "@/lib/reglages";
 
 const TRACE = /^[ML0-9 ]+$/;
 
@@ -36,7 +37,7 @@ export function Marque({ mode, valeur }: { mode: ModeTrace; valeur: string }) {
   );
 }
 
-const JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ dateStyle: "short" });
 
 export function TexteZone({ texte }: { texte: string }) {
   return <TexteAjuste texte={texte} max={150} />;

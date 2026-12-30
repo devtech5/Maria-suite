@@ -37,6 +37,7 @@ import {
   type PiecePassation,
 } from "./regles";
 import { chantiersReperes, objectifsCommerciaux, parcoursIntegration, passationsChantier, rapportsCommerciaux, type ChantierRepere, type ParcoursIntegration, type PassationChantier, type RapportCommercial } from "./schema";
+import { FUSEAU_SQL } from "@/lib/fuseau-sql";
 
 const propre = (v: string | null | undefined, max = 500): string | null => {
   const t = (v ?? "").trim();
@@ -76,7 +77,7 @@ export async function chiffresPeriode(organizationId: string, c: Pick<Commercial
   const devis = sql`p.organization_id = ${organizationId} and p.commercial_id = ${c.id} and p.deleted_at is null and p.nature = 'devis' and p.statut not in ('brouillon', 'annulee')`;
   const limite = limiteRelanceDevis(au);
   const [l] = await db.execute<Record<string, string | number | null>>(sql`
-    with fuseau as (select coalesce(timezone, 'Africa/Abidjan') as tz from organizations where id = ${organizationId}),
+    with fuseau as (select coalesce(timezone, ${FUSEAU_SQL}) as tz from organizations where id = ${organizationId}),
     faits as (
       select e.canal, coalesce(e.metier_interlocuteur, t.informations->>'metierBtp') as metier
         from echanges_clients e left join tiers t on t.id = e.tiers_id
@@ -242,7 +243,7 @@ export async function journalDe(organizationId: string, userId: string, du: stri
       and e.date_echange between ${du}::date and ${au}::date
       and case when e.statut = 'realisee' then e.realisee_par else coalesce(e.responsable_user_id, e.cree_par) end = ${userId}
     union all
-    select a.id, 'prospection', case when a.statut = 'realisee' then (a.realisee_le at time zone coalesce(o.timezone, 'Africa/Abidjan'))::date else a.date_prevue end,
+    select a.id, 'prospection', case when a.statut = 'realisee' then (a.realisee_le at time zone coalesce(o.timezone, ${FUSEAU_SQL}))::date else a.date_prevue end,
       a.heure, a.canal, a.objet, a.statut, a.compte_rendu, x.nom, null, null, x.contact, null, x.plan_id
     from actions_prospection a
       join organizations o on o.id = a.organization_id
@@ -251,7 +252,7 @@ export async function journalDe(organizationId: string, userId: string, du: stri
       left join commerciaux c on c.id = pl.commercial_id
     where a.organization_id = ${organizationId} and a.deleted_at is null and x.deleted_at is null and a.statut <> 'annulee'
       and case when a.statut = 'realisee' then a.realisee_par else coalesce(c.user_id, a.cree_par) end = ${userId}
-      and case when a.statut = 'realisee' then (a.realisee_le at time zone coalesce(o.timezone, 'Africa/Abidjan'))::date else a.date_prevue end between ${du}::date and ${au}::date
+      and case when a.statut = 'realisee' then (a.realisee_le at time zone coalesce(o.timezone, ${FUSEAU_SQL}))::date else a.date_prevue end between ${du}::date and ${au}::date
     order by jour desc, heure desc nulls last
   `);
   return lignes.map((l) => ({

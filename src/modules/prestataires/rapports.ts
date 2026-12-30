@@ -7,6 +7,7 @@ import { divideMoney } from "@/lib/money";
 import { jourIso, type DefinitionRapport } from "@/lib/rapports/types";
 
 import { STATUTS_PRESTATION, type StatutPrestation } from "./calcul";
+import { FUSEAU_SQL } from "@/lib/fuseau-sql";
 
 export const RAPPORTS_PRESTATAIRES: DefinitionRapport[] = [
   {
@@ -35,7 +36,7 @@ export const RAPPORTS_PRESTATAIRES: DefinitionRapport[] = [
         join prestataires p on p.id = s.prestataire_id
         join tiers t on t.id = p.tiers_id
         where s.organization_id = ${organizationId} and s.deleted_at is null and s.statut = 'payee'
-          and (s.payee_le at time zone 'Africa/Abidjan')::date between ${du}::date and ${au}::date
+          and (s.payee_le at time zone ${FUSEAU_SQL})::date between ${du}::date and ${au}::date
         group by p.id, t.nom, p.metiers, p.formel
         order by sum(s.montant_paye) desc, t.nom
       `);
@@ -84,13 +85,13 @@ export const RAPPORTS_PRESTATAIRES: DefinitionRapport[] = [
         montant: string | null;
       }>(sql`
         select s.numero, t.nom, s.objet, s.statut, s.prevue_le,
-               (s.realisee_le at time zone 'Africa/Abidjan')::date as realisee_le, s.montant_convenu as montant
+               (s.realisee_le at time zone ${FUSEAU_SQL})::date as realisee_le, s.montant_convenu as montant
         from prestations s
         join prestataires p on p.id = s.prestataire_id
         join tiers t on t.id = p.tiers_id
         where s.organization_id = ${organizationId} and s.deleted_at is null
           and s.statut in ('confirmee', 'realisee')
-          and (s.created_at at time zone 'Africa/Abidjan')::date <= ${au}::date
+          and (s.created_at at time zone ${FUSEAU_SQL})::date <= ${au}::date
         order by s.statut desc, coalesce(s.realisee_le::date, s.prevue_le), s.numero
       `);
       return {

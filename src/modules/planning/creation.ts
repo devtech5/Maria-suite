@@ -9,6 +9,7 @@ import { heureLocale, jourLocal } from "@/modules/presences/calcul";
 
 import { premierConflit, STATUTS, verifierCreneau, verifierPlages, type Creneau, type Plage, type StatutPlanning } from "./calcul";
 import { creneauxPlanning, horairesPlanning } from "./schema";
+import { fuseauEntreprise } from "@/lib/reglages";
 
 /** Qui agit, et s'il peut toucher au planning des autres. */
 export interface Acteur {
@@ -47,7 +48,7 @@ async function prendreLaMain(tx: Transaction, organizationId: string, userId: st
 
 async function fuseauDe(tx: Transaction, organizationId: string): Promise<string> {
   const [org] = await tx.select({ fuseau: organizations.timezone }).from(organizations).where(eq(organizations.id, organizationId));
-  return org?.fuseau || "Africa/Abidjan";
+  return org?.fuseau || fuseauEntreprise();
 }
 
 /** Créneaux vivants d'une personne qui touchent la fenêtre donnée. */

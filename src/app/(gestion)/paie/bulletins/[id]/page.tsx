@@ -13,6 +13,7 @@ import { BarreVisas } from "@/components/signatures/barre-visas";
 import { visasDeFiche } from "@/modules/documents/visas/ecran";
 import { ficheBulletin } from "@/modules/documents/visas/fiches";
 import { titulairesVisas } from "@/modules/documents/visas/postes";
+import { fuseauEntreprise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Bulletin de paie" };
 
@@ -77,7 +78,7 @@ export default async function PageBulletin({ params }: { params: Promise<{ id: s
 
       {detail.bulletin.annuleLe && (
         <p role="note" className="mb-4 rounded-xl border-l-4 border-danger-500 bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-600">
-          BULLETIN ANNULÉ le {detail.bulletin.annuleLe.toLocaleDateString("fr-FR", { timeZone: "Africa/Abidjan" })} — {detail.bulletin.motifAnnulation}. Il ne vaut plus
+          BULLETIN ANNULÉ le {detail.bulletin.annuleLe.toLocaleDateString("fr-FR", { timeZone: fuseauEntreprise() })} — {detail.bulletin.motifAnnulation}. Il ne vaut plus
           paiement ni déclaration ; sa part de l&apos;écriture de paie est contrepassée ({detail.bulletin.annulationEcriture}).
         </p>
       )}

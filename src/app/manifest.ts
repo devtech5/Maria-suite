@@ -1,5 +1,8 @@
 import type { MetadataRoute } from "next";
 
+import { imageMarque } from "@/lib/marque";
+import { nomApplication, reglages } from "@/lib/reglages";
+
 /**
  * Manifeste de l'application installable (PWA).
  *
@@ -10,12 +13,15 @@ import type { MetadataRoute } from "next";
  */
 const ICONE_RACCOURCI = { src: "/pwa/icone-192.png", sizes: "192x192", type: "image/png" };
 
+/** À la demande : le nom de l'application vient de l'entreprise installée. */
+export const dynamic = "force-dynamic";
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Maria Suite",
-    short_name: "Maria Suite",
-    description: "ERP de MARIA GROUP SARL.",
+    name: nomApplication(),
+    short_name: nomApplication(),
+    description: `ERP de ${reglages().raisonSociale}.`,
     lang: "fr",
     start_url: "/accueil",
     scope: "/",
@@ -28,6 +34,7 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: "#f6f8fa",
     theme_color: "#162E49",
     icons: [
+      ...(reglages().marque === "propre" ? [{ src: imageMarque("pastille"), sizes: "any", purpose: "any" as const }] : []),
       { src: "/pwa/icone-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/pwa/icone-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/pwa/icone-masquable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },

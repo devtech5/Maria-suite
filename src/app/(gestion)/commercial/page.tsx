@@ -10,6 +10,7 @@ import { aujourdhuiPour, etiquettesUtilisees, membresActifs, suiviClients } from
 import { fichesTiers, paysEntreprise } from "@/modules/tiers/requetes";
 import { FormulaireTiers } from "./formulaire-tiers";
 import { ListeClients } from "./liste-clients";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Clients" };
 
@@ -43,7 +44,7 @@ export default async function PageClients({ searchParams }: PageProps<"/commerci
         sousTitre={
           clients.length === 0
             ? "Aucun client enregistré"
-            : `${clients.length} clients · ${fmt(encoursTotal)} FCFA d'encours`
+            : `${clients.length} clients · ${fmt(encoursTotal)} ${symboleDevise()} d'encours`
         }
         actions={<FormulaireTiers role="client" paysEntreprise={pays} />}
       />

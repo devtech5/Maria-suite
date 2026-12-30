@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
-import { LOGO_MARQUE, PapierEnTete, PiedDocument, TitreDocument } from "@/components/impression/entete-document";
+import { PapierEnTete, PiedDocument, TitreDocument } from "@/components/impression/entete-document";
+import { imageMarque } from "@/lib/marque";
 import { FeuilleA4, montserrat } from "@/components/impression/feuille-a4";
 import { LogoEntete } from "@/components/impression/logo-entete";
 import { GrilleVisas } from "@/components/signatures/grille-visas";
@@ -13,10 +14,11 @@ import { RECOMMANDATIONS_GENERALES } from "@/modules/projets/visites-recommandat
 import { AVIS_VISITE, ETATS_CONSTAT, OBJETS_VISITE, PRIORITES, part, photosDuConstat, photosEnOrdre, type Constat, type EtatConstat } from "@/modules/projets/visites-regles";
 
 import { PhotoSignee, PhotosSignees } from "./photos-signees";
+import { dateLocale } from "@/lib/reglages";
 
 const CELLULE = "border border-black/30 px-[2mm] py-[1.2mm] align-top";
 const TEINTE: Partial<Record<EtatConstat | "favorable" | "sous_reserve" | "defavorable" | "urgent", string>> = { conforme: "#17663c", favorable: "#17663c", sous_reserve: "#8a5a00", en_cours: "#8a5a00", a_reprendre: "#a02020", defavorable: "#a02020", urgent: "#a02020" };
-const JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ dateStyle: "short" });
 
 const mesures = (c: Constat) => c.mesures.map((m) => `${m.libelle} : ${m.valeur} ${m.unite}`).join(" ; ");
 
@@ -291,7 +293,7 @@ function Couverture({ identite, visite: v, photo }: { identite: IdentiteEntrepri
       className={`${montserrat.className} relative z-10 mx-auto mb-6 h-[297mm] w-[210mm] overflow-hidden bg-white text-black shadow-lg [break-after:page] [print-color-adjust:exact] print:mb-0 print:shadow-none`}
     >
       <div className="absolute inset-y-0 right-0 w-[65mm]" style={{ background: identite.couleur }} />
-      <LogoEntete src={identite.logo ?? LOGO_MARQUE} alt={identite.nom} className="absolute left-[14mm] top-[14mm] max-h-[34mm] max-w-[70mm] object-contain" />
+      <LogoEntete src={identite.logo ?? imageMarque("logo")} alt={identite.nom} className="absolute left-[14mm] top-[14mm] max-h-[34mm] max-w-[70mm] object-contain" />
       <p className="absolute right-[14mm] top-[30mm] text-[30pt] font-medium text-white">{v.jour.slice(0, 4)}</p>
       <p className="absolute left-0 top-[62mm] w-[197mm] bg-[#dfe6ee] py-[5mm] pr-[7mm] text-right text-[20pt] font-bold uppercase" style={{ color: identite.couleur }}>
         Rapport de visite

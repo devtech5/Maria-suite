@@ -1,3 +1,5 @@
+import { fuseauEntreprise, nomApplication } from "@/lib/reglages";
+
 /**
  * Le mot d'accueil affiché juste après une connexion réussie.
  *
@@ -17,7 +19,7 @@ export type MomentConnexion = "premiere" | "jour" | "retour";
 
 /** Heure (0 à 23) à Abidjan. */
 function heure(instant: Date): number {
-  return Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Abidjan", hour: "2-digit", hourCycle: "h23" }).format(instant));
+  return Number(new Intl.DateTimeFormat("en-GB", { timeZone: fuseauEntreprise(), hour: "2-digit", hourCycle: "h23" }).format(instant));
 }
 
 /** « Bonjour » de 4 h à midi, « Bonsoir » ensuite : l'usage ivoirien, où l'après-midi se salue déjà d'un bonsoir. */
@@ -31,7 +33,7 @@ export function motDeBienvenue(nom: string, moment: MomentConnexion, instant: Da
   const h = heure(instant);
   const souhait = salut === "Bonjour" ? "Excellente journée à vous." : h >= 12 && h < 17 ? "Excellent après-midi à vous." : "Excellente soirée à vous.";
   const message = {
-    premiere: `Bienvenue dans Maria Suite. ${souhait}`,
+    premiere: `Bienvenue dans ${nomApplication()}. ${souhait}`,
     jour: `C'est un plaisir de vous retrouver. ${souhait}`,
     retour: "Vous revoilà parmi nous. Merci d'être de retour.",
   }[moment];
@@ -41,6 +43,6 @@ export function motDeBienvenue(nom: string, moment: MomentConnexion, instant: Da
 /** Situe la connexion courante d'après la date de la précédente (nulle s'il n'y en a pas). */
 export function momentConnexion(precedente: Date | null, instant: Date): MomentConnexion {
   if (!precedente) return "premiere";
-  const jour = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Abidjan" }).format(d);
+  const jour = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: fuseauEntreprise() }).format(d);
   return jour(precedente) === jour(instant) ? "retour" : "jour";
 }

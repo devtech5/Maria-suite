@@ -10,6 +10,7 @@ import { fmt } from "@/lib/format";
 import { modifierDepense, refuserDepense, supprimerDepense } from "@/modules/projets/actions";
 import { CATEGORIES_DEPENSE, categorieConnue } from "@/modules/projets/calcul";
 import type { DepenseVue } from "@/modules/projets/requetes";
+import { tauxTvaTexte } from "@/lib/reglages";
 
 const BOUTON = "rounded-lg px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50";
 const MOMENT = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
@@ -93,7 +94,7 @@ export function GestesDepense({
               </Champ>
               <label className="flex items-center gap-2 text-sm sm:col-span-2">
                 <input name="avecTva" type="checkbox" defaultChecked={d.tauxTva > 0} />
-                Facture normalisée avec TVA 18 % (récupérable)
+                Facture normalisée avec TVA {tauxTvaTexte()} % (récupérable)
               </label>
             </div>
           </FormulaireRepliable>

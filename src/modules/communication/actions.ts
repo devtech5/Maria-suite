@@ -23,11 +23,9 @@ import { apercu, creerCampagnePour, destinataires, envoyerCampagnePour, supprime
 import { desinscrire, envoyerMessage } from "./envoi";
 import { marquerLues, nombreNonLues, notificationsDe } from "./notifications";
 import type { NotificationAffichee } from "./presentation-notifications";
+import { fuseauEntreprise as fuseauParDefaut, symboleDevise } from "@/lib/reglages";
 
 export type Resultat = { ok: true; message: string } | { ok: false; message: string };
-
-/** Fuseau rendu à une session verrouillée, qui ne reçoit d'ailleurs rien. */
-const FUSEAU_PAR_DEFAUT = "Africa/Abidjan";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -40,7 +38,7 @@ export async function etatCloche(): Promise<{ nonLues: number; dernieres: Notifi
   // Interrogée en tâche de fond : une session verrouillée ne redirige pas — la
   // page conservée sous le voile serait perdue — et ne livre rien non plus.
   const session = await lireSessionCourante();
-  if (!session?.organizationId || session.verrouillee) return { nonLues: 0, dernieres: [], messages: null, fuseau: FUSEAU_PAR_DEFAUT };
+  if (!session?.organizationId || session.verrouillee) return { nonLues: 0, dernieres: [], messages: null, fuseau: fuseauParDefaut() };
   const messagerie = moduleOuvert("messagerie") && (await peut("messagerie.utiliser"));
   const [nonLues, dernieres, messages, fuseau] = await Promise.all([
     nombreNonLues(session.organizationId, session.userId),
@@ -127,20 +125,20 @@ export async function envoyerPiece(pieceId: string, canal: "email" | "whatsapp",
     relanceDevis
       ? [
           `Bonjour ${nom},`,
-          `Nous revenons vers vous au sujet de notre devis ${piece.numero} du ${fmtDateIso(piece.datePiece)}, d'un montant de ${fmt(piece.totalTtc)} FCFA TTC${piece.echeance ? `, valable jusqu'au ${fmtDateIso(piece.echeance)}` : ""}.`,
+          `Nous revenons vers vous au sujet de notre devis ${piece.numero} du ${fmtDateIso(piece.datePiece)}, d'un montant de ${fmt(piece.totalTtc)} ${symboleDevise()} TTC${piece.echeance ? `, valable jusqu'au ${fmtDateIso(piece.echeance)}` : ""}.`,
           `Avez-vous pu l'étudier ? Nous restons à votre disposition pour toute question ou pour l'ajuster à votre besoin.`,
           `Consulter le devis : ${lien}`,
         ].join("\n\n")
       : mode === "relance"
       ? [
           `Bonjour ${nom},`,
-          `Sauf erreur de notre part, la facture ${piece.numero} du ${fmtDateIso(piece.datePiece)}${piece.echeance ? `, échue le ${fmtDateIso(piece.echeance)},` : ""} reste à régler : ${fmt(reste)} FCFA sur ${fmt(piece.totalTtc)} FCFA.`,
+          `Sauf erreur de notre part, la facture ${piece.numero} du ${fmtDateIso(piece.datePiece)}${piece.echeance ? `, échue le ${fmtDateIso(piece.echeance)},` : ""} reste à régler : ${fmt(reste)} ${symboleDevise()} sur ${fmt(piece.totalTtc)} ${symboleDevise()}.`,
           `Si le règlement est déjà parti, merci de ne pas tenir compte de ce message.`,
           `Consulter la facture : ${lien}`,
         ].join("\n\n")
       : [
           `Bonjour ${nom},`,
-          `Veuillez trouver votre ${titre} ${piece.numero} du ${fmtDateIso(piece.datePiece)}, d'un montant de ${fmt(piece.totalTtc)} FCFA TTC${piece.nature === "facture" && piece.echeance ? `, à régler avant le ${fmtDateIso(piece.echeance)}` : ""}.`,
+          `Veuillez trouver votre ${titre} ${piece.numero} du ${fmtDateIso(piece.datePiece)}, d'un montant de ${fmt(piece.totalTtc)} ${symboleDevise()} TTC${piece.nature === "facture" && piece.echeance ? `, à régler avant le ${fmtDateIso(piece.echeance)}` : ""}.`,
           `Consulter et imprimer : ${lien}`,
         ].join("\n\n");
 

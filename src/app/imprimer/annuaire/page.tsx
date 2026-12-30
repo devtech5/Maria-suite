@@ -12,10 +12,11 @@ import { moduleOuvert } from "@/lib/modules/garde";
 import { accesContacts } from "@/modules/contacts/acces";
 import { annuaireParService, filtrerAnnuaire, formaterNumero, NATURES_NUMERO } from "@/modules/contacts/regles";
 import { annuaireDe, servicesDe } from "@/modules/contacts/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Annuaire de l'entreprise" };
 
-const JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ dateStyle: "long" });
 
 /**
  * L'annuaire sur papier à en-tête de l'entreprise, rangé par service, avec la

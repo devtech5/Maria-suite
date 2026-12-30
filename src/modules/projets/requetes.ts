@@ -8,6 +8,7 @@ import { avancementsProjets } from "./avancement";
 import type { AvancementProjet } from "./avancement-regles";
 import { bilanProjet, suiviBudget, type Bilan, type SuiviBudget } from "./calcul";
 import type { MoyenDepense, NaturePieceProjet, StatutDepense, StatutProjet } from "./schema";
+import { FUSEAU_SQL } from "@/lib/fuseau-sql";
 
 const iso = (v: unknown): string | null =>
   v === null || v === undefined ? null : v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10);
@@ -19,6 +20,7 @@ export interface ProjetVue {
   code: string;
   nom: string;
   description: string | null;
+  clientId: string | null;
   client: string | null;
   responsableUserId: string | null;
   responsable: string | null;
@@ -27,6 +29,9 @@ export interface ProjetVue {
   debut: string | null;
   fin: string | null;
   termineLe: string | null;
+  creeLe: string;
+  /** Jour où le projet s'est terminé ou a été annulé : il fixe sa dernière année (`annees.ts`). */
+  closLe: string | null;
   statut: StatutProjet;
   avancement: AvancementProjet;
   suivi: SuiviBudget;
@@ -45,6 +50,7 @@ type LigneProjet = {
   code: string;
   nom: string;
   description: string | null;
+  client_id: string | null;
   client: string | null;
   responsable_user_id: string | null;
   responsable: string | null;
@@ -53,6 +59,8 @@ type LigneProjet = {
   debut: string | Date | null;
   fin: string | Date | null;
   termine_le: string | Date | null;
+  cree_le: string | Date;
+  clos_le: string | Date | null;
   statut: StatutProjet;
   engage: string;
   engage_ht: string;
@@ -82,6 +90,7 @@ function versVue(l: LigneProjet, aujourdHui: string, avancements: Map<string, Av
     code: l.code,
     nom: l.nom,
     description: l.description,
+    clientId: l.client_id,
     client: l.client,
     responsableUserId: l.responsable_user_id,
     responsable: l.responsable,
@@ -90,6 +99,8 @@ function versVue(l: LigneProjet, aujourdHui: string, avancements: Map<string, Av
     debut: iso(l.debut),
     fin: iso(l.fin),
     termineLe: iso(l.termine_le),
+    creeLe: iso(l.cree_le)!,
+    closLe: iso(l.clos_le),
     statut: l.statut,
     avancement: avancements.get(l.id) ?? { taux: null, source: null, le: null },
     suivi,
@@ -118,8 +129,16 @@ function versVue(l: LigneProjet, aujourdHui: string, avancements: Map<string, Av
 
 function requeteProjets(organizationId: string, projetId?: string) {
   return sql`
-    select p.id, p.code, p.nom, p.description, t.nom as client, p.responsable_user_id,
+    select p.id, p.code, p.nom, p.description, p.client_id, t.nom as client, p.responsable_user_id,
            u.full_name as responsable, p.budget, p.prix_vente, p.debut, p.fin, p.termine_le, p.statut,
+           (p.created_at at time zone ${FUSEAU_SQL})::date as cree_le,
+           -- Une annulation n'a pas de colonne de date : le journal d'audit dit quand elle a été décidée.
+           case when p.statut in ('termine', 'annule') then coalesce(
+             case when p.statut = 'termine' then p.termine_le end,
+             (select max((a.created_at at time zone ${FUSEAU_SQL})::date) from audit_logs a
+               where a.entity_type = 'projet' and a.entity_id = p.id and a.organization_id = p.organization_id
+                 and a.action = 'projet.modifier' and a.after->>'statut' = p.statut::text),
+             (p.updated_at at time zone ${FUSEAU_SQL})::date) end as clos_le,
            coalesce(sum(d.montant) filter (where d.statut in ('approuvee', 'payee')), 0) as engage,
            coalesce(sum(d.montant) filter (where d.statut = 'payee'), 0) as paye,
            -- Coûts hors taxes : la TVA récupérée n'est pas une charge du projet.

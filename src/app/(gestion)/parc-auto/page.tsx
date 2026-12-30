@@ -13,6 +13,7 @@ import { correspond, lireFiltresListe } from "@/lib/recherche";
 import { ENERGIES, formaterConsommation } from "@/modules/parc-auto/calcul";
 import { listerVehicules } from "@/modules/parc-auto/requetes";
 import { salariesEnPoste } from "@/modules/personnes/requetes";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Parc auto" };
 
@@ -56,7 +57,7 @@ export default async function PageParcAuto({ searchParams }: PageProps<"/parc-au
         <>
           <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
             <CarteIndicateur libelle="Véhicules" valeur={fmtEntier(vehicules.length)} precision={`${enService} en service`} />
-            <CarteIndicateur libelle="Carburant du mois" valeur={fmtCompact(carburantMois)} unite="FCFA" precision="Tous véhicules" />
+            <CarteIndicateur libelle="Carburant du mois" valeur={fmtCompact(carburantMois)} unite={symboleDevise()} precision="Tous véhicules" />
             <CarteIndicateur
               libelle="Échéances dépassées"
               valeur={fmtEntier(depassees)}

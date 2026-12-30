@@ -4,11 +4,12 @@ import { SousNavigation } from "@/components/coque/sous-navigation";
 import { peut } from "@/lib/droits/garde";
 import { lienRapports } from "@/lib/rapports/registre";
 import { moduleOuvert } from "@/lib/modules/garde";
+import { deLaDirection } from "@/lib/reglages";
 
 const SECTIONS = [
   { href: "/planning", libelle: "Planning commun" },
   { href: "/planning/moi", libelle: "Mon planning" },
-  { href: "/planning/agenda", libelle: "Agenda de la Présidente" },
+  { href: "/planning/agenda", get libelle() { return `Agenda ${deLaDirection()}`; } },
   { href: "/planning/departements", libelle: "Départements" },
   { href: "/planning/horaires", libelle: "Horaires et semaine type" },
 ];

@@ -8,6 +8,7 @@ import { CarteIndicateur, EtatVide, EnTetePage, Pastille, Tableau, Td, Th } from
 import { accesContacts } from "@/modules/contacts/acces";
 import { etatValide, filtrerAdresses, LIBELLE_ETAT, LISTE_ETATS, type StatutAffectation } from "@/modules/contacts/regles";
 import { adressesDe, collaborateursDe, servicesDe } from "@/modules/contacts/requetes";
+import { domainesTexte } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Adresses e-mail" };
 
@@ -70,7 +71,7 @@ export default async function PageAdresses({ searchParams }: PageProps<"/contact
           titre={adresses.length === 0 ? "Aucune adresse dans l'annuaire" : "Aucun résultat"}
           message={
             adresses.length === 0
-              ? "Ajoutez les adresses @maria-groupe.com de l'entreprise, ou reprenez d'un coup celles déjà saisies sur les dossiers du personnel."
+              ? `Ajoutez les adresses ${domainesTexte()} de l'entreprise, ou reprenez d'un coup celles déjà saisies sur les dossiers du personnel.`
               : "Aucune adresse ne correspond à cette recherche."
           }
         />

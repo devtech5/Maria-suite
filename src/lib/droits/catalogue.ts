@@ -424,8 +424,8 @@ export const DROITS = [
   {
     cle: "boite_mail.utiliser",
     moduleKey: "boite_mail",
-    libelle: "Utiliser sa boîte mail dans Maria Suite",
-    description: "Connecter SA propre adresse e-mail et la consulter sans quitter Maria Suite. Personne d'autre n'y accède.",
+    libelle: "Utiliser sa boîte mail dans l'application",
+    description: "Connecter SA propre adresse e-mail et la consulter sans quitter l'application. Personne d'autre n'y accède.",
   },
 
   // ----------------------------------------------------------- parc auto
@@ -840,6 +840,26 @@ export const DROITS = [
     moduleKey: "transmissions",
     libelle: "Recevoir des transmissions",
     description: "Voir les bordereaux qui vous sont adressés, en accuser réception et rendre votre retour. Accordé à tous les comptes.",
+  },
+
+  // -------------------------------------------------- magasins de chantier
+  {
+    cle: "magasin.utiliser",
+    moduleKey: "magasin",
+    libelle: "Voir les magasins de ses chantiers",
+    description: "Voir les magasins des sites qu'on tient ou des chantiers qu'on conduit, et y accepter les bons. Accordé à tous les comptes : l'affectation décide des sites.",
+  },
+  {
+    cle: "magasin.tenir",
+    moduleKey: "magasin",
+    libelle: "Tenir un magasin de chantier",
+    description: "Pouvoir être affecté à un ou plusieurs sites comme magasinier, et y établir les bons d'entrée et de sortie.",
+  },
+  {
+    cle: "magasin.superviser",
+    moduleKey: "magasin",
+    libelle: "Superviser les magasins de chantier",
+    description: "Voir tous les magasins, ouvrir les sites, affecter les magasiniers, accepter ou annuler les bons de tous les chantiers.",
   },
 
   // -------------------------------------------------------------- besoins
@@ -1319,6 +1339,8 @@ export const DROITS_DE_TOUS: readonly Droit[] = [
   "courrier.rediger",
   "transmissions.recevoir",
   "besoins.exprimer",
+  // Sans affectation ni chantier conduit, l'écran est vide.
+  "magasin.utiliser",
   "projet.terrain.collecter",
   "pv.consulter",
   "pv.rediger",
@@ -1626,6 +1648,7 @@ export const PRESETS_ROLES = [
       "stock.article.consulter",
       "stock.depot.gerer",
       "stock.mouvement.saisir",
+      "magasin.superviser",
       "presences.consulter",
       "presences.gerer",
       "planning.equipe.consulter",
@@ -1681,17 +1704,15 @@ export const PRESETS_ROLES = [
   },
   {
     cle: "magasinier",
-    modules: ["stock"],
+    modules: ["magasin"],
     nom: "Magasinier",
-    description: "Tient le stock : réceptions, sorties, transferts, inventaire.",
+    description:
+      "Tient le magasin des sites qu'on lui confie : bons d'entrée et de sortie du matériel et des matériaux, " +
+      "prêts et retours. Ses bons sont acceptés par le chef de projet ou le conducteur de travaux. Ne voit aucun prix.",
+    // Ni les mouvements de stock ni les réceptions d'achat : ils feraient
+    // entrer ou sortir de la marchandise sans bon accepté.
     droits: [
-      "stock.article.consulter",
-      "stock.article.gerer",
-      "stock.depot.gerer",
-      "stock.mouvement.saisir",
-      "tiers.fiche.consulter",
-      "achats.consulter",
-      "achats.reception.saisir",
+      "magasin.tenir",
       "tresorerie.bon.demander",
       "visiteurs.annoncer",
       "transmissions.emettre",
@@ -1857,6 +1878,7 @@ export const PRESETS_ROLES = [
       "actifs.echeance.gerer",
       "moyens_generaux.consulter",
       "moyens_generaux.gerer",
+      "magasin.superviser",
       "tresorerie.bon.demander",
       "visiteurs.annoncer",
       "transmissions.emettre",

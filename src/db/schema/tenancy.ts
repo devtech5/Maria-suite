@@ -88,6 +88,21 @@ export const organizations = pgTable(
     /** Valeur nominale d'une action ou d'une part (note annexe 13) ; le nombre de parts s'en déduit. */
     valeurNominalePart: money("valeur_nominale_part"),
 
+    /**
+     * Réglages de l'installation, repris par `src/lib/reglages.ts`. Nuls :
+     * le nom de l'entreprise, ou la valeur d'origine de Maria Suite.
+     */
+    nomApplication: text("nom_application"),
+    /** Nom court, dans la barre latérale : « MARIA GROUP ». */
+    nomCourt: text("nom_court"),
+    /** Domaines des adresses admises à la connexion, sans « @ », en minuscules. */
+    domainesEmail: text("domaines_email").array().notNull().default(sql`'{}'::text[]`),
+    prefixeMatricule: text("prefixe_matricule"),
+    /** Dirigeant avec son article : « la Présidente », « le Directeur général ». */
+    titreDirection: text("titre_direction"),
+    /** Taux de TVA proposé par défaut, en points de base. */
+    tauxTvaDefaut: integer("taux_tva_defaut").notNull().default(1800),
+
     status: organizationStatus("status").notNull().default("essai"),
     trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
     /** Formule souscrite : `essentiel`, `pro`… Nulle pendant l'essai. */
@@ -118,6 +133,7 @@ export const organizations = pgTable(
     unique("organizations_slug_unique").on(t.slug),
     check("organizations_logo_taille", sql`${t.logo} IS NULL OR (length(${t.logo}) <= 524288 AND ${t.logo} LIKE 'data:image/%')`),
     check("organizations_delai_verrouillage", sql`${t.delaiVerrouillageMinutes} BETWEEN 1 AND 240`),
+    check("organizations_taux_tva_defaut", sql`${t.tauxTvaDefaut} BETWEEN 0 AND 5000`),
     check("organizations_couleur", sql`${t.couleurDocuments} IS NULL OR ${t.couleurDocuments} ~ '^#[0-9a-fA-F]{6}$'`),
     check("organizations_couleur_secondaire", sql`${t.couleurSecondaire} IS NULL OR ${t.couleurSecondaire} ~ '^#[0-9a-fA-F]{6}$'`),
     check("organizations_capital_social_positif", sql`${t.capitalSocial} IS NULL OR ${t.capitalSocial} >= 0`),

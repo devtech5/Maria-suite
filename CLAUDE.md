@@ -60,6 +60,10 @@ NINEA, DGID, IPRES, CSS, TRIMF. Chez nous, l'identifiant fiscal, les organismes
 sociaux, les taux et les déclarations viennent du pays de l'entreprise.
 En Côte d'Ivoire : NCC, DGI, CNPS, ITS, IGR, TVA 18 %.
 
+Ne jamais réécrire en dur « FCFA », « Africa/Abidjan », « Maria Suite »,
+« MARIA GROUP », « @maria-groupe.com », « la Présidente » ou 1800 : voir
+« Une installation par client ».
+
 ### Toute pièce est numérotée
 
 Ticket, facture, devis, bon de transfert, contrat : numéro séquentiel, sans
@@ -972,6 +976,33 @@ obligations en retard (`relancerApresReponse`, coque de gestion).
 `transmissions.recevoir` est dans `DROITS_DE_TOUS`. Bordereau A4 imprimable
 (`/imprimer/bordereau/[id]`) avec cases « remis par » / « reçu par » et QR.
 
+## Magasins de chantier
+
+`src/modules/magasin`, écrans `/magasin`, menu « Terrain / BTP ». Un projet a
+un ou plusieurs **sites** (`sites_projet`), un site a un ou plusieurs
+magasiniers (`magasiniers_site`) et un magasinier plusieurs sites. Ouvrir un
+site crée son dépôt : le module réutilise le moteur du Stock (dépôts,
+articles, `enregistrerMouvementDans`), jamais ses écrans, qui restent coupés.
+
+- **Un bon, puis une acceptation.** `bons_magasin` (BE-/BS-AAAA-NNNNN) ne
+  touche pas au stock ; `deciderBonPour` écrit les mouvements, origine
+  `bon_magasin`. L'auteur ne décide jamais son bon (`peutDecider`). Décident :
+  chef de projet, superviseurs du projet, `magasin.superviser`, et pour une
+  arrivée d'un autre site le magasinier du lieu. Accepter moins se justifie ;
+  accepter plus se refuse.
+- **Un transfert est deux bons** : la sortie acceptée crée le bon d'arrivée ;
+  refusé, il rend la marchandise au site de départ.
+- **Un prêt** se solde par des bons de retour (`bon_origine_id`) ; rendu hors
+  service, il est soldé sans rentrer en rayon.
+- **Annuler** compense chaque mouvement par son contraire. Un stock négatif se
+  montre (« Entrée oubliée ? »), il ne bloque pas.
+- **Aucun prix** dans le module. Le préréglage Magasinier n'a plus ni
+  `stock.*` ni `achats.*` : ils feraient bouger la marchandise sans bon accepté.
+- `ACCES_MAGASIN` (regles.ts) est le tableau « Qui peut faire quoi » : le tenir
+  à jour avec les règles.
+- Pas encore relié : la réception d'une commande d'achat (à ne pas saisir en
+  double) et le coût des sorties dans la marge du chantier.
+
 ## Expression de besoins
 
 `src/modules/besoins/` (règles pures dans `regles.ts`). Un formulaire
@@ -1531,6 +1562,18 @@ planning, sinon la dernière situation active, sinon le journal de chantier.
 `journaux_chantier.avancement` ou une situation à la main pour dire où en est
 un projet.
 
+## Projets par année : reconduits, jamais recopiés
+
+Demande de la direction (29 décembre 2026). `/projets?annee=` : règle pure
+dans `src/modules/projets/annees.ts`, à reprendre partout où l'on range un
+projet par année. Ouvert (préparation, en cours, suspendu), il figure dans
+l'année en cours et les suivantes (« Reconduit de 2026 ») ; terminé ou
+annulé, il s'arrête à l'année de sa clôture (`closLe` : `termine_le`,
+corrigeable sur la fiche, ou la date d'annulation lue dans l'audit). C'est la
+même ligne `projets` d'une année à l'autre : aucune copie, aucune tâche de
+fin d'année. Une recherche sans année porte sur toutes les années.
+`?modele=<id>` ouvre un nouveau projet prérempli d'après un ancien.
+
 ## Précisions d'une tâche : texte ou liste de points
 
 Demande de la direction (18 décembre 2026). `taches.description` (texte,
@@ -1682,3 +1725,30 @@ PDG et « Associé(e) » (`roleVoitBilan`) ; coché sur un autre rôle, le droit
 fermé, attribuer un rôle qui l'ouvre est refusé. Sans compte PDG actif, le
 propriétaire règle l'accès. Un associé reçoit un compte SANS fiche au Personnel
 (`ajouterMembre`, `sansFiche`), seul rôle dans ce cas.
+
+## Une installation par client
+
+Le même code sert MARIA GROUP et d'autres entreprises, une installation (base,
+fichiers, domaine) par entreprise. `src/lib/reglages.ts` porte ce qui change :
+nom de l'application, nom court, domaines d'adresses, matricules, titre du
+dirigeant, pays, devise, fuseau, taux de taxe proposé. Sans réglage, tout vaut
+ce que MARIA GROUP utilise depuis l'origine.
+
+- **Un seul porteur** : `globalThis.mariaReglages`, lu en base au démarrage et
+  après chaque enregistrement (`chargerReglages`), posé dans le <head> pour le
+  navigateur. Il part à tout visiteur, même sans session : rien de confidentiel
+  n'y entre.
+- **Ne pas lire un réglage au chargement d'un module** (`const X =
+  symboleDevise()`) : il figerait la valeur par défaut. Une fonction, ou un
+  accesseur (`get libelle()`). Dates : `dateLocale(...)`. SQL : `at time zone
+  ${FUSEAU_SQL}`.
+- **Images** : `imageMarque(...)` (`src/lib/marque.ts`). Sans logo déposé, les
+  initiales de l'entreprise, jamais le logo de MARIA GROUP.
+- **Accès** : `adresseAutorisee` lit les domaines ; le propriétaire entre
+  toujours. L'adresse du propriétaire de MARIA GROUP ne vaut que chez elle.
+- **Pays** : `src/lib/pays.ts`. Les taux sont des propositions, modifiables.
+  `couverturePays` dit ce qui manque dans un pays : à tenir à jour avec le code.
+- **Devise** : figée au premier montant (`compterMontants`). Les montants
+  restent des unités ENTIÈRES : les centimes ne sont pas encore gérés.
+- **Installer un client** : `ENTREPRISE_NOM`, `ENTREPRISE_PAYS`,
+  `ENTREPRISE_DOMAINES`, `MARIA_ADMIN_EMAIL`, `MARIA_ADMIN_MOT_DE_PASSE`.

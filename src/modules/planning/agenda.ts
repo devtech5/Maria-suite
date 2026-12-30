@@ -18,6 +18,7 @@ import { DUREE_MAX_MS, premierConflit } from "./calcul";
 import { jourReel } from "./departement-regles";
 import { feriesSur, fuseauEntreprise } from "./requetes";
 import { evenementsAgenda, programmesAgenda, reglagesAgenda, semainesTypes, type EvenementAgenda, type ProgrammeAgenda } from "./schema";
+import { deLaDirection } from "@/lib/reglages";
 
 /** Qui agit sur l'agenda : `tient` pour l'assistant(e), la direction et la titulaire elle-même. */
 export interface ActeurAgenda {
@@ -30,7 +31,7 @@ export interface ActeurAgenda {
 const vivant = (organizationId: string) => and(eq(evenementsAgenda.organizationId, organizationId), isNull(evenementsAgenda.deletedAt));
 
 function exigerTenue(acteur: ActeurAgenda) {
-  if (!acteur.tient) throw new Error("Votre rôle ne permet pas de tenir l'agenda de la Présidente.");
+  if (!acteur.tient) throw new Error(`Votre rôle ne permet pas de tenir l'agenda ${deLaDirection()}.`);
 }
 
 /** Rendez-vous de la fenêtre, imprévus compris ; ceux « à replacer » n'y sont plus. */

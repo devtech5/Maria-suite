@@ -26,6 +26,7 @@ import {
   type StatutEchange,
 } from "./regles";
 import { affaires, echangesClients, type Affaire } from "./schema";
+import { FUSEAU_SQL } from "@/lib/fuseau-sql";
 
 export { aujourdhuiPour } from "@/modules/reglement/requetes";
 
@@ -137,7 +138,7 @@ export async function suiviClients(organizationId: string): Promise<Map<string, 
       where x.rang <= ${ENVOIS_PAR_CLIENT}
     `),
     db.execute<{ tiers_id: string; dernier: string | Date | null; prochain: string | Date | null }>(sql`
-      with fuseau as (select coalesce(timezone, 'Africa/Abidjan') as tz from organizations where id = ${organizationId}),
+      with fuseau as (select coalesce(timezone, ${FUSEAU_SQL}) as tz from organizations where id = ${organizationId}),
       faits as (
         select tiers_id, date_echange as jour from echanges_clients
           where organization_id = ${organizationId} and deleted_at is null and tiers_id is not null and statut = 'realisee'

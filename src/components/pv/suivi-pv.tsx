@@ -13,8 +13,9 @@ import { SignaturesPv, type SignatureAffichee } from "@/components/pv/signatures
 import { accuserLecture, creerTacheAction, relancerPv, renvoyerPv, reviserPv } from "@/modules/pv/actions";
 import { suiviLectures, type GestePv, type Signataire, type StatutPv } from "@/modules/pv/regles";
 import { LIBELLE_STATUT as LIBELLE_STATUT_TACHE, type Statut } from "@/modules/taches/calcul";
+import { dateLocale } from "@/lib/reglages";
 
-const MOMENT = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" });
+const MOMENT = dateLocale({ day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 interface Action {
   id: string;

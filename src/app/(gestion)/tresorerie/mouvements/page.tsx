@@ -16,6 +16,7 @@ import { releveCompte } from "@/modules/tresorerie/requetes-mouvements";
 
 import { FormulaireMouvement } from "./formulaire";
 import { Releve } from "./releve";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Mouvements" };
 
@@ -131,13 +132,13 @@ export default async function PageMouvements({ searchParams }: { searchParams: P
       />
 
       <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
-        <CarteIndicateur libelle="Solde au début" valeur={fmt(releve.ouverture)} unite="FCFA" />
-        <CarteIndicateur libelle="Entrées" valeur={fmt(releve.entrees)} unite="FCFA" ton="valide" />
-        <CarteIndicateur libelle="Sorties" valeur={fmt(releve.sorties)} unite="FCFA" ton={releve.sorties > 0 ? "alerte" : "neutre"} />
+        <CarteIndicateur libelle="Solde au début" valeur={fmt(releve.ouverture)} unite={symboleDevise()} />
+        <CarteIndicateur libelle="Entrées" valeur={fmt(releve.entrees)} unite={symboleDevise()} ton="valide" />
+        <CarteIndicateur libelle="Sorties" valeur={fmt(releve.sorties)} unite={symboleDevise()} ton={releve.sorties > 0 ? "alerte" : "neutre"} />
         <CarteIndicateur
           libelle="Solde à la fin"
           valeur={fmt(releve.cloture)}
-          unite="FCFA"
+          unite={symboleDevise()}
           ton={releve.cloture < 0 ? "danger" : "marque"}
           precision={compte.etablissement ? `${compte.etablissement}${compte.reference ? ` · ${compte.reference}` : ""}` : undefined}
         />

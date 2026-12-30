@@ -5,6 +5,8 @@ import { fmt } from "@/lib/format";
 import { lignesPied } from "@/lib/pied-document";
 
 import { LogoEntete } from "./logo-entete";
+import { imageMarque } from "@/lib/marque";
+import { symboleDevise } from "@/lib/reglages";
 
 /**
  * Papier à en-tête de l'entreprise, commun à tous les documents A4 (modèle
@@ -21,11 +23,6 @@ import { LogoEntete } from "./logo-entete";
  * et le titre, secondaire pour les filets et la devise.
  */
 
-/** Logo de la marque, quand l'entreprise n'en a pas déposé. */
-export const LOGO_MARQUE = "/marque/logo-maria-group.svg";
-/** Monogramme posé en filigrane. */
-export const FILIGRANE_MARQUE = "/marque/filigrane-maria-group.svg";
-
 /** Teinte assombrie d'une couleur #RRGGBB : la devise reste lisible sur fond blanc. */
 export function assombrir(hex: string, part = 0.4): string {
   const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
@@ -40,7 +37,7 @@ export function assombrir(hex: string, part = 0.4): string {
 export function Filigrane({ className = "" }: { className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- SVG statique, imprimé tel quel
-    <img src={FILIGRANE_MARQUE} alt="" aria-hidden className={`pointer-events-none absolute -right-[25mm] bottom-[3mm] -z-10 w-[122mm] opacity-[0.06] ${className}`} />
+    <img src={imageMarque("filigrane")} alt="" aria-hidden className={`pointer-events-none absolute -right-[25mm] bottom-[3mm] -z-10 w-[122mm] opacity-[0.06] ${className}`} />
   );
 }
 
@@ -54,7 +51,7 @@ export function PapierEnTete({ identite }: { identite: IdentiteEntreprise }) {
   return (
     <header style={{ color: i.couleur }}>
       <div className="relative flex items-center justify-between gap-8">
-        <LogoEntete src={i.logo ?? LOGO_MARQUE} alt={i.nom} className="max-h-[32mm] max-w-[68mm] shrink-0 object-contain" />
+        <LogoEntete src={i.logo ?? imageMarque("logo")} alt={i.nom} className="max-h-[32mm] max-w-[68mm] shrink-0 object-contain" />
         <div className="flex flex-col items-end gap-[0.6mm] text-right text-[8pt] font-medium leading-[11.5pt]">
           <p className="mb-[1mm] text-[10pt] font-bold uppercase tracking-[0.12em]">{i.nom}</p>
           {coordonnees.map((ligne) => (
@@ -101,7 +98,7 @@ export function PiedDocument({ identite }: { identite: IdentiteEntreprise }) {
     registre: i.referentiel.registre,
     identifiantFiscal: i.identifiantFiscal,
     sigleFiscal: i.referentiel.identifiantFiscal,
-    capital: i.capitalSocial !== null ? `${fmt(i.capitalSocial)} ${i.devise === "XOF" ? "FCFA" : i.devise}` : null,
+    capital: i.capitalSocial !== null ? `${fmt(i.capitalSocial)} ${symboleDevise(i.devise)}` : null,
     regimeFiscal: i.regimeFiscal,
     mentions: i.piedDePage,
     adresse: i.adresse,

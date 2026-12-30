@@ -7,8 +7,9 @@ import { CLASSE_CHAMP } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
 import { enregistrerReference } from "@/modules/bilan/actions";
 import { CLES_BILAN, definition, ORDRE_SECTEURS, SECTEURS, type Saisies } from "@/modules/bilan/regles";
+import { symboleDevise } from "@/lib/reglages";
 
-const UNITE = { montant: "FCFA", nombre: "", taux: "%" } as const;
+const unites = () => ({ montant: symboleDevise(), nombre: "", taux: "%" }) as const;
 
 export function SaisieReference({ exercice, valeurs, source }: { exercice: number; valeurs: Saisies; source: string }) {
   const op = useOperation();
@@ -37,7 +38,7 @@ export function SaisieReference({ exercice, valeurs, source }: { exercice: numbe
                     </label>
                     <span className="flex w-full items-center gap-2 sm:w-56">
                       <input id={`ref-${c}`} inputMode="numeric" value={champs[c]} onChange={(e) => setChamps((v) => ({ ...v, [c]: e.target.value }))} className={`${CLASSE_CHAMP} chiffres text-right`} />
-                      <span className="w-10 text-xs text-[var(--encre-faible)]">{UNITE[d.unite]}</span>
+                      <span className="w-10 text-xs text-[var(--encre-faible)]">{unites()[d.unite]}</span>
                     </span>
                   </li>
                 );

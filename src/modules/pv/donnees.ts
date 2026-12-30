@@ -49,6 +49,7 @@ import {
   type TypePv,
 } from "./regles";
 import { procesVerbaux, pvActions, pvFichiers, pvLectures, pvSignatures, type ProcesVerbal } from "./schema";
+import { fuseauEntreprise } from "@/lib/reglages";
 
 /** Qui agit : son compte, et s'il porte `pv.valider` (la direction). */
 export interface ActeurPv {
@@ -441,7 +442,7 @@ export async function publierPvDans(
   let numero = pv.numero;
   if (!numero) {
     const [o] = await tx.select({ fuseau: organizations.timezone }).from(organizations).where(eq(organizations.id, organizationId));
-    const annee = jourLocal(new Date(), o?.fuseau || "Africa/Abidjan").slice(0, 4);
+    const annee = jourLocal(new Date(), o?.fuseau || fuseauEntreprise()).slice(0, 4);
     numero = await prochainNumero(tx, organizationId, { cle: "pv", prefix: `PV-${annee}-`, padding: 5, periode: annee });
   }
   const maintenant = new Date();

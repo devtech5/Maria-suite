@@ -11,11 +11,12 @@ import { fmt, fmtEntier } from "@/lib/format";
 import { correspond, lireFiltresListe } from "@/lib/recherche";
 import { listerActifs, listerInterventions } from "@/modules/actifs/requetes";
 import { creerLocal } from "@/modules/moyens-generaux/actions";
+import { dateLocale, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Entretien des locaux" };
 
 const NATURE = { preventif: "Préventif", correctif: "Correctif", controle: "Contrôle" } as const;
-const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ day: "2-digit", month: "2-digit", year: "numeric" });
 
 /**
  * Entretien des locaux : bureaux, entrepôts, magasins.
@@ -83,7 +84,7 @@ export default async function PageEntretienLocaux({ searchParams }: PageProps<"/
         <>
           <section className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <CarteIndicateur libelle="Locaux suivis" valeur={fmtEntier(locaux.length)} />
-            <CarteIndicateur libelle="Coût d'entretien" valeur={fmt(cout)} unite="FCFA" ton="marque" precision="Cumul des interventions" />
+            <CarteIndicateur libelle="Coût d'entretien" valeur={fmt(cout)} unite={symboleDevise()} ton="marque" precision="Cumul des interventions" />
             <CarteIndicateur libelle="Pannes subies" valeur={fmtEntier(correctifs)} ton={correctifs > 0 ? "alerte" : "valide"} precision="Interventions correctives" />
             <CarteIndicateur libelle="Hors service" valeur={fmtEntier(horsService)} ton={horsService > 0 ? "danger" : "valide"} precision="En travaux ou fermés" />
           </section>

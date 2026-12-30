@@ -10,6 +10,7 @@ import { estRoleAssocie } from "@/lib/droits/rubriques";
 import { ajouterMembre, type EtatMembre } from "./actions";
 import { MotDePasseRemis } from "./mot-de-passe-remis";
 import { OptionsRoles } from "./options-roles";
+import { domainePrincipal, domainesTexte } from "@/lib/reglages";
 
 /**
  * Ouverture d'un accès.
@@ -166,7 +167,7 @@ export function FormulaireMembre({
 
         <Champ
           libelle="Adresse e-mail"
-          precision="C'est avec elle qu'elle se connectera. Seules les adresses @maria-groupe.com sont admises."
+          precision={`C'est avec elle qu'elle se connectera. Seules les adresses ${domainesTexte()} sont admises.`}
         >
           <input
             name="email"
@@ -177,7 +178,7 @@ export function FormulaireMembre({
             spellCheck={false}
             value={email}
             onChange={(evenement) => setEmail(evenement.target.value)}
-            placeholder="awa.kone@maria-groupe.com"
+            placeholder={`awa.kone@${domainePrincipal()}`}
             className={CLASSE_CHAMP}
           />
         </Champ>

@@ -12,10 +12,11 @@ import { moduleOuvert } from "@/lib/modules/garde";
 import { accesVisiteurs } from "@/modules/visiteurs/acces";
 import { lireRegistreVisites } from "@/modules/visiteurs/registre";
 import { LIBELLE_STATUT } from "@/modules/visiteurs/regles";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Registre des visiteurs" };
 
-const QUAND = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const QUAND = dateLocale({ dateStyle: "short", timeStyle: "short" });
 const jour = (d: string) => d.split("-").reverse().join("/");
 
 /** Le registre des visiteurs sur papier à en-tête, avec les filtres et les droits de l'écran. L'impression se trace. */

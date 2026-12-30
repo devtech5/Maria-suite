@@ -9,10 +9,11 @@ import { redactionsDe } from "@/modules/comptabilite/notes-redigees";
 import { exercicesEcrits } from "@/modules/comptabilite/requetes";
 
 import { RedactionNotes, ReprendrePrecedent, type NoteAffichee } from "./redaction";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Notes annexes à rédiger" };
 
-const dateHeure = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const dateHeure = dateLocale({ dateStyle: "short", timeStyle: "short" });
 
 /**
  * Les notes annexes que les écritures ne peuvent pas fournir : le comptable

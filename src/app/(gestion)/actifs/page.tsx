@@ -22,6 +22,7 @@ import { listerSalaries, listerIntervenants } from "@/modules/personnes/requetes
 import { listerTiers } from "@/modules/tiers/requetes";
 
 import { FormulaireActif, type OptionPersonne } from "./formulaire-actif";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Parc" };
 
@@ -114,13 +115,13 @@ export default async function PageParc({ searchParams }: PageProps<"/actifs">) {
             <CarteIndicateur
               libelle="Valeur d'acquisition"
               valeur={fmtCompact(resume.valeur)}
-              unite="FCFA"
+              unite={symboleDevise()}
               precision="Actifs de clients exclus"
             />
             <CarteIndicateur
               libelle="Coût de maintenance"
               valeur={fmtCompact(resume.coutMaintenance)}
-              unite="FCFA"
+              unite={symboleDevise()}
               precision={
                 resume.valeur > 0
                   ? `${Math.round((resume.coutMaintenance / resume.valeur) * 100)} % de la valeur du parc`

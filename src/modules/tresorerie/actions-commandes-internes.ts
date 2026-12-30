@@ -19,6 +19,7 @@ import {
   supprimerCommandeInterneDans,
   type NouvelleCommandeInterne,
 } from "./creation-commandes-internes";
+import { symboleDevise } from "@/lib/reglages";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LIEN = "/tresorerie/caisse/commandes";
@@ -66,7 +67,7 @@ function lireFiche(v: string | undefined): { employeId: string } | { userId: str
   return null;
 }
 
-const fmtF = (n: number) => `${n.toLocaleString("fr-FR")} FCFA`;
+const fmtF = (n: number) => `${n.toLocaleString("fr-FR")} ${symboleDevise()}`;
 
 /** Relit l'en-tête, les lignes et le bénéficiaire saisis : la commande, ou le refus lisible. */
 async function lireSaisie(donnees: FormData, organizationId: string): Promise<NouvelleCommandeInterne | string> {

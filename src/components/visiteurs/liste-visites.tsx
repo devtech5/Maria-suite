@@ -5,11 +5,12 @@ import { LIBELLE_STATUT, dureeLisible, dureeMinutes, type StatutVisite } from "@
 import type { LigneVisite } from "@/modules/visiteurs/requetes";
 
 import { ActionsVisite } from "./actions-visite";
+import { dateLocale } from "@/lib/reglages";
 
 export const TON_STATUT: Record<StatutVisite, TonPastille> = { attendue: "alerte", presente: "valide", sortie: "neutre", annulee: "neutre" };
 
-const HEURE = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" });
-const JOUR_HEURE = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" });
+const HEURE = dateLocale({ hour: "2-digit", minute: "2-digit" });
+const JOUR_HEURE = dateLocale({ weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** Une liste de visites, en cartes : qui, pour qui, depuis quand, et les gestes possibles. */
 export function ListeVisites({

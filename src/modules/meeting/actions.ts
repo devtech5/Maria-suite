@@ -27,6 +27,7 @@ import {
 } from "./creation";
 import { signerFlux } from "./jetons";
 import { messagesDeSalle, participantsDe, type MessageSalle, type ParticipantVue } from "./requetes";
+import { fuseauEntreprise } from "@/lib/reglages";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -93,7 +94,7 @@ export async function programmerReunion(donnees: FormData): Promise<Resultat> {
 
   // L'heure saisie est celle de l'entreprise, pas celle du serveur.
   const [org] = await db.select({ fuseau: organizations.timezone }).from(organizations).where(eq(organizations.id, organizationId));
-  const fuseau = org?.fuseau || "Africa/Abidjan";
+  const fuseau = org?.fuseau || fuseauEntreprise();
   let debutPrevu = new Date();
   if (!v.instantanee) {
     if (!v.jour || !v.heure) return { ok: false, message: "Indiquez la date et l'heure de la réunion." };

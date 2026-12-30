@@ -6,11 +6,12 @@ import type { PageJournal } from "@/modules/projets/journal";
 import { LIBELLE_METEO, LIBELLE_SENS_MATERIEL, LIBELLE_STATUT_JOURNAL, afficherQuantite, estMeteo } from "@/modules/projets/journal-regles";
 import { casesVierges, GrilleVisas } from "@/components/signatures/grille-visas";
 import { CIRCUITS_DEPART, type CaseImprimee } from "@/modules/documents/visas/regles";
+import { dateLocale } from "@/lib/reglages";
 
 const CELLULE = "border border-black/50 px-[1.8mm] py-[1mm] align-top";
 const BANDE = "border border-black/50 bg-black/[0.08] px-[1.8mm] py-[1mm] text-left font-bold uppercase";
 const quantite = (v: number | null | undefined) => (v === null || v === undefined ? "" : afficherQuantite(v));
-const HORODATE = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const HORODATE = dateLocale({ dateStyle: "short", timeStyle: "short" });
 
 interface Colonne {
   titre: string;

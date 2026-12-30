@@ -1283,6 +1283,60 @@ export const CHAPITRES_GESTION: Chapitre[] = [
     ],
   },
   {
+    cle: "magasin",
+    titre: "Magasins de chantier",
+    entree: "/magasin",
+    resume: "Ce qui entre et ce qui sort de chaque chantier, avec l'accord du responsable.",
+    sections: [
+      {
+        ancre: "bons",
+        titre: "Établir un bon d'entrée ou de sortie",
+        chemin: "/magasin/bons",
+        texte: [
+          "Tout ce qui entre au magasin d'un chantier fait l'objet d'un bon d'entrée, tout ce qui en sort d'un bon de sortie. Le premier bon, « Stock de départ ou surplus d'inventaire », enregistre ce qui est déjà sur place.",
+          "Un matériau se consomme : ciment, fer, sable. Un matériel se prête et revient : bétonnière, brouette, échafaudage. Un article qui n'existe pas encore se crée directement depuis un bon d'entrée.",
+          "Sans réseau, remplissez une « fiche vierge » à la main et recopiez-la plus tard, à sa date.",
+        ],
+        etapes: ["« Bon d'entrée » ou « Bon de sortie ».", "Choisir le magasin, puis un ou plusieurs articles avec leur quantité.", "« Envoyer à l'acceptation »."],
+      },
+      {
+        ancre: "accepter",
+        titre: "Accepter un bon",
+        texte: [
+          "Le chef de projet ou le conducteur de travaux reçoit le bon dans la cloche et le retrouve dans « Bons ». Il recompte, corrige une quantité en disant pourquoi, puis accepte ou refuse. Le stock ne bouge qu'à l'acceptation, et personne n'accepte son propre bon.",
+          "Un envoi vers un autre site crée là-bas un bon d'arrivée : le magasinier qui reçoit l'accepte. S'il le refuse, la marchandise revient au stock du site de départ.",
+        ],
+      },
+      {
+        ancre: "stock",
+        titre: "Suivre le stock",
+        chemin: "/magasin/stock",
+        texte: ["Pour chaque site : entré, sorti, reste. « Régler » fixe la quantité à partir de laquelle un article est signalé. « Entrée oubliée ? » veut dire qu'il est sorti plus que ce qui est entré : il manque un bon d'entrée."],
+      },
+      {
+        ancre: "materiel",
+        titre: "Matériel prêté",
+        chemin: "/magasin/materiel",
+        texte: ["Chaque matériel sorti reste affiché avec la personne qui le détient, jusqu'à son retour. « Enregistrer le retour » ouvre un bon d'entrée déjà rempli : il reste à dire dans quel état il revient."],
+      },
+      {
+        ancre: "sites",
+        titre: "Sites et magasiniers",
+        chemin: "/magasin/sites",
+        texte: ["Un projet peut se dérouler sur plusieurs sites, et chaque site a un ou plusieurs magasiniers. Un magasinier peut aussi tenir plusieurs sites. Le chef de projet ouvre le site et y affecte le magasinier, qui ne voit que les siens. Le tableau « Qui peut faire quoi » résume les accès."],
+      },
+    ],
+    quiz: [
+      {
+        cle: "magasin-acceptation",
+        question: "Vous venez d'établir un bon de sortie de 20 sacs de ciment. Quand le stock baisse-t-il ?",
+        choix: ["Dès l'envoi du bon", "Quand le responsable du chantier accepte le bon", "À la fin du mois"],
+        bonne: 1,
+        explication: "Le stock ne bouge qu'à l'acceptation, donnée par une autre personne que l'auteur du bon.",
+      },
+    ],
+  },
+  {
     cle: "besoins",
     titre: "Expression de besoins",
     entree: "/besoins",
@@ -1587,6 +1641,22 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         ancre: "parametres",
         titre: "Paramètres",
         texte: ["Raison sociale, identifiants fiscaux (NCC), adresse, logo et délai de verrouillage de l'écran (5, 10 ou 15 minutes) se règlent ici."],
+      },
+      {
+        ancre: "application",
+        titre: "Application : nom et adresses admises",
+        texte: [
+          "Onglet « Application » : le nom de l'application, le nom court affiché en haut du menu, le titre du dirigeant et le début des matricules. Les matricules déjà donnés ne changent pas.",
+          "Seules les adresses des domaines listés peuvent se connecter. Un domaine encore utilisé par un compte actif ne se retire pas, et les messageries ouvertes à tous (Gmail, Yahoo…) sont refusées.",
+        ],
+      },
+      {
+        ancre: "pays",
+        titre: "Pays et monnaie",
+        texte: [
+          "Onglet « Pays » : choisir un pays propose sa monnaie, son taux de taxe et son heure locale. Chaque valeur reste modifiable ; faites confirmer le taux par votre comptable.",
+          "La monnaie se fige dès le premier montant enregistré. La liste de droite dit ce que l'application couvre déjà dans ce pays, et ce qui reste à compléter.",
+        ],
       },
     ],
     quiz: [],

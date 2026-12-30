@@ -11,6 +11,7 @@ import { fmt } from "@/lib/format";
 import { annulerConsultation, attribuer, cloturerConsultation, enregistrerOffre } from "@/modules/marches/actions";
 import { consultationDe } from "@/modules/marches/creation";
 import { listerTiers } from "@/modules/tiers/requetes";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Consultation" };
 
@@ -98,7 +99,7 @@ export default async function PageConsultation({ params }: { params: Promise<{ i
                       {attribuable && (o.statut === "invitee" || o.statut === "recue") && (
                         <FormulaireRepliable libelle={o.statut === "invitee" ? "Saisir l'offre" : "Corriger"} titre={`Offre de ${o.fournisseur}`} action={enregistrerOffre.bind(null, o.id)}>
                           <div className="grid gap-3 sm:grid-cols-2">
-                            <Champ libelle="Montant (FCFA)">
+                            <Champ libelle={`Montant (${symboleDevise()})`}>
                               <input name="montant" required inputMode="numeric" defaultValue={o.montant ?? ""} className={`${CLASSE_CHAMP} chiffres`} />
                             </Champ>
                             <Champ libelle="Délai (jours)">

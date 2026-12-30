@@ -6,10 +6,11 @@ import { EnTetePage } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { SEUIL_REUSSITE, progression, tirerQuiz } from "@/modules/guide/regles";
 import { chapitresDeLaSession, chapitresLus, graineQuiz, nombreEssais, resultatQuiz } from "@/modules/guide/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Quiz du guide" };
 
-const DATE = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Abidjan" });
+const DATE = dateLocale({ dateStyle: "long" });
 
 /**
  * Le quiz de validation du parcours : des questions tirées des chapitres de

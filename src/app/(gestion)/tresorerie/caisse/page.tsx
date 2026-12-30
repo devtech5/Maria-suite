@@ -18,6 +18,7 @@ import { ChampsBon, type ChoixBon } from "./champs-bon";
 import { OngletsCaisse } from "./onglets-caisse";
 import { ChampsArrete } from "./champs-arrete";
 import { ChoixBeneficiaire } from "./choix-beneficiaire";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Caisse de dépenses" };
 
@@ -138,7 +139,7 @@ export default async function PageCaisseDepenses({ searchParams }: PageProps<"/t
               <CarteIndicateur libelle="Bons à approuver" valeur={fmtEntier(aApprouver.length)} ton={aApprouver.length ? "alerte" : "valide"} precision={`${fmt(aApprouver.reduce((s, b) => s + b.montant, 0))} F demandés`} />
               <CarteIndicateur libelle="Bons à décaisser" valeur={fmtEntier(aDecaisser.length)} ton={aDecaisser.length ? "marque" : "neutre"} precision={`${fmt(aDecaisser.reduce((s, b) => s + b.montant, 0))} F approuvés`} />
               <CarteIndicateur libelle="Avances ouvertes" valeur={fmtEntier(ouvertes.length)} ton={ouvertes.length ? "alerte" : "valide"} precision={`${fmt(ouvertes.reduce((s, a) => s + a.reste, 0))} F à régulariser`} />
-              <CarteIndicateur libelle="En caisse" valeur={fmt(caisses.reduce((s, c) => s + c.solde, 0))} unite="FCFA" precision={`${caisses.length} caisse${caisses.length > 1 ? "s" : ""} et portefeuille${caisses.length > 1 ? "s" : ""}`} />
+              <CarteIndicateur libelle="En caisse" valeur={fmt(caisses.reduce((s, c) => s + c.solde, 0))} unite={symboleDevise()} precision={`${caisses.length} caisse${caisses.length > 1 ? "s" : ""} et portefeuille${caisses.length > 1 ? "s" : ""}`} />
             </section>
           )}
 

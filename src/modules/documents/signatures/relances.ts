@@ -10,6 +10,7 @@ import { notifier } from "@/modules/communication/notifications";
 import { rappelerFichesPour } from "../visas/attente";
 import { noterEvenement } from "./donnees";
 import { prevenirSignataires } from "./envoi";
+import { nomApplication } from "@/lib/reglages";
 
 /**
  * Fait vivre les demandes en cours : celles dont la date limite est passée
@@ -28,7 +29,7 @@ export async function relancerSignaturesPour(organizationId: string): Promise<{ 
     returning id, reference, user_id
   `);
   for (const d of expirees) {
-    await noterEvenement(organizationId, d.id, { type: "expiration", acteur: "Maria Suite" });
+    await noterEvenement(organizationId, d.id, { type: "expiration", acteur: nomApplication() });
     if (d.user_id) {
       await notifier(organizationId, [d.user_id], {
         categorie: "signature",

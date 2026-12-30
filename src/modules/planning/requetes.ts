@@ -38,10 +38,11 @@ import {
   type Lecteur,
 } from "./deduites";
 import { creneauxPlanning, evenementsAgenda, horairesPlanning, planningsDepartement, programmesAgenda, semainesTypes } from "./schema";
+import { fuseauEntreprise as fuseauParDefaut } from "@/lib/reglages";
 
 export async function fuseauEntreprise(organizationId: string): Promise<string> {
   const [org] = await db.select({ fuseau: organizations.timezone }).from(organizations).where(eq(organizations.id, organizationId));
-  return org?.fuseau || "Africa/Abidjan";
+  return org?.fuseau || fuseauParDefaut();
 }
 
 export interface MembrePlanning {

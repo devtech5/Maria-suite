@@ -8,6 +8,7 @@ import { droitsActifs } from "@/lib/droits/garde";
 import { fmt, fmtCompact, fmtDateIso } from "@/lib/format";
 import { actifsSansPlan, dotationsPassees, ecartsImmobilisations, immobilisationsDe } from "@/modules/comptabilite/amortissements";
 import { CATEGORIES_IMMOBILISATION } from "@/modules/comptabilite/amortissements-regles";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Immobilisations" };
 
@@ -58,13 +59,13 @@ export default async function PageImmobilisations({ searchParams }: { searchPara
       </nav>
 
       <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
-        <CarteIndicateur libelle="Valeur d'acquisition" valeur={fmtCompact(brut)} unite="FCFA" precision={`${auBilan.length} bien${auBilan.length > 1 ? "s" : ""} fin ${exercice}`} />
-        <CarteIndicateur libelle="Amortissements cumulés" valeur={fmtCompact(cumul)} unite="FCFA" precision={`Au 31/12/${exercice}`} />
-        <CarteIndicateur libelle="Valeur nette" valeur={fmtCompact(brut - cumul)} unite="FCFA" ton="valide" precision="Ce que valent encore les biens" />
+        <CarteIndicateur libelle="Valeur d'acquisition" valeur={fmtCompact(brut)} unite={symboleDevise()} precision={`${auBilan.length} bien${auBilan.length > 1 ? "s" : ""} fin ${exercice}`} />
+        <CarteIndicateur libelle="Amortissements cumulés" valeur={fmtCompact(cumul)} unite={symboleDevise()} precision={`Au 31/12/${exercice}`} />
+        <CarteIndicateur libelle="Valeur nette" valeur={fmtCompact(brut - cumul)} unite={symboleDevise()} ton="valide" precision="Ce que valent encore les biens" />
         <CarteIndicateur
           libelle={`Dotation ${exercice}`}
           valeur={fmtCompact(dotation)}
-          unite="FCFA"
+          unite={symboleDevise()}
           ton={passee ? "valide" : termine && dotation > 0 ? "alerte" : "neutre"}
           precision={passee ? `Passée, écriture ${passee.ecriture}` : termine ? "Pas encore passée" : "Se passe à la fin de l'exercice"}
         />

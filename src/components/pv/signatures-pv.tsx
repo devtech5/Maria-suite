@@ -9,8 +9,9 @@ import { signerPv } from "@/modules/pv/actions";
 import type { Signataire } from "@/modules/pv/regles";
 
 import { PadSignature, TraceSignature } from "./signature";
+import { dateLocale } from "@/lib/reglages";
 
-const MOMENT = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" });
+const MOMENT = dateLocale({ day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export interface SignatureAffichee {
   rang: number;

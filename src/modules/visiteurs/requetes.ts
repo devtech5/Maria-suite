@@ -17,6 +17,7 @@ import { ajouterJours, instantLocal, jourLocal } from "@/modules/presences/calcu
 
 import { formatNumeroVisite, passagePermis, refusSaisie, typePieceValide, type SaisieVisite, type StatutVisite } from "./regles";
 import { accueils, accueilsAgents, visites, type Accueil, type Visite } from "./schema";
+import { fuseauEntreprise } from "@/lib/reglages";
 
 /**
  * Visiteurs, côté base. Chaque fonction prend l'entreprise en premier
@@ -27,7 +28,7 @@ import { accueils, accueilsAgents, visites, type Accueil, type Visite } from "./
 /** Le jour civil de l'entreprise et ses bornes : de minuit à minuit, dans son fuseau. */
 export async function journeeDe(organizationId: string, maintenant = new Date()): Promise<{ jour: string; debut: Date; fin: Date; fuseau: string }> {
   const [o] = await db.select({ fuseau: organizations.timezone }).from(organizations).where(eq(organizations.id, organizationId));
-  const fuseau = o?.fuseau || "Africa/Abidjan";
+  const fuseau = o?.fuseau || fuseauEntreprise();
   const jour = jourLocal(maintenant, fuseau);
   return { jour, debut: instantLocal(jour, "00:00", fuseau), fin: instantLocal(ajouterJours(jour, 1), "00:00", fuseau), fuseau };
 }

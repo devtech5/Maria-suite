@@ -32,7 +32,9 @@ import {
   signerPiecesProjet,
 } from "@/modules/projets/actions";
 import { BarreAvancement } from "@/components/projets/avancement";
+import { repriseProjet } from "@/modules/projets/annees";
 import { LIBELLE_STATUT_PROJET } from "@/modules/projets/calcul";
+import { aujourdhuiLocal } from "@/modules/projets/journal";
 import {
   ficheProjet,
   membresActifs,
@@ -50,6 +52,7 @@ import { SectionDqe } from "./section-dqe";
 import { SectionTableauChantier } from "./section-tableau";
 import { OngletsChantier } from "./onglets";
 import { SectionSituations } from "./situations";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Projet" };
 
@@ -167,6 +170,7 @@ export default async function PageProjet({
     if (p.depenseId)
       parDepense.set(p.depenseId, [...(parDepense.get(p.depenseId) ?? []), p]);
   const ouvert = projet.statut !== "termine" && projet.statut !== "annule";
+  const reprise = repriseProjet(projet, aujourdhuiLocal());
 
   return (
     <>
@@ -196,6 +200,14 @@ export default async function PageProjet({
             >
               Besoins en matériel
             </Link>
+            {gerer && !ouvert && (
+              <Link
+                href={`/projets?annee=${reprise.annee}&modele=${projet.id}`}
+                className="h-cible inline-flex items-center rounded-lg border border-[var(--filet)] bg-[var(--surface)] px-4 text-sm font-semibold hover:bg-[var(--surface-creuse)]"
+              >
+                Créer un projet {reprise.annee} à partir de celui-ci
+              </Link>
+            )}
             <Pastille ton={projet.statut === "en_cours" ? "marque" : "neutre"}>
               {LIBELLE_STATUT_PROJET[projet.statut]}
             </Pastille>
@@ -438,13 +450,13 @@ export default async function PageProjet({
         <CarteIndicateur
           libelle="Budget"
           valeur={projet.budget === null ? "—" : fmtCompact(projet.budget)}
-          unite={projet.budget === null ? undefined : "FCFA"}
+          unite={projet.budget === null ? undefined : symboleDevise()}
           precision={projet.budget === null ? "Pas de plafond fixé" : undefined}
         />
         <CarteIndicateur
           libelle="Engagé"
           valeur={fmtCompact(projet.suivi.engage)}
-          unite="FCFA"
+          unite={symboleDevise()}
           ton={
             projet.suivi.reste !== null && projet.suivi.reste < 0
               ? "danger"
@@ -459,7 +471,7 @@ export default async function PageProjet({
         <CarteIndicateur
           libelle="Payé"
           valeur={fmtCompact(projet.suivi.paye)}
-          unite="FCFA"
+          unite={symboleDevise()}
           ton="valide"
         />
         <CarteIndicateur
@@ -473,7 +485,7 @@ export default async function PageProjet({
               ? "—"
               : fmt(Math.abs(projet.suivi.reste))
           }
-          unite={projet.suivi.reste === null ? undefined : "FCFA"}
+          unite={projet.suivi.reste === null ? undefined : symboleDevise()}
           ton={
             projet.suivi.reste !== null && projet.suivi.reste < 0
               ? "danger"
@@ -498,6 +510,7 @@ export default async function PageProjet({
             responsableUserId={projet.responsableUserId}
             budget={projet.budget}
             prixVente={projet.prixVente}
+            termineLe={projet.termineLe}
             membres={membres}
           />
         </section>

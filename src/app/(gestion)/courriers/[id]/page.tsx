@@ -15,11 +15,12 @@ import { courrierLisible } from "@/modules/courriers/acces";
 import { aujourdhuiPour, personnesParDepartement, type Envoi, type Imputation } from "@/modules/courriers/donnees";
 import { CANAUX_ENVOI, enRetard, gestesCourrier, LIBELLE_IMPUTATION, peutReprendre, peutTraiter, PRIORITES } from "@/modules/courriers/regles";
 import { visasDeFiche } from "@/modules/documents/visas/ecran";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Courrier" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MOMENT = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const MOMENT = dateLocale({ dateStyle: "medium", timeStyle: "short" });
 const LIEN = "h-cible inline-flex items-center rounded-lg border border-[var(--filet)] bg-[var(--surface)] px-3.5 text-sm font-semibold hover:bg-[var(--surface-creuse)]";
 const CARTE = "rounded-2xl border border-[var(--filet)] bg-[var(--surface)] p-4 shadow-sm";
 

@@ -11,6 +11,7 @@ import {
   type Article,
   type FamilleArticle,
 } from "./schema";
+import { tauxTvaDefaut } from "@/lib/reglages";
 
 /**
  * Article accompagné de ce qui se déduit de sa famille.
@@ -29,7 +30,12 @@ export interface ArticleResolu extends Article {
 }
 
 /** Valeurs retenues quand l'article n'a ni taux propre ni famille. */
-const DEFAUTS = { tauxTva: 1800, compteVente: "701", compteAchat: "601" };
+const DEFAUTS = {
+  /** Le taux de l'entreprise, lu à chaque pièce. */
+  get tauxTva() {
+    return tauxTvaDefaut();
+  },
+  compteVente: "701", compteAchat: "601" };
 
 export async function listerArticles(
   organizationId: string,

@@ -11,11 +11,12 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { LIBELLE_ETAT, RELANCE_MIN_MS, dateLongue, etatVersion, relancePermise } from "@/modules/reglement/regles";
 import { aujourdhuiPour, suiviDe, versionDe, versionsDe } from "@/modules/reglement/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Version du règlement" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const HEURE = new Intl.DateTimeFormat("fr-FR", { timeStyle: "short", timeZone: "Africa/Abidjan" });
+const HEURE = dateLocale({ timeStyle: "short" });
 
 /** Un brouillon se rédige ; une version publiée se suit : qui l'a acceptée, qui la doit encore. */
 export default async function PageVersionReglement({ params }: PageProps<"/reglement/versions/[id]">) {

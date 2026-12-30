@@ -10,6 +10,7 @@ import { bilanGeneral, exercicesDuBilan } from "@/modules/bilan/bilan";
 import { CHIFFRES_DE_TETE, commencee, DECOUPAGES, definition, enClair, lireChoix, ORDRE_DECOUPAGES, ORDRE_SECTEURS, SECTEURS, type Choix } from "@/modules/bilan/regles";
 import { valeurBilan } from "@/modules/bilan/texte";
 import { jourLocal } from "@/modules/presences/calcul";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Bilan" };
 
@@ -116,7 +117,7 @@ export default async function PageBilan({ searchParams }: PageProps<"/bilan">) {
               <p className="text-xs text-[var(--encre-faible)]">{definition(cle).libelle}</p>
               <p className="chiffres mb-2 mt-1 text-xl font-bold sm:text-2xl">
                 {valeurBilan(cle, c.valeur)}
-                {definition(cle).unite === "montant" && c.valeur !== null && <span className="ml-1 text-xs font-medium text-[var(--encre-faible)]">FCFA</span>}
+                {definition(cle).unite === "montant" && c.valeur !== null && <span className="ml-1 text-xs font-medium text-[var(--encre-faible)]">{symboleDevise()}</span>}
               </p>
               <Evolution c={c} />
               {c.avant !== null && <p className="chiffres mt-1.5 text-xs text-[var(--encre-faible)]">avant : {valeurBilan(cle, c.avant)}</p>}
@@ -152,7 +153,7 @@ export default async function PageBilan({ searchParams }: PageProps<"/bilan">) {
         <section className={CARTE}>
           <Contenu titre="Meilleurs clients" sousTitre="Chiffre d'affaires hors taxes de la période">
             <Lignes
-              lignes={b.meilleursClients.map((c) => ({ id: c.id, titre: c.nom, detail: c.avant === null ? undefined : `avant : ${fmtCompact(c.avant)} FCFA`, valeur: `${fmtCompact(c.montant)} FCFA` }))}
+              lignes={b.meilleursClients.map((c) => ({ id: c.id, titre: c.nom, detail: c.avant === null ? undefined : `avant : ${fmtCompact(c.avant)} ${symboleDevise()}`, valeur: `${fmtCompact(c.montant)} ${symboleDevise()}` }))}
               vide="Aucune facture émise sur la période."
             />
           </Contenu>

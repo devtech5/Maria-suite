@@ -8,11 +8,12 @@ import { dureeLisible, dureeMinutes } from "@/modules/visiteurs/regles";
 import { presents } from "@/modules/visiteurs/requetes";
 import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
 import { identiteEntreprise } from "@/lib/identite";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Présents" };
 
-const HEURE = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" });
-const HORODATAGE = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const HEURE = dateLocale({ hour: "2-digit", minute: "2-digit" });
+const HORODATAGE = dateLocale({ dateStyle: "long", timeStyle: "short" });
 
 /**
  * Les visiteurs présents à l'instant, par point d'accueil : la liste

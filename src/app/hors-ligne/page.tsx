@@ -7,11 +7,11 @@ export const metadata: Metadata = { title: "Hors ligne" };
 /**
  * Écran hors ligne (`src/components/hors-ligne/ecran.tsx`).
  *
- * Statique et sans session : le service worker le garde en cache et le sert
+ * Sans session, rendu avec les réglages de l'installation (nom, devise) : le service worker le garde en cache et le sert
  * quand une page ne se charge pas faute de réseau. Son HTML ne porte aucune
  * donnée de l'entreprise ; tout se lit dans la base locale chiffrée.
  */
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
 export default function PageHorsLigne() {
   return <EcranHorsLigne />;

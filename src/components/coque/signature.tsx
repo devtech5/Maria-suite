@@ -1,7 +1,9 @@
 import Image from "next/image";
+import { imageMarque } from "@/lib/marque";
+import { nomApplication, reglages } from "@/lib/reglages";
 
 /** Le texte de la signature : un seul endroit, pour qu'elle soit la même partout. */
-export const TEXTE_SIGNATURE = "Maria Suite — propulsé par Fiessou ERP";
+export const texteSignature = () => `${nomApplication()} — propulsé par Fiessou ERP`;
 
 /**
  * Signature de la plateforme : « Maria Suite — propulsé par Fiessou ERP ».
@@ -27,7 +29,7 @@ export function SignatureMaria({
   const teinte = bandeau ? "font-bold text-white" : surSombre ? "text-white/50" : "text-[var(--encre-faible)] opacity-70";
   return (
     <p className={`select-none text-center text-[11px] tracking-wide print:hidden ${teinte} ${className}`}>
-      {TEXTE_SIGNATURE}
+      {texteSignature()}
     </p>
   );
 }
@@ -39,8 +41,8 @@ export function SignatureMaria({
 export function EmblemeMaria({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-block ${className}`}>
-      <Image src="/marque/icone-couleur-detouree.png" alt="MARIA GROUP" width={230} height={237} unoptimized className="seulement-clair size-full object-contain" />
-      <Image src="/marque/icone-blanc-or-detouree.png" alt="MARIA GROUP" width={230} height={237} unoptimized className="seulement-sombre size-full object-contain" />
+      <Image src={imageMarque("clair")} alt={reglages().nomCourt} width={230} height={237} unoptimized className="seulement-clair size-full object-contain" />
+      <Image src={imageMarque("sombre")} alt={reglages().nomCourt} width={230} height={237} unoptimized className="seulement-sombre size-full object-contain" />
     </span>
   );
 }

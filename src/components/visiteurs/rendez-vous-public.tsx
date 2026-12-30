@@ -5,8 +5,9 @@ import { urlAbsolue } from "@/lib/liens-publics";
 import { visiteDe } from "@/modules/visiteurs/requetes";
 
 import { Qr } from "./qr";
+import { dateLocale, reglages } from "@/lib/reglages";
 
-const QUAND = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const QUAND = dateLocale({ dateStyle: "full", timeStyle: "short" });
 
 /**
  * Ce que le visiteur ouvre depuis le lien reçu par WhatsApp : son QR
@@ -22,7 +23,7 @@ export async function RendezVousPublic({ organizationId, visiteId }: { organizat
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-[var(--fond)] px-4 py-8">
       <article className="w-full max-w-sm rounded-3xl border border-[var(--filet)] bg-[var(--surface)] p-6 text-center shadow-sm">
         <EmblemeMaria className="mx-auto size-14" />
-        <p className="mt-2 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--encre-faible)]">MARIA GROUP SARL</p>
+        <p className="mt-2 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--encre-faible)]">{reglages().raisonSociale}</p>
         <h1 className="mt-1 text-xl font-bold">Votre rendez-vous</h1>
         <p className="mt-1 text-sm text-[var(--encre-douce)]">{v.nom}</p>
         {valable ? (

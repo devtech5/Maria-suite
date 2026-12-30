@@ -16,6 +16,7 @@ import { enTransit, listerComptes, membresActifs } from "@/modules/tresorerie/re
 
 import { ChampsCompte } from "./champs";
 import { ReprendreComptes } from "./reprendre";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Trésorerie" };
 
@@ -62,14 +63,14 @@ export default async function PageTresorerie({ searchParams }: PageProps<"/treso
       />
 
       <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-5 max-xl:[&>*:last-child:nth-child(odd)]:col-span-2">
-        <CarteIndicateur libelle="Disponible au total" valeur={fmt(total)} unite="FCFA" ton={total < 0 ? "danger" : "marque"} precision={`${actifs.length} compte${actifs.length > 1 ? "s" : ""} en service`} />
-        <CarteIndicateur libelle="Caisses" valeur={fmt(somme("caisse"))} unite="FCFA" />
-        <CarteIndicateur libelle="Banques" valeur={fmt(somme("banque"))} unite="FCFA" />
-        <CarteIndicateur libelle="Mobile money" valeur={fmt(somme("mobile_money"))} unite="FCFA" />
+        <CarteIndicateur libelle="Disponible au total" valeur={fmt(total)} unite={symboleDevise()} ton={total < 0 ? "danger" : "marque"} precision={`${actifs.length} compte${actifs.length > 1 ? "s" : ""} en service`} />
+        <CarteIndicateur libelle="Caisses" valeur={fmt(somme("caisse"))} unite={symboleDevise()} />
+        <CarteIndicateur libelle="Banques" valeur={fmt(somme("banque"))} unite={symboleDevise()} />
+        <CarteIndicateur libelle="Mobile money" valeur={fmt(somme("mobile_money"))} unite={symboleDevise()} />
         <CarteIndicateur
           libelle="En route"
           valeur={fmt(transit.montant)}
-          unite="FCFA"
+          unite={symboleDevise()}
           ton={transit.virements > 0 ? "alerte" : "neutre"}
           precision={transit.virements > 0 ? `${transit.virements} virement${transit.virements > 1 ? "s" : ""} à recevoir` : "Aucun virement en route"}
           href="/tresorerie/virements"
@@ -110,7 +111,7 @@ export default async function PageTresorerie({ searchParams }: PageProps<"/treso
                       <Pastille ton={c.nature === "banque" ? "marque" : "neutre"}>{LIBELLE_NATURE_COMPTE[c.nature]}</Pastille>
                     </div>
                     <p className={`chiffres mt-3 text-2xl font-bold ${c.solde < 0 ? "text-danger-600" : bas ? "text-alerte-600" : ""}`}>
-                      {fmt(c.solde)} <span className="text-sm font-medium text-[var(--encre-faible)]">FCFA</span>
+                      {fmt(c.solde)} <span className="text-sm font-medium text-[var(--encre-faible)]">{symboleDevise()}</span>
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {c.actif && (

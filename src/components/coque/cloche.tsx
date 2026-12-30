@@ -13,6 +13,7 @@ import { debloquerSon, jouerSon, sonDuReleve } from "@/lib/son-notification";
 import { ReglagesSon } from "@/components/communication/reglages-son";
 import { publierCompteurs } from "./compteurs";
 import { afficherBadge } from "./installation";
+import { fuseauEntreprise } from "@/lib/reglages";
 
 /** Toutes les 30 secondes onglet visible ; rien quand il est caché ou l'écran verrouillé. */
 const PAS_MS = 30_000;
@@ -41,7 +42,7 @@ export function Cloche() {
   const [nonLues, setNonLues] = useState(0);
   const [dernieres, setDernieres] = useState<NotificationVue[]>([]);
   const [messages, setMessages] = useState<number | null>(null);
-  const [fuseau, setFuseau] = useState("Africa/Abidjan");
+  const [fuseau, setFuseau] = useState(fuseauEntreprise());
   const [maintenant, setMaintenant] = useState(() => new Date().toISOString());
   const [ouvert, setOuvert] = useState(false);
   const [onglet, setOnglet] = useState<Onglet>("non_lues");

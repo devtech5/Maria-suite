@@ -17,6 +17,7 @@ import { GrilleVisas } from "@/components/signatures/grille-visas";
 import { attenduSur, visasDeFiche } from "@/modules/documents/visas/ecran";
 import { ficheBonCaisse } from "@/modules/documents/visas/fiches";
 import { titulairesVisas } from "@/modules/documents/visas/postes";
+import { nomApplication, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Bon de caisse" };
 
@@ -113,7 +114,7 @@ export default async function ApercuBonCaisse({ params }: PageProps<"/tresorerie
 
           <section className="mt-[5mm] rounded border border-black/30 p-[4mm] text-center">
             <p className="text-[9pt] uppercase text-black/60">Montant</p>
-            <p className="text-[18pt] font-bold tabular-nums">{fmt(bon.montant)} FCFA</p>
+            <p className="text-[18pt] font-bold tabular-nums">{fmt(bon.montant)} {symboleDevise()}</p>
             <p className="mt-1 italic">{montantEnLettres(bon.montant)}</p>
           </section>
 
@@ -128,7 +129,7 @@ export default async function ApercuBonCaisse({ params }: PageProps<"/tresorerie
             </tbody>
           </table>
 
-          {bon.justificatifNom && <p className="mt-[3mm] text-[9pt] text-black/60">Justificatif joint dans Maria Suite : {bon.justificatifNom}</p>}
+          {bon.justificatifNom && <p className="mt-[3mm] text-[9pt] text-black/60">Justificatif joint dans {nomApplication()} : {bon.justificatifNom}</p>}
 
           <GrilleVisas cases={etat.cases} hauteur="32mm" />
         </FeuilleA4>

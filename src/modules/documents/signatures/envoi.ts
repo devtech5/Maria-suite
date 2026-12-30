@@ -7,6 +7,7 @@ import { notifier } from "@/modules/communication/notifications";
 
 import { noterEvenement, pourEnvoi, produireFinal, signatairesDeDemande, type Suite } from "./donnees";
 import { JOUR, messageInvitation } from "./messages";
+import { nomApplication } from "@/lib/reglages";
 
 /**
  * Prévient les signataires : la cloche pour un compte, l'e-mail et WhatsApp
@@ -25,7 +26,7 @@ export async function prevenirSignataires(organizationId: string, ids: readonly 
         corps: `Demandé par ${demandeur ?? entreprise}, avant le ${JOUR.format(d.expireLe)}.${d.message ? ` « ${d.message} »` : ""}`,
         lien: `/a-signer/${s.id}`,
       });
-      detail = `${s.nom}, notification dans Maria Suite`;
+      detail = `${s.nom}, notification dans ${nomApplication()}`;
     } else {
       const texte = messageInvitation({ nom: s.nom, entreprise, demandeur, document, expireLe: d.expireLe, lien: urlAbsolue(`/signer/${jeton}`), message: d.message, avecCode: s.codeChiffre !== null, rappel: genre === "relance" });
       const partis: string[] = [];
@@ -48,7 +49,7 @@ export async function prevenirSignataires(organizationId: string, ids: readonly 
         });
       }
     }
-    await noterEvenement(organizationId, d.id, { type: genre, acteur: "Maria Suite", signataireId: s.id, detail });
+    await noterEvenement(organizationId, d.id, { type: genre, acteur: nomApplication(), signataireId: s.id, detail });
   }
   return { aTransmettre };
 }

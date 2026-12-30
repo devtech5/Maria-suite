@@ -25,6 +25,7 @@ import {
 import { useTaches } from "./contexte";
 import { BlocCouleur, Deroulant, jourCourt } from "./elements";
 import type { ColonneAffichee, TacheAffichee } from "./types";
+import { symboleDevise } from "@/lib/reglages";
 
 const VIDE = <span className="text-[var(--encre-faible)]">—</span>;
 
@@ -395,7 +396,7 @@ export function FormulaireColonne({
       {type === "nombre" && (
         <label className="block">
           <span className="mb-1 block text-xs font-semibold text-[var(--encre-faible)]">Unité (facultative)</span>
-          <input value={unite} onChange={(e) => setUnite(e.target.value)} maxLength={12} placeholder="FCFA, %, m², jours…" className={`${CLASSE_CHAMP} max-w-xs`} />
+          <input value={unite} onChange={(e) => setUnite(e.target.value)} maxLength={12} placeholder={`${symboleDevise()}, %, m², jours…`} className={`${CLASSE_CHAMP} max-w-xs`} />
           <span className="mt-1 block text-xs text-[var(--encre-faible)]">Des nombres entiers, additionnés au pied de chaque groupe.</span>
         </label>
       )}

@@ -6,6 +6,7 @@ import { newId } from "@/lib/ids";
 import type { CodeUnite } from "@/lib/quantite";
 import { prochainNumero, type Transaction } from "@/lib/sequences";
 import { articles, famillesArticle } from "./schema";
+import { tauxTvaDefaut } from "@/lib/reglages";
 
 export interface NouvelArticle {
   designation: string;
@@ -25,6 +26,8 @@ export interface NouvelArticle {
   /** Déclinaison d'un modèle : son modèle et la valeur de chaque axe. */
   modeleId?: string | null;
   attributs?: Record<string, string> | null;
+  /** Matériel durable, qui se prête et se rend. */
+  materiel?: boolean;
 }
 
 export interface NouvelleFamille {
@@ -51,7 +54,7 @@ export async function creerFamilleDans(
     nom: donnees.nom,
     compteVente: donnees.compteVente ?? "701",
     compteAchat: donnees.compteAchat ?? "601",
-    tauxTva: donnees.tauxTva ?? 1800,
+    tauxTva: donnees.tauxTva ?? tauxTvaDefaut(),
     ordre: donnees.ordre ?? 0,
   });
 
@@ -106,6 +109,7 @@ export async function creerArticleDans(
     fournisseurId: donnees.fournisseurId ?? null,
     modeleId: donnees.modeleId ?? null,
     attributs: donnees.attributs ?? null,
+    materiel: donnees.materiel ?? false,
   });
 
   if (userId) {

@@ -30,6 +30,7 @@ import { budgetsParFamille, detailCharges, engagements, listerChargesRecurrentes
 import { CelluleBudget } from "./budget";
 import { ChargesRecurrentes, FormulaireCharge } from "./charges-recurrentes";
 import { GraphiqueMois } from "./graphique-mois";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Charges" };
 
@@ -165,7 +166,7 @@ export default async function PageCharges({ searchParams }: { searchParams: Prom
         <CarteIndicateur
           libelle={`Charges de ${libelleMois(mois)}`}
           valeur={fmt(totalMois)}
-          unite="FCFA"
+          unite={symboleDevise()}
           ton="marque"
           precision={
             evolution === null
@@ -173,11 +174,11 @@ export default async function PageCharges({ searchParams }: { searchParams: Prom
               : `${evolution > 0 ? "+" : ""}${fmtTauxBp(arrondiPourcent(evolution))} sur ${libelleMois(precedent).split(" ")[0]}`
           }
         />
-        <CarteIndicateur libelle="Moyenne mensuelle" valeur={fmt(moyenne)} unite="FCFA" precision="Sur les douze mois affichés" />
+        <CarteIndicateur libelle="Moyenne mensuelle" valeur={fmt(moyenne)} unite={symboleDevise()} precision="Sur les douze mois affichés" />
         <CarteIndicateur
           libelle="Décidé, pas encore payé"
           valeur={fmt(engage.depensesApprouvees + engage.bonsApprouves)}
-          unite="FCFA"
+          unite={symboleDevise()}
           ton={engage.depensesApprouvees + engage.bonsApprouves > 0 ? "alerte" : "neutre"}
           precision={engage.depensesDemandees > 0 ? `Et ${fmt(engage.depensesDemandees)} F de demandes à trancher` : "Dépenses et bons approuvés"}
           href="/projets/depenses"

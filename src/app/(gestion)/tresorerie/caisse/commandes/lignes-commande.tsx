@@ -15,6 +15,7 @@ import {
   type ModeRemise,
   type RemiseCommande,
 } from "@/modules/tresorerie/commandes-internes";
+import { symboleDevise } from "@/lib/reglages";
 
 /** Ligne en cours de saisie : les nombres restent du texte tant qu'on tape. */
 interface LigneSaisie {
@@ -203,7 +204,7 @@ export function LignesCommande({ initiales, remiseInitiale }: { initiales?: Lign
           )}
           <p className="flex justify-between">
             <span>Total</span>
-            <strong className="chiffres">{decompte === null ? "—" : `${fmt(decompte.total)} FCFA`}</strong>
+            <strong className="chiffres">{decompte === null ? "—" : `${fmt(decompte.total)} ${symboleDevise()}`}</strong>
           </p>
         </div>
       </div>

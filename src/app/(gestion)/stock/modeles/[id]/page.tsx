@@ -12,6 +12,7 @@ import { cleCombinaison } from "@/modules/catalogue/variantes";
 import { stocksParArticle } from "@/modules/stock/requetes";
 
 import { AjoutValeurs, PrixVariantes } from "./edition";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Modèle" };
 
@@ -48,7 +49,7 @@ export default async function PageModele({ params }: { params: Promise<{ id: str
       <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <CarteIndicateur libelle="Variantes" valeur={String(variantes.length)} />
         <CarteIndicateur libelle="En stock" valeur={formaterQuantite(total, m.unite)} precision="Toutes variantes et dépôts" />
-        <CarteIndicateur libelle="Valeur du stock" valeur={fmt(valeur)} unite="FCFA" />
+        <CarteIndicateur libelle="Valeur du stock" valeur={fmt(valeur)} unite={symboleDevise()} />
         <CarteIndicateur libelle="Variantes en rupture" valeur={String(ruptures)} ton={ruptures > 0 ? "alerte" : "valide"} />
       </section>
 

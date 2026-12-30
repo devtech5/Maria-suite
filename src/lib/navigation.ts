@@ -1,5 +1,6 @@
 import { definitionDroit, type Droit } from "@/lib/droits/catalogue";
 import { REPRISE_OUVERTE } from "@/modules/reprise/calcul";
+import { deLaDirection } from "@/lib/reglages";
 
 /**
  * Carte des modules, partagée par la barre latérale et l'écran d'accueil.
@@ -72,7 +73,7 @@ export const GROUPES_MODULES: GroupeModules[] = [
     icone: "messagerie",
     modules: [
       // Ouvert à tous (`DROITS_DE_TOUS`) : chacun branche sa propre adresse.
-      { href: "/boite-mail", racine: "/boite-mail", icone: "boite-mail", libelle: "Boîte mail", description: "Vos e-mails, sans quitter Maria Suite.", droit: "boite_mail.utiliser" },
+      { href: "/boite-mail", racine: "/boite-mail", icone: "boite-mail", libelle: "Boîte mail", description: "Vos e-mails, sans quitter l'application.", droit: "boite_mail.utiliser" },
       { href: "/messagerie", racine: "/messagerie", icone: "messagerie", libelle: "Messagerie", description: "Discussions privées et groupes de l'équipe.", droit: "messagerie.utiliser" },
       { href: "/communication", racine: "/communication", icone: "communication", libelle: "Messages groupés", description: "Envois aux clients et messages groupés.", droit: "communication.consulter" },
       { href: "/archives", racine: "/archives", icone: "archives", libelle: "Archives", description: "Votre espace d'archivage personnel, intègre et tracé.", droit: "archives.consulter" },
@@ -94,7 +95,7 @@ export const GROUPES_MODULES: GroupeModules[] = [
       { href: "/besoins", racine: "/besoins", icone: "achats", libelle: "Expression de besoins", description: "Demander du matériel ou un service : chaque besoin part au département concerné, qui vous répond.", droit: "besoins.exprimer" },
       // Ouvert à tous : n'apparaissent que les projets où l'on est en poste (agent, superviseur) ou chef de projet.
       { href: "/terrain", racine: "/terrain", icone: "projets", libelle: "Mon terrain", description: "Les projets qui vous sont confiés : relevez sur place, avec photo et position GPS.", droit: "projet.terrain.collecter" },
-      { href: "/guide", racine: "/guide", icone: "guide", libelle: "Guide d'utilisation", description: "Apprendre Maria Suite module par module, avec un parcours et un quiz.", droit: "guide.consulter" },
+      { href: "/guide", racine: "/guide", icone: "guide", libelle: "Guide d'utilisation", description: "Apprendre l'application module par module, avec un parcours et un quiz.", droit: "guide.consulter" },
     ],
   },
   {
@@ -126,6 +127,7 @@ export const GROUPES_MODULES: GroupeModules[] = [
       { href: "/projets/technicien", racine: "/projets/technicien", icone: "calculs", libelle: "Espace technicien", description: "Préparation de chaque chantier, rapport de la semaine, contrôles de qualité et de sécurité, réserves à lever.", droit: "projet.consulter" },
       { href: "/projets/suivi", racine: "/projets/suivi", icone: "validations", libelle: "Suivi des travaux", description: "La fiche journalière de chaque chantier : personnel, matériaux, matériels, quantités exécutées et avancement.", droit: "projet.consulter" },
       { href: "/projets/journal", racine: "/projets/journal", icone: "documents", libelle: "Journal de chantier", description: "Le journal de chaque chantier : météo, moyens, travaux réalisés, contrôles, incidents et observations.", droit: "projet.consulter" },
+      { href: "/magasin", racine: "/magasin", icone: "stock", libelle: "Magasins de chantier", description: "Entrées, sorties et prêts du matériel et des matériaux, site par site, avec leurs magasiniers.", droit: "magasin.utiliser" },
       { href: "/calculs", racine: "/calculs", icone: "calculs", libelle: "Calculs chantier", description: "Béton et fer, agglos, carrelage, pente, escalier : les quantités d'un ouvrage.", droit: "calculs.utiliser" },
       { href: "/missions", racine: "/missions", icone: "missions", libelle: "Missions", description: "Missions assignées, étapes et preuves de terrain.", droit: "missions.consulter" },
       { href: "/prestataires", racine: "/prestataires", icone: "prestataires", libelle: "Prestataires", description: "Plombiers, photographes, monteurs : annuaire et prestations.", droit: "prestataires.consulter" },
@@ -153,7 +155,7 @@ export const GROUPES_MODULES: GroupeModules[] = [
     modules: [
       { href: "/rh", racine: "/rh", icone: "personnel", libelle: "Personnel", description: "Collaborateurs, intervenants, dossiers et paie.", droit: "personnes.consulter" },
       { href: "/presences", racine: "/presences", icone: "presences", libelle: "Présences et congés", description: "Pointage à la connexion, retards, congés et soldes.", droit: "conges.demander" },
-      { href: "/planning", racine: "/planning", icone: "planning", libelle: "Planning", description: "Qui fait quoi et qui est disponible, l'agenda de la Présidente, les plannings des départements.", droit: "planning.utiliser" },
+      { href: "/planning", racine: "/planning", icone: "planning", libelle: "Planning", get description() { return `Qui fait quoi et qui est disponible, l'agenda ${deLaDirection()}, les plannings des départements.`; }, droit: "planning.utiliser" },
       { href: "/taches", racine: "/taches", icone: "taches", libelle: "Tâches", description: "Ce qui est à faire, par qui et pour quand.", droit: "taches.consulter" },
     ],
   },

@@ -16,6 +16,7 @@ import { listerSalaries } from "@/modules/personnes/requetes";
 import { listerComptes } from "@/modules/tresorerie/requetes";
 
 import { ActionsCommission, ChoixMois, FicheCommercial, type Personnel } from "./edition";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Commercial" };
 
@@ -77,9 +78,9 @@ export default async function PageCommerciaux({ searchParams }: PageProps<"/comm
       <EnTetePage titre="Commercial" sousTitre={`Réalisations et commissions — ${libelleMois(mois)}${termine ? "" : " (mois en cours)"}`} actions={<ChoixMois mois={mois} max={courant} />} />
 
       <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
-        <CarteIndicateur libelle="CA HT des commerciaux" valeur={fmtCompact(ca)} unite="FCFA" precision="Factures moins avoirs, et tickets de caisse" />
-        <CarteIndicateur libelle={termine ? "Commissions du mois" : "Commissions à date"} valeur={fmtCompact(commissionsMois)} unite="FCFA" precision={ca > 0 ? `${fmtTauxBp(Math.round((commissionsMois * 10_000) / ca))} du CA` : undefined} />
-        <CarteIndicateur libelle="Validées, à payer" valeur={fmtCompact(aPayer.reduce((s, l) => s + (l.validee?.total ?? 0), 0))} unite="FCFA" ton={aPayer.length ? "alerte" : "neutre"} precision={`${aPayer.length} commercial${aPayer.length > 1 ? "aux" : ""}`} />
+        <CarteIndicateur libelle="CA HT des commerciaux" valeur={fmtCompact(ca)} unite={symboleDevise()} precision="Factures moins avoirs, et tickets de caisse" />
+        <CarteIndicateur libelle={termine ? "Commissions du mois" : "Commissions à date"} valeur={fmtCompact(commissionsMois)} unite={symboleDevise()} precision={ca > 0 ? `${fmtTauxBp(Math.round((commissionsMois * 10_000) / ca))} du CA` : undefined} />
+        <CarteIndicateur libelle="Validées, à payer" valeur={fmtCompact(aPayer.reduce((s, l) => s + (l.validee?.total ?? 0), 0))} unite={symboleDevise()} ton={aPayer.length ? "alerte" : "neutre"} precision={`${aPayer.length} commercial${aPayer.length > 1 ? "aux" : ""}`} />
         <CarteIndicateur libelle="Commerciaux actifs" valeur={String(lignes.filter((l) => l.commercial.actif).length)} precision={`${lignes.length - nombreExternes} internes · ${nombreExternes} externes`} />
       </section>
 

@@ -5,6 +5,7 @@ import type { IdentiteEntreprise } from "@/lib/identite";
 import type { BilanGeneral } from "@/modules/bilan/bilan";
 import { bulletin, definition, enClair, LIBELLE_TENDANCE, ORDRE_SECTEURS, plusFortes, SECTEURS, type Comparaison } from "@/modules/bilan/regles";
 import { ecartBilan, evolution, valeurBilan } from "@/modules/bilan/texte";
+import { symboleDevise } from "@/lib/reglages";
 
 const CELLULE = "border border-black/30 px-[1.4mm] py-[0.9mm] align-top";
 const CHIFFRE = `${CELLULE} text-right tabular-nums whitespace-nowrap`;
@@ -70,7 +71,7 @@ export function DocumentBilan({ identite, bilan: b, etabliLe }: { identite: Iden
                 <tbody>
                   {lignes.map((c) => (
                     <tr key={c.cle}>
-                      <td className={CELLULE}>{definition(c.cle).libelle}{definition(c.cle).unite === "montant" ? " (FCFA)" : ""}</td>
+                      <td className={CELLULE}>{definition(c.cle).libelle}{definition(c.cle).unite === "montant" ? ` (${symboleDevise()})` : ""}</td>
                       <td className={`${CHIFFRE} font-bold`}>{valeurBilan(c.cle, c.valeur, true)}</td>
                       <td className={CHIFFRE}>{valeurBilan(c.cle, c.avant, true)}{c.saisi ? " *" : ""}</td>
                       <td className={CHIFFRE}>{ecartBilan(c, true)}</td>
@@ -89,7 +90,7 @@ export function DocumentBilan({ identite, bilan: b, etabliLe }: { identite: Iden
         <section>
           <p className={TITRE} style={couleur}>Pôles et services</p>
           <table className="w-full border-collapse text-[8pt]">
-            <EnTete colonnes={["Service", "Effectif", "Tâches terminées", "Avant", "Dépensé (FCFA)", "Avant (FCFA)", `Budget ${b.periode.exercice}`]} />
+            <EnTete colonnes={["Service", "Effectif", "Tâches terminées", "Avant", `Dépensé (${symboleDevise()})`, `Avant (${symboleDevise()})`, `Budget ${b.periode.exercice}`]} />
             <tbody>
               {b.poles.map((l) => (
                 <tr key={l.id} className="[break-inside:avoid]">
@@ -137,7 +138,7 @@ export function DocumentBilan({ identite, bilan: b, etabliLe }: { identite: Iden
         <section className="[break-inside:avoid]">
           <p className={TITRE} style={couleur}>Meilleurs clients</p>
           <table className="w-full border-collapse text-[8pt]">
-            <EnTete colonnes={["Client", "Chiffre d'affaires HT (FCFA)", "Avant (FCFA)"]} />
+            <EnTete colonnes={["Client", `Chiffre d'affaires HT (${symboleDevise()})`, `Avant (${symboleDevise()})`]} />
             <tbody>
               {b.meilleursClients.map((c) => (
                 <tr key={c.id}>

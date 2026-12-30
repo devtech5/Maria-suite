@@ -27,6 +27,7 @@ import { rattacherDepensePour } from "./budget";
 import { depenses, piecesProjet } from "./schema";
 import { resoudreTeleversements } from "@/lib/televersements";
 import { notifierDetenteurs } from "@/modules/communication/notifications";
+import { symboleDevise, tauxTvaDefaut } from "@/lib/reglages";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -152,6 +153,7 @@ const schemaModification = z.object({
   budget: z.number().int().min(0).nullable().optional(),
   prixVente: z.number().int().min(0).nullable().optional(),
   fin: z.string().regex(DATE_ISO).nullable().optional(),
+  termineLe: z.iso.date().optional(),
 });
 
 export async function modifierProjet(projetId: string, modification: unknown): Promise<Resultat> {
@@ -182,7 +184,7 @@ export async function demanderDepense(donnees: FormData): Promise<Resultat> {
       objet: donnees.get("objet"),
       categorie: donnees.get("categorie"),
       montant: montant(texte(donnees, "montant")) ?? undefined,
-      tauxTva: donnees.get("avecTva") === "on" ? 1800 : 0,
+      tauxTva: donnees.get("avecTva") === "on" ? tauxTvaDefaut() : 0,
       fournisseurLibelle: texte(donnees, "fournisseurLibelle"),
     });
     if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
@@ -204,7 +206,7 @@ export async function demanderDepense(donnees: FormData): Promise<Resultat> {
     await notifierDetenteurs(
       organizationId,
       "depense.approuver",
-      { categorie: "depense", titre: `Dépense ${numero} à approuver`, corps: `${analyse.data.objet} — ${analyse.data.montant.toLocaleString("fr-FR")} FCFA`, lien: "/projets/depenses" },
+      { categorie: "depense", titre: `Dépense ${numero} à approuver`, corps: `${analyse.data.objet} — ${analyse.data.montant.toLocaleString("fr-FR")} ${symboleDevise()}`, lien: "/projets/depenses" },
       userId,
     );
     return {
@@ -256,7 +258,7 @@ export async function modifierDepense(donnees: FormData): Promise<Resultat> {
       objet: donnees.get("objet"),
       categorie: donnees.get("categorie"),
       montant: montant(texte(donnees, "montant")) ?? undefined,
-      tauxTva: donnees.get("avecTva") === "on" ? 1800 : 0,
+      tauxTva: donnees.get("avecTva") === "on" ? tauxTvaDefaut() : 0,
       fournisseurLibelle: texte(donnees, "fournisseurLibelle"),
     });
     if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };

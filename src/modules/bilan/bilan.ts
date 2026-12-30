@@ -15,6 +15,7 @@ import { avancementProjet } from "@/modules/projets/avancement-regles";
 import { debutDonnees, enPosteAu, FACTURE_COMPTEE, mesurer, personnel } from "./mesures";
 import { bulletin, CLES_BILAN, comparer, couverture, definition, EXERCICE_MIN, MINIMUM_TENDANCE, moisDe, periode, pointPrecedent, pourCent, type Bulletin, type Choix, type Comparaison, type Couverture, type Periode, type Saisies } from "./regles";
 import { bilansReference } from "./schema";
+import { FUSEAU_SQL } from "@/lib/fuseau-sql";
 
 const iso = (d: string | Date | null) => (d === null ? null : (d instanceof Date ? d.toISOString() : String(d)).slice(0, 10));
 
@@ -80,7 +81,7 @@ async function tachesParService(org: string, p: Periode): Promise<Map<string, nu
       order by e.debut desc limit 1
     ) s on true
     where t.organization_id = ${org} and t.deleted_at is null and t.statut = 'terminee' and s.service is not null
-      and (t.terminee_le at time zone 'Africa/Abidjan')::date between ${p.du}::date and ${p.au}::date
+      and (t.terminee_le at time zone ${FUSEAU_SQL})::date between ${p.du}::date and ${p.au}::date
     group by 1`);
   return new Map(lignes.map((l) => [l.service, Number(l.nombre)]));
 }
@@ -140,7 +141,7 @@ async function projetsDuBilan(org: string, p: Periode): Promise<Pick<BilanGenera
         left join lateral (select x.avancement from journaux_chantier x where x.projet_id = p.id and x.deleted_at is null and x.avancement is not null
           and x.jour <= ${p.au}::date order by x.jour desc limit 1) j on true
       where p.organization_id = ${org} and p.deleted_at is null and p.statut in ('en_cours', 'suspendu', 'termine')
-        and coalesce(p.debut, (p.created_at at time zone 'Africa/Abidjan')::date) <= ${p.au}::date and (p.statut <> 'termine' or coalesce(p.termine_le, p.fin) > ${p.au}::date)
+        and coalesce(p.debut, (p.created_at at time zone ${FUSEAU_SQL})::date) <= ${p.au}::date and (p.statut <> 'termine' or coalesce(p.termine_le, p.fin) > ${p.au}::date)
       order by p.fin nulls last, p.nom`),
   ]);
   return {
