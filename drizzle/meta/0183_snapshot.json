@@ -1,5 +1,5 @@
 {
-  "id": "ef5ce548-45e8-46d5-b76c-b8b2477c9c5e",
+  "id": "0fc3fe5d-afd0-4e73-bf21-adfa1173c1d8",
   "prevId": "d4c04153-b04a-4566-8519-7afe8e018e68",
   "version": "7",
   "dialect": "postgresql",
@@ -7815,6 +7815,13 @@
           "notNull": true,
           "default": true
         },
+        "ordres_mission": {
+          "name": "ordres_mission",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -9513,43 +9520,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "statut": {
-          "name": "statut",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'brouillon'"
-        },
-        "verifie_par_user_id": {
-          "name": "verifie_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "verifie_le": {
-          "name": "verifie_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "valide_par_user_id": {
-          "name": "valide_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "valide_le": {
-          "name": "valide_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "motif_renvoi": {
-          "name": "motif_renvoi",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -9579,27 +9549,6 @@
         }
       },
       "indexes": {
-        "courriers_statut_idx": {
-          "name": "courriers_statut_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "statut",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "courriers_date_idx": {
           "name": "courriers_date_idx",
           "columns": [
@@ -9669,32 +9618,6 @@
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
-        },
-        "courriers_verifie_par_user_id_users_id_fk": {
-          "name": "courriers_verifie_par_user_id_users_id_fk",
-          "tableFrom": "courriers",
-          "tableTo": "users",
-          "columnsFrom": [
-            "verifie_par_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "courriers_valide_par_user_id_users_id_fk": {
-          "name": "courriers_valide_par_user_id_users_id_fk",
-          "tableFrom": "courriers",
-          "tableTo": "users",
-          "columnsFrom": [
-            "valide_par_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -9710,10 +9633,6 @@
       },
       "policies": {},
       "checkConstraints": {
-        "courriers_statut": {
-          "name": "courriers_statut",
-          "value": "\"courriers\".\"statut\" IN ('brouillon', 'a_verifier', 'a_valider', 'valide')"
-        },
         "courriers_police": {
           "name": "courriers_police",
           "value": "\"courriers\".\"police\" IN ('montserrat', 'arial', 'calibri', 'times', 'georgia', 'garamond')"
@@ -19469,156 +19388,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.etapes_courrier": {
-      "name": "etapes_courrier",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "courrier_id": {
-          "name": "courrier_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "action": {
-          "name": "action",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "commentaire": {
-          "name": "commentaire",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "etapes_courrier_idx": {
-          "name": "etapes_courrier_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "courrier_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "etapes_courrier_organization_id_organizations_id_fk": {
-          "name": "etapes_courrier_organization_id_organizations_id_fk",
-          "tableFrom": "etapes_courrier",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "etapes_courrier_courrier_id_courriers_id_fk": {
-          "name": "etapes_courrier_courrier_id_courriers_id_fk",
-          "tableFrom": "etapes_courrier",
-          "tableTo": "courriers",
-          "columnsFrom": [
-            "courrier_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "etapes_courrier_user_id_users_id_fk": {
-          "name": "etapes_courrier_user_id_users_id_fk",
-          "tableFrom": "etapes_courrier",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "etapes_courrier_action": {
-          "name": "etapes_courrier_action",
-          "value": "\"etapes_courrier\".\"action\" IN ('soumettre', 'verifier', 'valider', 'renvoyer', 'corriger', 'reprendre')"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.imputations_courrier": {
       "name": "imputations_courrier",
       "schema": "",
@@ -26059,6 +25828,657 @@
         "plafonds_approbation_montant": {
           "name": "plafonds_approbation_montant",
           "value": "\"plafonds_approbation\".\"montant\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.etapes_ordre_mission": {
+      "name": "etapes_ordre_mission",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ordre_id": {
+          "name": "ordre_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "total": {
+          "name": "total",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "commentaire": {
+          "name": "commentaire",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "etapes_ordre_mission_idx": {
+          "name": "etapes_ordre_mission_idx",
+          "columns": [
+            {
+              "expression": "ordre_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "etapes_ordre_mission_organization_id_organizations_id_fk": {
+          "name": "etapes_ordre_mission_organization_id_organizations_id_fk",
+          "tableFrom": "etapes_ordre_mission",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "etapes_ordre_mission_ordre_id_ordres_mission_id_fk": {
+          "name": "etapes_ordre_mission_ordre_id_ordres_mission_id_fk",
+          "tableFrom": "etapes_ordre_mission",
+          "tableTo": "ordres_mission",
+          "columnsFrom": [
+            "ordre_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.missionnaires_ordre": {
+      "name": "missionnaires_ordre",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ordre_id": {
+          "name": "ordre_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "employee_id": {
+          "name": "employee_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rang": {
+          "name": "rang",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nom": {
+          "name": "nom",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fonction": {
+          "name": "fonction",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "perdiem_id": {
+          "name": "perdiem_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "missionnaires_ordre_employe_idx": {
+          "name": "missionnaires_ordre_employe_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "employee_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "missionnaires_ordre_organization_id_organizations_id_fk": {
+          "name": "missionnaires_ordre_organization_id_organizations_id_fk",
+          "tableFrom": "missionnaires_ordre",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "missionnaires_ordre_ordre_id_ordres_mission_id_fk": {
+          "name": "missionnaires_ordre_ordre_id_ordres_mission_id_fk",
+          "tableFrom": "missionnaires_ordre",
+          "tableTo": "ordres_mission",
+          "columnsFrom": [
+            "ordre_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "missionnaires_ordre_employee_id_employees_id_fk": {
+          "name": "missionnaires_ordre_employee_id_employees_id_fk",
+          "tableFrom": "missionnaires_ordre",
+          "tableTo": "employees",
+          "columnsFrom": [
+            "employee_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "missionnaires_ordre_perdiem_id_attributions_perdiem_id_fk": {
+          "name": "missionnaires_ordre_perdiem_id_attributions_perdiem_id_fk",
+          "tableFrom": "missionnaires_ordre",
+          "tableTo": "attributions_perdiem",
+          "columnsFrom": [
+            "perdiem_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "missionnaires_ordre_unique": {
+          "name": "missionnaires_ordre_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "ordre_id",
+            "employee_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.ordres_mission": {
+      "name": "ordres_mission",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "service_id": {
+          "name": "service_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "departement": {
+          "name": "departement",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "objet": {
+          "name": "objet",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "destination": {
+          "name": "destination",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "depart": {
+          "name": "depart",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "retour": {
+          "name": "retour",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "transport": {
+          "name": "transport",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "transport_precision": {
+          "name": "transport_precision",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hebergement": {
+          "name": "hebergement",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "instructions": {
+          "name": "instructions",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bareme_id": {
+          "name": "bareme_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bareme_libelle": {
+          "name": "bareme_libelle",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "montant_journalier": {
+          "name": "montant_journalier",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "frais": {
+          "name": "frais",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "total_perdiem": {
+          "name": "total_perdiem",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "total_frais": {
+          "name": "total_frais",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "total": {
+          "name": "total",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "statut": {
+          "name": "statut",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'brouillon'"
+        },
+        "cree_par_user_id": {
+          "name": "cree_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "soumis_par_user_id": {
+          "name": "soumis_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "soumis_le": {
+          "name": "soumis_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revise_par_user_id": {
+          "name": "revise_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revise_le": {
+          "name": "revise_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "valide_par_user_id": {
+          "name": "valide_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "valide_le": {
+          "name": "valide_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "regle_par_user_id": {
+          "name": "regle_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "regle_le": {
+          "name": "regle_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bon_caisse_id": {
+          "name": "bon_caisse_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motif": {
+          "name": "motif",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "ordres_mission_statut_idx": {
+          "name": "ordres_mission_statut_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "statut",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ordres_mission_depart_idx": {
+          "name": "ordres_mission_depart_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "depart",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ordres_mission_organization_id_organizations_id_fk": {
+          "name": "ordres_mission_organization_id_organizations_id_fk",
+          "tableFrom": "ordres_mission",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "ordres_mission_service_id_services_id_fk": {
+          "name": "ordres_mission_service_id_services_id_fk",
+          "tableFrom": "ordres_mission",
+          "tableTo": "services",
+          "columnsFrom": [
+            "service_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "ordres_mission_bareme_id_baremes_perdiem_id_fk": {
+          "name": "ordres_mission_bareme_id_baremes_perdiem_id_fk",
+          "tableFrom": "ordres_mission",
+          "tableTo": "baremes_perdiem",
+          "columnsFrom": [
+            "bareme_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "ordres_mission_bon_caisse_id_bons_caisse_id_fk": {
+          "name": "ordres_mission_bon_caisse_id_bons_caisse_id_fk",
+          "tableFrom": "ordres_mission",
+          "tableTo": "bons_caisse",
+          "columnsFrom": [
+            "bon_caisse_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "ordres_mission_numero_unique": {
+          "name": "ordres_mission_numero_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "numero"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "ordres_mission_statut": {
+          "name": "ordres_mission_statut",
+          "value": "\"ordres_mission\".\"statut\" IN ('brouillon', 'soumis', 'revise', 'valide', 'regle', 'a_corriger', 'rejete', 'annule')"
+        },
+        "ordres_mission_dates": {
+          "name": "ordres_mission_dates",
+          "value": "\"ordres_mission\".\"retour\" >= \"ordres_mission\".\"depart\""
+        },
+        "ordres_mission_total": {
+          "name": "ordres_mission_total",
+          "value": "\"ordres_mission\".\"total_perdiem\" >= 0 AND \"ordres_mission\".\"total_frais\" >= 0 AND \"ordres_mission\".\"total\" = \"ordres_mission\".\"total_perdiem\" + \"ordres_mission\".\"total_frais\""
+        },
+        "ordres_mission_motive": {
+          "name": "ordres_mission_motive",
+          "value": "\"ordres_mission\".\"statut\" NOT IN ('a_corriger', 'rejete', 'annule') OR \"ordres_mission\".\"motif\" IS NOT NULL"
+        },
+        "ordres_mission_valide": {
+          "name": "ordres_mission_valide",
+          "value": "\"ordres_mission\".\"statut\" NOT IN ('valide', 'regle') OR \"ordres_mission\".\"valide_par_user_id\" IS NOT NULL"
         }
       },
       "isRLSEnabled": false

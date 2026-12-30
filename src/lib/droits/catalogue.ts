@@ -603,6 +603,34 @@ export const DROITS = [
       "répondre à un formulaire. Le geste du chef d'équipe ou du livreur.",
   },
   {
+    cle: "missions.ordre.emettre",
+    moduleKey: "missions",
+    libelle: "Émettre des ordres de mission",
+    description: "Voir ses ordres de mission ; en préparer pour son département, quand la direction l'a ouvert, et les soumettre.",
+  },
+  {
+    cle: "missions.ordre.reviser",
+    moduleKey: "missions",
+    libelle: "Réviser les ordres de mission",
+    description:
+      "Voir les ordres de tous les départements, les corriger, les réviser, les renvoyer ou les rejeter avant la validation. " +
+      "Le geste de l'assistant(e) de direction.",
+  },
+  {
+    cle: "missions.ordre.valider",
+    moduleKey: "missions",
+    libelle: "Valider les ordres de mission",
+    description:
+      "Valider définitivement un ordre avant qu'il parte à la comptabilité, l'annuler, et choisir les départements qui en émettent. " +
+      "Le geste de la PDG.",
+  },
+  {
+    cle: "missions.ordre.regler",
+    moduleKey: "missions",
+    libelle: "Mettre en paiement les ordres de mission",
+    description: "Recevoir les ordres validés et ouvrir leurs perdiem et leur bon de caisse. Le geste de la comptable.",
+  },
+  {
     cle: "missions.formulaire.gerer",
     moduleKey: "missions",
     libelle: "Composer les formulaires",
@@ -1387,6 +1415,8 @@ export const DROITS_DE_TOUS: readonly Droit[] = [
   "documents.signature.signer",
   "budgets.consulter",
   "budgets.preparer",
+  // Chacun lit les ordres qui l'envoient en mission ; émettre dépend du département.
+  "missions.ordre.emettre",
   // Le planning commun se lit par tous les comptes (demande du 29 décembre 2026).
   "planning.utiliser",
   "planning.equipe.consulter",
@@ -1601,6 +1631,7 @@ const FINANCE_COMPTABLE = [
   "perdiem.consulter",
   "perdiem.gerer",
   "budgets.comptabilite.valider",
+  "missions.ordre.regler",
   // Le cabinet comptable est son interlocuteur.
   "consultants.consulter",
   "consultants.gerer",
@@ -1654,8 +1685,9 @@ export const PRESETS_ROLES = [
     // Ni le bilan général : la PDG et ses associés (29 décembre 2026).
     // Ni l'examen des courriers : l'assistant(e) vérifie, la PDG valide (30 décembre 2026).
     // Ni l'agenda de la Présidente, dont certains rendez-vous sont confidentiels.
+    // Ni le circuit des ordres de mission : l'assistant(e), la PDG, la comptable.
     droits: TOUS_LES_DROITS.filter(
-      (cle) => cle !== "organisation.parametres.gerer" && cle !== "budgets.direction.valider" && cle !== "courrier.verifier" && cle !== "courrier.valider" && cle !== "planning.direction.gerer" && cle !== "bilan.consulter" && !CAMERAS.has(cle),
+      (cle) => cle !== "missions.ordre.reviser" && cle !== "missions.ordre.valider" && cle !== "missions.ordre.regler" && cle !== "organisation.parametres.gerer" && cle !== "budgets.direction.valider" && cle !== "courrier.verifier" && cle !== "courrier.valider" && cle !== "planning.direction.gerer" && cle !== "bilan.consulter" && !CAMERAS.has(cle),
     ),
   },
   {

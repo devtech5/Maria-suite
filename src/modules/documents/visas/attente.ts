@@ -10,12 +10,13 @@ import { contratAImprimer } from "@/modules/personnes/contrats-donnees";
 import { courrierDe } from "@/modules/documents/courriers";
 import { noteDe } from "@/modules/presences/notes";
 import { congeAImprimer, permissionAImprimer } from "@/modules/presences/requetes";
+import { ordreComplet } from "@/modules/ordres-mission/ordres";
 import { evaluationComplete } from "@/modules/taches/evaluations";
 import { avanceTresorerie, bonCaisse } from "@/modules/tresorerie/requetes";
 import { commandeInterne } from "@/modules/tresorerie/requetes-commandes-internes";
 
 import { casesOuvertes, comptesDe, lireVisas, type FicheAViser } from "./donnees";
-import { ficheAttestation, ficheAvance, ficheBonCaisse, ficheCommandeAchat, ficheCommandeInterne, ficheConge, ficheContrat, ficheCourrier, ficheEvaluation, ficheNoteService, fichePermission } from "./fiches";
+import { ficheAttestation, ficheAvance, ficheBonCaisse, ficheCommandeAchat, ficheCommandeInterne, ficheConge, ficheContrat, ficheCourrier, ficheEvaluation, ficheNoteService, ficheOrdreMission, fichePermission } from "./fiches";
 import { titulairesVisas, type Titulaires } from "./postes";
 import { faconsDeSigner, type CaseVisa, type Signataire, type TypeFiche } from "./regles";
 
@@ -44,6 +45,7 @@ const RECLAMEES: Partial<Record<TypeFiche, { table: string; ouvertes: string; ch
   commande_achat: { table: "commandes_achat", ouvertes: "statut not in ('brouillon', 'annulee')", charger: async (org, t, id) => si(await commandeDetail(org, id), (d) => ficheCommandeAchat(t, d.commande, d.lignes)) },
   conge: { table: "conges", ouvertes: "statut in ('demande', 'approuve')", charger: async (org, t, id) => si(await congeAImprimer(org, id), (c) => ficheConge(t, c)) },
   permission: { table: "demandes_permission", ouvertes: "statut in ('demande', 'approuve')", charger: async (org, t, id) => si(await permissionAImprimer(org, id), (p) => fichePermission(t, p)) },
+  ordre_mission: { table: "ordres_mission", ouvertes: "statut in ('valide', 'regle')", charger: async (org, t, id) => si(await ordreComplet(org, id), (o) => ficheOrdreMission(t, o)) },
   evaluation: { table: "evaluations_collaborateurs", ouvertes: "statut = 'publiee'", charger: async (org, t, id) => si(await evaluationComplete(org, id), (e) => ficheEvaluation(t, e)) },
   contrat_travail: { table: "contrats_travail", ouvertes: "annule_le is null", charger: async (org, t, id) => si(await contratAImprimer(org, id), (c) => ficheContrat(t, c)) },
   attestation_travail: { table: "attestations_travail", ouvertes: "annule_le is null", charger: async (org, t, id) => si(await attestationAImprimer(org, id), (a) => ficheAttestation(t, a)) },

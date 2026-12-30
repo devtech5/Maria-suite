@@ -96,6 +96,7 @@ export const DROITS_ASSISTANCE: readonly Droit[] = [
   "courrier.verifier",
   "projet.consulter",
   "commercial.piece.consulter",
+  "missions.ordre.reviser",
   "consultants.consulter",
   "organisation.journal.equipe",
 ];
@@ -107,7 +108,7 @@ export const DROITS_ASSISTANCE: readonly Droit[] = [
  * n'attribue qu'un rôle dont on détient tous les droits, celui de
  * l'assistant(e) compris.
  */
-const DROITS_DIRECTION: readonly Droit[] = [...droitsDe("gerant").filter((d) => d !== "budgets.comptabilite.valider"), "budgets.direction.valider", "courrier.verifier", "courrier.valider"];
+const DROITS_DIRECTION: readonly Droit[] = [...droitsDe("gerant").filter((d) => d !== "budgets.comptabilite.valider"), "budgets.direction.valider", "missions.ordre.reviser", "missions.ordre.valider", "courrier.verifier", "courrier.valider"];
 
 export interface FamillePoste {
   cle: string;
