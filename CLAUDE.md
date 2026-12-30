@@ -972,6 +972,33 @@ obligations en retard (`relancerApresReponse`, coque de gestion).
 `transmissions.recevoir` est dans `DROITS_DE_TOUS`. Bordereau A4 imprimable
 (`/imprimer/bordereau/[id]`) avec cases « remis par » / « reçu par » et QR.
 
+## Magasins de chantier
+
+`src/modules/magasin`, écrans `/magasin`, menu « Terrain / BTP ». Un projet a
+un ou plusieurs **sites** (`sites_projet`), un site a un ou plusieurs
+magasiniers (`magasiniers_site`) et un magasinier plusieurs sites. Ouvrir un
+site crée son dépôt : le module réutilise le moteur du Stock (dépôts,
+articles, `enregistrerMouvementDans`), jamais ses écrans, qui restent coupés.
+
+- **Un bon, puis une acceptation.** `bons_magasin` (BE-/BS-AAAA-NNNNN) ne
+  touche pas au stock ; `deciderBonPour` écrit les mouvements, origine
+  `bon_magasin`. L'auteur ne décide jamais son bon (`peutDecider`). Décident :
+  chef de projet, superviseurs du projet, `magasin.superviser`, et pour une
+  arrivée d'un autre site le magasinier du lieu. Accepter moins se justifie ;
+  accepter plus se refuse.
+- **Un transfert est deux bons** : la sortie acceptée crée le bon d'arrivée ;
+  refusé, il rend la marchandise au site de départ.
+- **Un prêt** se solde par des bons de retour (`bon_origine_id`) ; rendu hors
+  service, il est soldé sans rentrer en rayon.
+- **Annuler** compense chaque mouvement par son contraire. Un stock négatif se
+  montre (« Entrée oubliée ? »), il ne bloque pas.
+- **Aucun prix** dans le module. Le préréglage Magasinier n'a plus ni
+  `stock.*` ni `achats.*` : ils feraient bouger la marchandise sans bon accepté.
+- `ACCES_MAGASIN` (regles.ts) est le tableau « Qui peut faire quoi » : le tenir
+  à jour avec les règles.
+- Pas encore relié : la réception d'une commande d'achat (à ne pas saisir en
+  double) et le coût des sorties dans la marge du chantier.
+
 ## Expression de besoins
 
 `src/modules/besoins/` (règles pures dans `regles.ts`). Un formulaire

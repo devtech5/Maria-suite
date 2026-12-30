@@ -106,7 +106,7 @@ describe("installation de MARIA GROUP SARL", () => {
     }
   });
 
-  it("ne crée pas le rôle d'un métier coupé, et pose les rôles transverses", async () => {
+  it("pose les rôles transverses et celui de chaque métier ouvert, le Stock restant coupé", async () => {
     await installerEntreprise(requete, options);
     const cles = (await requete(`select key from roles order by key`)).map((l) => l.key);
     expect(cles).toEqual([
@@ -119,6 +119,8 @@ describe("installation de MARIA GROUP SARL", () => {
       "gerant",
       "gerant_adjoint",
       "logistique",
+      // Son module, Magasins de chantier, est ouvert, même si le Stock est coupé.
+      "magasinier",
       "proprietaire",
       "responsable_informatique",
       "responsable_rh",
