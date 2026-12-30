@@ -4,11 +4,11 @@ import { cache } from "react";
 import { and, eq } from "drizzle-orm";
 
 import { db } from "@/db";
-import { accesModules, accesModulesRoles, memberships, organizationModules, rolePermissions } from "@/db/schema";
+import { accesBilan, accesModules, accesModulesRoles, memberships, organizationModules, rolePermissions } from "@/db/schema";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import type { SessionActive } from "@/lib/auth/session";
 import { appliquerRestrictions, type NiveauAcces } from "./acces";
-import { type Droit, avecDroitsDeTous, definitionDroit, presetRole, resoudreDroits } from "./catalogue";
+import { type Droit, appliquerDecisionBilan, avecDroitsDeTous, definitionDroit, presetRole, resoudreDroits } from "./catalogue";
 
 export type SessionEntreprise = SessionActive & { organizationId: string };
 
@@ -44,7 +44,7 @@ export const droitsActifs = cache(async (): Promise<Set<Droit>> => {
   // onglet de gestion voisin se voile.
   const session = await exigerEntreprise({ malgreVerrou: true, malgreReglement: true });
   const [duRole, restrictions] = await Promise.all([droitsDuRole(session), restrictionsDe(session)]);
-  return appliquerRestrictions(avecDroitsDeTous(duRole), restrictions);
+  return appliquerDecisionBilan(appliquerRestrictions(avecDroitsDeTous(duRole), restrictions), restrictions.bilan, restrictions.modulesCoupes.has("bilan"));
 });
 
 /**
@@ -86,7 +86,7 @@ async function droitsDuRole(session: SessionEntreprise): Promise<Set<Droit>> {
  * la personne. Trois requêtes indexées par rendu, dédupliquées par `cache`.
  */
 async function restrictionsDe(session: SessionEntreprise) {
-  const [coupes, niveaux, duRole] = await Promise.all([
+  const [coupes, niveaux, duRole, bilan] = await Promise.all([
     db
       .select({ cle: organizationModules.moduleKey })
       .from(organizationModules)
@@ -119,14 +119,28 @@ async function restrictionsDe(session: SessionEntreprise) {
               eq(accesModulesRoles.roleId, session.roleId),
             ),
           ),
+    decisionBilan(session.organizationId, session.userId),
   ]);
 
   return {
+    bilan,
     modulesCoupes: new Set(coupes.map((c) => c.cle)),
     modulesRole: new Set(duRole.map((r) => r.cle)),
     niveaux: new Map(niveaux.map((n) => [n.cle, n.niveau])),
     estProprietaire: session.estProprietaire,
   };
+}
+
+/** Ce que la PDG a décidé de l'accès d'un compte au bilan général ; indéfini : son rôle décide. */
+export async function decisionBilan(organizationId: string, userId: string): Promise<boolean | undefined> {
+  const [l] = await db.select({ ouvert: accesBilan.ouvert }).from(accesBilan).where(and(eq(accesBilan.organizationId, organizationId), eq(accesBilan.userId, userId)));
+  return l?.ouvert;
+}
+
+/** Vrai si la PDG a fermé le bilan au compte de la session. */
+export async function bilanFerme(): Promise<boolean> {
+  const session = await exigerEntreprise();
+  return (await decisionBilan(session.organizationId, session.userId)) === false;
 }
 
 /** Vrai si la session courante détient ce droit. */

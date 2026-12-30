@@ -8,7 +8,7 @@ import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { BoutonRetour } from "@/components/ui/bouton-retour";
 import { identiteEntreprise } from "@/lib/identite";
 import { moduleOuvert } from "@/lib/modules/garde";
-import { accesBilan } from "@/modules/bilan/acces";
+import { sessionBilan } from "@/modules/bilan/acces";
 import { bilanGeneral } from "@/modules/bilan/bilan";
 import { lireChoix } from "@/modules/bilan/regles";
 import { jourLocal } from "@/modules/presences/calcul";
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Bilan général" };
 /** Le bilan général sur papier à en-tête, pour la réunion des associés. */
 export default async function BilanImprime({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (!moduleOuvert("bilan")) notFound();
-  const { session, consulter } = await accesBilan();
+  const { session, consulter } = await sessionBilan();
   if (!consulter) return <AccesRefuse droit="bilan.consulter" />;
   const aujourdhui = jourLocal(new Date());
   const c = lireChoix(await searchParams, aujourdhui);

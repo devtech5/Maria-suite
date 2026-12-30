@@ -3,10 +3,10 @@ import "server-only";
 import { and, eq, inArray } from "drizzle-orm";
 
 import { db } from "@/db";
-import { accesModules, memberships, organizationModules, rolePermissions, roles } from "@/db/schema";
+import { accesBilan, accesModules, memberships, organizationModules, rolePermissions, roles } from "@/db/schema";
 
 import { appliquerRestrictions, type NiveauAcces } from "./acces";
-import { avecDroitsDeTous, resoudreDroits, type Droit } from "./catalogue";
+import { appliquerDecisionBilan, avecDroitsDeTous, resoudreDroits, type Droit } from "./catalogue";
 
 /**
  * Comptes de l'entreprise qui détiennent un droit — pour savoir qui prévenir
@@ -31,7 +31,7 @@ export async function utilisateursAyantDroit(organizationId: string, droit: Droi
     .where(and(eq(memberships.organizationId, organizationId), eq(memberships.status, "actif")));
   if (membres.length === 0) return [];
 
-  const [accords, coupes, niveaux] = await Promise.all([
+  const [accords, coupes, niveaux, decisions] = await Promise.all([
     db
       .select({ roleId: rolePermissions.roleId, cle: rolePermissions.permissionKey })
       .from(rolePermissions)
@@ -44,6 +44,7 @@ export async function utilisateursAyantDroit(organizationId: string, droit: Droi
       .select({ membershipId: accesModules.membershipId, cle: accesModules.moduleKey, niveau: accesModules.niveau })
       .from(accesModules)
       .where(inArray(accesModules.membershipId, membres.map((m) => m.membershipId))),
+    db.select({ userId: accesBilan.userId, ouvert: accesBilan.ouvert }).from(accesBilan).where(eq(accesBilan.organizationId, organizationId)),
   ]);
   const modulesCoupes = new Set(coupes.map((c) => c.cle));
 
@@ -59,7 +60,7 @@ export async function utilisateursAyantDroit(organizationId: string, droit: Droi
         niveaux: new Map(niveaux.filter((n) => n.membershipId === m.membershipId).map((n) => [n.cle, n.niveau as NiveauAcces])),
         estProprietaire: m.estProprietaire,
       });
-      return effectifs.has(droit);
+      return appliquerDecisionBilan(effectifs, decisions.find((d) => d.userId === m.userId)?.ouvert, modulesCoupes.has("bilan")).has(droit);
     })
     .map((m) => m.userId);
 }

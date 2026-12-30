@@ -128,6 +128,9 @@ export function categorieDuRole(cleRole: string | null | undefined): string | nu
   return familleDuPoste(mots).cle;
 }
 
+/** Le rôle fourni « Associé(e) », ou sa copie modifiée : le seul qui s'ouvre sans fiche au personnel. */
+export const estRoleAssocie = (cleRole: string | null | undefined): boolean => categorieDuRole(cleRole) === "associe";
+
 /** Les entrées d'une rubrique réservée. */
 export function entreesDeLaRubrique(rubrique: RubriqueReservee): string[] {
   if (rubrique.entrees) return [...rubrique.entrees];

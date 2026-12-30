@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { SaisieReference } from "@/components/bilan/saisie-reference";
 import { AccesRefuse } from "@/components/coque/acces-refuse";
 import { EnTetePage } from "@/components/ui/primitives";
-import { accesBilan } from "@/modules/bilan/acces";
+import { sessionBilan } from "@/modules/bilan/acces";
 import { referenceDe } from "@/modules/bilan/bilan";
 import { EXERCICE_MIN } from "@/modules/bilan/regles";
 import { jourLocal } from "@/modules/presences/calcul";
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Chiffres de référence" };
 
 /** Les totaux d'un exercice que l'application ne porte pas en entier. */
 export default async function PageReference({ searchParams }: PageProps<"/bilan/chiffres">) {
-  const { session, saisir } = await accesBilan();
+  const { session, saisir } = await sessionBilan();
   if (!saisir) return <AccesRefuse droit="comptabilite.ecriture.enregistrer" />;
   const courant = Number(jourLocal(new Date()).slice(0, 4));
   const exercice = Number((await searchParams).exercice ?? courant - 1);

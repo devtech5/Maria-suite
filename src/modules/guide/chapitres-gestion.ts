@@ -1561,6 +1561,15 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         ],
       },
       {
+        ancre: "acces",
+        titre: "Choisir qui voit le bilan",
+        chemin: "/bilan/acces",
+        texte: [
+          "D'office, le bilan s'ouvre à la PDG, à ses associés et à l'administrateur. « Qui voit le bilan » montre à la PDG tous les comptes actifs : elle ouvre ou ferme le module à chacun, administrateur compris.",
+          "Un associé reçoit son compte dans Utilisateurs, « Nouveau compte », « Un associé, sans fiche au personnel » : il ne compte pas dans l'effectif.",
+        ],
+      },
+      {
         ancre: "imprimer",
         titre: "Imprimer pour une réunion",
         texte: ["« Imprimer ou enregistrer en PDF » donne le bilan sur papier à en-tête, montants au franc près. L'actif et le passif restent dans Comptabilité, États financiers."],

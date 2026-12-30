@@ -1674,6 +1674,11 @@ affiche « x % atteint », jamais un recul. Il faut `bilan.consulter` et
 et le sens qui est une bonne nouvelle, ou aucun) et sa lecture dans le secteur
 de `mesures.ts`. Une photo se lit au soir du dernier jour, jamais à l'instant.
 
-**Droit** : `bilan.consulter` seul décide, le menu ne masque pas l'entrée. Le
-gérant ne l'a pas. Le rôle fourni « Associé(e) » n'a que lui, avec la
-messagerie, les réunions et l'annuaire.
+**Accès : la PDG le tient.** D'office : propriétaire, responsable informatique,
+PDG et « Associé(e) » (`roleVoitBilan`) ; coché sur un autre rôle, le droit
+`bilan.consulter` ne s'ouvre pas. La PDG (`estRolePdg`) ouvre ou ferme le module
+à chaque compte sur `/bilan/acces`, propriétaire compris : sa décision
+(`acces_bilan`) passe avant le rôle (`appliquerDecisionBilan`). À qui elle l'a
+fermé, attribuer un rôle qui l'ouvre est refusé. Sans compte PDG actif, le
+propriétaire règle l'accès. Un associé reçoit un compte SANS fiche au Personnel
+(`ajouterMembre`, `sansFiche`), seul rôle dans ce cas.
