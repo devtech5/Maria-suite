@@ -87,8 +87,13 @@ export function ListeMembres({
   const [modulesDe, setModulesDe] = useState<LigneMembre | null>(null);
   const [enCours, demarrer] = useTransition();
 
-  function reinitialiser(membre: LigneMembre) {
+  async function reinitialiser(membre: LigneMembre) {
     setErreur(null);
+    const ok = await confirmer(`Donner un nouveau mot de passe à ${membre.nom} ?`, {
+      detail: "Ses appareils sont déconnectés et sa double vérification est retirée. Vérifiez que la demande vient bien de cette personne.",
+      action: "Nouveau mot de passe",
+    });
+    if (!ok) return;
     demarrer(async () => {
       const resultat: ResultatReinitialisation = await reinitialiserMotDePasse(
         membre.membershipId,
