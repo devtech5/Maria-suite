@@ -77,18 +77,18 @@ export default async function PageMagasin() {
         <CarteIndicateur libelle="Stock à surveiller" valeur={String(surveiller.length)} precision="Bientôt épuisés, épuisés ou à vérifier" ton={surveiller.length ? "alerte" : "valide"} href="/magasin/stock?etat=surveiller" />
       </div>
 
-      <h2 className="mb-2 text-sm font-bold">Site par site</h2>
+      <h2 className="mb-2 text-sm font-bold">Site par site, ce mois-ci</h2>
       <Tableau>
         <thead>
           <tr>
             <Th>Projet et site</Th>
             <Th>Magasiniers</Th>
-            <Th aligne="droite">Entrées du mois</Th>
-            <Th aligne="droite">Sorties du mois</Th>
+            <Th aligne="droite">Entrées</Th>
+            <Th aligne="droite">Sorties</Th>
             <Th aligne="droite">À accepter</Th>
-            <Th aligne="droite">Articles en stock</Th>
+            <Th aligne="droite">Articles</Th>
             <Th aligne="droite">À surveiller</Th>
-            <Th aligne="droite">Matériel prêté</Th>
+            <Th aligne="droite">Prêté</Th>
           </tr>
         </thead>
         <tbody>

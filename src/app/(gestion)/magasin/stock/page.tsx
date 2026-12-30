@@ -46,9 +46,7 @@ export default async function PageStockMagasin({ searchParams }: { searchParams:
                       <Th aligne="droite">Sorti</Th>
                       <Th aligne="droite">Reste</Th>
                       <Th>État</Th>
-                      <Th>
-                        <span className="sr-only">Réglages</span>
-                      </Th>
+                      <Th aligne="droite">Alerte</Th>
                     </tr>
                   </thead>
                   <tbody>
@@ -57,6 +55,11 @@ export default async function PageStockMagasin({ searchParams }: { searchParams:
                         <Td>
                           <span className="font-medium">{l.designation}</span>
                           <span className="block text-xs text-[var(--encre-faible)]">{[l.reference, l.conditionnement].filter(Boolean).join(" · ")}</span>
+                          {/* Au téléphone, les colonnes suivantes sortent de l'écran. */}
+                          <span className="chiffres block font-semibold sm:hidden">
+                            Reste {formaterQuantite(l.reste, l.unite)}
+                            {l.etat !== "ok" && <span className="font-medium text-alerte-600"> · {LIBELLE_ETAT_STOCK[l.etat]}</span>}
+                          </span>
                         </Td>
                         <Td>{l.materiel ? "Matériel" : "Matériau"}</Td>
                         <Td aligne="droite" chiffres>{formaterQuantite(l.entre, l.unite)}</Td>

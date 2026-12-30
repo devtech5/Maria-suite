@@ -20,7 +20,9 @@ export default async function PageNouveauBon({ searchParams }: { searchParams: P
   const pret = prets.find((p) => p.bonId === f.pret && p.reste > 0);
   return (
     <div className="mx-auto max-w-3xl">
-      <BoutonRetour href="/magasin/bons">Bons</BoutonRetour>
+      <div className="mb-3">
+        <BoutonRetour href="/magasin/bons">Bons</BoutonRetour>
+      </div>
       <EnTetePage titre={LIBELLE_SENS[sens]} sousTitre={sens === "entree" ? "Ce qui entre au magasin du chantier" : "Ce qui quitte le magasin du chantier"} />
       {sites.length === 0 ? (
         <EtatVide titre="Aucun magasin ouvert" message="Il faut d'abord un site ouvert, et y être affecté." />

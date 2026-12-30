@@ -202,7 +202,7 @@ export const CIRCUITS_DEPART: Record<TypeFiche, readonly Depart[]> = {
   // Celui qui livre ou qui reçoit signe sur le téléphone du magasinier, au moment de la remise.
   bon_magasin: [
     { place: "magasinier", qualite: "Le magasinier" },
-    { place: "remise", qualite: "Le livreur ou le bénéficiaire", mention: "Nom et signature", horsOrdre: true },
+    { place: "remise", qualite: "Le livreur ou le bénéficiaire", horsOrdre: true },
     { place: "responsable_travaux", qualite: "Le responsable du chantier" },
   ],
 };

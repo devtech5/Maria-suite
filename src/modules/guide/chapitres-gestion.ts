@@ -1303,7 +1303,7 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         ancre: "accepter",
         titre: "Accepter un bon",
         texte: [
-          "Le chef de projet ou le conducteur de travaux reçoit le bon dans la cloche et sur l'écran « Validations ». Il recompte, corrige une quantité en disant pourquoi, puis accepte ou refuse. Le stock ne bouge qu'à l'acceptation, et personne n'accepte son propre bon.",
+          "Le chef de projet ou le conducteur de travaux reçoit le bon dans la cloche et le retrouve dans « Bons ». Il recompte, corrige une quantité en disant pourquoi, puis accepte ou refuse. Le stock ne bouge qu'à l'acceptation, et personne n'accepte son propre bon.",
           "Un envoi vers un autre site crée là-bas un bon d'arrivée : le magasinier qui reçoit l'accepte. S'il le refuse, la marchandise revient au stock du site de départ.",
         ],
       },

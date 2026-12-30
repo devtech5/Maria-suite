@@ -49,7 +49,9 @@ export default async function PageBon({ params }: { params: Promise<{ id: string
   ];
   return (
     <div className="mx-auto max-w-4xl">
-      <BoutonRetour href="/magasin/bons">Bons</BoutonRetour>
+      <div className="mb-3">
+        <BoutonRetour href="/magasin/bons">Bons</BoutonRetour>
+      </div>
       <EnTetePage
         titre={`${LIBELLE_SENS[b.sens]} ${b.numero}`}
         sousTitre={NATURES[b.nature].libelle}
@@ -113,6 +115,12 @@ export default async function PageBon({ params }: { params: Promise<{ id: string
                   <Td>
                     <span className="font-medium">{l.designation}</span>
                     <span className="block text-xs text-[var(--encre-faible)]">{[l.reference, l.conditionnement].filter(Boolean).join(" · ")}</span>
+                    {/* Au téléphone, les colonnes suivantes sortent de l'écran. */}
+                    <span className="chiffres block font-semibold sm:hidden">
+                      {formaterQuantite(l.quantite, l.unite)}
+                      {b.statut === "accepte" && l.quantiteAcceptee !== l.quantite && `, accepté ${formaterQuantite(l.quantiteAcceptee ?? 0, l.unite)}`}
+                      {pret && `, à rendre ${formaterQuantite(pret.reste, l.unite)}`}
+                    </span>
                   </Td>
                   <Td aligne="droite" chiffres>{formaterQuantite(l.quantite, l.unite)}</Td>
                   {b.statut === "accepte" && (
