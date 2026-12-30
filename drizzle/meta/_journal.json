@@ -1240,13 +1240,6 @@
       "when": 1798656004008,
       "tag": "0180_notes_service",
       "breakpoints": true
-    },
-    {
-      "idx": 181,
-      "version": "7",
-      "when": 1798668676564,
-      "tag": "0181_cessions_immobilisation",
-      "breakpoints": true
     }
   ]
 }
