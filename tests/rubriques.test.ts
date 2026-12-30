@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { droitsDuPoste } from "@/lib/droits/roles-postes";
 import { categorieDuRole, entreesMasqueesDuRole } from "@/lib/droits/rubriques";
-import { TOUTES_LES_ENTREES, cheminMasque } from "@/lib/navigation";
+import type { Droit } from "@/lib/droits/catalogue";
+import { TOUTES_LES_ENTREES, cheminMasque, groupesVisibles } from "@/lib/navigation";
 
 const voit = (cleRole: string, href: string) => !cheminMasque(href, entreesMasqueesDuRole(cleRole));
 
@@ -53,6 +54,23 @@ describe("rubriques du menu par rôle (feuille du 17 décembre 2026)", () => {
     expect(voit("collaborateur", "/tresorerie/caisse")).toBe(true);
     expect(voit("collaborateur", "/tresorerie/caisse/bons/01a12ab8-7c29-721f-9bf5-41383e416059")).toBe(true);
     expect(voit("collaborateur", "/comptabilite")).toBe(false);
+  });
+
+  it("Réceptionniste : ni bon de caisse, ni bon de commande interne, ni budget (30 décembre 2026)", () => {
+    for (const cle of ["receptionniste", "receptionniste-modifie"]) {
+      for (const href of ["/tresorerie/caisse", "/tresorerie/caisse/commandes", "/tresorerie/caisse/bons/01a12ab8-7c29-721f-9bf5-41383e416059", "/budgets"]) expect(voit(cle, href), href).toBe(false);
+      expect(voit(cle, "/besoins")).toBe(true);
+    }
+  });
+
+  it("Journal : l'administration en entier, l'assistant(e) pour son équipe", () => {
+    const menu = (cle: string, droits: readonly Droit[]) => groupesVisibles(droits, [], entreesMasqueesDuRole(cle)).flatMap((g) => g.modules.map((m) => m.href));
+    expect(menu("assistant", droitsDuPoste("Assistant(e)"))).toContain("/journal");
+    expect(droitsDuPoste("Assistant(e)")).not.toContain("organisation.journal.consulter");
+    expect(menu("receptionniste", droitsDuPoste("Réceptionniste"))).not.toContain("/journal");
+    expect(menu("comptable", ["organisation.journal.equipe"])).not.toContain("/journal");
+    // On n'attribue qu'un rôle dont on détient tous les droits : la PDG attribue celui de l'assistant(e).
+    expect(droitsDuPoste("PDG")).toEqual(expect.arrayContaining([...droitsDuPoste("Assistant(e)")]));
   });
 
   it("Personnel : responsable RH, gérant, PDG, responsable informatique ; le reste des RH à tous", () => {
