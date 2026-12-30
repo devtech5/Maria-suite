@@ -27,7 +27,7 @@ export interface ReglementLu {
   avertissements: string[];
 }
 
-const ARTICLE = /^\s*(?:art(?:icle)?\.?)\s*(\d{1,3}|premier|1er)\s*(?:bis|ter)?\s*[:.\-–—)]*\s*(.*)$/i;
+const ARTICLE = /^\s*(?:art(?:icle)?\.?)\s*(1er|premier|\d{1,3})\s*(?:bis|ter)?\s*[:.\-–—)]*\s*(.*)$/i;
 const NUMEROTE = /^\s*(\d{1,3})\s*[.)\-–—]\s+(\S.*)$/;
 const INTERTITRE = /^\s*(?:titre|chapitre|section|partie)\s+(?:[ivxlc]+|\d+|premier|préliminaire)\b/i;
 

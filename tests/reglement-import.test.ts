@@ -57,8 +57,8 @@ describe("découpage d'un règlement", () => {
     expect(lu.avertissements).toEqual([]);
   });
 
-  it("lit « Article premier » comme l'article 1", () => {
-    const l = decouperReglement("Article premier : Objet\nTexte un.\nArticle 2 : Suite\nTexte deux.");
+  it.each(["premier", "1er"])("lit « Article %s » comme l'article 1", (rang) => {
+    const l = decouperReglement(`Article ${rang} : Objet\nTexte un.\nArticle 2 : Suite\nTexte deux.`);
     expect(l.articles.map((a) => a.titre)).toEqual(["Objet", "Suite"]);
   });
 
