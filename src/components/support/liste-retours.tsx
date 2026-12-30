@@ -96,7 +96,7 @@ function Reponse({ retour: r }: { retour: RetourVue }) {
         </select>
       </Champ>
       <Champ libelle={statut === "refuse" ? "Pourquoi" : "Réponse (facultatif)"}>
-        <textarea value={mot} onChange={(e) => setMot(e.target.value)} required={statut === "refuse"} maxLength={REPONSE_MAX} rows={3} className={`${CLASSE_CHAMP} h-auto py-2`} />
+        <textarea value={mot} onChange={(e) => setMot(e.target.value)} required={statut === "refuse"} maxLength={REPONSE_MAX} rows={3} className={`${CLASSE_CHAMP} h-auto! py-2`} />
       </Champ>
       <div className="flex gap-2">
         <button type="submit" disabled={op.enCours} className="h-cible rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white hover:bg-marque-700 disabled:opacity-50">

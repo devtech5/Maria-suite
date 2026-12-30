@@ -9,6 +9,8 @@ const PAS_MS = 5 * 60_000;
 /** « Plus tard » : le message ne revient qu'après une heure. */
 const REPORT_MS = 60 * 60_000;
 const CONFIRMATION_MS = 10_000;
+/** Posé au clic sur « Mettre à jour » : la page rechargée confirme, même si le compte a déjà vu cette version ailleurs. */
+const CLE_DEMANDEE = "maria-mise-a-jour";
 
 /**
  * Mises à jour, vues de l'écran (`src/lib/version.ts`).
@@ -26,6 +28,17 @@ export function MisesAJour({ mode, versionVue }: { mode: ModeMiseAJour; versionV
   useEffect(() => {
     if (VERSION_APPLICATION && versionVue !== VERSION_APPLICATION) retenirVersionVue().catch(() => {});
   }, [versionVue]);
+
+  useEffect(() => {
+    try {
+      if (!sessionStorage.getItem(CLE_DEMANDEE)) return;
+      sessionStorage.removeItem(CLE_DEMANDEE);
+    } catch {
+      return;
+    }
+    const minuterie = window.setTimeout(() => setFaite(true), 0);
+    return () => window.clearTimeout(minuterie);
+  }, []);
 
   useEffect(() => {
     if (!faite) return;
@@ -68,6 +81,11 @@ export function MisesAJour({ mode, versionVue }: { mode: ModeMiseAJour; versionV
               disabled={enCours}
               onClick={() => {
                 setEnCours(true);
+                try {
+                  sessionStorage.setItem(CLE_DEMANDEE, "1");
+                } catch {
+                  // Stockage refusé : la mise à jour se fait quand même, sans confirmation.
+                }
                 window.location.reload();
               }}
               className="h-cible flex-1 rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white hover:bg-marque-700 disabled:opacity-50"

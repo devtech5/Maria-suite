@@ -34,7 +34,7 @@ export function FormulaireRetour({ ecrans, reliee }: { ecrans: string[]; reliee:
           <input name="titre" required minLength={3} maxLength={TITRE_MAX} placeholder="Le total du devis ne s'affiche pas" className={CLASSE_CHAMP} />
         </Champ>
         <Champ libelle="Ce qui se passe, ou ce que vous aimeriez">
-          <textarea name="description" required minLength={10} maxLength={DESCRIPTION_MAX} rows={6} placeholder="Ce que vous faisiez, ce que vous avez vu, ce que vous attendiez." className={`${CLASSE_CHAMP} h-auto py-2`} />
+          <textarea name="description" required minLength={10} maxLength={DESCRIPTION_MAX} rows={6} placeholder="Ce que vous faisiez, ce que vous avez vu, ce que vous attendiez." className={`${CLASSE_CHAMP} h-auto! py-2`} />
         </Champ>
         {reliee && (
           <p className="rounded-xl bg-[var(--surface-creuse)] px-3 py-2.5 text-sm">
