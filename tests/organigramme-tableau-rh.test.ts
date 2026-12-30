@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { construireArbre, profondeur, separerIsoles } from "@/modules/personnes/organigramme";
+import { construireArbre, enRetrait, profondeur, separerIsoles } from "@/modules/personnes/organigramme";
 import { dureeLisible, indicateursRh, moisEntre, type FicheTableau } from "@/modules/personnes/tableau-rh";
 
 const p = (id: string, superieurId: string | null) => ({ id, nom: id, poste: "P", service: null, superieurId });
@@ -28,6 +28,26 @@ describe("organigramme", () => {
     expect([noms(tetes), noms(isoles)]).toEqual([["pdg"], ["gardien"]]);
     const seuls = separerIsoles(construireArbre([p("a", null), p("b", null)]));
     expect([noms(seuls.tetes), noms(seuls.isoles)]).toEqual([["a", "b"], []]);
+  });
+
+  it("met les responsables sur une ligne, et un rang plus bas qui n'encadre pas", () => {
+    const q = (id: string, poste: string, superieurId: string | null) => ({ ...p(id, superieurId), poste });
+    const [pdg] = construireArbre([
+      q("pdg", "PDG", null),
+      q("assistante", "Assistant(e) de direction", "pdg"),
+      q("comptable", "Comptable", "pdg"),
+      q("commercial", "Commercial(e)", "assistante"),
+      q("accueil", "Réceptionniste", "assistante"),
+      q("info", "Responsable Informatique", "assistante"),
+      q("projet", "Responsable projet", "assistante"),
+      q("archi", "Architecte d'intérieur", "projet"),
+      q("tech", "Technicien BTP", "projet"),
+    ]);
+    const assistante = pdg.enfants[0];
+    expect([...enRetrait(pdg.enfants)]).toEqual(["comptable"]);
+    expect(assistante.enfants.map((n) => n.personne.id)).toEqual(["projet", "info", "accueil", "commercial"]);
+    expect([...enRetrait(assistante.enfants)].sort()).toEqual(["accueil", "commercial"]);
+    expect(enRetrait(assistante.enfants[0].enfants).size).toBe(0);
   });
 });
 
