@@ -44,6 +44,16 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         etapes: ["Cliquez « Nouvelle tâche » ou « Modifier ».", "Choisissez « Texte explicatif » ou « Liste de points ».", "Cochez les points dans la fiche quand ils sont faits."],
       },
       {
+        ancre: "repetees",
+        titre: "Tâches qui se répètent",
+        chemin: "/taches/recurrentes",
+        texte: [
+          "Paie de fin de mois, déclaration de TVA, contrôle des extincteurs : notez-les une fois dans « Tâches répétées ». À l'approche de chaque échéance, la tâche se crée d'elle-même dans la liste de la personne, qui en est prévenue.",
+          "La première échéance fixe le jour ; un 31 devient le dernier jour des mois plus courts. « Suspendre » arrête la répétition sans rien perdre. Si la personne quitte l'entreprise, la répétition s'arrête et son auteur est prévenu.",
+        ],
+        etapes: ["Cliquez « Nouvelle tâche répétée ».", "Choisissez la fréquence, la première échéance et les jours d'avance.", "Choisissez qui l'exécute, puis enregistrez."],
+      },
+      {
         ancre: "colonnes",
         titre: "Colonnes personnalisées",
         texte: [

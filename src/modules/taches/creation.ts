@@ -78,6 +78,8 @@ export interface NouvelleTache {
   heureDebut?: string | null;
   heureFin?: string | null;
   executant?: Executant | null;
+  /** Tâche répétée qui la crée (`recurrences.ts`). */
+  recurrenceId?: string | null;
   /** Ceux qui y travaillent en plus du responsable. */
   intervenants?: RefIntervenant[];
 }
@@ -173,6 +175,7 @@ export async function creerTacheDans(
     dateDebut: donnees.dateDebut ?? null,
     heureDebut: donnees.heureDebut || null,
     heureFin: donnees.heureFin || null,
+    recurrenceId: donnees.recurrenceId ?? null,
     creeParUserId: acteur.userId,
     assigneeUserId: assignee,
     assigneeEmployeId: executant.assigneeEmployeId,

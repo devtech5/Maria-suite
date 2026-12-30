@@ -122,8 +122,16 @@ export const piecesCommerciales = pgTable(
      */
     retenueGarantie: money("retenue_garantie").notNull().default(0),
     avanceImputee: money("avance_imputee").notNull().default(0),
-    /** TTC moins les déductions : ce que les règlements doivent atteindre. */
-    netAPayer: money("net_a_payer").generatedAlwaysAs(sql`total_ttc - retenue_garantie - avance_imputee`),
+    /**
+     * Avoirs partiels émis sur la facture, TTC et HT : ils réduisent ce que le
+     * client doit et le chiffre d'affaires, la facture restant émise. Tenus par
+     * `recalculerAvoirsDans`, jamais saisis. L'avoir TOTAL, lui, annule la
+     * facture : il n'est pas compté ici.
+     */
+    avoirsPartiels: money("avoirs_partiels").notNull().default(0),
+    avoirsPartielsHt: money("avoirs_partiels_ht").notNull().default(0),
+    /** TTC moins les déductions et les avoirs partiels : ce que les règlements doivent atteindre. */
+    netAPayer: money("net_a_payer").generatedAlwaysAs(sql`total_ttc - retenue_garantie - avance_imputee - avoirs_partiels`),
 
     /** Numéro de l'écriture comptable posée à l'émission. */
     ecritureNumero: text("ecriture_numero"),
@@ -165,7 +173,7 @@ export const piecesCommerciales = pgTable(
     index("pieces_commerciales_origine_idx").on(t.origineId),
     check(
       "pieces_commerciales_deductions",
-      sql`${t.retenueGarantie} >= 0 AND ${t.avanceImputee} >= 0 AND ${t.retenueGarantie} + ${t.avanceImputee} <= ${t.totalTtc}`,
+      sql`${t.retenueGarantie} >= 0 AND ${t.avanceImputee} >= 0 AND ${t.avoirsPartiels} >= 0 AND ${t.avoirsPartielsHt} >= 0 AND ${t.avoirsPartielsHt} <= ${t.totalHt} AND ${t.retenueGarantie} + ${t.avanceImputee} + ${t.avoirsPartiels} <= ${t.totalTtc}`,
     ),
     /** Une situation, une facture vivante. */
     uniqueIndex("pieces_commerciales_situation_unique")
@@ -194,6 +202,8 @@ export const lignesPiece = pgTable(
       .references(() => piecesCommerciales.id, { onDelete: "cascade" }),
 
     ordre: integer("ordre").notNull().default(0),
+    /** Ligne d'avoir : la ligne de facture qu'elle reprend, en tout ou partie. */
+    ligneOrigineId: uuid("ligne_origine_id"),
     articleId: uuid("article_id").references(() => articles.id, { onDelete: "restrict" }),
     designation: text("designation").notNull(),
     /** En millièmes d'unité. */
@@ -216,6 +226,7 @@ export const lignesPiece = pgTable(
     ),
     check("lignes_piece_taux_borne", sql`${t.tauxTva} >= 0 AND ${t.tauxTva} <= 10000`),
     index("lignes_piece_piece_idx").on(t.pieceId, t.ordre),
+    index("lignes_piece_origine_idx").on(t.ligneOrigineId),
   ],
 );
 

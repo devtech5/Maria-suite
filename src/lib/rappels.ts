@@ -17,6 +17,7 @@ import { relancerCourriersApresReponse } from "@/modules/courriers/donnees";
 import { rappelerApresReponse as rappelerSuivisClients } from "@/modules/crm/rappels";
 import { relancerSignaturesApresReponse } from "@/modules/documents/signatures/relances";
 import { annoncerApresReponse } from "@/modules/personnes/anniversaires-annonces";
+import { creerTachesDuesApresReponse } from "@/modules/taches/recurrences";
 import { rappelerRapportsApresReponse } from "@/modules/taches/rapports";
 import { relancerApresReponse as relancerTransmissions } from "@/modules/transmissions/requetes";
 import { relancerPreuvesApresReponse } from "@/modules/tresorerie/rappels-preuves";
@@ -44,6 +45,8 @@ export function lancerRappels(organizationId: string): void {
   rappelerActiviteApresReponse(organizationId);
   // Rapport du jour non soumis à 17 h 30, récapitulatif de la semaine le vendredi soir.
   rappelerRapportsApresReponse(organizationId);
+  // Tâches qui se répètent : celles dont l'échéance approche.
+  creerTachesDuesApresReponse(organizationId);
   relancerDossierApresReponse(organizationId);
   // Échéance fiscale à moins de sept jours, ou dépassée.
   rappelerEcheancesApresReponse(organizationId);

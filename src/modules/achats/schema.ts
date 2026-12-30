@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, date, index, integer, pgEnum, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { check, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 import { money, primaryId, quantity, rowVersion, timestamps } from "@/db/schema/_shared";
 import { organizations } from "@/db/schema/tenancy";
@@ -167,6 +167,9 @@ export const facturesFournisseur = pgTable(
     totalHt: money("total_ht").notNull(),
     totalTva: money("total_tva").notNull(),
     totalTtc: money("total_ttc").notNull(),
+    /** Avoirs du fournisseur en vigueur, TTC et HT : ils réduisent la dette. Tenus avec `avoirs_fournisseur`, jamais saisis. */
+    avoirs: money("avoirs").notNull().default(0),
+    avoirsHt: money("avoirs_ht").notNull().default(0),
     statut: statutFactureFournisseur("statut").notNull().default("comptabilisee"),
     ecriture: text("ecriture").notNull(),
     justificatifChemin: text("justificatif_chemin"),
@@ -185,6 +188,7 @@ export const facturesFournisseur = pgTable(
     // la double saisie qui fait payer deux fois.
     unique("factures_fournisseur_reference_unique").on(t.organizationId, t.fournisseurId, t.referenceFournisseur),
     check("factures_fournisseur_totaux", sql`${t.totalTtc} = ${t.totalHt} + ${t.totalTva} AND ${t.totalTtc} > 0`),
+    check("factures_fournisseur_avoirs", sql`${t.avoirsHt} >= 0 AND ${t.avoirsHt} <= ${t.totalHt} AND ${t.avoirs} >= 0 AND ${t.avoirs} <= ${t.totalTtc}`),
     check("factures_fournisseur_echeance", sql`${t.echeance} >= ${t.dateFacture}`),
     index("factures_fournisseur_echeance_idx").on(t.organizationId, t.echeance),
   ],
@@ -212,6 +216,56 @@ export const lignesFactureFournisseur = pgTable(
   (t) => [
     check("lignes_facture_fournisseur_valeurs", sql`${t.quantite} > 0 AND ${t.prixUnitaireHt} >= 0 AND ${t.tauxTva} >= 0`),
     index("lignes_facture_fournisseur_idx").on(t.factureId),
+  ],
+);
+
+/** Part d'une ligne de facture reprise par un avoir du fournisseur. */
+export interface LigneAvoirFournisseur {
+  /** Rang de la ligne dans la facture : ses lignes ne changent plus tant qu'elle porte un avoir. */
+  ordre: number;
+  designation: string;
+  montantHt: number;
+  tauxTva: number;
+  compteAchat: string;
+}
+
+/**
+ * Avoir reçu d'un fournisseur sur une facture : marchandise rendue, remise
+ * obtenue, erreur de prix. Il contrepasse sa part de l'achat et réduit la
+ * dette ; annulé, son écriture est contrepassée à son tour et la dette revient.
+ */
+export const avoirsFournisseur = pgTable(
+  "avoirs_fournisseur",
+  {
+    id: primaryId(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    /** Numéro interne : AVF-2026-00003. */
+    numero: text("numero").notNull(),
+    factureId: uuid("facture_id")
+      .notNull()
+      .references(() => facturesFournisseur.id, { onDelete: "restrict" }),
+    /** Numéro porté par l'avoir du fournisseur. */
+    referenceFournisseur: text("reference_fournisseur").notNull(),
+    dateAvoir: date("date_avoir").notNull(),
+    motif: text("motif").notNull(),
+    lignes: jsonb("lignes").$type<LigneAvoirFournisseur[]>().notNull(),
+    totalHt: money("total_ht").notNull(),
+    totalTva: money("total_tva").notNull(),
+    totalTtc: money("total_ttc").notNull(),
+    ecriture: text("ecriture").notNull(),
+    userId: uuid("user_id").notNull(),
+    annuleLe: timestamp("annule_le", { withTimezone: true }),
+    motifAnnulation: text("motif_annulation"),
+    ...timestamps,
+    ...rowVersion,
+  },
+  (t) => [
+    unique("avoirs_fournisseur_numero_unique").on(t.organizationId, t.numero),
+    check("avoirs_fournisseur_totaux", sql`${t.totalTtc} = ${t.totalHt} + ${t.totalTva} AND ${t.totalTtc} > 0`),
+    check("avoirs_fournisseur_annulation", sql`(${t.annuleLe} IS NULL) = (${t.motifAnnulation} IS NULL)`),
+    index("avoirs_fournisseur_facture_idx").on(t.factureId),
   ],
 );
 

@@ -682,6 +682,36 @@ Supprimer : annule d'abord s'il est émis, puis corbeille. Un avoir ne se
 modifie pas. Les commissions ignorent un avoir annulé. Règle :
 `gestesAvoir` (`calcul.ts`).
 
+## Avoirs partiels et avoirs des fournisseurs
+
+**Client** (`facturation/avoirs-partiels.ts`) : un avoir partiel reprend des
+quantités de lignes, la facture reste `emise`. C'est cela qui le distingue de
+l'avoir total, dont la facture est `annulee`. `pieces_commerciales`
+`.avoirs_partiels` (TTC) et `.avoirs_partiels_ht`, refaits par
+`recalculerAvoirsDans` depuis les avoirs émis, jamais écrits ailleurs.
+`net_a_payer` les déduit : le reste dû se calcule TOUJOURS sur `net_a_payer`.
+Le chiffre d'affaires se somme en `total_ht - avoirs_partiels_ht`, à la date
+de la facture ; les commissions, elles, soustraient les pièces `avoir`.
+`lignes_piece.ligne_origine_id` relie la ligne d'avoir à celle de la facture.
+Jamais au-delà du reste dû (deux francs d'arrondi de TVA tolérés), jamais sur
+une facture de situation. Une facture qui en porte ne s'annule, ne se rectifie
+et ne se supprime pas.
+
+**Fournisseur** (`achats/avoirs.ts`, table `avoirs_fournisseur`) : montant HT
+repris par ligne, écriture d'achat contrepassée pour cette part, sans effet
+sur le stock. `factures_fournisseur.avoirs` et `.avoirs_ht` se déduisent de
+toute dette et de tout coût : `total_ttc - avoirs - règlements`. Droits :
+saisir ou administrer les factures ; annuler un avoir, administrer.
+
+## Tâches répétées
+
+`taches_recurrentes`, `taches/recurrences.ts` : un modèle crée une tâche
+ordinaire (`taches.recurrence_id`) à l'approche de chaque échéance, depuis
+`lancerRappels`. Les dates se comptent depuis la PREMIÈRE échéance
+(`recurrences-regles.ts`) : un 31 revient au 31 après février. Un serveur
+éteint ne rattrape pas les échéances passées. L'exécutant parti du Personnel,
+ou l'auteur sans accès, arrête le modèle et prévient.
+
 ## Bons de commande fournisseurs : administrer
 
 `src/modules/achats/creation.ts` (`modifierCommandeDans`,

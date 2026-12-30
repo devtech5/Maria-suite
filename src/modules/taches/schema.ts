@@ -50,6 +50,8 @@ export const taches = pgTable(
     heureDebut: text("heure_debut"),
     heureFin: text("heure_fin"),
 
+    /** Tâche répétée dont celle-ci est une occurrence. */
+    recurrenceId: uuid("recurrence_id"),
     creeParUserId: uuid("cree_par_user_id").notNull(),
     /** Qui la fait avancer dans l'application. Égal au créateur pour une tâche personnelle. */
     assigneeUserId: uuid("assignee_user_id").notNull(),
@@ -79,7 +81,53 @@ export const taches = pgTable(
     ),
     check("taches_debut_avant_echeance", sql`${t.dateDebut} IS NULL OR ${t.echeance} IS NULL OR ${t.dateDebut} <= ${t.echeance}`),
     index("taches_assignee_idx").on(t.organizationId, t.assigneeUserId, t.statut),
+    // Une échéance ne se crée qu'une fois, même si deux processus passent ensemble.
+    uniqueIndex("taches_recurrence_unique").on(t.recurrenceId, t.echeance).where(sql`${t.recurrenceId} IS NOT NULL`),
     index("taches_createur_idx").on(t.organizationId, t.creeParUserId),
+  ],
+);
+
+/**
+ * Tâche qui se répète : la paie de fin de mois, la déclaration de TVA, le
+ * contrôle des extincteurs. Le modèle ne s'exécute pas ; à l'approche de
+ * chaque échéance, il crée une tâche ordinaire, qui vit ensuite sa vie.
+ */
+export const tachesRecurrentes = pgTable(
+  "taches_recurrentes",
+  {
+    id: primaryId(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    titre: text("titre").notNull(),
+    description: text("description"),
+    priorite: prioriteTache("priorite").notNull().default("normale"),
+    /** `FREQUENCES` : jour_ouvre, semaine, quinzaine, mois, trimestre, semestre, annee. */
+    frequence: text("frequence").notNull(),
+    /** Première échéance : elle fixe le jour de la semaine ou du mois. */
+    premiereEcheance: date("premiere_echeance").notNull(),
+    /** Échéance de la prochaine tâche à créer. */
+    prochaineEcheance: date("prochaine_echeance").notNull(),
+    /** Dernier jour où la tâche se répète. Nul : sans fin. */
+    finLe: date("fin_le"),
+    /** Jours d'avance : la tâche apparaît dans la liste tant de jours avant son échéance. */
+    avanceJours: integer("avance_jours").notNull().default(0),
+    /** À qui elle est confiée. Nul : à son auteur. */
+    assigneeEmployeId: uuid("assignee_employe_id").references(() => employees.id, { onDelete: "set null" }),
+    /** Vrai si elle était confiée : une fiche effacée ne la rend pas à l'auteur en silence. */
+    confiee: boolean("confiee").notNull().default(false),
+    creeParUserId: uuid("cree_par_user_id").notNull(),
+    actif: boolean("actif").notNull().default(true),
+    /** Pourquoi elle s'est arrêtée d'elle-même : la personne a quitté l'entreprise. */
+    motifArret: text("motif_arret"),
+    ...timestamps,
+    ...rowVersion,
+  },
+  (t) => [
+    check("taches_recurrentes_frequence", sql`${t.frequence} IN ('jour_ouvre', 'semaine', 'quinzaine', 'mois', 'trimestre', 'semestre', 'annee')`),
+    check("taches_recurrentes_avance", sql`${t.avanceJours} BETWEEN 0 AND 60`),
+    check("taches_recurrentes_fin", sql`${t.finLe} IS NULL OR ${t.finLe} >= ${t.premiereEcheance}`),
+    index("taches_recurrentes_echeance_idx").on(t.organizationId, t.actif, t.prochaineEcheance),
   ],
 );
 

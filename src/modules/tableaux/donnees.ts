@@ -223,7 +223,7 @@ export const anciennete = cache(async () => {
         ${jour}::date - coalesce(p.echeance, p.date_piece) as retard
       from pieces_commerciales p where p.organization_id = ${org} and p.deleted_at is null and p.nature = 'facture' and p.statut = 'emise'`),
     tranches(sql`
-      select f.total_ttc - coalesce((select sum(r.montant) from reglements_fournisseur r where r.facture_id = f.id and r.deleted_at is null and r.annule_le is null), 0) as reste,
+      select f.total_ttc - f.avoirs - coalesce((select sum(r.montant) from reglements_fournisseur r where r.facture_id = f.id and r.deleted_at is null and r.annule_le is null), 0) as reste,
         ${jour}::date - f.echeance as retard
       from factures_fournisseur f where f.organization_id = ${org} and f.deleted_at is null and f.statut = 'comptabilisee'`),
   ]);

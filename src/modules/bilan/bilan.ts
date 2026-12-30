@@ -66,7 +66,7 @@ export interface BilanGeneral {
 async function caParMois(org: string, p: Periode): Promise<number[]> {
   const mois = moisDe(p);
   const lignes = await db.execute<{ mois: string; total: string }>(sql`
-    select to_char(p.date_piece, 'YYYY-MM') as mois, sum(p.total_ht) as total from pieces_commerciales p
+    select to_char(p.date_piece, 'YYYY-MM') as mois, sum(p.total_ht - p.avoirs_partiels_ht) as total from pieces_commerciales p
     where p.organization_id = ${org} and ${FACTURE_COMPTEE} and p.date_piece between ${p.du}::date and ${p.au}::date group by 1`);
   return remplir(mois, lignes.map((l) => ({ mois: l.mois, total: Number(l.total) })));
 }
@@ -155,11 +155,11 @@ async function projetsDuBilan(org: string, p: Periode): Promise<Pick<BilanGenera
 
 async function meilleurs(org: string, p: Periode, q: Periode, avecPrecedent: boolean): Promise<BilanGeneral["meilleursClients"]> {
   const lignes = await db.execute<{ id: string; nom: string; montant: string; avant: string }>(sql`
-    select p.client_id as id, max(t.nom) as nom, coalesce(sum(p.total_ht) filter (where p.date_piece between ${p.du}::date and ${p.au}::date), 0) as montant,
-      coalesce(sum(p.total_ht) filter (where p.date_piece between ${q.du}::date and ${q.au}::date), 0) as avant
+    select p.client_id as id, max(t.nom) as nom, coalesce(sum(p.total_ht - p.avoirs_partiels_ht) filter (where p.date_piece between ${p.du}::date and ${p.au}::date), 0) as montant,
+      coalesce(sum(p.total_ht - p.avoirs_partiels_ht) filter (where p.date_piece between ${q.du}::date and ${q.au}::date), 0) as avant
     from pieces_commerciales p join tiers t on t.id = p.client_id
     where p.organization_id = ${org} and ${FACTURE_COMPTEE} group by p.client_id
-    having sum(p.total_ht) filter (where p.date_piece between ${p.du}::date and ${p.au}::date) > 0 order by 3 desc limit 5`);
+    having sum(p.total_ht - p.avoirs_partiels_ht) filter (where p.date_piece between ${p.du}::date and ${p.au}::date) > 0 order by 3 desc limit 5`);
   return lignes.map((l) => ({ id: l.id, nom: l.nom, montant: Number(l.montant), avant: avecPrecedent ? Number(l.avant) : null }));
 }
 

@@ -21,6 +21,7 @@ export default async function LayoutTaches({ children }: LayoutProps<"/taches">)
 
   const entrees = [
     { href: "/taches", libelle: "Tâches" },
+    ...(droits.has("taches.executer") ? [{ href: "/taches/recurrentes", libelle: "Tâches répétées" }] : []),
     ...(droits.has("taches.executer") ? [{ href: "/taches/rapport", libelle: "Mon rapport du jour" }] : []),
     ...(equipe ? [{ href: "/taches/rapports", libelle: "Suivi des rapports" }] : []),
     { href: "/taches/evaluations", libelle: droits.has("taches.evaluer") ? "Évaluations" : "Mes évaluations" },

@@ -50,7 +50,7 @@ function requeteDepenses(organizationId: string, exercice: number) {
       from regularisations_avance g join avances_tresorerie a on a.id = g.avance_id
       where g.organization_id = ${organizationId} and g.type = 'justification' and g.deleted_at is null and a.annule_le is null and a.deleted_at is null
       union all
-      select 'facture_fournisseur', f.id, f.date_facture, f.numero, f.fournisseur_nom || ' — ' || f.reference_fournisseur, f.total_ttc,
+      select 'facture_fournisseur', f.id, f.date_facture, f.numero, f.fournisseur_nom || ' — ' || f.reference_fournisseur, f.total_ttc - f.avoirs,
              (select l.compte_achat from lignes_facture_fournisseur l where l.facture_id = f.id order by l.quantite * l.prix_unitaire_ht desc, l.ordre limit 1), null, null
       from factures_fournisseur f
       where f.organization_id = ${organizationId} and f.deleted_at is null and f.statut = 'comptabilisee'

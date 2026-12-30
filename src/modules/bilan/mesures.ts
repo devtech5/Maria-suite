@@ -89,11 +89,11 @@ async function finances(b: Bornes): Promise<Groupe> {
     soldesAuJour(org, au),
     db.execute<Record<"ca" | "encaisse" | "creances" | "dettes", string>>(sql`
       select
-        (select coalesce(sum(p.total_ht), 0) from pieces_commerciales p where p.organization_id = ${org} and ${FACTURE_COMPTEE} and p.date_piece between ${du}::date and ${au}::date) as ca,
+        (select coalesce(sum(p.total_ht - p.avoirs_partiels_ht), 0) from pieces_commerciales p where p.organization_id = ${org} and ${FACTURE_COMPTEE} and p.date_piece between ${du}::date and ${au}::date) as ca,
         (select coalesce(sum(r.montant), 0) from reglements_piece r where r.organization_id = ${org} and r.deleted_at is null and r.annule_le is null and r.date_reglement between ${du}::date and ${au}::date) as encaisse,
         (select coalesce(sum(greatest(0, p.net_a_payer - coalesce((select sum(r.montant) from reglements_piece r where r.piece_id = p.id and r.deleted_at is null and r.annule_le is null and r.date_reglement <= ${au}::date), 0))), 0)
           from pieces_commerciales p where p.organization_id = ${org} and ${FACTURE_COMPTEE} and p.date_piece <= ${au}::date) as creances,
-        (select coalesce(sum(greatest(0, f.total_ttc - coalesce((select sum(r.montant) from reglements_fournisseur r where r.facture_id = f.id and r.deleted_at is null and r.annule_le is null and r.date_reglement <= ${au}::date), 0))), 0)
+        (select coalesce(sum(greatest(0, f.total_ttc - f.avoirs - coalesce((select sum(r.montant) from reglements_fournisseur r where r.facture_id = f.id and r.deleted_at is null and r.annule_le is null and r.date_reglement <= ${au}::date), 0))), 0)
           from factures_fournisseur f where f.organization_id = ${org} and f.deleted_at is null and f.statut = 'comptabilisee' and f.date_facture <= ${au}::date) as dettes`),
   ]);
   return {

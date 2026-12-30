@@ -463,7 +463,7 @@ export async function reglerDans(tx: Transaction, organizationId: string, factur
   if (!f) throw new Error("Facture introuvable.");
   if (f.statut !== "comptabilisee") throw new Error(`${f.numero} est annulée.`);
   const [deja] = await tx.select({ total: sql<string>`coalesce(sum(${reglementsFournisseur.montant}), 0)` }).from(reglementsFournisseur).where(and(eq(reglementsFournisseur.factureId, factureId), isNull(reglementsFournisseur.deletedAt), isNull(reglementsFournisseur.annuleLe)));
-  const reste = f.totalTtc - Number(deja?.total ?? 0);
+  const reste = f.totalTtc - f.avoirs - Number(deja?.total ?? 0);
   const refus = refusReglement(reste, r.montant);
   if (refus) throw new Error(refus);
 

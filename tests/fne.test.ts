@@ -60,6 +60,10 @@ describe("FNE : ce que la DGI attend", () => {
     const o = [{ quantite: 2000 }, { quantite: 1500 }];
     expect(corpsAvoir(["a", "b"], o, o)).toEqual({ items: [{ id: "a", quantity: 2 }, { id: "b", quantity: 1.5 }] });
     expect(corpsAvoir(["a"], o, o)).toHaveProperty("refus");
+    const lignes = [{ id: "l1", quantite: 2000 }, { id: "l2", quantite: 1500 }];
+    expect(corpsAvoir(["a", "b"], lignes, [{ ligneOrigineId: "l2", quantite: 500 }])).toEqual({ items: [{ id: "b", quantity: 0.5 }] });
+    expect(corpsAvoir(["a", "b"], lignes, [{ ligneOrigineId: "l2", quantite: 1501 }])).toHaveProperty("refus");
+    expect(corpsAvoir(["a", "b"], lignes, [{ ligneOrigineId: "l9", quantite: 1 }])).toHaveProperty("refus");
     expect(corpsAvoir(["a", "b"], o, [{ quantite: 2001 }, { quantite: 1500 }])).toHaveProperty("refus");
   });
 

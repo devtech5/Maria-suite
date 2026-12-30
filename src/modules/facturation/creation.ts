@@ -565,16 +565,17 @@ export async function convertirDevisDans(
 /**
  * L'avoir reprend le compte et le taux EXACTS des lignes de la facture.
  * Une ligne libre recevrait sinon le 706 à 18 % : une facture de situation
- * (705, taux du marché) serait contrepassée sur un autre compte.
+ * (705, taux du marché) serait contrepassée sur un autre compte. `origine`
+ * suit l'ordre des lignes de l'avoir ; chacune retient la ligne qu'elle reprend.
  */
-async function alignerLignesAvoir(tx: Transaction, avoirId: string, origine: { ordre: number; compteVente: string; tauxTva: number }[]) {
+export async function alignerLignesAvoir(tx: Transaction, avoirId: string, origine: { id: string; compteVente: string; tauxTva: number }[]) {
   const copies = await tx.select().from(lignesPiece).where(eq(lignesPiece.pieceId, avoirId)).orderBy(asc(lignesPiece.ordre));
   let change = false;
   for (const [i, l] of copies.entries()) {
     const o = origine[i];
-    if (!o || (o.compteVente === l.compteVente && o.tauxTva === l.tauxTva)) continue;
-    change = true;
-    await tx.update(lignesPiece).set({ compteVente: o.compteVente, tauxTva: o.tauxTva }).where(eq(lignesPiece.id, l.id));
+    if (!o) continue;
+    if (o.compteVente !== l.compteVente || o.tauxTva !== l.tauxTva) change = true;
+    await tx.update(lignesPiece).set({ ligneOrigineId: o.id, compteVente: o.compteVente, tauxTva: o.tauxTva }).where(eq(lignesPiece.id, l.id));
     l.compteVente = o.compteVente;
     l.tauxTva = o.tauxTva;
   }
@@ -584,6 +585,22 @@ async function alignerLignesAvoir(tx: Transaction, avoirId: string, origine: { o
     .update(piecesCommerciales)
     .set({ totalHt: totaux.totalHt, totalTva: totaux.totalTva, totalTtc: totaux.totalTtc })
     .where(eq(piecesCommerciales.id, avoirId));
+}
+
+/** Avoirs partiels en vigueur sur une facture encore émise. */
+export async function avoirsPartielsDe(tx: Transaction, organizationId: string, factureId: string): Promise<{ id: string; totalHt: number; totalTtc: number }[]> {
+  return tx
+    .select({ id: piecesCommerciales.id, totalHt: piecesCommerciales.totalHt, totalTtc: piecesCommerciales.totalTtc })
+    .from(piecesCommerciales)
+    .where(
+      and(
+        eq(piecesCommerciales.organizationId, organizationId),
+        eq(piecesCommerciales.nature, "avoir"),
+        eq(piecesCommerciales.statut, "emise"),
+        eq(piecesCommerciales.origineId, factureId),
+        isNull(piecesCommerciales.deletedAt),
+      ),
+    );
 }
 
 /**
@@ -604,6 +621,10 @@ export async function annulerFactureDans(
   const { piece, lignes } = await lirePiece(tx, organizationId, factureId);
   if (piece.nature !== "facture" || piece.statut !== "emise") {
     throw new Error("Seule une facture émise s'annule par avoir.");
+  }
+  // La marchandise et le chiffre déjà repris le seraient une seconde fois.
+  if ((await avoirsPartielsDe(tx, organizationId, factureId)).length > 0) {
+    throw new Error(`${piece.numero} porte des avoirs partiels : annulez-les d'abord, ou reprenez le reste par un nouvel avoir partiel.`);
   }
 
   const [regle] = await tx
@@ -756,7 +777,8 @@ export async function encaisserDans(
 
   // Soldée, la facture se lettre avec ses règlements : plus rien d'ouvert au 411.
   if (reste - reglement.montant === 0) {
-    await lettrerPiecesSoldees(tx, organizationId, [piece.id], fiche.compte);
+    const avoirs = await avoirsPartielsDe(tx, organizationId, piece.id);
+    await lettrerPiecesSoldees(tx, organizationId, [piece.id, ...avoirs.map((a) => a.id)], fiche.compte);
   }
 
   return { numero, reste: reste - reglement.montant };
