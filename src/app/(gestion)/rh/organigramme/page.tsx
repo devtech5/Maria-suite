@@ -31,7 +31,7 @@ const STYLE = `
 .organigramme ul ul::before { content: ""; position: absolute; top: 0; left: 50%; height: 20px; border-left: 1.5px solid var(--filet-fort, #cbd5e1); }
 .organigramme > ul { padding-top: 0; }
 .organigramme > ul > li { padding-top: 0; }
-.organigramme > ul > li::before, .organigramme > ul > li::after { border: 0 none; }
+.organigramme > ul > li:nth-child(n)::before, .organigramme > ul > li:nth-child(n)::after { border: 0 none; }
 @media print { .organigramme { zoom: 0.7; } }
 `;
 
