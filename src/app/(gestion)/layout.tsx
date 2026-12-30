@@ -5,6 +5,7 @@ import { BarreOnglets } from "@/components/coque/barre-onglets";
 import { BasculeTheme, SynchroTheme } from "@/components/coque/bascule-theme";
 import { Calculette } from "@/components/coque/calculette";
 import { Cloche } from "@/components/coque/cloche";
+import { MisesAJour } from "@/components/coque/mises-a-jour";
 import { SynchroHorsLigne } from "@/components/coque/synchro-hors-ligne";
 import { FilAriane } from "@/components/coque/fil-ariane";
 import type { OptionSelecteur } from "@/components/coque/selecteur";
@@ -15,6 +16,7 @@ import { definitionDroit } from "@/lib/droits/catalogue";
 import { droitsActifs } from "@/lib/droits/garde";
 import { moduleOuvert, modulesOuverts } from "@/lib/modules/garde";
 import { lancerRappels } from "@/lib/rappels";
+import { reglages } from "@/lib/reglages";
 import { groupesVisibles } from "@/lib/navigation";
 import { actionsRapides } from "@/lib/navigation-mobile";
 import { categoriesVisibles } from "@/modules/validations/regles";
@@ -132,6 +134,7 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
         </div>
       </div>
       <SynchroTheme theme={session.theme} />
+      <MisesAJour mode={reglages().miseAJour} versionVue={session.versionVue} />
       <VerrouInactivite
         cible="coque-gestion"
         delaiMinutes={session.delaiVerrouillage}

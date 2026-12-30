@@ -84,6 +84,8 @@ export interface SessionActive {
   delaiVerrouillage: number;
   /** Thème retenu sur le compte, nul s'il n'a jamais été choisi. Voir `src/lib/theme.ts`. */
   theme: Theme | null;
+  /** Dernière version de l'application que ce compte a ouverte, nulle s'il n'en a encore ouvert aucune. */
+  versionVue: string | null;
 }
 
 /**
@@ -140,6 +142,7 @@ export async function lireSession(): Promise<SessionActive | null> {
       email: users.email,
       doitChangerMotDePasse: users.mustChangePassword,
       theme: users.theme,
+      versionVue: users.versionVue,
       statut: users.status,
       organizationId: sessions.organizationId,
       deviceId: sessions.deviceId,
@@ -243,6 +246,7 @@ export async function lireSession(): Promise<SessionActive | null> {
     }),
     delaiVerrouillage,
     theme: themeDuCompte(ligne.theme),
+    versionVue: ligne.versionVue,
   };
 }
 

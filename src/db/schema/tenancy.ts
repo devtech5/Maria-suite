@@ -113,6 +113,8 @@ export const organizations = pgTable(
     textes: jsonb("textes").$type<Record<string, string>>().notNull().default({}),
     /** Signature au pied des écrans ; nulle, celle de l'éditeur. */
     mentionPied: text("mention_pied"),
+    /** Mode des mises à jour (`src/lib/version.ts`) ; nul, celui de départ de l'installation. */
+    modeMiseAJour: text("mode_mise_a_jour"),
 
     status: organizationStatus("status").notNull().default("essai"),
     trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),

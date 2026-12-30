@@ -357,6 +357,19 @@ export const MODULES: ModuleDefinition[] = [
   },
 
   {
+    key: "support",
+    name: "Support",
+    layer: "socle",
+    // En base : retours des utilisateurs (problème, idée, question), réponse
+    // et statut suivis par l'auteur. Entre installations : un client relié
+    // envoie ses retours à celle de l'éditeur et en reçoit les réponses.
+    // Reste la capture d'écran jointe au retour.
+    status: "en_cours",
+    requires: [],
+    description: "Les retours des utilisateurs pour améliorer l'application, et leurs réponses.",
+  },
+
+  {
     key: "besoins",
     name: "Expression de besoins",
     layer: "socle",

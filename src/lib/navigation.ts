@@ -95,6 +95,8 @@ export const GROUPES_MODULES: GroupeModules[] = [
       { href: "/besoins", racine: "/besoins", icone: "achats", libelle: "Expression de besoins", description: "Demander du matériel ou un service : chaque besoin part au département concerné, qui vous répond.", droit: "besoins.exprimer" },
       // Ouvert à tous : n'apparaissent que les projets où l'on est en poste (agent, superviseur) ou chef de projet.
       { href: "/terrain", racine: "/terrain", icone: "projets", libelle: "Mon terrain", description: "Les projets qui vous sont confiés : relevez sur place, avec photo et position GPS.", droit: "projet.terrain.collecter" },
+      // Ouvert à tous (`DROITS_DE_TOUS`) : chacun signale un problème ou propose une idée.
+      { href: "/support", racine: "/support", icone: "support", libelle: "Support", description: "Signaler un problème, proposer une idée, et suivre la réponse.", droit: "support.utiliser" },
       { href: "/guide", racine: "/guide", icone: "guide", libelle: "Guide d'utilisation", description: "Apprendre l'application module par module, avec un parcours et un quiz.", droit: "guide.consulter" },
     ],
   },

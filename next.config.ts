@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   // l'ancienne version est rechargé au lieu de tomber sur un écran d'erreur.
   // Absent en développement, où il n'y a qu'une version.
   deploymentId: process.env.DEPLOYMENT_VERSION || undefined,
+  // La même version, lisible par le code des deux côtés (`src/lib/version.ts`).
+  env: { NEXT_PUBLIC_VERSION_APPLICATION: process.env.DEPLOYMENT_VERSION ?? "" },
   // PGlite charge un PostgreSQL compilé en WebAssembly depuis son propre
   // dossier : l'empaqueter casserait les chemins vers le .wasm et les données.
   // Les bibliothèques de messagerie (IMAP, MIME, SMTP) ouvrent des sockets

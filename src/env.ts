@@ -102,6 +102,13 @@ const schema = z.object({
     .string()
     .regex(/^[a-z0-9.-]+:\d{2,5}$/i, "VIDEO_PUBLICATION : hôte:port, par exemple video.exemple.ci:8322")
     .optional(),
+  /**
+   * Support : l'installation de l'éditeur, à qui partent les retours des
+   * utilisateurs, et la clé qu'elle a donnée à ce client. Les deux ou aucune.
+   * Absentes : les retours restent dans l'entreprise, qui y répond elle-même.
+   */
+  SUPPORT_URL: z.string().url().optional(),
+  SUPPORT_CLE: z.string().min(20).optional(),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 });
 

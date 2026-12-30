@@ -17,6 +17,8 @@
  * confidentiel n'y entre, puisqu'il part au navigateur, même sans session :
  * les adresses admises en exception restent sur le serveur.
  */
+import type { ModeMiseAJour } from "./version";
+
 /** Langues des écrans. Le français est la langue du code. */
 export const LANGUES = { fr: "Français", en: "English" } as const;
 export type Langue = keyof typeof LANGUES;
@@ -57,6 +59,8 @@ export interface Reglages {
   mention: string;
   /** Ville du siège : « Fait à … », et l'exemple des formulaires. */
   ville: string;
+  /** Comment une nouvelle version arrive aux utilisateurs (`version.ts`). */
+  miseAJour: ModeMiseAJour;
 }
 
 export const REGLAGES_PAR_DEFAUT: Reglages = {
@@ -81,6 +85,8 @@ export const REGLAGES_PAR_DEFAUT: Reglages = {
   textes: {},
   mention: "propulsé par Fiessou ERP",
   ville: "Abidjan",
+  // Demande du propriétaire (30 décembre 2026) : automatique et sans message chez MARIA GROUP.
+  miseAJour: "silencieuse",
 };
 
 const porteur = globalThis as { mariaReglages?: Reglages; mariaAdresses?: string[] };
