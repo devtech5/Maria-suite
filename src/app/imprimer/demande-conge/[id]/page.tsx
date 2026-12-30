@@ -7,6 +7,7 @@ import { DocumentDemandeConge } from "@/components/presences/document-demande-co
 import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { BoutonRetour } from "@/components/ui/bouton-retour";
 import { exigerEntreprise } from "@/lib/auth/dal";
+import { equipeDe } from "@/modules/personnes/equipe";
 import { droitsActifs } from "@/lib/droits/garde";
 import { identiteEntreprise } from "@/lib/identite";
 import { moduleOuvert } from "@/lib/modules/garde";
@@ -39,7 +40,7 @@ export default async function DemandeCongeImprimee({ params }: { params: Promise
   if (!conge) notFound();
   const visee = ficheConge(await titulairesVisas(org), conge);
   const sienne = conge.salarieUserId === session.userId;
-  if (!droits.has("conges.valider") && !droits.has("conges.administrer") && !(sienne && droits.has("conges.demander")) && !(await attenduSur(visee))) return <AccesRefuse droit="conges.valider" />;
+  if (!droits.has("conges.valider") && !droits.has("conges.administrer") && !(sienne && droits.has("conges.demander")) && !(await equipeDe(org, session.userId)).fiches.has(conge.employeeId) && !(await attenduSur(visee))) return <AccesRefuse droit="conges.valider" />;
 
   const r = await reglagesDe(org);
   const aujourdhui = jourLocal(new Date(), r.fuseau);

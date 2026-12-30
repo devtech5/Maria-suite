@@ -11,6 +11,7 @@ interface Saisie {
   application: string;
   nomCourt: string;
   direction: string;
+  organe: string;
   prefixeMatricule: string;
   domaines: string;
   mention: string;
@@ -61,6 +62,9 @@ export function FormulaireApplication({ initial, embleme, annee }: { initial: Sa
             <input required maxLength={6} {...champ("prefixeMatricule")} />
           </Champ>
         </div>
+        <Champ libelle="Au-dessus du dirigeant" precision="En tête de l'organigramme. Vide : le dirigeant est au sommet.">
+          <input maxLength={60} placeholder="Assemblée des associés" {...champ("organe")} />
+        </Champ>
         <Champ libelle="Adresses qui peuvent se connecter" precision="La partie après le @. Plusieurs domaines : séparez-les par une virgule. Gmail et les autres messageries ouvertes à tous sont refusées.">
           <input required autoCapitalize="none" spellCheck={false} placeholder="entreprise.com, entreprise.ci" {...champ("domaines")} />
         </Champ>

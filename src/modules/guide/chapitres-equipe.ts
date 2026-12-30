@@ -99,7 +99,7 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         titre: "Suivre les rapports",
         chemin: "/taches/rapports",
         texte: [
-          "« Suivi des rapports » montre, jour par jour et service par service, qui a rendu son rapport, qui manque, ce qui est terminé et ce qui bloque. Un supérieur y voit son équipe directe et valide ses rapports ; avec le droit « Suivre les rapports journaliers », on voit toute l'entreprise.",
+          "« Suivi des rapports » montre, jour par jour et service par service, qui a rendu son rapport, qui manque, ce qui est terminé et ce qui bloque. Un supérieur y voit son équipe, à tous les niveaux, et valide ses rapports ; avec le droit « Suivre les rapports journaliers », on voit toute l'entreprise.",
           "Les boutons du haut impriment le récap du jour, et le rapport global de la semaine (tout ce qui a été renseigné du lundi au vendredi, prêt le vendredi après le travail pour la réunion de direction du lundi), sur papier à en-tête.",
         ],
       },
@@ -350,7 +350,7 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         titre: "Demander un congé",
         chemin: "/presences/conges",
         texte: [
-          "Une demande de congé porte ses dates, du premier au dernier jour inclus, et son motif. Elle reçoit un numéro ; celui qui accorde les congés l'accepte ou la refuse, et vous en êtes prévenu.",
+          "Une demande de congé porte ses dates, du premier au dernier jour inclus, et son motif. Elle reçoit un numéro ; votre supérieur dans l'organigramme, ou la direction, l'accepte ou la refuse, et vous en êtes prévenu. Un supérieur décide pour toute son équipe, à tous les niveaux, et pour personne d'autre.",
           "Le décompte tient compte des jours fériés du pays. Un congé sans solde accordé est retenu sur la paie du mois.",
           "« Imprimer », sur la ligne d'une demande, la sort sur papier à en-tête, remplie, avec le solde et la décision, pour la faire signer. « Formulaire vierge » donne la même feuille à remplir à la main.",
           "« Afficher » ouvre le détail d'un congé : qui l'a demandé, qui l'a décidé et quand. Qui détient le droit « Administrer les congés » — le propriétaire, ou tout compte dont le rôle le porte — peut aussi le modifier, l'annuler ou le supprimer, même accordé ou entamé ; les jours sont recomptés et le collaborateur est prévenu dans la cloche. Un bulletin de paie déjà établi ne change pas.",

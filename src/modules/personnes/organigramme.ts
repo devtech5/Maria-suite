@@ -54,6 +54,17 @@ export function construireArbre<T extends PersonneOrganigramme>(personnes: reado
   return arbre.sort(parNom);
 }
 
+/**
+ * Sépare la tête de l'organigramme, reliée à l'organe au-dessus du dirigeant,
+ * de ceux qui n'ont ni supérieur ni équipe : leur fiche est à compléter, et
+ * les dessiner sous l'Assemblée des associés dirait qu'ils en dépendent.
+ * Tant que personne n'a d'équipe, l'arbre reste tel quel.
+ */
+export function separerIsoles<T extends PersonneOrganigramme>(arbre: readonly Noeud<T>[]): { tetes: Noeud<T>[]; isoles: Noeud<T>[] } {
+  const tetes = arbre.filter((n) => n.equipe > 0);
+  return tetes.length === 0 ? { tetes: [...arbre], isoles: [] } : { tetes, isoles: arbre.filter((n) => n.equipe === 0) };
+}
+
 /** Profondeur de l'arbre : 1 pour une seule rangée. */
 export function profondeur(arbre: readonly Noeud[]): number {
   return arbre.reduce((max, n) => Math.max(max, 1 + profondeur(n.enfants)), 0);

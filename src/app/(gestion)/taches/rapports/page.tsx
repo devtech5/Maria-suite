@@ -19,7 +19,7 @@ const LIEN = "inline-flex h-cible items-center rounded-lg border border-[var(--f
  * Suivi des rapports journaliers, jour par jour : qui a rendu son rapport,
  * qui manque, ce qui est terminé et ce qui bloque, service par service. Qui
  * suit les rapports voit toute l'entreprise ; un supérieur, son équipe
- * directe. Le récap du jour et le rapport global de la semaine s'impriment d'ici.
+ * à tous les niveaux. Le récap du jour et le rapport global de la semaine s'impriment d'ici.
  */
 export default async function PageSuiviRapports({ searchParams }: PageProps<"/taches/rapports">) {
   const session = await exigerEntreprise();

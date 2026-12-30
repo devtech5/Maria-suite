@@ -11,7 +11,9 @@ import { newId } from "@/lib/ids";
 import { cheminDe, deposer, supprimer as supprimerFichier, urlSignee } from "@/lib/stockage";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
 import { resoudreTeleversements } from "@/lib/televersements";
-import { notifier, notifierDetenteurs } from "@/modules/communication/notifications";
+import { utilisateursAyantDroit } from "@/lib/droits/destinataires";
+import { notifier } from "@/modules/communication/notifications";
+import { compteDuSuperieur, equipeDe } from "@/modules/personnes/equipe";
 
 import { NATURES_CONGE, formatJours, heureValide, jourLocal, type NatureConge } from "./calcul";
 import {
@@ -61,6 +63,24 @@ function lisible(erreur: unknown): string {
 
 function revalider() {
   revalidatePath("/presences", "layout");
+}
+
+/** Accorde les congés et permissions de ce collaborateur : le droit pour toute l'entreprise, ou l'organigramme pour son équipe. */
+async function accordePour(s: { organizationId: string; userId: string }, employeeId: string): Promise<boolean> {
+  return (await peut("conges.valider")) || (await equipeDe(s.organizationId, s.userId)).fiches.has(employeeId);
+}
+
+/** Prévient ceux qui peuvent décider : le supérieur dans l'organigramme, et qui accorde pour toute l'entreprise. */
+async function prevenirDecideurs(s: { organizationId: string; userId: string }, employeeId: string, message: Parameters<typeof notifier>[2]): Promise<void> {
+  const [superieur, ayants, fiche] = await Promise.all([
+    compteDuSuperieur(s.organizationId, employeeId),
+    utilisateursAyantDroit(s.organizationId, "conges.valider"),
+    db.select({ userId: employees.userId }).from(employees).where(and(eq(employees.id, employeeId), eq(employees.organizationId, s.organizationId))),
+  ]);
+  const destinataires = new Set([...(superieur ? [superieur] : []), ...ayants]);
+  // Ni celui qui demande, ni l'intéressé quand un autre a saisi pour lui.
+  for (const exclu of [s.userId, fiche[0]?.userId]) if (exclu) destinataires.delete(exclu);
+  if (destinataires.size > 0) await notifier(s.organizationId, [...destinataires], message);
 }
 
 async function aujourdhuiDe(organizationId: string): Promise<string> {
@@ -291,9 +311,11 @@ export async function demanderConge(d: FormData): Promise<Resultat> {
   const cible = texte(d, "employeeId");
   const moi = await salarieDuCompte(s.organizationId, s.userId);
   const pourAutrui = Boolean(cible && cible !== moi?.id);
-  const refus = await refusDroit(pourAutrui ? "conges.valider" : "conges.demander");
-  if (refus) return { ok: false, message: refus.erreur };
   const employeeId = pourAutrui ? cible! : moi?.id;
+  const accorder = pourAutrui && UUID.test(cible!) && (await accordePour(s, cible!));
+  // Qui administre les congés sans les accorder (la réception) saisit une demande : un responsable la décide.
+  const refus = accorder ? null : await refusDroit(pourAutrui ? "conges.administrer" : "conges.demander");
+  if (refus) return { ok: false, message: refus.erreur };
   if (!employeeId || !UUID.test(employeeId)) return { ok: false, message: "Votre compte n'est rattaché à aucune fiche collaborateur : demandez à votre responsable de le faire." };
 
   const aujourdhui = await aujourdhuiDe(s.organizationId);
@@ -320,28 +342,39 @@ export async function demanderConge(d: FormData): Promise<Resultat> {
       s.organizationId,
       s.userId,
       { employeeId, nature: nature as NatureConge, debut, fin, debutDemi: d.get("debutDemi") === "on", finDemi: d.get("finDemi") === "on", motif: texte(d, "motif"), justificatif },
-      { accorder: pourAutrui, soldeApresDemandes: solde?.apresDemandes },
+      { accorder, soldeApresDemandes: solde?.apresDemandes },
     );
-    if (!pourAutrui) {
-      await notifierDetenteurs(
-        s.organizationId,
-        "conges.valider",
+    if (!accorder) {
+      await prevenirDecideurs(
+        s,
+        employeeId,
         { categorie: "conge", titre: `Demande de congé : ${cree.salarie}`, corps: `${NATURES_CONGE[nature as NatureConge].libelle}, du ${debut} au ${fin} (${formatJours(cree.jours)}). ${cree.numero}.`, lien: "/presences/conges" },
-        s.userId,
       );
     }
     revalider();
-    return { ok: true, message: pourAutrui ? `${cree.numero} saisi et accordé (${formatJours(cree.jours)}).` : `${cree.numero} envoyé (${formatJours(cree.jours)}). Vous serez prévenu de la décision.` };
+    return { ok: true, message: accorder ? `${cree.numero} saisi et accordé (${formatJours(cree.jours)}).` : pourAutrui ? `${cree.numero} saisi (${formatJours(cree.jours)}). Le responsable est prévenu et décide.` : `${cree.numero} envoyé (${formatJours(cree.jours)}). Vous serez prévenu de la décision.` };
   } catch (e) {
     return { ok: false, message: lisible(e) };
   }
 }
 
+const HORS_EQUIPE = "Cette demande ne vient pas de votre équipe : son responsable la décide.";
+
+/** Le collaborateur d'un congé, ou une chaîne vide : elle n'est dans aucune équipe. */
+async function salarieDuConge(organizationId: string, id: string): Promise<string> {
+  const [c] = await db.select({ employeeId: conges.employeeId }).from(conges).where(and(eq(conges.id, id), eq(conges.organizationId, organizationId), isNull(conges.deletedAt)));
+  return c?.employeeId ?? "";
+}
+
+async function salarieDeLaPermission(organizationId: string, id: string): Promise<string> {
+  const [p] = await db.select({ employeeId: demandesPermission.employeeId }).from(demandesPermission).where(and(eq(demandesPermission.id, id), eq(demandesPermission.organizationId, organizationId), isNull(demandesPermission.deletedAt)));
+  return p?.employeeId ?? "";
+}
+
 export async function deciderConge(id: string, decision: "approuve" | "refuse", commentaire: string | null): Promise<Resultat> {
   const s = await exigerEntreprise();
-  const refus = await refusDroit("conges.valider");
-  if (refus) return { ok: false, message: refus.erreur };
   if (!UUID.test(id) || (decision !== "approuve" && decision !== "refuse")) return { ok: false, message: "Demande introuvable." };
+  if (!(await accordePour(s, await salarieDuConge(s.organizationId, id)))) return { ok: false, message: HORS_EQUIPE };
   try {
     const c = await deciderCongePour(s.organizationId, s.userId, id, decision, commentaire?.slice(0, 500) ?? null);
     const destinataires = [c.salarieUserId, c.demandeur].filter((u): u is string => Boolean(u) && u !== s.userId);
@@ -358,19 +391,19 @@ export async function deciderConge(id: string, decision: "approuve" | "refuse", 
   }
 }
 
-/** Qui accorde, ou qui administre les congés, annule n'importe quel congé en cours. */
-async function responsableConges(): Promise<boolean> {
-  return (await peut("conges.valider")) || (await peut("conges.administrer"));
+/** Qui accorde pour ce collaborateur, ou qui administre les congés, annule son congé en cours. */
+async function responsableConges(s: { organizationId: string; userId: string }, id: string): Promise<boolean> {
+  return (await peut("conges.administrer")) || (await accordePour(s, await salarieDuConge(s.organizationId, id)));
 }
 
 export async function annulerConge(id: string): Promise<Resultat> {
   const s = await exigerEntreprise();
-  const responsable = await responsableConges();
+  if (!UUID.test(id)) return { ok: false, message: "Congé introuvable." };
+  const responsable = await responsableConges(s, id);
   if (!responsable) {
     const refus = await refusDroit("conges.demander");
     if (refus) return { ok: false, message: refus.erreur };
   }
-  if (!UUID.test(id)) return { ok: false, message: "Congé introuvable." };
   try {
     const c = await annulerCongePour(s.organizationId, s.userId, id, responsable, await aujourdhuiDe(s.organizationId));
     if (c.salarieUserId && c.salarieUserId !== s.userId) {
@@ -458,7 +491,7 @@ export async function ouvrirJustificatif(id: string): Promise<{ ok: true; url: s
     .innerJoin(employees, eq(employees.id, conges.employeeId))
     .where(and(eq(conges.id, id), eq(conges.organizationId, s.organizationId), isNull(conges.deletedAt)));
   if (!c?.justificatif) return { ok: false, message: "Aucun justificatif joint." };
-  if (c.salarieUserId !== s.userId && !(await responsableConges())) return { ok: false, message: "Ce justificatif ne vous est pas destiné." };
+  if (c.salarieUserId !== s.userId && !(await responsableConges(s, id))) return { ok: false, message: "Ce justificatif ne vous est pas destiné." };
   const url = await urlSignee(c.justificatif);
   return url ? { ok: true, url } : { ok: false, message: "Le dépôt de fichiers ne répond pas." };
 }
@@ -518,13 +551,14 @@ export async function demanderPermission(d: FormData): Promise<Resultat> {
   const cible = texte(d, "employeeId");
   const moi = await salarieDuCompte(s.organizationId, s.userId);
   const pourAutrui = Boolean(cible && cible !== moi?.id);
-  const refus = await refusDroit(pourAutrui ? "conges.valider" : "conges.demander");
-  if (refus) return { ok: false, message: refus.erreur };
   const employeeId = pourAutrui ? cible! : moi?.id;
+  const accorder = pourAutrui && UUID.test(cible!) && (await accordePour(s, cible!));
+  const refus = accorder ? null : await refusDroit(pourAutrui ? "conges.permission.administrer" : "conges.demander");
+  if (refus) return { ok: false, message: refus.erreur };
   if (!employeeId || !UUID.test(employeeId)) return { ok: false, message: "Votre compte n'est rattaché à aucune fiche collaborateur : demandez à votre responsable de le faire." };
 
   const traitement = d.get("traitement");
-  if (pourAutrui && !dansListe(TRAITEMENTS_PERMISSION, traitement)) return { ok: false, message: "Choisissez comment ce temps est traité." };
+  if (accorder && !dansListe(TRAITEMENTS_PERMISSION, traitement)) return { ok: false, message: "Choisissez comment ce temps est traité." };
 
   const justificatif = await deposerJustificatif(s.organizationId, d);
   if (!justificatif.ok) return { ok: false, message: justificatif.message };
@@ -534,19 +568,18 @@ export async function demanderPermission(d: FormData): Promise<Resultat> {
       s.organizationId,
       s.userId,
       { employeeId, genre, debut, fin, heureDebut: texte(d, "heureDebut"), heureFin: texte(d, "heureFin"), motif, precision, justificatif: justificatif.chemin },
-      { aujourdhui: await aujourdhuiDe(s.organizationId), accorder: pourAutrui ? (traitement as keyof typeof TRAITEMENTS_PERMISSION) : null },
+      { aujourdhui: await aujourdhuiDe(s.organizationId), accorder: accorder ? (traitement as keyof typeof TRAITEMENTS_PERMISSION) : null },
     );
     const duree = genre === "heures" ? `le ${debut}, ${formatDuree(cree.minutes)}` : `du ${debut} au ${fin} (${formatJours(cree.jours)})`;
-    if (!pourAutrui) {
-      await notifierDetenteurs(
-        s.organizationId,
-        "conges.valider",
+    if (!accorder) {
+      await prevenirDecideurs(
+        s,
+        employeeId,
         { categorie: "conge", titre: `Demande de permission : ${cree.salarie}`, corps: `${MOTIFS_PERMISSION[motif]}, ${duree}. ${cree.numero}.`, lien: "/presences/permissions" },
-        s.userId,
       );
     }
     revalider();
-    return { ok: true, message: pourAutrui ? `${cree.numero} saisie et accordée.` : `${cree.numero} envoyée (${duree}). Vous serez prévenu de la décision.` };
+    return { ok: true, message: accorder ? `${cree.numero} saisie et accordée.` : pourAutrui ? `${cree.numero} saisie (${duree}). Le responsable est prévenu et décide.` : `${cree.numero} envoyée (${duree}). Vous serez prévenu de la décision.` };
   } catch (e) {
     return { ok: false, message: lisible(e) };
   }
@@ -554,9 +587,8 @@ export async function demanderPermission(d: FormData): Promise<Resultat> {
 
 export async function deciderPermission(id: string, decision: "approuve" | "refuse", traitement: string | null, commentaire: string | null): Promise<Resultat> {
   const s = await exigerEntreprise();
-  const refus = await refusDroit("conges.valider");
-  if (refus) return { ok: false, message: refus.erreur };
   if (!UUID.test(id) || (decision !== "approuve" && decision !== "refuse")) return { ok: false, message: "Demande introuvable." };
+  if (!(await accordePour(s, await salarieDeLaPermission(s.organizationId, id)))) return { ok: false, message: HORS_EQUIPE };
   const retenu = decision === "approuve" && dansListe(TRAITEMENTS_PERMISSION, traitement) ? traitement : null;
   try {
     const p = await deciderPermissionPour(s.organizationId, s.userId, id, decision, retenu, commentaire?.slice(0, 500) ?? null);
@@ -574,19 +606,19 @@ export async function deciderPermission(id: string, decision: "approuve" | "refu
   }
 }
 
-/** Qui accorde, ou qui administre les permissions, annule n'importe quelle demande en cours. */
-async function responsablePermissions(): Promise<boolean> {
-  return (await peut("conges.valider")) || (await peut("conges.permission.administrer"));
+/** Qui accorde pour ce collaborateur, ou qui administre les permissions, annule sa demande en cours. */
+async function responsablePermissions(s: { organizationId: string; userId: string }, id: string): Promise<boolean> {
+  return (await peut("conges.permission.administrer")) || (await accordePour(s, await salarieDeLaPermission(s.organizationId, id)));
 }
 
 export async function annulerPermission(id: string): Promise<Resultat> {
   const s = await exigerEntreprise();
-  const responsable = await responsablePermissions();
+  if (!UUID.test(id)) return { ok: false, message: "Demande introuvable." };
+  const responsable = await responsablePermissions(s, id);
   if (!responsable) {
     const refus = await refusDroit("conges.demander");
     if (refus) return { ok: false, message: refus.erreur };
   }
-  if (!UUID.test(id)) return { ok: false, message: "Demande introuvable." };
   try {
     const p = await annulerPermissionPour(s.organizationId, s.userId, id, responsable, await aujourdhuiDe(s.organizationId));
     if (p.salarieUserId && p.salarieUserId !== s.userId) {
@@ -681,7 +713,7 @@ export async function ouvrirJustificatifPermission(id: string): Promise<{ ok: tr
     .innerJoin(employees, eq(employees.id, demandesPermission.employeeId))
     .where(and(eq(demandesPermission.id, id), eq(demandesPermission.organizationId, s.organizationId), isNull(demandesPermission.deletedAt)));
   if (!p?.justificatif) return { ok: false, message: "Aucun justificatif joint." };
-  if (p.salarieUserId !== s.userId && !(await responsablePermissions())) return { ok: false, message: "Ce justificatif ne vous est pas destiné." };
+  if (p.salarieUserId !== s.userId && !(await responsablePermissions(s, id))) return { ok: false, message: "Ce justificatif ne vous est pas destiné." };
   const url = await urlSignee(p.justificatif);
   return url ? { ok: true, url } : { ok: false, message: "Le dépôt de fichiers ne répond pas." };
 }

@@ -27,7 +27,7 @@ export default async function PageApplication() {
         }
       />
       <FormulaireApplication
-        initial={{ application: r.application, nomCourt: r.nomCourt, direction: r.direction, prefixeMatricule: r.prefixeMatricule, domaines: r.domaines.join(", "), mention: r.mention }}
+        initial={{ application: r.application, nomCourt: r.nomCourt, direction: r.direction, organe: r.organe, prefixeMatricule: r.prefixeMatricule, domaines: r.domaines.join(", "), mention: r.mention }}
         embleme={imageMarque("clair")}
         annee={new Date().getFullYear()}
       />

@@ -10,6 +10,7 @@ import { droitsActifs } from "@/lib/droits/garde";
 import { fmtEntier } from "@/lib/format";
 import { correspond, lireFiltresListe } from "@/lib/recherche";
 import { formatJours, jourLocal } from "@/modules/presences/calcul";
+import { equipeDe } from "@/modules/personnes/equipe";
 import { reglagesDe } from "@/modules/presences/creation";
 import { soldesConges } from "@/modules/presences/requetes";
 import { nomApplication } from "@/lib/reglages";
@@ -18,11 +19,13 @@ export const metadata: Metadata = { title: "Soldes de congés" };
 
 export default async function PageSoldes({ searchParams }: PageProps<"/presences/soldes">) {
   const droits = await droitsActifs();
-  if (!droits.has("presences.consulter") && !droits.has("conges.valider")) return <AccesRefuse droit="presences.consulter" />;
   const session = await exigerEntreprise();
+  const tous = droits.has("presences.consulter") || droits.has("conges.valider");
+  const siens = tous ? new Set<string>() : (await equipeDe(session.organizationId, session.userId)).fiches;
+  if (!tous && siens.size === 0) return <AccesRefuse droit="presences.consulter" />;
   const r = await reglagesDe(session.organizationId);
   const aujourdhui = jourLocal(new Date(), r.fuseau);
-  const soldes = await soldesConges(session.organizationId, r, aujourdhui);
+  const soldes = await soldesConges(session.organizationId, r, aujourdhui, tous ? undefined : [...siens]);
   // Recherche seule : un solde se lit au jour dit, il n'a pas de date à filtrer.
   const filtres = lireFiltresListe(await searchParams);
   const affiches = soldes.filter((s) => correspond(filtres.q, [s.salarie.nom, s.salarie.matricule, s.salarie.poste]));
