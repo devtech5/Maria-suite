@@ -166,7 +166,8 @@ describe("droits", () => {
   });
 
   it("chaque rôle préréglé tient son propre planning", () => {
-    for (const p of PRESETS_ROLES) expect(p.droits as readonly string[]).toContain("planning.utiliser");
+    // Un associé regarde l'entreprise, il n'y travaille pas.
+    for (const p of PRESETS_ROLES.filter((r) => r.cle !== "associe")) expect(p.droits as readonly string[]).toContain("planning.utiliser");
   });
 });
 

@@ -922,6 +922,14 @@ export const DROITS = [
       "rejeter, et rouvrir un budget validé. Le geste de la PDG.",
   },
   {
+    cle: "bilan.consulter",
+    moduleKey: "bilan",
+    libelle: "Consulter le bilan général",
+    description:
+      "La vue d'ensemble de l'entreprise pour la PDG et ses associés : finances, chantiers, clients, équipe, pôles, " +
+      "comparés au point précédent. Montre des totaux, dont la masse salariale et la trésorerie, sans autre droit.",
+  },
+  {
     cle: "budgets.comptabilite.valider",
     moduleKey: "budgets",
     libelle: "Valider les budgets pour la comptabilité",
@@ -1556,9 +1564,10 @@ export const PRESETS_ROLES = [
     // Sans les caméras : elles restent au propriétaire, à la PDG et au
     // responsable informatique et communication (`DROITS_CAMERAS`).
     // Ni la validation des budgets pour la direction : c'est le geste de la PDG.
+    // Ni le bilan général : la PDG et ses associés (29 décembre 2026).
     // Ni l'agenda de la Présidente, dont certains rendez-vous sont confidentiels.
     droits: TOUS_LES_DROITS.filter(
-      (cle) => cle !== "organisation.parametres.gerer" && cle !== "budgets.direction.valider" && cle !== "planning.direction.gerer" && !CAMERAS.has(cle),
+      (cle) => cle !== "organisation.parametres.gerer" && cle !== "budgets.direction.valider" && cle !== "planning.direction.gerer" && cle !== "bilan.consulter" && !CAMERAS.has(cle),
     ),
   },
   {
@@ -1568,6 +1577,15 @@ export const PRESETS_ROLES = [
       "Support et dépannage des collaborateurs : tous les droits, comme le propriétaire, pour " +
       "voir et reprendre ce que chacun voit. Seul qui détient tous ces droits peut l'attribuer.",
     droits: TOUS_LES_DROITS,
+  },
+  {
+    // Un associé regarde, il ne travaille pas dans l'application : ni tâches,
+    // ni congés, ni planning.
+    cle: "associe",
+    modules: ["bilan"],
+    nom: "Associé(e)",
+    description: "Associé de l'entreprise : le bilan général, en lecture. Aucun module de gestion, aucune fiche nominative.",
+    droits: ["bilan.consulter", "messagerie.utiliser", "meeting.participer", "contacts.consulter"],
   },
   {
     cle: "gerant_adjoint",

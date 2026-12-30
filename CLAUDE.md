@@ -1663,3 +1663,29 @@ sont écartées.
 `tests/integration/tableaux.test.ts` rend chaque bloc sur une entreprise vide
 puis remplie (`semences-tableaux.ts`, données fictives) et vérifie qu'aucun rôle
 ne lit un chiffre hors de ses droits.
+
+## Bilan général
+
+`/bilan` (Administration) donne à la PDG et à ses associés l'entreprise d'un seul
+regard, par secteur, comparée au point précédent. **Ce n'est pas le bilan
+comptable**, qui reste dans Comptabilité › États financiers. Règles pures dans
+`src/modules/bilan/regles.ts`, lectures dans `mesures.ts`.
+
+**Un écart ne compare que deux périodes entièrement connues.** Les données
+commencent à la remise à zéro (`organizations.donnees_effacees_le`) ; avant,
+l'écran dit « Point précédent incomplet » et n'affiche aucun écart. Une période
+en cours se compare au même nombre de jours écoulés.
+
+**Chiffres de référence** (`bilans_reference`) : les totaux d'un exercice que
+l'application ne porte pas en entier, saisis à la main sur `/bilan/chiffres`. Ils
+ne servent que si les données manquent, et face à une année en cours un flux
+affiche « x % atteint », jamais un recul. Il faut `bilan.consulter` et
+`comptabilite.ecriture.enregistrer`.
+
+**Ajouter un indicateur** : une entrée dans `INDICATEURS_BILAN` (flux ou photo,
+et le sens qui est une bonne nouvelle, ou aucun) et sa lecture dans le secteur
+de `mesures.ts`. Une photo se lit au soir du dernier jour, jamais à l'instant.
+
+**Droit** : `bilan.consulter` seul décide, le menu ne masque pas l'entrée. Le
+gérant ne l'a pas. Le rôle fourni « Associé(e) » n'a que lui, avec la
+messagerie, les réunions et l'annuaire.
