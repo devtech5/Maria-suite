@@ -27,6 +27,8 @@ import { envoyerPiece } from "@/modules/communication/actions";
 import { gestesAvoir, gestesDevis, gestesFactureClient, lignesAvoirPartiel, resteDu, totaliserPiece } from "@/modules/facturation/calcul";
 import { confirmer, saisir } from "@/components/ui/dialogues";
 import { ChoixCompteTresorerie } from "@/components/tresorerie/choix-compte";
+import { symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie, montantOuZero } from "@/lib/saisie-montant";
 import type {
   LignePieceVue,
   OptionsPiece,
@@ -36,6 +38,7 @@ import type {
 
 import { aCertifier, FnePiece, type SuiviFne } from "./fne-piece";
 import { EditeurPiece, type PieceAEditer } from "./editeur-piece";
+import { nomTaxe } from "@/lib/pays";
 
 const NATURE = { devis: "Devis", facture: "Facture", avoir: "Avoir" } as const;
 
@@ -421,7 +424,7 @@ function DetailPiece({
               <th className="px-4 py-2 font-medium">Désignation</th>
               <th className="px-2 py-2 text-right font-medium">Qté</th>
               <th className="px-2 py-2 text-right font-medium">PU HT</th>
-              <th className="px-2 py-2 text-right font-medium">TVA</th>
+              <th className="px-2 py-2 text-right font-medium">{nomTaxe()}</th>
               <th className="px-4 py-2 text-right font-medium">Montant HT</th>
             </tr>
           </thead>
@@ -457,13 +460,13 @@ function DetailPiece({
         </div>
         {parTaux.map((t) => (
           <div key={t.tauxTva} className="flex justify-between text-[var(--encre-douce)]">
-            <dt>TVA {fmtTauxBp(t.tauxTva)} sur {fmt(t.base)}</dt>
+            <dt>{nomTaxe()} {fmtTauxBp(t.tauxTva)} sur {fmt(t.base)}</dt>
             <dd>{fmt(t.tva)}</dd>
           </div>
         ))}
         <div className="flex justify-between border-t border-[var(--filet)] pt-1 text-base font-bold">
           <dt>Total TTC</dt>
-          <dd>{fmt(piece.totalTtc)} F</dd>
+          <dd>{fmt(piece.totalTtc)} {symboleCourt()}</dd>
         </div>
         {piece.retenueGarantie > 0 && (
           <div className="flex justify-between text-[var(--encre-douce)]">
@@ -486,7 +489,7 @@ function DetailPiece({
         {piece.netAPayer !== piece.totalTtc && (
           <div className="flex justify-between font-semibold">
             <dt>Net à payer</dt>
-            <dd>{fmt(piece.netAPayer)} F</dd>
+            <dd>{fmt(piece.netAPayer)} {symboleCourt()}</dd>
           </div>
         )}
         {piece.nature === "facture" && piece.statut === "emise" && (
@@ -501,7 +504,7 @@ function DetailPiece({
             ))}
             <div className={`flex justify-between font-semibold ${reste > 0 ? "text-alerte-600" : "text-valide-600"}`}>
               <dt>Reste dû</dt>
-              <dd>{fmt(reste)} F</dd>
+              <dd>{fmt(reste)} {symboleCourt()}</dd>
             </div>
           </>
         )}
@@ -775,7 +778,7 @@ function FormulaireEncaissement({
   onFermer: () => void;
   agir: (action: () => Promise<Resultat>, apres?: (r: Resultat) => void) => void;
 }) {
-  const [montant, setMontant] = useState(String(reste));
+  const [montant, setMontant] = useState(montantEnSaisie(reste));
   const [moyen, setMoyen] = useState<(typeof MOYENS)[number]["valeur"]>("especes");
   const [date, setDate] = useState(aujourdHui);
   const [reference, setReference] = useState("");
@@ -783,11 +786,11 @@ function FormulaireEncaissement({
 
   return (
     <div className="grid gap-3 border-t border-[var(--filet)] bg-[var(--surface-creuse)] p-4 sm:grid-cols-2 lg:grid-cols-4">
-      <Champ libelle="Montant reçu" precision={`Reste dû : ${fmt(reste)} F`}>
+      <Champ libelle="Montant reçu" precision={`Reste dû : ${fmt(reste)} ${symboleCourt()}`}>
         <input
           value={montant}
           onChange={(e) => setMontant(e.target.value)}
-          inputMode="numeric"
+          inputMode={clavierMontant()}
           className={`${CLASSE_CHAMP} chiffres`}
         />
       </Champ>
@@ -822,7 +825,7 @@ function FormulaireEncaissement({
               () =>
                 encaisserFacture({
                   pieceId,
-                  montant: Number(montant.replace(/[\s  ]/g, "")),
+                  montant: montantOuZero(montant),
                   moyen,
                   date,
                   reference: reference.trim() || null,
@@ -938,10 +941,10 @@ function FormulaireAvoirPartiel({
           : trop
             ? "Un avoir ne reprend pas plus que ce qui a été facturé."
             : depasse
-              ? `Avoir de ${fmt(montant)} F : il dépasse le reste dû (${fmt(reste)} F). Cette part est déjà payée.`
+              ? `Avoir de ${fmt(montant)} ${symboleCourt()} : il dépasse le reste dû (${fmt(reste)} ${symboleCourt()}). Cette part est déjà payée.`
               : montant > 0
-                ? `Avoir de ${fmt(montant)} F TTC. Reste dû après l'avoir : ${fmt(Math.max(0, reste - montant))} F.`
-                : `Reste dû aujourd'hui : ${fmt(reste)} F.`}
+                ? `Avoir de ${fmt(montant)} ${symboleCourt()} TTC. Reste dû après l'avoir : ${fmt(Math.max(0, reste - montant))} ${symboleCourt()}.`
+                : `Reste dû aujourd'hui : ${fmt(reste)} ${symboleCourt()}.`}
       </p>
       <div className="flex gap-3">
         <button
@@ -982,7 +985,7 @@ function FormulaireAnnulation({
       <p className="text-sm text-[var(--encre-douce)]">
         Un avoir du même montant sera émis : il reprend la marchandise en stock et
         contrepasse l&apos;écriture. La facture {numero} restera visible, marquée annulée.
-        {regle > 0 && ` Elle a reçu ${fmt(regle)} F : ces règlements sont contrepassés, datés du jour — l'argent est à rendre au client.`}
+        {regle > 0 && ` Elle a reçu ${fmt(regle)} ${symboleCourt()} : ces règlements sont contrepassés, datés du jour — l'argent est à rendre au client.`}
       </p>
       <input
         value={motif}

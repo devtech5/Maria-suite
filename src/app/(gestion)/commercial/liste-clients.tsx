@@ -16,6 +16,7 @@ import { changerNatureTiers } from "@/modules/tiers/actions";
 import { LIBELLE_NATURE_TIERS, NATURES_TIERS_AFFICHAGE, estNatureTiers, estPersonneMorale, type NatureTiers } from "@/modules/tiers/natures";
 import type { FicheTiers } from "@/modules/tiers/requetes";
 import { Retour, useOperation } from "@/components/ui/operations";
+import { referentielEntreprise } from "@/lib/pays";
 
 /**
  * Fichier clients avec panneau latéral.
@@ -107,7 +108,7 @@ export function ListeClients({
           onChange={(e) => setRecherche(e.target.value)}
           type="search"
           aria-label="Rechercher un client"
-          placeholder="Nom, référence, téléphone, ville, contact ou numéro de compte contribuable"
+          placeholder={`Nom, référence, téléphone, ville, contact ou ${referentielEntreprise().identifiantFiscal}`}
           className="h-cible mb-3 w-full rounded-lg border border-[var(--filet)] bg-[var(--surface)] px-3.5 text-sm outline-none focus:border-marque-500"
         />
 
@@ -219,10 +220,10 @@ export function ListeClients({
               <Ligne libelle="Téléphone" valeur={selection.telephone} chiffres />
               {selection.email && <Ligne libelle="E-mail" valeur={selection.email} />}
               <Ligne libelle="Ville" valeur={selection.ville} />
-              {/* Identifiant fiscal ivoirien. Le libellé suit le pays de
+              {/* Le libellé suit le pays de
                   l'entreprise : jamais « NINEA » codé en dur. */}
               <Ligne
-                libelle="N° compte contribuable"
+                libelle={referentielEntreprise().identifiantFiscalLong}
                 valeur={selection.identifiantFiscal}
                 chiffres
               />

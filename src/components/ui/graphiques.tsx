@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { fmt } from "@/lib/format";
 import { symboleDevise } from "@/lib/reglages";
+import { enUnites, uniteDevise } from "@/lib/saisie-montant";
 
 /**
  * Graphiques du tableau de bord et des validations, dessinés en SVG.
@@ -19,6 +21,21 @@ import { symboleDevise } from "@/lib/reglages";
 export const COULEURS_SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2"] as const;
 
 const NOMBRE = new Intl.NumberFormat("fr-FR");
+
+/**
+ * Un graphique sans `unite` montre des montants, gardés dans la plus petite
+ * unité de la devise ; avec une unité (« personnes »), des comptes de choses.
+ */
+function lecture(unite: string | undefined) {
+  const argent = unite === undefined;
+  return {
+    nom: unite ?? symboleDevise(),
+    court: (v: number) => compact(argent ? enUnites(v) : v),
+    entier: (v: number) => (argent ? fmt(v) : NOMBRE.format(v)),
+    /** Ce que vaut une unité lue sur l'axe. */
+    echelle: argent ? uniteDevise() : 1,
+  };
+}
 
 /** 1 250 000 devient « 1,3 M » : l'axe garde des libellés courts. */
 export function compact(v: number): string {
@@ -61,7 +78,12 @@ function Legende({ series }: { series: { nom: string }[] }) {
 }
 
 /** Tableau caché à l'œil, lu par les lecteurs d'écran : la donnée ne dépend jamais de la couleur seule. */
-function TableauAccessible({ titre, etiquettes, series, unite }: { titre: string; etiquettes: string[]; series: Serie[]; unite: string }) {
+function TableauAccessible({ titre, etiquettes, series, unite }: { titre: string; etiquettes: string[]; series: Serie[]; unite?: string }) {
+  const { nom, entier } = lecture(unite);
+  return TableauLu({ titre, etiquettes, series, nom, entier });
+}
+
+function TableauLu({ titre, etiquettes, series, nom, entier }: { titre: string; etiquettes: string[]; series: Serie[]; nom: string; entier: (v: number) => string }) {
   return (
     // `sr-only` sur le bloc et non sur le tableau : un tableau ignore la largeur de 1 px et débordait la page.
     <div className="sr-only">
@@ -72,7 +94,7 @@ function TableauAccessible({ titre, etiquettes, series, unite }: { titre: string
             <th scope="col">Période</th>
             {series.map((s) => (
               <th key={s.nom} scope="col">
-                {s.nom} ({unite})
+                {s.nom} ({nom})
               </th>
             ))}
           </tr>
@@ -82,7 +104,7 @@ function TableauAccessible({ titre, etiquettes, series, unite }: { titre: string
             <tr key={e}>
               <th scope="row">{e}</th>
               {series.map((s) => (
-                <td key={s.nom}>{NOMBRE.format(s.valeurs[i] ?? 0)}</td>
+                <td key={s.nom}>{entier(s.valeurs[i] ?? 0)}</td>
               ))}
             </tr>
           ))}
@@ -100,10 +122,11 @@ const MARGE = { haut: 12, droite: 12, bas: 28, gauche: 52 };
  * Courbes sur un même axe, la première série remplie en aire légère.
  * Au survol, un repère vertical et une infobulle donnent toutes les valeurs du mois.
  */
-export function Courbes({ titre, etiquettes, series, unite = symboleDevise() }: { titre: string; etiquettes: string[]; series: Serie[]; unite?: string }) {
+export function Courbes({ titre, etiquettes, series, unite }: { titre: string; etiquettes: string[]; series: Serie[]; unite?: string }) {
   const [survol, setSurvol] = useState<number | null>(null);
   const max = Math.max(0, ...series.flatMap((s) => s.valeurs));
-  const ticks = graduations(max);
+  const { court, entier, echelle } = lecture(unite);
+  const ticks = graduations(max / echelle).map((t) => t * echelle);
   const haut = ticks[ticks.length - 1] || 1;
   const largeur = L - MARGE.gauche - MARGE.droite;
   const hauteur = H - MARGE.haut - MARGE.bas;
@@ -118,7 +141,7 @@ export function Courbes({ titre, etiquettes, series, unite = symboleDevise() }: 
           <g key={t}>
             <line x1={MARGE.gauche} x2={L - MARGE.droite} y1={y(t)} y2={y(t)} stroke="var(--filet)" strokeDasharray={t === 0 ? undefined : "3 4"} />
             <text x={MARGE.gauche - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize="11" fill="var(--encre-faible)">
-              {compact(t)}
+              {court(t)}
             </text>
           </g>
         ))}
@@ -183,7 +206,7 @@ export function Courbes({ titre, etiquettes, series, unite = symboleDevise() }: 
                 <span aria-hidden className="inline-block size-2 rounded-full" style={{ background: COULEURS_SERIES[k] }} />
                 {s.nom}
               </span>
-              <span className="chiffres font-semibold">{NOMBRE.format(s.valeurs[survol] ?? 0)}</span>
+              <span className="chiffres font-semibold">{entier(s.valeurs[survol] ?? 0)}</span>
             </p>
           ))}
         </div>
@@ -204,7 +227,7 @@ export function Barres({
   titre,
   etiquettes,
   valeurs,
-  unite = symboleDevise(),
+  unite,
   couleur = "var(--color-nuit)",
   hauteur: hauteurTotale = 150,
 }: {
@@ -216,6 +239,7 @@ export function Barres({
   hauteur?: number;
 }) {
   const [survol, setSurvol] = useState<number | null>(null);
+  const { court } = lecture(unite);
   const max = Math.max(0, ...valeurs);
   const largeur = 360;
   const bas = 20;
@@ -235,7 +259,7 @@ export function Barres({
           const hb = h(v);
           const y = haut + hauteur - hb;
           const actif = i === affichee;
-          const texte = compact(v);
+          const texte = court(v);
           const bulle = Math.max(34, texte.length * 7 + 14);
           return (
             <g key={etiquettes[i]} onMouseEnter={() => setSurvol(i)}>
@@ -268,7 +292,7 @@ export function Barres({
 export function Anneau({
   titre,
   parts,
-  unite = symboleDevise(),
+  unite,
   couleurs,
 }: {
   titre: string;
@@ -278,6 +302,7 @@ export function Anneau({
   couleurs?: readonly string[];
 }) {
   const [survol, setSurvol] = useState<number | null>(null);
+  const { nom, court, entier } = lecture(unite);
   const triees = parts.filter((p) => p.valeur > 0);
   const visibles = triees.length > 6 ? [...triees.slice(0, 5), { libelle: "Autres", valeur: triees.slice(5).reduce((s, p) => s + p.valeur, 0) }] : triees;
   const total = visibles.reduce((s, p) => s + p.valeur, 0);
@@ -315,7 +340,7 @@ export function Anneau({
             );
           })}
         <text x="70" y="66" textAnchor="middle" fontSize="17" fontWeight="700" fill="var(--encre)">
-          {compact(centre.valeur)}
+          {court(centre.valeur)}
         </text>
         <text x="70" y="84" textAnchor="middle" fontSize="10" fill="var(--encre-faible)">
           {centre.libelle.length > 16 ? `${centre.libelle.slice(0, 15)}…` : centre.libelle}
@@ -330,14 +355,14 @@ export function Anneau({
               <span className="truncate">{p.libelle}</span>
             </span>
             <span className="chiffres shrink-0 font-semibold">
-              {NOMBRE.format(p.valeur)}
+              {entier(p.valeur)}
               <span className="ml-1 text-xs font-normal text-[var(--encre-faible)]">{total > 0 ? `${Math.round((p.valeur * 100) / total)} %` : ""}</span>
             </span>
           </li>
         ))}
       </ul>
       <span className="sr-only">
-        {titre}, en {unite} : {visibles.map((p) => `${p.libelle} ${NOMBRE.format(p.valeur)}`).join(", ")}.
+        {titre}, en {nom} : {visibles.map((p) => `${p.libelle} ${entier(p.valeur)}`).join(", ")}.
       </span>
     </figure>
   );

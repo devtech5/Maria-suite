@@ -88,7 +88,7 @@ export default async function PageDemarrage({ searchParams }: { searchParams: Pr
 
       <p className="mt-4 max-w-[75ch] text-xs text-[var(--encre-faible)]">
         Un fichier est importé en entier ou pas du tout : la moindre ligne à corriger le refuse, et la liste dit laquelle. Enregistrez le fichier Excel au format
-        « CSV (séparateur : point-virgule) ». Les montants sont en francs entiers.
+        « CSV (séparateur : point-virgule) ». Les montants sont dans la devise de l&apos;entreprise.
       </p>
     </>
   );

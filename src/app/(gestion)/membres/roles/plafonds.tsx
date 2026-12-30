@@ -5,6 +5,8 @@ import { useState } from "react";
 import { Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
+import { clavierMontant } from "@/lib/saisie-montant";
 
 import { fixerPlafonds } from "./actions-plafonds";
 
@@ -43,13 +45,13 @@ export function Plafonds({ roles }: { roles: RolePlafonne[] }) {
               <span className="flex w-full items-center gap-2 sm:w-64">
                 <input
                   id={`plafond-${r.id}`}
-                  inputMode="numeric"
+                  inputMode={clavierMontant()}
                   placeholder="Sans plafond"
                   value={saisie[r.id]}
                   onChange={(e) => setSaisie((s) => ({ ...s, [r.id]: e.target.value }))}
                   className={`${CLASSE_CHAMP} chiffres text-right`}
                 />
-                <span className="text-sm text-[var(--encre-faible)]">F</span>
+                <span className="text-sm text-[var(--encre-faible)]">{symboleCourt()}</span>
               </span>
             </li>
           ))}

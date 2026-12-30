@@ -399,7 +399,7 @@ function valeursRepere(n: SaisieRepere, aujourdhui: string) {
   if (!intitule || intitule.length < 3) throw new Error("Nommez le chantier : « Immeuble R+4 à Cocody », « Extension d'école »…");
   if (!estSource(n.source)) throw new Error("Dites d'où vient l'information.");
   if (!estStade(n.stade)) throw new Error("Choisissez le stade du chantier.");
-  if (!Number.isInteger(n.montantEstime) || n.montantEstime < 0) throw new Error("Le montant estimé est un nombre entier de francs.");
+  if (!Number.isInteger(n.montantEstime) || n.montantEstime < 0) throw new Error("Le montant estimé est illisible.");
   if (!estDate(n.repereLe) || n.repereLe > aujourdhui) throw new Error("La date de repérage est aujourd'hui ou avant.");
   const dateLimite = propre(n.dateLimite, 10);
   if (dateLimite && !estDate(dateLimite)) throw new Error("Date limite invalide.");

@@ -8,6 +8,9 @@
  * « deux cents » au pluriel quand rien ne suit, « mille » invariable.
  */
 
+import { exponentOf } from "./money";
+import { reglages } from "./reglages";
+
 const UNITES = [
   "zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf",
   "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf",
@@ -66,8 +69,30 @@ export function nombreEnLettres(n: number): string {
   return parties.join(" ");
 }
 
-/** « Deux cent cinquante mille francs CFA ». */
-export function montantEnLettres(montant: number, devise = "francs CFA"): string {
-  const texte = nombreEnLettres(montant);
-  return `${texte.charAt(0).toUpperCase()}${texte.slice(1)} ${devise}`;
+/** Nom d'une devise accordé au montant : « euro », « euros », « dirhams marocains ». */
+function nomDevise(code: string, unites: number): string {
+  if (code === "XOF" || code === "XAF") return "francs CFA";
+  try {
+    const parts = new Intl.NumberFormat("fr-FR", { style: "currency", currency: code, currencyDisplay: "name" }).formatToParts(unites);
+    return parts.find((p) => p.type === "currency")?.value ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/**
+ * « Deux cent cinquante mille francs CFA », « Mille deux cent cinquante euros
+ * et cinquante centimes ». Le montant est dans la plus petite unité de la devise.
+ */
+export function montantEnLettres(montant: number, code: string = reglages().devise): string {
+  const base = 10 ** exponentOf(code);
+  const unites = Math.floor(montant / base);
+  const reste = montant % base;
+  const texte = nombreEnLettres(unites);
+  const nom = nomDevise(code, unites);
+  // « un million d'euros » : million et milliard sont des noms. Le franc CFA garde l'usage de la place.
+  const lien = base > 1 && unites > 0 && unites % 1_000_000 === 0 ? (/^[aeiouyéèh]/i.test(nom) ? " d'" : " de ") : " ";
+  const subdivision = base === 100 ? (code === "USD" || code === "CAD" ? "cent" : "centime") : "millime";
+  const centimes = reste > 0 ? ` et ${nombreEnLettres(reste)} ${subdivision}${reste > 1 ? "s" : ""}` : "";
+  return `${texte.charAt(0).toUpperCase()}${texte.slice(1)}${lien}${nom}${centimes}`;
 }

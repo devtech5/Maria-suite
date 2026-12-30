@@ -8,7 +8,7 @@ import { CLASSE_CHAMP_COMPACT } from "@/components/ui/primitives";
 import { assombrir } from "@/components/impression/entete-document";
 import { LogoEntete } from "@/components/impression/logo-entete";
 import { lignesPied } from "@/lib/pied-document";
-import { montantSaisi } from "@/lib/saisie-montant";
+import { clavierMontant, montantSaisi } from "@/lib/saisie-montant";
 import { modifierIdentite } from "@/lib/identite-actions";
 import { domainePrincipal, reglages, symboleDevise } from "@/lib/reglages";
 
@@ -152,10 +152,10 @@ export function FormulaireIdentite({ initial, libelles }: { initial: Identite; l
             <input {...champ("siteWeb")} placeholder={`www.${domainePrincipal()}`} />
           </Champ>
           <Champ libelle={`Capital social (${symboleDevise()})`} aide="Imprimé avec le registre et l'identifiant fiscal, en bas de chaque document.">
-            <input {...champ("capitalSocial")} inputMode="numeric" placeholder="1 000 000" />
+            <input {...champ("capitalSocial")} inputMode={clavierMontant()} placeholder="1 000 000" />
           </Champ>
           <Champ libelle={`Valeur nominale d'une part (${symboleDevise()})`} aide="Pour la note annexe 13 : le nombre de parts se déduit du capital.">
-            <input {...champ("valeurNominalePart")} inputMode="numeric" placeholder="10 000" />
+            <input {...champ("valeurNominalePart")} inputMode={clavierMontant()} placeholder="10 000" />
           </Champ>
           <Champ libelle="Couleur primaire" aide="Raison sociale, titre et filet de l'en-tête.">
             <span className="flex items-center gap-2">

@@ -8,6 +8,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt, fmtEntier } from "@/lib/format";
 import { correspond, lireFiltresListe } from "@/lib/recherche";
+import { symboleCourt } from "@/lib/reglages";
 import { UNITES_TARIF, type UniteTarif } from "@/modules/prestataires/calcul";
 import { listerPrestataires } from "@/modules/prestataires/creation";
 import { LIBELLE_NATURE_TIERS } from "@/modules/tiers/natures";
@@ -103,13 +104,13 @@ export default async function PagePrestataires({ searchParams }: PageProps<"/pre
                       {p.avis > 0 && <span className="ml-1 text-xs text-[var(--encre-faible)]">({p.avis} avis)</span>}
                     </div>
                     <p className="mt-2 text-xs text-[var(--encre-faible)]">
-                      {[p.zone ?? p.ville, p.telephone, p.tarif !== null && p.uniteTarif ? `${fmt(p.tarif)} F ${UNITES_TARIF[p.uniteTarif as UniteTarif]}` : null, p.formel ? "déclaré" : "informel"]
+                      {[p.zone ?? p.ville, p.telephone, p.tarif !== null && p.uniteTarif ? `${fmt(p.tarif)} ${symboleCourt()} ${UNITES_TARIF[p.uniteTarif as UniteTarif]}` : null, p.formel ? "déclaré" : "informel"]
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
                     {p.realisees > 0 && (
                       <p className="mt-1 text-xs text-[var(--encre-faible)]">
-                        {p.realisees} prestation{p.realisees > 1 ? "s" : ""} réalisée{p.realisees > 1 ? "s" : ""} · {fmt(p.totalPaye)} F payés
+                        {p.realisees} prestation{p.realisees > 1 ? "s" : ""} réalisée{p.realisees > 1 ? "s" : ""} · {fmt(p.totalPaye)} {symboleCourt()} payés
                       </p>
                     )}
                   </Link>

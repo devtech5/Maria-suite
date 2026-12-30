@@ -7,6 +7,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt, fmtEntier } from "@/lib/format";
 import { lireFiltresListe } from "@/lib/recherche";
+import { symboleCourt } from "@/lib/reglages";
 import { LIBELLE_STATUT_COMMANDE, type StatutCommande } from "@/modules/achats/calcul";
 import { articlesAchetables, depotsActifs, fournisseursActifs, listerCommandes } from "@/modules/achats/requetes";
 
@@ -72,7 +73,7 @@ export default async function PageAchats({ searchParams }: PageProps<"/achats">)
 
       <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <CarteIndicateur libelle="Brouillons" valeur={fmtEntier(brouillons.length)} precision="À relire et envoyer" />
-        <CarteIndicateur libelle="En attente de livraison" valeur={fmtEntier(enCours.length)} ton="marque" precision={`${fmt(enCours.reduce((s, c) => s + c.totalTtc, 0))} F commandés`} />
+        <CarteIndicateur libelle="En attente de livraison" valeur={fmtEntier(enCours.length)} ton="marque" precision={`${fmt(enCours.reduce((s, c) => s + c.totalTtc, 0))} ${symboleCourt()} commandés`} />
         <CarteIndicateur libelle="Livraisons en retard" valeur={fmtEntier(enRetard.length)} ton={enRetard.length ? "danger" : "valide"} precision="Date de livraison dépassée" />
         <CarteIndicateur
           libelle="Reçu, pas encore facturé"

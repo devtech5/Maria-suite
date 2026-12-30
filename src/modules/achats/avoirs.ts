@@ -3,6 +3,7 @@ import "server-only";
 import { and, asc, eq, inArray, isNotNull, isNull, like, sql } from "drizzle-orm";
 
 import { contrepasser } from "@/lib/comptabilite/ecritures";
+import { fmt } from "@/lib/format";
 import { newId } from "@/lib/ids";
 import { prochainNumero, type Transaction } from "@/lib/sequences";
 import { lettrerPiecesSoldees } from "@/modules/comptabilite/lettrage-auto";
@@ -90,7 +91,7 @@ export async function enregistrerAvoirFournisseurDans(
   const totalTva = achat.lignes.find((l) => l.compte === "4451")?.debit ?? 0;
   const resteAvant = f.totalTtc - f.avoirs - (await reglementsActifs(tx, factureId)).reduce((s, r) => s + r.montant, 0);
   if (totalTtc > resteAvant + ARRONDI) {
-    throw new Error(`L'avoir (${totalTtc.toLocaleString("fr-FR")}) dépasse le reste dû (${Math.max(0, resteAvant).toLocaleString("fr-FR")}) : cette part est déjà payée, réclamez-la au fournisseur.`);
+    throw new Error(`L'avoir (${fmt(totalTtc)}) dépasse le reste dû (${fmt(Math.max(0, resteAvant))}) : cette part est déjà payée, réclamez-la au fournisseur.`);
   }
   const ecriture = await passer(tx, organizationId, acteur.userId, factureId, contrepasser(achat, numero, `Avoir ${reference} de ${f.fournisseurNom} sur ${f.numero} — ${motif}`));
   await tx.insert(avoirsFournisseur).values({

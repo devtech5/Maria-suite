@@ -121,6 +121,6 @@ describe("prospection sur une vraie base", () => {
   it("refuse un type de prospect inconnu et un potentiel non entier", async () => {
     const { id: planId } = await plan("Contrôles");
     await expect(ajouterProspectPour(org, user, planId, { nom: "X", nature: "syndicat" })).rejects.toThrow();
-    await expect(ajouterProspectPour(org, user, planId, { nom: "Xavier", nature: "particulier", potentiel: 1.5 })).rejects.toThrow(/entier/);
+    await expect(ajouterProspectPour(org, user, planId, { nom: "Xavier", nature: "particulier", potentiel: 1.5 })).rejects.toThrow(/illisible/);
   });
 });

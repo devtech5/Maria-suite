@@ -66,7 +66,7 @@ export async function modifierPrixVariantes(modeleId: string, prix: { articleId:
   return operer(async (organizationId, userId) => {
     if (!UUID.test(modeleId)) return { ok: false, message: "Modèle introuvable." };
     const analyse = z.array(z.object({ articleId: z.string().regex(UUID), prixVente: z.number().int().min(0) })).max(400).safeParse(prix);
-    if (!analyse.success) return { ok: false, message: "Prix en francs entiers, positifs." };
+    if (!analyse.success) return { ok: false, message: "Prix illisibles ou négatifs." };
     const r = await db.transaction((tx) => modifierPrixVariantesDans(tx, organizationId, modeleId, analyse.data, userId));
     return { ok: true, message: `${r.modifiees} prix mis à jour.` };
   });

@@ -76,7 +76,7 @@ describe("bon de commande interne : lecture de la saisie", () => {
 
   it("refuse un bon vide ou à zéro franc", () => {
     expect(lireLignes([])).toMatch(/au moins une ligne/);
-    expect(lireLignes([{ designation: "Don", quantite: "1", prixUnitaire: "0" }])).toMatch(/zéro franc/);
+    expect(lireLignes([{ designation: "Don", quantite: "1", prixUnitaire: "0" }])).toMatch(/zéro\.$/);
   });
 
   it("refuse ce qui n'est pas une liste", () => {
@@ -146,13 +146,13 @@ describe("bon de commande interne : remise", () => {
 
   it("relit une remise déjà propre, telle que la base la garde", () => {
     expect(lireRemise({ mode: "pourcentage", valeur: 1_050 }, 1_000)).toEqual({ mode: "pourcentage", valeur: 1_050 });
-    expect(lireRemise({ mode: "montant", valeur: 1.5 }, 1_000)).toMatch(/francs entiers/);
+    expect(lireRemise({ mode: "montant", valeur: 1.5 }, 1_000)).toMatch(/chiffres/);
   });
 
   it("refuse plus de 100 %, plus que le montant, une décimale de franc, trois décimales de pour cent", () => {
     expect(lireRemise({ mode: "pourcentage", saisie: "101" }, 1_000)).toMatch(/100 %/);
     expect(lireRemise({ mode: "montant", saisie: "1 001" }, 1_000)).toMatch(/dépasse/);
-    expect(lireRemise({ mode: "montant", saisie: "10,5" }, 1_000)).toMatch(/francs entiers/);
+    expect(lireRemise({ mode: "montant", saisie: "10,5" }, 1_000)).toMatch(/chiffres/);
     expect(lireRemise({ mode: "pourcentage", saisie: "10,555" }, 1_000)).toMatch(/deux décimales/);
     expect(lireRemise({ mode: "remise", valeur: 10 }, 1_000)).toMatch(/illisible/);
   });
@@ -177,12 +177,12 @@ describe("bon de commande interne : remise", () => {
   });
 
   it("refuse un bon que les remises de lignes ramènent à zéro", () => {
-    expect(lireLignes([{ designation: "Offert", quantite: "1", prixUnitaire: "5000", remise: { mode: "pourcentage", saisie: "100" } }])).toMatch(/zéro franc/);
+    expect(lireLignes([{ designation: "Offert", quantite: "1", prixUnitaire: "5000", remise: { mode: "pourcentage", saisie: "100" } }])).toMatch(/zéro\.$/);
   });
 
   it("refuse une remise du bon qui l'annule entièrement", () => {
-    expect(lireRemiseCommande({ mode: "pourcentage", saisie: "100" }, IMPRESSION)).toMatch(/zéro franc/);
-    expect(lireRemiseCommande({ mode: "montant", saisie: "70 000" }, IMPRESSION)).toMatch(/zéro franc/);
+    expect(lireRemiseCommande({ mode: "pourcentage", saisie: "100" }, IMPRESSION)).toMatch(/zéro\.$/);
+    expect(lireRemiseCommande({ mode: "montant", saisie: "70 000" }, IMPRESSION)).toMatch(/zéro\.$/);
     expect(lireRemiseCommande({ mode: "montant", saisie: "69 999" }, IMPRESSION)).toEqual({ mode: "montant", valeur: 69_999 });
   });
 

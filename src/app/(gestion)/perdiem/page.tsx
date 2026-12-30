@@ -6,6 +6,7 @@ import { CarteIndicateur, EnTetePage, EtatVide, Pastille, Tableau, Td, Th, type 
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt, fmtDateIso } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { LIBELLE_STATUT, MOYENS, STATUTS, bilanPerdiem, type StatutPerdiem } from "@/modules/perdiem/regles";
 import { aujourdhuiPour, choixAttribution, listerAttributions } from "@/modules/perdiem/requetes";
 
@@ -36,8 +37,8 @@ export default async function PagePerdiem({ searchParams }: PageProps<"/perdiem"
       />
 
       <div className="mb-5 grid grid-cols-2 gap-3">
-        <CarteIndicateur libelle="À payer" valeur={fmt(bilan.aPayer)} unite="F" ton={bilan.aPayer > 0 ? "alerte" : "valide"} precision={`${bilan.nombreAPayer} perdiem`} />
-        <CarteIndicateur libelle="Payé" valeur={fmt(bilan.paye)} unite="F" ton="neutre" />
+        <CarteIndicateur libelle="À payer" valeur={fmt(bilan.aPayer)} unite={symboleCourt()} ton={bilan.aPayer > 0 ? "alerte" : "valide"} precision={`${bilan.nombreAPayer} perdiem`} />
+        <CarteIndicateur libelle="Payé" valeur={fmt(bilan.paye)} unite={symboleCourt()} ton="neutre" />
       </div>
 
       <div className="mb-3 flex flex-wrap gap-1.5">
@@ -87,7 +88,7 @@ export default async function PagePerdiem({ searchParams }: PageProps<"/perdiem"
                 </Td>
                 <Td>
                   {a.baremeLibelle}
-                  <span className="chiffres block text-xs text-[var(--encre-faible)]">{fmt(a.montantJournalier)} F / jour</span>
+                  <span className="chiffres block text-xs text-[var(--encre-faible)]">{fmt(a.montantJournalier)} {symboleCourt()} / jour</span>
                 </Td>
                 <Td aligne="droite" chiffres>
                   {a.jours}

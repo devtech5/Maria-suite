@@ -31,7 +31,8 @@ export interface DonneesNotes {
   mouvementsN1: readonly SoldeCompte[];
 }
 
-export type Format = "montant" | "taux";
+/** `nombre` : un compte de personnes ou de parts, jamais divisé en centimes. */
+export type Format = "montant" | "taux" | "nombre";
 
 export interface ColonneNote {
   titre: string;
@@ -45,7 +46,7 @@ export interface LigneNote {
   /** `null` : sans objet, comme une variation en % depuis zéro. */
   valeurs: (number | null)[];
   niveau: "detail" | "rubrique" | "total";
-  /** Les ratios de la fiche de synthèse sont des taux en points de base. */
+  /** Les ratios de la fiche de synthèse sont des taux en points de base ; un effectif est un nombre. */
   format?: Format;
 }
 

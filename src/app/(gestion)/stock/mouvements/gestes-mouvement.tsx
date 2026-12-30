@@ -6,6 +6,8 @@ import { confirmer, saisir } from "@/components/ui/dialogues";
 import { Fenetre } from "@/components/ui/fenetre";
 import { Retour, useOperation } from "@/components/ui/operations";
 import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
+import { symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 import { annulerMouvement, modifierMouvement, supprimerMouvement } from "@/modules/stock/actions";
 
 const BOUTON = "rounded-lg px-2 py-0.5 text-xs font-semibold disabled:opacity-50";
@@ -36,7 +38,7 @@ export function GestesMouvement({
 }) {
   const op = useOperation();
   const [ouvert, setOuvert] = useState(false);
-  const [valeurs, setValeurs] = useState({ quantite, cout: String(coutUnitaire), motif: motif ?? "" });
+  const [valeurs, setValeurs] = useState({ quantite, cout: montantEnSaisie(coutUnitaire), motif: motif ?? "" });
   if (!gestes.modifier && !gestes.annuler && !gestes.supprimer) return null;
   return (
     <span className="flex flex-wrap justify-end gap-1">
@@ -44,7 +46,7 @@ export function GestesMouvement({
         <button
           type="button"
           onClick={() => {
-            setValeurs({ quantite, cout: String(coutUnitaire), motif: motif ?? "" });
+            setValeurs({ quantite, cout: montantEnSaisie(coutUnitaire), motif: motif ?? "" });
             setOuvert(true);
           }}
           className={`${BOUTON} text-marque-600 hover:bg-[var(--surface-creuse)]`}
@@ -104,8 +106,8 @@ export function GestesMouvement({
             <input value={valeurs.quantite} onChange={(e) => setValeurs({ ...valeurs, quantite: e.target.value })} inputMode="decimal" required className={`${CLASSE_CHAMP} chiffres`} />
           </Champ>
           {entree && (
-            <Champ libelle="Coût unitaire (F)">
-              <input value={valeurs.cout} onChange={(e) => setValeurs({ ...valeurs, cout: e.target.value })} inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
+            <Champ libelle={`Coût unitaire (${symboleCourt()})`}>
+              <input value={valeurs.cout} onChange={(e) => setValeurs({ ...valeurs, cout: e.target.value })} inputMode={clavierMontant()} className={`${CLASSE_CHAMP} chiffres`} />
             </Champ>
           )}
           <Champ libelle="Motif">

@@ -11,6 +11,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt, fmtEntier } from "@/lib/format";
 import { depuisQuantite, formaterQuantite } from "@/lib/quantite";
+import { symboleCourt } from "@/lib/reglages";
 import { gestesMouvement } from "@/modules/stock/gestes";
 import { listerArticles } from "@/modules/catalogue/requetes";
 import { listerDepots, listerMouvements } from "@/modules/stock/requetes";
@@ -173,7 +174,7 @@ export default async function PageMouvements() {
                       {horodatage.format(mouvement.effectueLe)}
                       {mouvement.auteur && ` · ${mouvement.auteur}`}
                       {mouvement.coutUnitaire > 0 &&
-                        ` · ${fmt(mouvement.coutUnitaire)} F l'unité`}
+                        ` · ${fmt(mouvement.coutUnitaire)} ${symboleCourt()} l'unité`}
                     </p>
                     <GestesMouvement
                       id={mouvement.id}

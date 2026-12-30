@@ -1,4 +1,7 @@
 import type { CodeJournal, Ecriture, LigneEcriture } from "@/lib/comptabilite/ecritures";
+import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
+import { decimalesDevise } from "@/lib/saisie-montant";
 
 /**
  * Trésorerie interne : règles pures, sans base ni React. Importable depuis le
@@ -229,7 +232,7 @@ export function resteAvance(montant: number, regularisations: readonly { montant
 /** Une régularisation ne peut pas dépasser ce qui reste dû. */
 export function refusRegularisation(reste: number, montant: number): string | null {
   if (!montantValide(montant)) return "Montant invalide.";
-  if (montant > reste) return `Il ne reste que ${reste.toLocaleString("fr-FR")} F à régulariser sur cette avance.`;
+  if (montant > reste) return `Il ne reste que ${fmt(reste)} ${symboleCourt()} à régulariser sur cette avance.`;
   return null;
 }
 
@@ -266,14 +269,14 @@ export interface LigneReleve {
 }
 
 /**
- * Montant lu dans un relevé, en francs entiers et sans passer par un flottant.
+ * Montant lu dans un relevé, dans la plus petite unité de la devise et sans passer par un flottant.
  *
  * Accepte « 1 250 000 », « 1.250.000 », « 1250000,00 », « -42 000 », « (42 000) ».
- * Le franc CFA n'a pas de centimes : une partie décimale non nulle est
- * arrondie au franc le plus proche, à la main, chiffre par chiffre.
+ * Les décimales de trop (« ,50 » en francs CFA, un dixième de centime en euros)
+ * s'arrondissent à la main, chiffre par chiffre.
  */
 export function lireMontant(brut: string): number | null {
-  let s = brut.trim().replace(/[\s  ]/g, "").replace(/(F|FCFA|XOF)$/i, "");
+  let s = brut.trim().replace(/[\s  ]/g, "").replace(/(F|FCFA|€|\$|[A-Z]{3})$/i, "");
   if (!s) return null;
   let negatif = false;
   if (/^\(.*\)$/.test(s)) {
@@ -289,6 +292,7 @@ export function lireMontant(brut: string): number | null {
     s = s.slice(0, -1);
   }
 
+  const n = decimalesDevise();
   // Séparateur décimal : la virgule, ou un point suivi d'un ou deux chiffres en fin.
   let entier = s;
   let decimales = "";
@@ -297,7 +301,7 @@ export function lireMontant(brut: string): number | null {
     entier = s.slice(0, virgule);
     decimales = s.slice(virgule + 1);
   } else {
-    const point = /\.(\d{1,2})$/.exec(s);
+    const point = new RegExp(`\\.(\\d{1,${Math.max(2, n)}})$`).exec(s);
     if (point) {
       entier = s.slice(0, point.index);
       decimales = point[1];
@@ -306,9 +310,9 @@ export function lireMontant(brut: string): number | null {
   entier = entier.replace(/\./g, "");
   if (!/^\d+$/.test(entier) || (decimales && !/^\d+$/.test(decimales))) return null;
 
-  let valeur = Number(entier);
+  let valeur = Number(`${entier}${decimales.slice(0, n).padEnd(n, "0")}`);
   if (!Number.isSafeInteger(valeur)) return null;
-  if (decimales && Number(decimales[0]) >= 5) valeur += 1;
+  if (Number(decimales[n] ?? 0) >= 5) valeur += 1;
   return negatif ? -valeur : valeur;
 }
 
@@ -573,7 +577,7 @@ export function gestesAvance(a: { annulee: boolean }, droits: { administrer: boo
 export function refusMontantAvance(montant: number, regularise: number): string | null {
   if (!montantValide(montant)) return "Montant invalide.";
   if (montant < regularise) {
-    return `${regularise.toLocaleString("fr-FR")} F sont déjà justifiés ou rendus : l'avance ne peut pas descendre en dessous.`;
+    return `${fmt(regularise)} ${symboleCourt()} sont déjà justifiés ou rendus : l'avance ne peut pas descendre en dessous.`;
   }
   return null;
 }

@@ -20,7 +20,7 @@ import {
   type GenreCharge,
 } from "@/modules/tresorerie/charges";
 import { chargesFixesDuMois, salairesDuMois } from "@/modules/tresorerie/requetes-charges";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Point des charges fixes" };
 
@@ -90,7 +90,7 @@ export default async function PageChargesFixes({ searchParams }: { searchParams:
           valeur={fmt(salairesMois + totaux.duCeMois)}
           unite={symboleDevise()}
           ton="marque"
-          precision={`Salaires ${fmt(salairesMois)} F · autres ${fmt(totaux.duCeMois)} F`}
+          precision={`Salaires ${fmt(salairesMois)} ${symboleCourt()} · autres ${fmt(totaux.duCeMois)} ${symboleCourt()}`}
         />
         <CarteIndicateur libelle="Déjà payé" valeur={fmt(salairesPayes + totaux.payeCeMois)} unite={symboleDevise()} ton="valide" precision="Salaires nets versés et échéances payées" />
         <CarteIndicateur
@@ -103,7 +103,7 @@ export default async function PageChargesFixes({ searchParams }: { searchParams:
         <CarteIndicateur
           libelle="Charges fixes par mois"
           valeur={fmt(salairesMois + totaux.mensuel)}
-          unite="F / mois"
+          unite={`${symboleCourt()} / mois`}
           precision="Salaires et équivalent mensuel des abonnements, factures, loyers, assurances"
         />
       </section>
@@ -157,9 +157,9 @@ export default async function PageChargesFixes({ searchParams }: { searchParams:
             {[
               ["Paie", salaires.paie.statut === "validee" ? "Validée" : "En préparation"],
               ["Bulletins", fmtEntier(salaires.paie.bulletins)],
-              ["Masse brute", `${fmt(salaires.paie.brut)} F`],
-              ["Net à payer", `${fmt(salaires.paie.net)} F`],
-              ["Charges patronales", `${fmt(salaires.paie.chargesPatronales)} F`],
+              ["Masse brute", `${fmt(salaires.paie.brut)} ${symboleCourt()}`],
+              ["Net à payer", `${fmt(salaires.paie.net)} ${symboleCourt()}`],
+              ["Charges patronales", `${fmt(salaires.paie.chargesPatronales)} ${symboleCourt()}`],
               ["Salaires versés", `${fmtEntier(salaires.paie.payes)} sur ${fmtEntier(salaires.paie.bulletins)}`],
             ].map(([terme, valeur]) => (
               <div key={terme}>
@@ -171,7 +171,7 @@ export default async function PageChargesFixes({ searchParams }: { searchParams:
         ) : (
           <p className="rounded-xl border border-dashed border-[var(--filet)] bg-[var(--surface)] px-4 py-4 text-sm text-[var(--encre-douce)]">
             La paie de {libelleMois(mois)} n&apos;est pas encore préparée. En ordre de grandeur : {fmtEntier(salaires.enPoste)} collaborateur
-            {salaires.enPoste > 1 ? "s" : ""} en poste, {fmt(salaires.salairesDeBase)} F de salaires de base par mois, avant charges.
+            {salaires.enPoste > 1 ? "s" : ""} en poste, {fmt(salaires.salairesDeBase)} {symboleCourt()} de salaires de base par mois, avant charges.
           </p>
         )}
       </section>

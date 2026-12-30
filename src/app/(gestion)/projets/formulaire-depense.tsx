@@ -4,6 +4,8 @@ import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
 import { demanderDepense } from "@/modules/projets/actions";
 import { CATEGORIES_DEPENSE } from "@/modules/projets/calcul";
 import { tauxTvaTexte } from "@/lib/reglages";
+import { clavierMontant } from "@/lib/saisie-montant";
+import { nomTaxe } from "@/lib/pays";
 
 /**
  * Demande de dépense. Le devis du fournisseur se joint dès la demande :
@@ -37,7 +39,7 @@ export function FormulaireDepense({
           </select>
         </Champ>
         <Champ libelle="Montant TTC">
-          <input name="montant" required inputMode="numeric" placeholder="236 000" className={`${CLASSE_CHAMP} chiffres`} />
+          <input name="montant" required inputMode={clavierMontant()} placeholder="236 000" className={`${CLASSE_CHAMP} chiffres`} />
         </Champ>
         {projetId ? (
           <input type="hidden" name="projetId" value={projetId} />
@@ -83,7 +85,7 @@ export function FormulaireDepense({
         </div>
         <label className="flex items-center gap-2 self-end pb-2 text-sm">
           <input name="avecTva" type="checkbox" />
-          Facture normalisée avec TVA {tauxTvaTexte()} % (récupérable)
+          Facture normalisée avec {nomTaxe()} {tauxTvaTexte()} % (récupérable)
         </label>
       </div>
     </FormulaireRepliable>

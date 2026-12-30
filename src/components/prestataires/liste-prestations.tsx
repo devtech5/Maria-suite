@@ -5,7 +5,7 @@ import { EtatVide, Pastille, type TonPastille } from "@/components/ui/primitives
 import { fmt } from "@/lib/format";
 import { STATUTS_PRESTATION, type CompteCharge, type StatutPrestation } from "@/modules/prestataires/calcul";
 import type { PrestationAffichee } from "@/modules/prestataires/creation";
-import { dateLocale } from "@/lib/reglages";
+import { dateLocale, symboleCourt } from "@/lib/reglages";
 
 const TON: Record<StatutPrestation, TonPastille> = {
   demandee: "alerte",
@@ -51,8 +51,8 @@ export function ListePrestations({
                 avecPrestataire ? x.prestataire : null,
                 x.lieu,
                 x.prevueLe ? `prévue le ${JOUR.format(new Date(`${x.prevueLe}T12:00:00Z`))}` : null,
-                x.montantConvenu !== null ? `${fmt(x.montantConvenu)} F convenus` : null,
-                x.montantPaye !== null ? `${fmt(x.montantPaye)} F payés${x.retenue ? ` dont ${fmt(x.retenue)} F retenus` : ""} (${x.ecritureNumero})` : null,
+                x.montantConvenu !== null ? `${fmt(x.montantConvenu)} ${symboleCourt()} convenus` : null,
+                x.montantPaye !== null ? `${fmt(x.montantPaye)} ${symboleCourt()} payés${x.retenue ? ` dont ${fmt(x.retenue)} ${symboleCourt()} retenus` : ""} (${x.ecritureNumero})` : null,
               ]
                 .filter(Boolean)
                 .join(" · ")}

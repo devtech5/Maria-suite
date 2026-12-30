@@ -269,7 +269,7 @@ export async function ajouterProspectPour(organizationId: string, userId: string
   if (!nom || nom.length < 2) throw new Error("Indiquez le nom du prospect.");
   if (!estNatureTiers(n.nature)) throw new Error("Choisissez le type de prospect.");
   const potentiel = entier(n.potentiel);
-  if (potentiel < 0) throw new Error("Le potentiel est un montant entier en francs.");
+  if (potentiel < 0) throw new Error("Le potentiel est illisible : des chiffres seulement.");
   const email = propre(n.email, 160);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Adresse e-mail invalide.");
   await exigerPlanOuvert(db, organizationId, planId);

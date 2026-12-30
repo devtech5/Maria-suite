@@ -12,6 +12,7 @@ import { echeanceParDefaut, ecartsFacture } from "@/modules/achats/calcul";
 
 import { EditeurLignes, ligneVide, nouvelleCle, versLignesAchat, type ArticleAchat, type LigneEditee } from "./lignes";
 import { Fenetre } from "@/components/ui/fenetre";
+import { symboleCourt } from "@/lib/reglages";
 
 const libelle = "mb-1 block text-xs font-semibold text-[var(--encre-faible)]";
 
@@ -143,7 +144,7 @@ export function EditeurFacture({
           {modification && (
             <p className="rounded-lg bg-[var(--surface-creuse)] px-3 py-2 text-xs text-[var(--encre-douce)]">
               Si les lignes changent, l&apos;écriture de la facture est contrepassée et une nouvelle passée, datées du jour.
-              {modification.regle > 0 ? ` ${fmt(modification.regle)} F sont déjà réglés : le total ne descend pas en dessous.` : ""} Numéro, dates et
+              {modification.regle > 0 ? ` ${fmt(modification.regle)} ${symboleCourt()} sont déjà réglés : le total ne descend pas en dessous.` : ""} Numéro, dates et
               échéance seuls ne touchent pas à la comptabilité.
             </p>
           )}
@@ -192,7 +193,7 @@ export function EditeurFacture({
                     {e.designation} —{" "}
                     {e.nature === "quantite"
                       ? `${e.facture / 1000} facturé(s) pour ${e.commande / 1000} reçu(s) non encore facturé(s)`
-                      : `${fmt(e.facture)} F HT facturé pour ${fmt(e.commande)} F commandé`}
+                      : `${fmt(e.facture)} ${symboleCourt()} HT facturé pour ${fmt(e.commande)} ${symboleCourt()} commandé`}
                   </li>
                 ))}
               </ul>

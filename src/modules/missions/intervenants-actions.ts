@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import type { Droit } from "@/lib/droits/catalogue";
 import { refusDroit } from "@/lib/droits/garde";
+import { montantSaisi } from "@/lib/saisie-montant";
 import { stockageConfigure, urlSignee } from "@/lib/stockage";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
 import { resoudreTeleversements } from "@/lib/televersements";
@@ -22,9 +23,9 @@ const texte = (d: FormData, c: string): string => {
 };
 
 /** Un entier de francs saisi au clavier : « 1 500 000 » passe. Illisible : -1, refusé plus loin. */
-const nombre = (d: FormData, c: string): number => {
-  const brut = texte(d, c).replace(/[\s  ]/g, "");
-  return /^\d+$/.test(brut) ? Number(brut) : -1;
+const argent = (d: FormData, c: string): number => {
+  const v = montantSaisi(texte(d, c)) ?? -1;
+  return Number.isNaN(v) ? -1 : v;
 };
 
 function lisible(erreur: unknown): string {
@@ -55,7 +56,7 @@ const ouverte = (id: string) => {
 export async function fixerBudget(missionId: string, d: FormData): Promise<Resultat> {
   return operer("missions.mission.gerer", async (org, user) => {
     ouverte(missionId);
-    await fixerBudgetPour(org, user, missionId, nombre(d, "budget"));
+    await fixerBudgetPour(org, user, missionId, argent(d, "budget"));
     return "Budget enregistré.";
   });
 }
@@ -72,7 +73,7 @@ export async function confierIntervenant(missionId: string, d: FormData): Promis
       telephone: texte(d, "telephone"),
       workerId: qui.startsWith("w:") && UUID.test(qui.slice(2)) ? qui.slice(2) : null,
       prestataireId: qui.startsWith("p:") && UUID.test(qui.slice(2)) ? qui.slice(2) : null,
-      montantConvenu: nombre(d, "montant"),
+      montantConvenu: argent(d, "montant"),
     });
     return "Tâche confiée.";
   });

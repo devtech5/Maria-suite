@@ -16,6 +16,7 @@ import { nomPays, origineDe, type OrigineTiers } from "@/modules/tiers/origine";
 import type { FicheTiers } from "@/modules/tiers/requetes";
 
 import { PAYS_CLASSES } from "@/components/tiers/choix-origine";
+import { symboleCourt } from "@/lib/reglages";
 
 const LIBELLE_ORIGINE: Record<OrigineTiers, string> = { local: "Local", international: "International" };
 
@@ -161,11 +162,11 @@ function FicheFournisseur({ f, gerer, supprimer, paysEntreprise }: { f: FicheTie
       <div className="grid grid-cols-2 divide-x divide-[var(--filet)] rounded-xl border border-[var(--filet)]">
         <div className="p-3">
           <p className="text-xs text-[var(--encre-faible)]">Achats</p>
-          <p className="chiffres mt-0.5 text-lg font-bold">{fmt(f.achatsFournisseur)} F</p>
+          <p className="chiffres mt-0.5 text-lg font-bold">{fmt(f.achatsFournisseur)} {symboleCourt()}</p>
         </div>
         <div className="p-3">
           <p className="text-xs text-[var(--encre-faible)]">Solde dû</p>
-          <p className={`chiffres mt-0.5 text-lg font-bold ${f.duFournisseur > 0 ? "text-alerte-600" : ""}`}>{fmt(f.duFournisseur)} F</p>
+          <p className={`chiffres mt-0.5 text-lg font-bold ${f.duFournisseur > 0 ? "text-alerte-600" : ""}`}>{fmt(f.duFournisseur)} {symboleCourt()}</p>
         </div>
       </div>
 

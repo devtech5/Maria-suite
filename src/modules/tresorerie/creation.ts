@@ -6,7 +6,9 @@ import { db } from "@/db";
 import { auditLogs, memberships, users } from "@/db/schema";
 import type { Ecriture } from "@/lib/comptabilite/ecritures";
 import { contrepasser } from "@/lib/comptabilite/ecritures";
+import { fmt } from "@/lib/format";
 import { newId } from "@/lib/ids";
+import { symboleCourt } from "@/lib/reglages";
 import { prochainNumero, type Transaction } from "@/lib/sequences";
 import { cheminDe, deposer, supprimer } from "@/lib/stockage";
 import { estNomComplet, MESSAGE_NOM_COMPLET } from "./beneficiaire";
@@ -121,7 +123,7 @@ export async function exigerProvision(tx: Transaction, organizationId: string, c
   if (compte.nature === "banque") return;
   const solde = await soldeDuCompte(tx, organizationId, compte.numero);
   if (solde < montant) {
-    throw new Error(`« ${compte.nom} » ne contient que ${solde.toLocaleString("fr-FR")} F : impossible d'en sortir ${montant.toLocaleString("fr-FR")}.`);
+    throw new Error(`« ${compte.nom} » ne contient que ${fmt(solde)} ${symboleCourt()} : impossible d'en sortir ${fmt(montant)}.`);
   }
 }
 

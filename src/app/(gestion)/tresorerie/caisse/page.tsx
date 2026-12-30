@@ -18,7 +18,8 @@ import { ChampsBon, type ChoixBon } from "./champs-bon";
 import { OngletsCaisse } from "./onglets-caisse";
 import { ChampsArrete } from "./champs-arrete";
 import { ChoixBeneficiaire } from "./choix-beneficiaire";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
+import { clavierMontant } from "@/lib/saisie-montant";
 
 export const metadata: Metadata = { title: "Caisse de dépenses" };
 
@@ -95,8 +96,8 @@ export default async function PageCaisseDepenses({ searchParams }: PageProps<"/t
                     exemple="Konan Michel, livreur"
                   />
                   <label className="block">
-                    <span className={libelleChamp}>Montant (F)</span>
-                    <input name="montant" required inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
+                    <span className={libelleChamp}>Montant ({symboleCourt()})</span>
+                    <input name="montant" required inputMode={clavierMontant()} className={`${CLASSE_CHAMP} chiffres`} />
                   </label>
                   <label className="block">
                     <span className={libelleChamp}>Caisse qui avance</span>
@@ -136,9 +137,9 @@ export default async function PageCaisseDepenses({ searchParams }: PageProps<"/t
         <>
           {voitTout && (
             <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
-              <CarteIndicateur libelle="Bons à approuver" valeur={fmtEntier(aApprouver.length)} ton={aApprouver.length ? "alerte" : "valide"} precision={`${fmt(aApprouver.reduce((s, b) => s + b.montant, 0))} F demandés`} />
-              <CarteIndicateur libelle="Bons à décaisser" valeur={fmtEntier(aDecaisser.length)} ton={aDecaisser.length ? "marque" : "neutre"} precision={`${fmt(aDecaisser.reduce((s, b) => s + b.montant, 0))} F approuvés`} />
-              <CarteIndicateur libelle="Avances ouvertes" valeur={fmtEntier(ouvertes.length)} ton={ouvertes.length ? "alerte" : "valide"} precision={`${fmt(ouvertes.reduce((s, a) => s + a.reste, 0))} F à régulariser`} />
+              <CarteIndicateur libelle="Bons à approuver" valeur={fmtEntier(aApprouver.length)} ton={aApprouver.length ? "alerte" : "valide"} precision={`${fmt(aApprouver.reduce((s, b) => s + b.montant, 0))} ${symboleCourt()} demandés`} />
+              <CarteIndicateur libelle="Bons à décaisser" valeur={fmtEntier(aDecaisser.length)} ton={aDecaisser.length ? "marque" : "neutre"} precision={`${fmt(aDecaisser.reduce((s, b) => s + b.montant, 0))} ${symboleCourt()} approuvés`} />
+              <CarteIndicateur libelle="Avances ouvertes" valeur={fmtEntier(ouvertes.length)} ton={ouvertes.length ? "alerte" : "valide"} precision={`${fmt(ouvertes.reduce((s, a) => s + a.reste, 0))} ${symboleCourt()} à régulariser`} />
               <CarteIndicateur libelle="En caisse" valeur={fmt(caisses.reduce((s, c) => s + c.solde, 0))} unite={symboleDevise()} precision={`${caisses.length} caisse${caisses.length > 1 ? "s" : ""} et portefeuille${caisses.length > 1 ? "s" : ""}`} />
             </section>
           )}

@@ -8,6 +8,7 @@ import { definitionDroit } from "@/lib/droits/catalogue";
 import { droitsActifs } from "@/lib/droits/garde";
 import { fmt, fmtDateIso, fmtEntier } from "@/lib/format";
 import { moduleOuvert } from "@/lib/modules/garde";
+import { symboleCourt } from "@/lib/reglages";
 import { CATEGORIES_VALIDATION, categoriesVisibles, ordonner, recapituler } from "@/modules/validations/regles";
 import { etatValidations } from "@/modules/validations/requetes";
 
@@ -135,7 +136,7 @@ export default async function PageValidations() {
                           {d.numero} · {fmtDateIso(d.creeLe)}
                         </span>
                       </span>
-                      {d.montant !== null && <span className="chiffres shrink-0 text-sm font-semibold">{fmt(d.montant)} F</span>}
+                      {d.montant !== null && <span className="chiffres shrink-0 text-sm font-semibold">{fmt(d.montant)} {symboleCourt()}</span>}
                     </li>
                   ))
                 )}

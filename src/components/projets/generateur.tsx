@@ -5,7 +5,8 @@ import { useState } from "react";
 
 import { Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP, Champ, Tableau, Td, Th } from "@/components/ui/primitives";
-import { fmt } from "@/lib/format";
+import { fmt, fmtEntier } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { chargerBibliothequeDepart, genererDqe } from "@/modules/projets/dqe-actions";
 import { CLES_LOTS, LOTS, UNITES, fmtQuantite } from "@/modules/projets/dqe-regles";
 import { CLES_FINITIONS, CLES_TYPES, FINITIONS, TYPES_BATIMENT, generer, refusSaisieGenerateur, type PrixBibliotheque } from "@/modules/projets/generateur-regles";
@@ -115,8 +116,8 @@ export function GenerateurDqe({
           <>
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
               <p className="text-sm">
-                <span className="chiffres font-semibold">{fmt(g.plancher)} m²</span> de plancher · <span className="chiffres font-semibold">{g.lignes.length}</span> postes ·{" "}
-                <span className="chiffres text-lg font-bold">{fmt(g.totalHt)} F HT</span> · soit <span className="chiffres font-semibold">{fmt(g.prixM2)} F/m²</span>
+                <span className="chiffres font-semibold">{fmtEntier(g.plancher)} m²</span> de plancher · <span className="chiffres font-semibold">{g.lignes.length}</span> postes ·{" "}
+                <span className="chiffres text-lg font-bold">{fmt(g.totalHt)} {symboleCourt()} HT</span> · soit <span className="chiffres font-semibold">{fmt(g.prixM2)} {symboleCourt()}/m²</span>
               </p>
             </div>
             {g.prixIndicatifs > 0 && (

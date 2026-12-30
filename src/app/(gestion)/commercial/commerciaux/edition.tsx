@@ -7,6 +7,8 @@ import { Fenetre } from "@/components/ui/fenetre";
 import { Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP_COMPACT } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie, montantOuZero } from "@/lib/saisie-montant";
 import { enregistrerCommercial, payerCommission, reporterEnPaie, validerCommission } from "@/modules/commerciaux/actions";
 
 /** Une personne du personnel : le collaborateur (`e:`), ou le compte sans fiche de collaborateur (`u:`). */
@@ -45,7 +47,6 @@ const pourcentEnBp = (s: string) => {
   return Number.isFinite(n) ? Math.round(n * 100) : Number.NaN;
 };
 const bpEnPourcent = (bp: number) => String(bp / 100).replace(".", ",");
-const entier = (s: string) => Number(s.replace(/[\s ]/g, "") || 0);
 
 export function ChoixMois({ mois, max }: { mois: string; max: string }) {
   const routeur = useRouter();
@@ -66,9 +67,9 @@ function FormulaireFiche({ initiale, personnel, onFerme }: { initiale: FicheInit
   const [f, setF] = useState({
     ...initiale,
     taux: bpEnPourcent(initiale.tauxBp),
-    fixe: initiale.fixeMensuel ? String(initiale.fixeMensuel) : "",
-    objectif: initiale.objectifMensuel ? String(initiale.objectifMensuel) : "",
-    paliersSaisis: initiale.paliers.map((p) => ({ seuil: String(p.seuil), taux: bpEnPourcent(p.tauxBp) })),
+    fixe: initiale.fixeMensuel ? montantEnSaisie(initiale.fixeMensuel) : "",
+    objectif: initiale.objectifMensuel ? montantEnSaisie(initiale.objectifMensuel) : "",
+    paliersSaisis: initiale.paliers.map((p) => ({ seuil: montantEnSaisie(p.seuil), taux: bpEnPourcent(p.tauxBp) })),
   });
   const [mode, setMode] = useState<"unique" | "paliers">(initiale.paliers.length ? "paliers" : "unique");
   const maj = (champ: Partial<typeof f>) => setF((p) => ({ ...p, ...champ }));
@@ -78,7 +79,7 @@ function FormulaireFiche({ initiale, personnel, onFerme }: { initiale: FicheInit
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        const paliers = mode === "paliers" ? f.paliersSaisis.map((p) => ({ seuil: entier(p.seuil), tauxBp: pourcentEnBp(p.taux) })) : null;
+        const paliers = mode === "paliers" ? f.paliersSaisis.map((p) => ({ seuil: montantOuZero(p.seuil), tauxBp: pourcentEnBp(p.taux) })) : null;
         op.lancer(
           () =>
             enregistrerCommercial(initiale.id ?? null, {
@@ -94,8 +95,8 @@ function FormulaireFiche({ initiale, personnel, onFerme }: { initiale: FicheInit
               base: f.base,
               tauxBp: mode === "unique" ? pourcentEnBp(f.taux) : 0,
               paliers,
-              fixeMensuel: entier(f.fixe),
-              objectifMensuel: entier(f.objectif),
+              fixeMensuel: montantOuZero(f.fixe),
+              objectifMensuel: montantOuZero(f.objectif),
               actif: f.actif,
             }),
           onFerme,
@@ -174,12 +175,12 @@ function FormulaireFiche({ initiale, personnel, onFerme }: { initiale: FicheInit
           </select>
         </label>
         <label>
-          <span className="mb-1 block font-medium">Part fixe mensuelle (F)</span>
-          <input inputMode="numeric" value={f.fixe} onChange={(e) => maj({ fixe: e.target.value.replace(/\D/g, "") })} className={`${CLASSE_CHAMP_COMPACT} h-9 w-full`} />
+          <span className="mb-1 block font-medium">Part fixe mensuelle ({symboleCourt()})</span>
+          <input inputMode={clavierMontant()} value={f.fixe} onChange={(e) => maj({ fixe: e.target.value })} className={`${CLASSE_CHAMP_COMPACT} h-9 w-full`} />
         </label>
         <label>
-          <span className="mb-1 block font-medium">Objectif mensuel HT (F)</span>
-          <input inputMode="numeric" value={f.objectif} onChange={(e) => maj({ objectif: e.target.value.replace(/\D/g, "") })} className={`${CLASSE_CHAMP_COMPACT} h-9 w-full`} />
+          <span className="mb-1 block font-medium">Objectif mensuel HT ({symboleCourt()})</span>
+          <input inputMode={clavierMontant()} value={f.objectif} onChange={(e) => maj({ objectif: e.target.value })} className={`${CLASSE_CHAMP_COMPACT} h-9 w-full`} />
         </label>
         <label className="flex items-end gap-2 pb-2">
           <input type="checkbox" checked={f.actif} onChange={(e) => maj({ actif: e.target.checked })} />
@@ -199,7 +200,7 @@ function FormulaireFiche({ initiale, personnel, onFerme }: { initiale: FicheInit
               checked={mode === "paliers"}
               onChange={() => {
                 setMode("paliers");
-                if (!f.paliersSaisis.length) maj({ paliersSaisis: [{ seuil: "0", taux: f.taux || "3" }, { seuil: "2000000", taux: "5" }] });
+                if (!f.paliersSaisis.length) maj({ paliersSaisis: [{ seuil: "0", taux: f.taux || "3" }, { seuil: montantEnSaisie(2_000_000), taux: "5" }] });
               }}
             />{" "}
             Paliers progressifs
@@ -215,13 +216,13 @@ function FormulaireFiche({ initiale, personnel, onFerme }: { initiale: FicheInit
               <div key={i} className="flex flex-wrap items-center gap-2">
                 <span className="w-20 text-xs text-[var(--encre-faible)]">{i === 0 ? "À partir de" : "Au-delà de"}</span>
                 <input
-                  inputMode="numeric"
+                  inputMode={clavierMontant()}
                   value={p.seuil}
                   disabled={i === 0}
-                  onChange={(e) => maj({ paliersSaisis: f.paliersSaisis.map((x, j) => (j === i ? { ...x, seuil: e.target.value.replace(/\D/g, "") } : x)) })}
+                  onChange={(e) => maj({ paliersSaisis: f.paliersSaisis.map((x, j) => (j === i ? { ...x, seuil: e.target.value } : x)) })}
                   className={`${CLASSE_CHAMP_COMPACT} h-9 w-36 text-right`}
                 />
-                <span className="text-xs">F :</span>
+                <span className="text-xs">{symboleCourt()} :</span>
                 <input
                   inputMode="decimal"
                   value={p.taux}
@@ -313,7 +314,7 @@ export function ActionsCommission({
         )}
         {validee?.statut === "validee" && peutPayer && validee.total > 0 && (
           <button type="button" onClick={() => setPanneau(salarie ? "paie" : "paiement")} className="h-8 rounded-lg bg-valide-500 px-2.5 text-xs font-semibold text-white">
-            {salarie ? "Reporter en paie" : `Payer ${fmt(validee.total)} F`}
+            {salarie ? "Reporter en paie" : `Payer ${fmt(validee.total)} ${symboleCourt()}`}
           </button>
         )}
         <button type="button" onClick={() => setPanneau(panneau === "fiche" ? null : "fiche")} className="h-8 rounded-lg border border-[var(--filet)] px-2.5 text-xs font-semibold hover:bg-[var(--surface-creuse)]">
@@ -339,7 +340,7 @@ export function ActionsCommission({
           <select value={compte} onChange={(e) => setCompte(e.target.value)} aria-label="Payé depuis" className={`${CLASSE_CHAMP_COMPACT} h-8 text-xs`}>
             {comptes.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.nom} — {fmt(c.solde)} F
+                {c.nom} — {fmt(c.solde)} {symboleCourt()}
               </option>
             ))}
           </select>

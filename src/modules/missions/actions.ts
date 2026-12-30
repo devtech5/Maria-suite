@@ -22,16 +22,17 @@ import { preuvesMission } from "./schema";
 import { GABARITS, cleDeChamp } from "./suivi";
 import { estDoublon } from "@/lib/erreurs-pg";
 import { tracer } from "@/lib/audit";
+import { montantOuZero } from "@/lib/saisie-montant";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
 import { resoudreTeleversements } from "@/lib/televersements";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const entierSigne = z.number().int();
 
-const entier = z
+const montant = z
   .string()
   .trim()
-  .transform((valeur) => Number(valeur.replace(/[\s ]/g, "")))
+  .transform((valeur) => montantOuZero(valeur))
   .pipe(z.number().int().min(0));
 
 function texte(donnees: FormData, champ: string): string | undefined {
@@ -62,7 +63,7 @@ const schemaMission = z.object({
   nature: z.enum(["livraison", "chantier", "collecte", "projet", "intervention"]),
   titre: z.string().trim().min(3, "Donnez un titre à la mission."),
   lieu: z.string().trim().max(120).optional(),
-  montant: entier,
+  montant,
   echeance: z.string().regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/).optional(),
 });
 

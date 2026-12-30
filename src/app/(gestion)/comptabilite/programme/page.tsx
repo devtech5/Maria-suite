@@ -6,6 +6,7 @@ import { EnTetePage, EtatVide, Pastille, type TonPastille } from "@/components/u
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { droitsActifs } from "@/lib/droits/garde";
 import { fmt, fmtDateIso } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { echeancesFiscales, programmeDu } from "@/modules/comptabilite/programme";
 import {
   PERIODICITES,
@@ -77,7 +78,7 @@ export default async function PageProgramme() {
                 </div>
                 {e.montant !== null && (
                   <p className="chiffres text-sm font-semibold">
-                    {fmt(e.montant)} F{e.estime && <span className="block text-right text-xs font-normal text-[var(--encre-faible)]">estimé</span>}
+                    {fmt(e.montant)} {symboleCourt()}{e.estime && <span className="block text-right text-xs font-normal text-[var(--encre-faible)]">estimé</span>}
                   </p>
                 )}
                 <Pastille ton={TON[etatEcheance(e.echeance, aujourdhui)]}>{delaiEnMots(e.echeance, aujourdhui)}</Pastille>

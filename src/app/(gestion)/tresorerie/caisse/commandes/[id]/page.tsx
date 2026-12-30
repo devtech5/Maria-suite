@@ -7,7 +7,7 @@ import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { BoutonRetour } from "@/components/ui/bouton-retour";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
-import { fmt } from "@/lib/format";
+import { fmt, fmtEntier } from "@/lib/format";
 import { identiteEntreprise } from "@/lib/identite";
 import { montantEnLettres } from "@/lib/lettres";
 import { decompteCommande, libelleRemise, regrouperParRubrique, rubriqueEnPhrase, type RemiseCommande, type StatutCommandeInterne } from "@/modules/tresorerie/commandes-internes";
@@ -127,7 +127,7 @@ export default async function ApercuCommandeInterne({ params }: PageProps<"/tres
                 {r.lignes.map((l, j) => (
                   <tr key={j} className="border-b border-black/10 align-top">
                     <td className={cellule}>{l.designation}</td>
-                    <td className={`${cellule} text-right tabular-nums`}>{fmt(l.quantite)}</td>
+                    <td className={`${cellule} text-right tabular-nums`}>{fmtEntier(l.quantite)}</td>
                     <td className={`${cellule} text-right tabular-nums`}>{fmt(l.prixUnitaire)}</td>
                     {avecRemiseLignes && <td className={`${cellule} text-right tabular-nums`}>{l.remise ? remiseEnColonne(l.remise) : ""}</td>}
                     <td className={`${cellule} text-right tabular-nums`}>{fmt(l.montant)}</td>

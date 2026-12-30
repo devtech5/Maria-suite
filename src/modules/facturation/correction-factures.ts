@@ -4,7 +4,9 @@ import { and, asc, count, desc, eq, inArray, isNotNull, isNull, like, sql } from
 
 import { auditLogs } from "@/db/schema";
 import { contrepasser, type Ecriture } from "@/lib/comptabilite/ecritures";
+import { fmt } from "@/lib/format";
 import { newId } from "@/lib/ids";
+import { symboleCourt } from "@/lib/reglages";
 import type { Transaction } from "@/lib/sequences";
 import { enregistrerEcritureDans } from "@/modules/comptabilite/enregistrement";
 import { lettrerPiecesSoldees } from "@/modules/comptabilite/lettrage-auto";
@@ -172,7 +174,7 @@ export async function corrigerFactureDans(
   const { id: nouvelleId } = await enregistrerBrouillonDans(tx, organizationId, { ...demande, nature: "facture" }, acteur.userId);
   const [brouillon] = await tx.select({ totalTtc: piecesCommerciales.totalTtc }).from(piecesCommerciales).where(eq(piecesCommerciales.id, nouvelleId));
   const encaisse = (await reglementsActifs(tx, id)).reduce((s, r) => s + r.montant, 0);
-  if (brouillon.totalTtc < encaisse) throw new Error(`${encaisse.toLocaleString("fr-FR")} F sont déjà encaissés : la facture rectifiée ne descend pas en dessous.`);
+  if (brouillon.totalTtc < encaisse) throw new Error(`${fmt(encaisse)} ${symboleCourt()} sont déjà encaissés : la facture rectifiée ne descend pas en dessous.`);
 
   const rendus = await rembourser(tx, organizationId, acteur.userId, id, piece.numero!, "rectifiée");
   const { avoir } = await annulerFactureDans(tx, organizationId, id, "Facture rectifiée", acteur.userId);

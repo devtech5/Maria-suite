@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { lireFrancs } from "./dqe-regles";
+import { lirePrix } from "./dqe-regles";
 import {
   avancerLignePour,
   aujourdhuiDe,
@@ -54,8 +54,8 @@ export async function enregistrerLigne(projetId: string, id: string | null, d: F
     const parentId = texte(d, "parentId") || null;
     if (parentId) exigerId(parentId);
     const montant = texte(d, "cout");
-    const cout = montant === "" ? null : lireFrancs(montant);
-    if (montant !== "" && cout === null) throw new Error("Montant prévu : un montant en francs entiers.");
+    const cout = montant === "" ? null : lirePrix(montant);
+    if (montant !== "" && cout === null) throw new Error("Montant prévu : un montant en chiffres.");
     const jalon = texte(d, "nature") === "jalon";
     const types = d.getAll("lienType").map(String);
     const decalages = d.getAll("lienDecalage").map(String);

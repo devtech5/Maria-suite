@@ -4,6 +4,9 @@ import { revalidatePath } from "next/cache";
 
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { refusDroit } from "@/lib/droits/garde";
+import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
+import { montantSaisi } from "@/lib/saisie-montant";
 
 import { ajouterBaremePour, annulerPour, attribuerPour, modifierBaremePour, payerPour, supprimerBaremePour } from "./requetes";
 
@@ -20,6 +23,11 @@ const texte = (d: FormData, c: string): string => {
 const nombre = (d: FormData, c: string): number => {
   const brut = texte(d, c).replace(/[\s  ]/g, "");
   return /^\d+$/.test(brut) ? Number(brut) : -1;
+};
+/** Un montant, dans la devise de l'entreprise. Mêmes conventions. */
+const argent = (d: FormData, c: string): number => {
+  const v = montantSaisi(texte(d, c)) ?? -1;
+  return Number.isNaN(v) ? -1 : v;
 };
 
 function lisible(erreur: unknown): string {
@@ -47,7 +55,7 @@ const idValide = (id: string) => UUID.test(id);
 
 export async function ajouterBareme(d: FormData): Promise<Resultat> {
   return operer(async (org, user) => {
-    await ajouterBaremePour(org, user, { libelle: texte(d, "libelle"), montantJournalier: nombre(d, "montant"), notes: texte(d, "notes") });
+    await ajouterBaremePour(org, user, { libelle: texte(d, "libelle"), montantJournalier: argent(d, "montant"), notes: texte(d, "notes") });
     return "Ligne ajoutée au barème.";
   });
 }
@@ -55,7 +63,7 @@ export async function ajouterBareme(d: FormData): Promise<Resultat> {
 export async function modifierBareme(id: string, d: FormData): Promise<Resultat> {
   return operer(async (org, user) => {
     if (!idValide(id)) throw new Error("Ligne du barème introuvable.");
-    await modifierBaremePour(org, user, id, { libelle: texte(d, "libelle"), montantJournalier: nombre(d, "montant"), notes: texte(d, "notes"), actif: d.get("actif") === "on" });
+    await modifierBaremePour(org, user, id, { libelle: texte(d, "libelle"), montantJournalier: argent(d, "montant"), notes: texte(d, "notes"), actif: d.get("actif") === "on" });
     return "Ligne du barème modifiée : les perdiem déjà attribués gardent leur montant.";
   });
 }
@@ -83,7 +91,7 @@ export async function attribuerPerdiem(d: FormData): Promise<Resultat> {
       debut: texte(d, "debut") || null,
       motif: texte(d, "motif"),
     });
-    return `${numero} attribué : ${montantTotal.toLocaleString("fr-FR")} F.`;
+    return `${numero} attribué : ${fmt(montantTotal)} ${symboleCourt()}.`;
   });
 }
 

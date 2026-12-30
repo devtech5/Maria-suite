@@ -11,7 +11,8 @@ import { fmt } from "@/lib/format";
 import { annulerConsultation, attribuer, cloturerConsultation, enregistrerOffre } from "@/modules/marches/actions";
 import { consultationDe } from "@/modules/marches/creation";
 import { listerTiers } from "@/modules/tiers/requetes";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 
 export const metadata: Metadata = { title: "Consultation" };
 
@@ -44,7 +45,7 @@ export default async function PageConsultation({ params }: { params: Promise<{ i
           <p className="mt-1 text-sm text-[var(--encre-douce)]">
             <span className="chiffres">{c.numero}</span>
             {c.dateLimite && ` · remise avant le ${c.dateLimite.split("-").reverse().join("/")}`}
-            {c.budget !== null && ` · budget ${fmt(c.budget)} F`}
+            {c.budget !== null && ` · budget ${fmt(c.budget)} ${symboleCourt()}`}
             {` · prix ${poidsPrix} %, technique ${100 - poidsPrix} %`}
           </p>
           {c.description && <p className="mt-1 text-sm">{c.description}</p>}
@@ -82,7 +83,7 @@ export default async function PageConsultation({ params }: { params: Promise<{ i
                     </p>
                     {o.statut !== "invitee" && (
                       <p className="mt-1 text-sm">
-                        <span className="chiffres font-semibold">{o.montant !== null ? `${fmt(o.montant)} F` : "—"}</span>
+                        <span className="chiffres font-semibold">{o.montant !== null ? `${fmt(o.montant)} ${symboleCourt()}` : "—"}</span>
                         {o.delaiJours !== null && <span className="text-[var(--encre-douce)]"> · délai {o.delaiJours} j</span>}
                         {o.noteTechnique !== null && <span className="text-[var(--encre-douce)]"> · technique {o.noteTechnique}/100</span>}
                         {o.note !== null && <span className="font-semibold text-marque-600"> · note {o.note}/100</span>}
@@ -100,7 +101,7 @@ export default async function PageConsultation({ params }: { params: Promise<{ i
                         <FormulaireRepliable libelle={o.statut === "invitee" ? "Saisir l'offre" : "Corriger"} titre={`Offre de ${o.fournisseur}`} action={enregistrerOffre.bind(null, o.id)}>
                           <div className="grid gap-3 sm:grid-cols-2">
                             <Champ libelle={`Montant (${symboleDevise()})`}>
-                              <input name="montant" required inputMode="numeric" defaultValue={o.montant ?? ""} className={`${CLASSE_CHAMP} chiffres`} />
+                              <input name="montant" required inputMode={clavierMontant()} defaultValue={montantEnSaisie(o.montant)} className={`${CLASSE_CHAMP} chiffres`} />
                             </Champ>
                             <Champ libelle="Délai (jours)">
                               <input name="delaiJours" inputMode="numeric" defaultValue={o.delaiJours ?? ""} className={`${CLASSE_CHAMP} chiffres`} />

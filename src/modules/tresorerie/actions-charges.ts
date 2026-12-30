@@ -20,6 +20,7 @@ import {
   supprimerChargeDans,
 } from "./creation-charges";
 import { tauxTvaDefaut } from "@/lib/reglages";
+import { montantSaisi } from "@/lib/saisie-montant";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PERIODE = /^\d{4}-\d{2}$/;
@@ -57,12 +58,8 @@ const texte = (d: FormData, champ: string) => {
   const v = d.get(champ);
   return typeof v === "string" && v.trim() !== "" ? v.trim() : undefined;
 };
-/** Montant saisi : chiffres et espaces seulement, en francs entiers. */
-const montant = (v: string | undefined) => {
-  if (v === undefined) return undefined;
-  const propre = v.replace(/[\s  ]/g, "");
-  return /^\d+$/.test(propre) ? Number(propre) : Number.NaN;
-};
+/** Montant saisi, dans la devise de l'entreprise. */
+const montant = (v: string | undefined) => (v === undefined ? undefined : montantSaisi(v) ?? undefined);
 
 const CATEGORIES = Object.keys(CATEGORIES_DEPENSE) as [CategorieDepense, ...CategorieDepense[]];
 const PERIODICITES_CLES = Object.keys(PERIODICITES) as [Periodicite, ...Periodicite[]];
@@ -71,7 +68,7 @@ const schemaCharge = z.object({
   libelle: z.string({ error: "Donnez un libellé à la charge." }).trim().min(2, "Donnez un libellé à la charge.").max(120),
   genre: z.enum(Object.keys(GENRES_CHARGE) as [GenreCharge, ...GenreCharge[]], { error: "Choisissez le type de charge." }),
   categorie: z.enum(CATEGORIES, { error: "Choisissez la nature de la charge." }),
-  montant: z.number({ error: "Indiquez le montant." }).int("Montant en francs entiers.").positive("Le montant doit être positif."),
+  montant: z.number({ error: "Indiquez le montant." }).int("Montant illisible : des chiffres seulement.").positive("Le montant doit être positif."),
   periodicite: z.enum(PERIODICITES_CLES, { error: "Choisissez la périodicité." }),
   premiereEcheance: z.string({ error: "Indiquez la première échéance." }).regex(/^\d{4}-\d{2}-\d{2}$/, "Indiquez la première échéance."),
   fournisseurLibelle: z.string().trim().max(120).optional(),
@@ -150,7 +147,7 @@ export async function definirBudget(famille: string, saisie: string): Promise<Re
   return operer(async ({ organizationId, userId }) => {
     if (!familleConnue(famille)) return { ok: false, message: "Famille de charges inconnue." };
     const valeur = saisie.trim() === "" ? 0 : montant(saisie);
-    if (valeur === undefined || !Number.isInteger(valeur) || valeur < 0) return { ok: false, message: "Montant en francs entiers." };
+    if (valeur === undefined || !Number.isInteger(valeur) || valeur < 0) return { ok: false, message: "Montant illisible : des chiffres seulement." };
     await db.transaction((tx) => definirBudgetDans(tx, organizationId, famille, valeur, userId));
     return { ok: true, message: valeur === 0 ? "Budget retiré." : "Budget enregistré." };
   });

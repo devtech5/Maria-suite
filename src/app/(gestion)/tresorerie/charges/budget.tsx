@@ -7,6 +7,7 @@ import { fmt } from "@/lib/format";
 import { definirBudget } from "@/modules/tresorerie/actions-charges";
 import { Fenetre } from "@/components/ui/fenetre";
 import { symboleDevise } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 
 /**
  * Enveloppe mensuelle d'une famille, modifiable sur place par qui gère les
@@ -45,8 +46,8 @@ export function CelluleBudget({ famille, budget, modifiable }: { famille: string
       <input
         name="montant"
         autoFocus
-        inputMode="numeric"
-        defaultValue={budget ? String(budget) : ""}
+        inputMode={clavierMontant()}
+        defaultValue={budget ? montantEnSaisie(budget) : ""}
         placeholder="0"
         aria-label={`Budget mensuel en ${symboleDevise()}`}
         onKeyDown={(e) => e.key === "Escape" && setEdition(false)}

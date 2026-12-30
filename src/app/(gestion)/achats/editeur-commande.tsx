@@ -9,6 +9,7 @@ import { enregistrerCommande } from "@/modules/achats/actions";
 
 import { EditeurLignes, ligneVide, nouvelleCle, versLignesAchat, type ArticleAchat, type LigneEditee } from "./lignes";
 import { Fenetre } from "@/components/ui/fenetre";
+import { montantEnSaisie } from "@/lib/saisie-montant";
 
 const libelle = "mb-1 block text-xs font-semibold text-[var(--encre-faible)]";
 
@@ -55,7 +56,7 @@ export function EditeurCommande({
           articleId: l.articleId,
           designation: l.designation,
           quantite: String(l.quantite / 1000),
-          prix: String(l.prixUnitaireHt),
+          prix: montantEnSaisie(l.prixUnitaireHt),
           tva: String(l.tauxTva / 100),
           compteAchat: l.compteAchat,
         }))

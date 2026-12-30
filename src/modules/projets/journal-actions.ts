@@ -2,6 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 
+import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
+import { montantSaisi } from "@/lib/saisie-montant";
 import { stockageConfigure, urlSignee } from "@/lib/stockage";
 import { refusTailleFichiers } from "@/lib/taille-fichiers";
 import { resoudreTeleversements } from "@/lib/televersements";
@@ -202,7 +205,7 @@ export async function pointerDepart(projetId: string, presenceId: string, heure:
   try {
     const { montant } = await pointerDepartPour(acces.session.organizationId, acces.session.userId, projetId, presenceId, heure, fraction);
     rafraichir(projetId);
-    return { ok: true, message: montant === null ? "Départ pointé." : `Départ pointé : ${new Intl.NumberFormat("fr-FR").format(montant)} F engagés.` };
+    return { ok: true, message: montant === null ? "Départ pointé." : `Départ pointé : ${fmt(montant)} ${symboleCourt()} engagés.` };
   } catch (erreur) {
     return { ok: false, message: lisible(erreur) };
   }
@@ -229,14 +232,14 @@ export async function verserIntervenant(projetId: string, d: FormData): Promise<
   if (!acces.regler) return { ok: false, message: "Vous ne réglez pas les intervenants." };
   const workerId = texte(d, "workerId");
   if (!UUID.test(workerId)) return { ok: false, message: "Choisissez un intervenant." };
-  const brut = texte(d, "montant").replace(/[\s  ]/g, "");
-  if (!/^\d{1,12}$/.test(brut) || Number(brut) <= 0) return { ok: false, message: "Indiquez le montant versé, en francs entiers." };
+  const montant = montantSaisi(texte(d, "montant"));
+  if (!montant || montant <= 0 || montant > 999_999_999_999) return { ok: false, message: "Indiquez le montant versé." };
   const moyen = texte(d, "moyen") || "especes";
   if (!MOYENS.has(moyen)) return { ok: false, message: "Moyen de paiement inconnu." };
   try {
     const { numero, ecriture } = await verserPourChantier(acces.session.organizationId, acces.session.userId, projetId, {
       workerId,
-      montant: Number(brut),
+      montant,
       moyen: moyen as "especes" | "mobile_money" | "banque" | "carte",
       reference: texte(d, "reference") || null,
       avance: texte(d, "avance") === "1",

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { refusDroit } from "@/lib/droits/garde";
+import { montantSaisi } from "@/lib/saisie-montant";
 
 import { annulerSituationPour, enregistrerConditionsPour, etablirSituationPour } from "./situations";
 import { lirePourcentBp } from "./situations-regles";
@@ -34,8 +35,8 @@ const texte = (donnees: FormData, champ: string) => {
   return typeof v === "string" ? v.trim() : "";
 };
 
-/** Un montant en francs entiers, espaces de milliers tolérés ; NaN sinon. */
-const francs = (v: string) => (/^\d+$/.test(v.replace(/[\s  ]/g, "")) ? Number(v.replace(/[\s  ]/g, "")) : Number.NaN);
+/** Un montant saisi, dans la devise de l'entreprise ; NaN sinon. */
+const francs = (v: string) => montantSaisi(v) ?? Number.NaN;
 
 export async function enregistrerConditions(projetId: string, donnees: FormData): Promise<Resultat> {
   return operer(projetId, async ({ organizationId, userId }) => {

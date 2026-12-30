@@ -9,6 +9,7 @@ import { signerPiecesProjet } from "@/modules/projets/actions";
 
 import { GestesDepense } from "./gestes-depense";
 import { ActionsDepense, AjoutPiece } from "./outils";
+import { nomTaxe } from "@/lib/pays";
 
 const TON: Record<StatutDepense, TonPastille> = {
   demandee: "alerte",
@@ -87,7 +88,7 @@ export function TableauDepenses({
               )}
               <Td aligne="droite" chiffres fort>
                 {fmt(d.montant)}
-                {d.tauxTva > 0 && <span className="block text-xs font-normal text-[var(--encre-faible)]">dont TVA</span>}
+                {d.tauxTva > 0 && <span className="block text-xs font-normal text-[var(--encre-faible)]">dont {nomTaxe()}</span>}
               </Td>
               <Td>
                 <Pastille ton={TON[d.statut]}>{LIBELLE[d.statut]}</Pastille>

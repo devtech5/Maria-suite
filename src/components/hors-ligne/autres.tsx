@@ -4,15 +4,17 @@ import { useState } from "react";
 
 import { confirmer } from "@/components/ui/dialogues";
 import { CLASSE_CHAMP, Pastille } from "@/components/ui/primitives";
+import { fmt } from "@/lib/format";
 import { ajouterSaisie, retirerSaisie, type SaisieLocale } from "@/lib/hors-ligne/base-locale";
 import { LIBELLE_MUTATION, type Mutation } from "@/lib/hors-ligne/regles";
 import { newId } from "@/lib/ids";
 
 import { CLASSE_BOUTON_PRINCIPAL, CLASSE_BOUTON_SECONDAIRE, CLASSE_CARTE } from "./chantiers";
 import type { DonneesEcran } from "./ecran";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie, montantOuZero, montantSaisi } from "@/lib/saisie-montant";
 
-const fcfa = (n: number) => `${n.toLocaleString("fr-FR")} F`;
+const fcfa = (n: number) => `${fmt(n)} ${symboleCourt()}`;
 
 const LIBELLE_STATUT_TACHE: Record<string, string> = { a_faire: "À faire", en_cours: "En cours", terminee: "Terminée" };
 const LIBELLE_STATUT_BON: Record<string, string> = { demande: "Demandé", approuve: "Approuvé", rejete: "Refusé", decaisse: "Décaissé", annule: "Annulé" };
@@ -93,14 +95,14 @@ export function OngletBons({ donnees }: { donnees: DonneesEcran }) {
 
   async function demander(d: FormData) {
     const texte = (c: string) => String(d.get(c) ?? "").trim();
-    const montant = texte("montant").replace(/[\s  ]/g, "");
-    if (!/^\d{1,12}$/.test(montant) || Number(montant) <= 0) return setRetour("Indiquez le montant en francs entiers.");
+    const montant = montantSaisi(texte("montant"));
+    if (!montant || montant <= 0 || montant > 999_999_999_999) return setRetour("Indiquez le montant.");
     if (texte("motif").length < 3) return setRetour("Dites à quoi sert la dépense.");
     if (texte("beneficiaire").split(/\s+/).filter(Boolean).length < 2) return setRetour("Indiquez le prénom et le nom du bénéficiaire.");
     const m = await ajouterSaisie({
       type: "bon.demander",
       baseVersion: null,
-      donnees: { bonId: newId(), caisseId: texte("caisseId"), nature: texte("nature"), montant, beneficiaire: texte("beneficiaire"), motif: texte("motif") },
+      donnees: { bonId: newId(), caisseId: texte("caisseId"), nature: texte("nature"), montant: montantEnSaisie(montant), beneficiaire: texte("beneficiaire"), motif: texte("motif") },
     });
     if (!m) return setRetour("L'appareil est verrouillé.");
     setRetour("Demande gardée sur l'appareil. Son numéro sera donné à l'envoi, puis elle attendra son approbation.");
@@ -137,7 +139,7 @@ export function OngletBons({ donnees }: { donnees: DonneesEcran }) {
             </label>
             <label className="block">
               <span className="mb-1 block text-sm font-medium">Montant ({symboleDevise()})</span>
-              <input name="montant" inputMode="numeric" required className={CLASSE_CHAMP} />
+              <input name="montant" inputMode={clavierMontant()} required className={CLASSE_CHAMP} />
             </label>
             <label className="block">
               <span className="mb-1 block text-sm font-medium">Bénéficiaire (prénom et nom)</span>
@@ -169,7 +171,7 @@ export function OngletBons({ donnees }: { donnees: DonneesEcran }) {
             return (
               <li key={s.mutation.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span>
-                  <strong>En attente de numéro</strong> · {fcfa(Number(d.montant))} · {d.beneficiaire}
+                  <strong>En attente de numéro</strong> · {fcfa(montantOuZero(d.montant))} · {d.beneficiaire}
                 </span>
                 <Pastille ton={s.etat === "a_envoyer" ? "alerte" : "danger"}>{s.etat === "a_envoyer" ? "À envoyer" : "À revoir"}</Pastille>
               </li>
@@ -242,7 +244,7 @@ function resume(m: Mutation, donnees: DonneesEcran): string {
     case "presence.depart":
       return `${chantier(m.donnees.projetId)} · départ à ${m.donnees.heure}`;
     case "bon.demander":
-      return `${fcfa(Number(m.donnees.montant))} · ${m.donnees.beneficiaire}`;
+      return `${fcfa(montantOuZero(m.donnees.montant))} · ${m.donnees.beneficiaire}`;
     case "tache.geste": {
       const t = donnees.inst.taches?.find((x) => x.id === m.donnees.tacheId);
       return `${m.donnees.geste === "terminer" ? "Terminer" : "Démarrer"} ${t ? `${t.numero} · ${t.titre}` : "la tâche"}`;

@@ -6,6 +6,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { fmt } from "@/lib/format";
 import { moduleOuvert } from "@/lib/modules/garde";
+import { symboleCourt } from "@/lib/reglages";
 import { notifier } from "@/modules/communication/notifications";
 
 /** Jours laissés au demandeur après le décaissement avant la première relance. */
@@ -42,7 +43,7 @@ export async function relancerPreuvesPour(organizationId: string): Promise<numbe
     await notifier(organizationId, [b.demandeur], {
       categorie: "bon",
       titre: `🧾 Preuve attendue : bon ${b.numero}`,
-      corps: `${fmt(Number(b.montant))} F décaissés pour « ${b.motif} » : déposez la facture ou le reçu.`,
+      corps: `${fmt(Number(b.montant))} ${symboleCourt()} décaissés pour « ${b.motif} » : déposez la facture ou le reçu.`,
       lien: `/tresorerie/caisse?q=${encodeURIComponent(b.numero)}`,
     });
   }

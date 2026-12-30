@@ -6,6 +6,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { calculerBilan, calculerSIG, elementsResultat, type PosteBilan } from "@/lib/comptabilite/etats";
 import { calculerFluxTresorerie, type FluxTresorerie } from "@/lib/comptabilite/flux";
 import { fmt, fmtEntier } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { donneesFlux, exercicesEcrits, soldesAuJour, soldesParCompte } from "@/modules/comptabilite/requetes";
 
 export const metadata: Metadata = { title: "États financiers" };
@@ -49,7 +50,7 @@ function TableauFlux({ flux, dateFin }: { flux: FluxTresorerie; dateFin: string 
       </table>
       {flux.ecart !== 0 && (
         <p className="border-t border-[var(--filet)] bg-danger-50 px-4 py-2 text-sm text-danger-600">
-          {signe(flux.ecart)} F de trésorerie ne sont classés dans aucune ligne : un compte hors du modèle a été mouvementé, ou une dotation est passée par un compte
+          {signe(flux.ecart)} {symboleCourt()} de trésorerie ne sont classés dans aucune ligne : un compte hors du modèle a été mouvementé, ou une dotation est passée par un compte
           inattendu. Rapprochez la balance générale avant de reporter ce tableau.
         </p>
       )}

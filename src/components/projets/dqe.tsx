@@ -7,6 +7,8 @@ import { confirmer } from "@/components/ui/dialogues";
 import { FormulaireRepliable, Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP, Champ } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
+import { nomDevise, symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 import {
   ajouterPosteLibre,
   ajouterPosteOuvrage,
@@ -28,7 +30,7 @@ import {
   fmtQuantite,
   lireCoefficientBp,
   lireCollage,
-  lireFrancs,
+  lirePrix,
   lireQuantite,
   montantPoste,
   prixPropose,
@@ -102,16 +104,16 @@ export function FormulaireOuvrage({ ouvrage }: { ouvrage?: OuvrageAffiche }) {
 
 function ChampsOuvrage({ ouvrage }: { ouvrage?: OuvrageAffiche }) {
   const [ds, setDs] = useState({
-    materiaux: ouvrage ? String(ouvrage.materiaux) : "",
-    mainOeuvre: ouvrage ? String(ouvrage.mainOeuvre) : "",
-    materiel: ouvrage ? String(ouvrage.materiel) : "",
+    materiaux: ouvrage ? montantEnSaisie(ouvrage.materiaux) : "",
+    mainOeuvre: ouvrage ? montantEnSaisie(ouvrage.mainOeuvre) : "",
+    materiel: ouvrage ? montantEnSaisie(ouvrage.materiel) : "",
     coefficient: coefficientTexte(ouvrage?.coefficientBp ?? COEFFICIENT_DEFAUT_BP),
   });
-  const [prix, setPrix] = useState(ouvrage ? String(ouvrage.prixUnitaire) : "");
+  const [prix, setPrix] = useState(ouvrage ? montantEnSaisie(ouvrage.prixUnitaire) : "");
   const lu = {
-    materiaux: lireFrancs(ds.materiaux || "0"),
-    mainOeuvre: lireFrancs(ds.mainOeuvre || "0"),
-    materiel: lireFrancs(ds.materiel || "0"),
+    materiaux: lirePrix(ds.materiaux || "0"),
+    mainOeuvre: lirePrix(ds.mainOeuvre || "0"),
+    materiel: lirePrix(ds.materiel || "0"),
   };
   const coef = lireCoefficientBp(ds.coefficient);
   const propose =
@@ -143,16 +145,16 @@ function ChampsOuvrage({ ouvrage }: { ouvrage?: OuvrageAffiche }) {
         </Champ>
       </div>
       <fieldset className="rounded-xl border border-[var(--filet)] p-3">
-        <legend className="px-1 text-xs font-semibold text-[var(--encre-douce)]">Déboursé sec par unité, en francs</legend>
+        <legend className="px-1 text-xs font-semibold text-[var(--encre-douce)]">Déboursé sec par unité, en {nomDevise()}</legend>
         <div className="grid gap-3 sm:grid-cols-3">
           <Champ libelle="Matériaux">
-            <input inputMode="numeric" {...champ("materiaux")} className={`${CLASSE_CHAMP} chiffres`} />
+            <input inputMode={clavierMontant()} {...champ("materiaux")} className={`${CLASSE_CHAMP} chiffres`} />
           </Champ>
           <Champ libelle="Main-d'œuvre">
-            <input inputMode="numeric" {...champ("mainOeuvre")} className={`${CLASSE_CHAMP} chiffres`} />
+            <input inputMode={clavierMontant()} {...champ("mainOeuvre")} className={`${CLASSE_CHAMP} chiffres`} />
           </Champ>
           <Champ libelle="Matériel">
-            <input inputMode="numeric" {...champ("materiel")} className={`${CLASSE_CHAMP} chiffres`} />
+            <input inputMode={clavierMontant()} {...champ("materiel")} className={`${CLASSE_CHAMP} chiffres`} />
           </Champ>
         </div>
       </fieldset>
@@ -160,11 +162,11 @@ function ChampsOuvrage({ ouvrage }: { ouvrage?: OuvrageAffiche }) {
         <Champ libelle="Coefficient de vente" precision="Frais généraux, aléas et bénéfice : 1,30 par défaut.">
           <input inputMode="decimal" required {...champ("coefficient")} className={`${CLASSE_CHAMP} chiffres`} />
         </Champ>
-        <Champ libelle="Prix unitaire HT retenu" precision={propose !== null && propose > 0 ? `Proposé : ${fmt(propose)} F (déboursé ${fmt(debourse ?? 0)} F).` : "En francs."}>
+        <Champ libelle="Prix unitaire HT retenu" precision={propose !== null && propose > 0 ? `Proposé : ${fmt(propose)} ${symboleCourt()} (déboursé ${fmt(debourse ?? 0)} ${symboleCourt()}).` : "En francs."}>
           <div className="flex gap-2">
-            <input name="prixUnitaire" required inputMode="numeric" value={prix} onChange={(e) => setPrix(e.target.value)} className={`${CLASSE_CHAMP} chiffres`} />
+            <input name="prixUnitaire" required inputMode={clavierMontant()} value={prix} onChange={(e) => setPrix(e.target.value)} className={`${CLASSE_CHAMP} chiffres`} />
             {propose !== null && propose > 0 && (
-              <button type="button" onClick={() => setPrix(String(propose))} className="shrink-0 rounded-lg border border-[var(--filet)] px-3 text-xs font-semibold hover:bg-[var(--surface-creuse)]">
+              <button type="button" onClick={() => setPrix(montantEnSaisie(propose))} className="shrink-0 rounded-lg border border-[var(--filet)] px-3 text-xs font-semibold hover:bg-[var(--surface-creuse)]">
                 Reprendre
               </button>
             )}
@@ -247,7 +249,7 @@ function ChampsPosteOuvrage({ ouvrages }: { ouvrages: OuvrageChoix[] }) {
                 .filter((v) => v.lot === l)
                 .map((v) => (
                   <option key={v.id} value={v.id}>
-                    {v.code} — {v.designation} ({UNITES[v.unite]}, {fmt(v.prixUnitaire)} F)
+                    {v.code} — {v.designation} ({UNITES[v.unite]}, {fmt(v.prixUnitaire)} {symboleCourt()})
                   </option>
                 ))}
             </optgroup>
@@ -259,7 +261,7 @@ function ChampsPosteOuvrage({ ouvrages }: { ouvrages: OuvrageChoix[] }) {
       </Champ>
       {o && q !== null && (
         <p className="chiffres text-sm">
-          {fmtQuantite(q)} {UNITES[o.unite]} × {fmt(o.prixUnitaire)} F = <strong>{fmt(montantPoste(q, o.prixUnitaire))} F HT</strong>
+          {fmtQuantite(q)} {UNITES[o.unite]} × {fmt(o.prixUnitaire)} {symboleCourt()} = <strong>{fmt(montantPoste(q, o.prixUnitaire))} {symboleCourt()} HT</strong>
         </p>
       )}
     </div>
@@ -293,12 +295,12 @@ function ChampsPoste({ poste }: { poste?: PosteAffiche }) {
         <Champ libelle="Quantité" precision="Trois décimales au plus.">
           <input name="quantite" required inputMode="decimal" defaultValue={poste ? fmtQuantite(poste.quantiteMilliemes).replace(/\s| /g, "") : ""} className={`${CLASSE_CHAMP} chiffres`} />
         </Champ>
-        <Champ libelle="Prix unitaire HT" precision="En francs.">
-          <input name="prixUnitaire" required inputMode="numeric" defaultValue={poste?.prixUnitaire} className={`${CLASSE_CHAMP} chiffres`} />
+        <Champ libelle="Prix unitaire HT" precision={`En ${nomDevise()}.`}>
+          <input name="prixUnitaire" required inputMode={clavierMontant()} defaultValue={montantEnSaisie(poste?.prixUnitaire)} className={`${CLASSE_CHAMP} chiffres`} />
         </Champ>
         {poste && (
           <Champ libelle="Déboursé sec unitaire" precision="Coût de revient ; 0 s'il n'est pas connu.">
-            <input name="debourseUnitaire" inputMode="numeric" defaultValue={poste.debourseUnitaire} className={`${CLASSE_CHAMP} chiffres`} />
+            <input name="debourseUnitaire" inputMode={clavierMontant()} defaultValue={montantEnSaisie(poste.debourseUnitaire)} className={`${CLASSE_CHAMP} chiffres`} />
           </Champ>
         )}
       </div>
@@ -367,7 +369,7 @@ function ChampsCollage() {
         <div className="text-sm">
           <p>
             {lecture.lignes.length} poste{lecture.lignes.length > 1 ? "s" : ""} lu{lecture.lignes.length > 1 ? "s" : ""}, total{" "}
-            <strong className="chiffres">{fmt(total)} F HT</strong>.
+            <strong className="chiffres">{fmt(total)} {symboleCourt()} HT</strong>.
           </p>
           {lecture.refus.length > 0 && (
             <ul className="mt-2 list-disc pl-5 text-danger-600">

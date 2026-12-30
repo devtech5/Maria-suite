@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { CLASSE_CHAMP } from "@/components/ui/primitives";
-import { fmt } from "@/lib/format";
+import { fmtEntier } from "@/lib/format";
 import { estMontant, libelle, type ColonneDecrite } from "@/modules/donnees/regles";
 import type { Valeur } from "@/modules/donnees/requetes";
 
@@ -19,7 +19,7 @@ export function texteValeur(c: ColonneDecrite, v: Valeur, longueurMax?: number):
   if (v === null) return "—";
   let texte: string;
   if (c.genre === "booleen") texte = v ? "Oui" : "Non";
-  else if (c.genre === "entier" && typeof v === "number") texte = estMontant(c.nom) ? fmt(v) : String(v);
+  else if (c.genre === "entier" && typeof v === "number") texte = estMontant(c.nom) ? fmtEntier(v) : String(v);
   else if (c.genre === "date" && typeof v === "string") texte = JOUR.format(new Date(`${v}T00:00:00Z`));
   else if (c.genre === "horodatage" && typeof v === "string") texte = MOMENT.format(new Date(v));
   else if (typeof v === "object") texte = JSON.stringify(v);

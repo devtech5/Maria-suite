@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { refusDroit } from "@/lib/droits/garde";
+import { montantSaisi } from "@/lib/saisie-montant";
 
 import { annulerMouvementDans, enregistrerMouvementDans } from "./creation-mouvements";
 import { NATURES_MOUVEMENT, type NatureMouvement } from "./mouvements";
@@ -38,18 +39,14 @@ const texte = (d: FormData, champ: string) => {
   const v = d.get(champ);
   return typeof v === "string" && v.trim() !== "" ? v.trim() : undefined;
 };
-const montant = (v: string | undefined) => {
-  if (v === undefined) return undefined;
-  const propre = v.replace(/[\s  ]/g, "");
-  return /^\d+$/.test(propre) ? Number(propre) : Number.NaN;
-};
+const montant = (v: string | undefined) => (v === undefined ? undefined : montantSaisi(v) ?? undefined);
 
 const NATURES = Object.keys(NATURES_MOUVEMENT) as [NatureMouvement, ...NatureMouvement[]];
 
 const schemaMouvement = z.object({
   compteId: z.string({ error: "Choisissez le compte." }).regex(UUID, "Choisissez le compte."),
   nature: z.enum(NATURES, { error: "Choisissez la nature du mouvement." }),
-  montant: z.number({ error: "Indiquez le montant." }).int("Montant en francs entiers.").positive("Le montant doit être positif."),
+  montant: z.number({ error: "Indiquez le montant." }).int("Montant illisible : des chiffres seulement.").positive("Le montant doit être positif."),
   date: z.string({ error: "Indiquez la date." }).regex(/^\d{4}-\d{2}-\d{2}$/, "Indiquez la date."),
   libelle: z.string().trim().max(200).optional(),
   tiersId: z.string().regex(UUID).optional(),

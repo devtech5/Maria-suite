@@ -12,6 +12,7 @@ import {
 import { fmt } from "@/lib/format";
 import { saisirEcriture, type EtatSaisie } from "@/modules/comptabilite/actions";
 import { nomApplication, symboleDevise } from "@/lib/reglages";
+import { clavierMontant, montantOuZero } from "@/lib/saisie-montant";
 
 /** Comptes de charge et de produit les plus utilisés au quotidien. */
 const COMPTES_COURANTS = [
@@ -60,7 +61,8 @@ export function SaisieEcriture() {
   const [compte, setCompte] = useState<(typeof COMPTES_COURANTS)[number]>(
     COMPTES_COURANTS[1],
   );
-  const [montant, setMontant] = useState(0);
+  const [saisie, setSaisie] = useState("");
+  const montant = montantOuZero(saisie) || 0;
   const [avecTva, setAvecTva] = useState(false);
 
   const journalRetenu = JOURNAUX_GUIDES.find((j) => j.code === journal)!;
@@ -205,21 +207,16 @@ export function SaisieEcriture() {
           </span>
           <div className="flex items-center gap-2">
             <input
-              type="number"
+              inputMode={clavierMontant()}
               name="montant"
-              min={1}
-              step={1}
               required
-              value={montant || ""}
-              onChange={(e) =>
-                setMontant(Math.max(0, Math.round(Number(e.target.value) || 0)))
-              }
+              value={saisie}
+              onChange={(e) => setSaisie(e.target.value)}
               placeholder="0"
               className="chiffres h-cible w-full rounded-lg border border-[var(--filet)] bg-[var(--fond)] px-3 text-right text-sm outline-none focus:border-marque-500"
             />
             <span className="shrink-0 text-sm text-[var(--encre-faible)]">{symboleDevise()}</span>
           </div>
-          {/* Le franc CFA n'a pas de centime : la saisie est arrondie à l'entier. */}
         </label>
 
         {/* La TVA doit être isolée, sans quoi la part récupérable reste noyée

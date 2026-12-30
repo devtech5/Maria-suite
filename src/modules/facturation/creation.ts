@@ -4,6 +4,7 @@ import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 
 import { auditLogs } from "@/db/schema";
 import { ecritureReglement } from "@/lib/comptabilite/ecritures";
+import { fmt } from "@/lib/format";
 import { newId } from "@/lib/ids";
 import { prochainNumero, type Transaction } from "@/lib/sequences";
 import type { CodeUnite } from "@/lib/quantite";
@@ -39,7 +40,7 @@ import {
   type MoyenReglementPiece,
   type NaturePiece,
 } from "./schema";
-import { tauxTvaDefaut } from "@/lib/reglages";
+import { symboleCourt, tauxTvaDefaut } from "@/lib/reglages";
 
 /** Valeurs retenues pour une ligne libre, sans article. */
 const DEFAUTS = {
@@ -715,7 +716,7 @@ export async function encaisserDans(
 
   if (reglement.montant <= 0) throw new Error("Le montant doit être positif.");
   if (reglement.montant > reste) {
-    throw new Error(`Le règlement dépasse le reste dû (${reste} F).`);
+    throw new Error(`Le règlement dépasse le reste dû (${fmt(reste)} ${symboleCourt()}).`);
   }
 
   const fiche = await client(tx, organizationId, piece.clientId);

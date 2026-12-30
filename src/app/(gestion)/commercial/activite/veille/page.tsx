@@ -5,6 +5,7 @@ import { GestesRepere, RepererChantier } from "@/components/activite-commerciale
 import { AccesRefuse } from "@/components/coque/acces-refuse";
 import { CarteIndicateur, EnTetePage, EtatVide, Pastille } from "@/components/ui/primitives";
 import { fmt, fmtDateIso } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { accesActivite } from "@/modules/activite-commerciale/acces";
 import { LIBELLE_SOURCE, LIBELLE_STADE, LIBELLE_STATUT_REPERAGE, alerteEcheance, reperageOuvert, type StatutReperage } from "@/modules/activite-commerciale/regles";
 import { commerciauxSuivis, listerReperes, optionsJournal } from "@/modules/activite-commerciale/requetes";
@@ -41,7 +42,7 @@ export default async function PageVeille({ searchParams }: PageProps<"/commercia
       />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <CarteIndicateur libelle="En veille" valeur={String(ouverts.length)} />
-        <CarteIndicateur libelle="Montant estimé" valeur={fmt(ouverts.reduce((s, r) => s + r.montantEstime, 0))} unite="F" />
+        <CarteIndicateur libelle="Montant estimé" valeur={fmt(ouverts.reduce((s, r) => s + r.montantEstime, 0))} unite={symboleCourt()} />
         <CarteIndicateur libelle="Échéance sous 7 jours" valeur={String(presses)} ton={presses ? "danger" : "neutre"} precision="Ou déjà passée" />
         <CarteIndicateur libelle="Devenus des affaires" valeur={String(convertis)} ton="valide" />
       </div>
@@ -106,7 +107,7 @@ export default async function PageVeille({ searchParams }: PageProps<"/commercia
                   {r.montantEstime > 0 && (
                     <div>
                       <dt className="text-xs text-[var(--encre-faible)]">Montant estimé</dt>
-                      <dd className="chiffres font-semibold">{fmt(r.montantEstime)} F</dd>
+                      <dd className="chiffres font-semibold">{fmt(r.montantEstime)} {symboleCourt()}</dd>
                     </div>
                   )}
                   {r.dateLimite && (

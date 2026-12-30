@@ -22,6 +22,7 @@ import {
   termeApresDuree,
 } from "@/modules/personnes/calcul";
 import { domainePrincipal, domainesTexte, motifAdressePro, symboleDevise } from "@/lib/reglages";
+import { clavierMontant } from "@/lib/saisie-montant";
 
 const CONTRATS = [
   {
@@ -576,8 +577,8 @@ export function FormulaireSalarie({
             </Section>
 
             <Section titre="Rémunération">
-              <Champ libelle={`Salaire de base mensuel (${symboleDevise()})`} precision="Facultatif. Brut mensuel, en francs entiers ; à compléter avant la première paie.">
-                <input name="salaireBase" inputMode="numeric" placeholder="0" className={`${CLASSE_CHAMP} chiffres`} />
+              <Champ libelle={`Salaire de base mensuel (${symboleDevise()})`} precision="Facultatif. Brut mensuel ; à compléter avant la première paie.">
+                <input name="salaireBase" inputMode={clavierMontant()} placeholder="0" className={`${CLASSE_CHAMP} chiffres`} />
               </Champ>
               <ChampsPaiement />
             </Section>

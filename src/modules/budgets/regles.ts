@@ -48,7 +48,7 @@ export function lireLignesBudget(brut: unknown): LigneBudget[] {
     const justification = typeof l?.justification === "string" ? l.justification.trim().slice(0, 500) : "";
     if (!posteBudgetConnu(poste)) throw new Error(`Ligne ${i + 1} : choisissez le poste.`);
     if (libelle.length < 2) throw new Error(`Ligne ${i + 1} : décrivez la dépense prévue.`);
-    if (typeof l?.montant !== "number" || !Number.isSafeInteger(l.montant) || l.montant <= 0) throw new Error(`Ligne ${i + 1} : un montant en francs entiers.`);
+    if (typeof l?.montant !== "number" || !Number.isSafeInteger(l.montant) || l.montant <= 0) throw new Error(`Ligne ${i + 1} : un montant en chiffres.`);
     return { poste, libelle, montant: l.montant, justification: justification || null };
   });
 }

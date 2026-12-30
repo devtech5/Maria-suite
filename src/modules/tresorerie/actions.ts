@@ -9,6 +9,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import type { Droit } from "@/lib/droits/catalogue";
 import { peut, refusDroit } from "@/lib/droits/garde";
 import { estDoublon } from "@/lib/erreurs-pg";
+import { fmt } from "@/lib/format";
 import { moduleOuvert } from "@/lib/modules/garde";
 import { stockageConfigure, urlSignee } from "@/lib/stockage";
 
@@ -42,7 +43,8 @@ import { bonsCaisse, comptesTresorerie } from "./schema";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
 import { resoudreTeleversements } from "@/lib/televersements";
 import { notifierDetenteurs } from "@/modules/communication/notifications";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
+import { montantSaisi } from "@/lib/saisie-montant";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -78,14 +80,9 @@ const texte = (d: FormData, champ: string) => {
   const v = d.get(champ);
   return typeof v === "string" && v.trim() !== "" ? v.trim() : undefined;
 };
-/** Montant saisi : chiffres et espaces seulement, en francs entiers. */
-const montant = (d: FormData, champ: string) => {
-  const v = texte(d, champ);
-  if (v === undefined) return undefined;
-  const propre = v.replace(/[\s  ]/g, "");
-  return /^\d+$/.test(propre) ? Number(propre) : Number.NaN;
-};
-const fr = (n: number) => n.toLocaleString("fr-FR");
+/** Montant saisi, dans la devise de l'entreprise. */
+const montant = (d: FormData, champ: string) => montantSaisi(texte(d, champ) ?? "") ?? undefined;
+const fr = (n: number) => fmt(n);
 
 /**
  * Fiche du bénéficiaire, telle que l'envoie le sélecteur : « t: » tiers,
@@ -202,8 +199,8 @@ export async function envoyerVirement(donnees: FormData): Promise<Resultat> {
     return {
       ok: true,
       message: analyse.data.recuImmediat
-        ? `${numero} : ${fr(analyse.data.montant)} F transférés.`
-        : `${numero} : ${fr(analyse.data.montant)} F en route — constatez l'arrivée quand le compte est crédité.`,
+        ? `${numero} : ${fr(analyse.data.montant)} ${symboleCourt()} transférés.`
+        : `${numero} : ${fr(analyse.data.montant)} ${symboleCourt()} en route — constatez l'arrivée quand le compte est crédité.`,
     };
   });
 }
@@ -360,7 +357,7 @@ export async function supprimerBon(id: string): Promise<Resultat> {
     if (!UUID.test(id)) return { ok: false, message: "Bon introuvable." };
     const [approuve, administre] = await Promise.all([peut("tresorerie.bon.approuver"), peut("tresorerie.bon.administrer")]);
     const s = await db.transaction((tx) => supprimerBonDans(tx, organizationId, id, { userId, approuve, administre, estProprietaire }));
-    if (s.contrepassee) return { ok: true, message: `${s.numero} supprimé : écriture ${s.contrepassee} de contre-passation, ${fr(s.montant)} F reviennent en caisse.` };
+    if (s.contrepassee) return { ok: true, message: `${s.numero} supprimé : écriture ${s.contrepassee} de contre-passation, ${fr(s.montant)} ${symboleCourt()} reviennent en caisse.` };
     return { ok: true, message: `${s.numero} supprimé.` };
   });
 }
@@ -375,7 +372,7 @@ export async function annulerDecaissement(id: string, motif: string): Promise<Re
     if (!UUID.test(id)) return { ok: false, message: "Bon introuvable." };
     const [tient, approuve, administre] = await Promise.all([peut("tresorerie.caisse.tenir"), peut("tresorerie.bon.approuver"), peut("tresorerie.bon.administrer")]);
     const r = await db.transaction((tx) => annulerDecaissementDans(tx, organizationId, id, motif ?? "", { userId, tient, approuve, administre }));
-    return { ok: true, message: `Décaissement de ${r.numero} annulé : écriture ${r.contrepassee} de contre-passation, ${fr(r.montant)} F reviennent en caisse. Le bon est de nouveau à décaisser.` };
+    return { ok: true, message: `Décaissement de ${r.numero} annulé : écriture ${r.contrepassee} de contre-passation, ${fr(r.montant)} ${symboleCourt()} reviennent en caisse. Le bon est de nouveau à décaisser.` };
   });
 }
 
@@ -417,7 +414,7 @@ export async function remettreAvance(donnees: FormData): Promise<Resultat> {
     const { numero, beneficiaire } = await db.transaction((tx) =>
       remettreAvanceDans(tx, organizationId, { ...analyse.data, fiche: fiche as NouvelleAvance["fiche"] }, userId),
     );
-    return { ok: true, message: `Avance ${numero} remise : ${fr(analyse.data.montant)} F à ${beneficiaire}.` };
+    return { ok: true, message: `Avance ${numero} remise : ${fr(analyse.data.montant)} ${symboleCourt()} à ${beneficiaire}.` };
   });
 }
 
@@ -442,7 +439,7 @@ export async function regulariserAvance(id: string, donnees: FormData): Promise<
         userId,
       ),
     );
-    return { ok: true, message: reste === 0 ? `${numero} soldée.` : `${numero} : reste ${fr(reste)} F à régulariser.` };
+    return { ok: true, message: reste === 0 ? `${numero} soldée.` : `${numero} : reste ${fr(reste)} ${symboleCourt()} à régulariser.` };
   });
 }
 
@@ -460,7 +457,7 @@ export async function arreterCaisse(donnees: FormData): Promise<Resultat> {
       message:
         r.ecart === 0
           ? `${r.numero} : caisse juste.`
-          : `${r.numero} : ${r.ecart < 0 ? "manquant" : "excédent"} de ${fr(Math.abs(r.ecart))} F, passé en écriture ${r.ecriture}.`,
+          : `${r.numero} : ${r.ecart < 0 ? "manquant" : "excédent"} de ${fr(Math.abs(r.ecart))} ${symboleCourt()}, passé en écriture ${r.ecriture}.`,
     };
   });
 }
@@ -540,9 +537,9 @@ export async function modifierAvance(donnees: FormData): Promise<Resultat> {
     const analyse = schemaCorrectionAvance.safeParse({ caisseId: donnees.get("caisseId") ?? "", motif: donnees.get("motif") ?? "", echeance: texte(donnees, "echeance") ?? null });
     if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
     const somme = montant(donnees, "montant");
-    if (somme === undefined || !Number.isInteger(somme) || somme <= 0) return { ok: false, message: "Montant en francs entiers." };
+    if (somme === undefined || !Number.isInteger(somme) || somme <= 0) return { ok: false, message: "Montant illisible : des chiffres seulement." };
     const r = await db.transaction((tx) => modifierAvanceDans(tx, organizationId, id, { ...analyse.data, montant: somme }, userId));
-    const suite = r.reste === 0 ? " Plus rien à régulariser : elle est soldée." : ` Reste ${fr(r.reste)} F à régulariser.`;
+    const suite = r.reste === 0 ? " Plus rien à régulariser : elle est soldée." : ` Reste ${fr(r.reste)} ${symboleCourt()} à régulariser.`;
     return {
       ok: true,
       message: r.correction ? `${r.numero} modifiée : écriture ${r.correction.contrepassee} contrepassée, nouvelle écriture ${r.correction.nouvelle}.${suite}` : `${r.numero} modifiée.${suite}`,

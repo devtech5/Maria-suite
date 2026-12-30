@@ -7,12 +7,15 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt } from "@/lib/format";
 import { formaterQuantite, type CodeUnite } from "@/lib/quantite";
+import { symboleCourt } from "@/lib/reglages";
+import { montantEnSaisie } from "@/lib/saisie-montant";
 import { gestesCommande, gestesReception, LIBELLE_STATUT_COMMANDE } from "@/modules/achats/calcul";
 import { articlesAchetables, commandeDetail, depotsActifs, fournisseursActifs } from "@/modules/achats/requetes";
 
 import { EditeurCommande } from "../../editeur-commande";
 import { EditeurFacture } from "../../editeur-facture";
 import { EnvoyerAnnuler, FormulaireReception, GestesReception } from "./actions-commande";
+import { nomTaxe } from "@/lib/pays";
 
 export const metadata: Metadata = { title: "Commande fournisseur" };
 
@@ -119,7 +122,7 @@ export default async function PageCommande({ params }: PageProps<"/achats/comman
                 <Th aligne="droite">Reçu</Th>
                 <Th aligne="droite">Facturé</Th>
                 <Th aligne="droite">Prix HT</Th>
-                <Th aligne="droite">TVA</Th>
+                <Th aligne="droite">{nomTaxe()}</Th>
               </tr>
             </thead>
             <tbody>
@@ -141,7 +144,7 @@ export default async function PageCommande({ params }: PageProps<"/achats/comman
             </tbody>
           </Tableau>
           <p className="chiffres mt-2 text-right text-sm">
-            HT <strong>{fmt(c.totalHt)}</strong> · TVA <strong>{fmt(c.totalTva)}</strong> · TTC <strong className="text-base">{fmt(c.totalTtc)} F</strong>
+            HT <strong>{fmt(c.totalHt)}</strong> · {nomTaxe()} <strong>{fmt(c.totalTva)}</strong> · TTC <strong className="text-base">{fmt(c.totalTtc)} {symboleCourt()}</strong>
           </p>
         </section>
       )}
@@ -171,7 +174,7 @@ export default async function PageCommande({ params }: PageProps<"/achats/comman
               ligneCommandeId: l.id,
               designation: l.designation,
               quantite: String((l.recue - l.facturee) / 1000),
-              prix: String(l.prixUnitaireHt),
+              prix: montantEnSaisie(l.prixUnitaireHt),
               tva: String(l.tauxTva / 100),
               compteAchat: l.compteAchat,
             }))}
@@ -209,7 +212,7 @@ export default async function PageCommande({ params }: PageProps<"/achats/comman
                 <Link href="/achats/factures" className="font-semibold text-marque-600 hover:underline">
                   {f.numero}
                 </Link>{" "}
-                — n° fournisseur {f.reference} · {date(f.dateFacture)} · {fmt(f.totalTtc)} F {f.statut === "annulee" && <Pastille ton="danger">Annulée</Pastille>}
+                — n° fournisseur {f.reference} · {date(f.dateFacture)} · {fmt(f.totalTtc)} {symboleCourt()} {f.statut === "annulee" && <Pastille ton="danger">Annulée</Pastille>}
               </li>
             ))}
           </ul>

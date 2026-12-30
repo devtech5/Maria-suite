@@ -8,6 +8,8 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmtEntier } from "@/lib/format";
 import { lireFiltresListe } from "@/lib/recherche";
+import { symboleCourt } from "@/lib/reglages";
+import { clavierMontant } from "@/lib/saisie-montant";
 import { envoyerVirement } from "@/modules/tresorerie/actions";
 import { listerComptes, listerVirements } from "@/modules/tresorerie/requetes";
 
@@ -63,12 +65,12 @@ export default async function PageVirements({ searchParams }: PageProps<"/tresor
                     </select>
                   </label>
                   <label className="block">
-                    <span className={libelleChamp}>Montant (F)</span>
-                    <input name="montant" required inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
+                    <span className={libelleChamp}>Montant ({symboleCourt()})</span>
+                    <input name="montant" required inputMode={clavierMontant()} className={`${CLASSE_CHAMP} chiffres`} />
                   </label>
                   <label className="block">
-                    <span className={libelleChamp}>Frais d&apos;envoi (F)</span>
-                    <input name="frais" inputMode="numeric" defaultValue="0" className={`${CLASSE_CHAMP} chiffres`} />
+                    <span className={libelleChamp}>Frais d&apos;envoi ({symboleCourt()})</span>
+                    <input name="frais" inputMode={clavierMontant()} defaultValue="0" className={`${CLASSE_CHAMP} chiffres`} />
                   </label>
                   <label className="block">
                     <span className={libelleChamp}>Date</span>

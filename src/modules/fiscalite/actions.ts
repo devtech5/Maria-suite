@@ -7,6 +7,8 @@ import { db } from "@/db";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import type { Droit } from "@/lib/droits/catalogue";
 import { refusDroit } from "@/lib/droits/garde";
+import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 
 import { moisValide } from "./calcul";
 import { cloturerExerciceDans, declarerTvaDans, payerTvaDans } from "./creation";
@@ -18,7 +20,7 @@ const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
 export type Resultat = { ok: true; message: string } | { ok: false; message: string };
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
-const fr = (n: number) => n.toLocaleString("fr-FR");
+const fr = (n: number) => fmt(n);
 
 async function operer(droit: Droit, travail: (organizationId: string, userId: string) => Promise<Resultat>): Promise<Resultat> {
   const session = await exigerEntreprise();
@@ -44,7 +46,7 @@ export async function declarerTva(mois: string): Promise<Resultat> {
   return operer("comptabilite.fiscalite.declarer", async (organizationId, userId) => {
     if (!moisValide(mois)) return { ok: false, message: "Mois invalide." };
     const r = await db.transaction((tx) => declarerTvaDans(tx, organizationId, mois, aujourdhui(), userId));
-    const suite = r.aPayer > 0 ? `${fr(r.aPayer)} F à reverser` : r.creditReporte > 0 ? `crédit de ${fr(r.creditReporte)} F reporté` : "déclaration néant";
+    const suite = r.aPayer > 0 ? `${fr(r.aPayer)} ${symboleCourt()} à reverser` : r.creditReporte > 0 ? `crédit de ${fr(r.creditReporte)} ${symboleCourt()} reporté` : "déclaration néant";
     return { ok: true, message: `TVA de ${mois} déclarée : ${suite}${r.ecriture ? `, écriture ${r.ecriture}` : ""}.` };
   });
 }
@@ -55,7 +57,7 @@ export async function payerTva(mois: string, paiement: { compteTresorerieId: str
     if (!UUID.test(paiement.compteTresorerieId)) return { ok: false, message: "Choisissez le compte qui paie." };
     if (!DATE_ISO.test(paiement.date)) return { ok: false, message: "Date invalide." };
     const r = await db.transaction((tx) => payerTvaDans(tx, organizationId, mois, paiement, userId));
-    return { ok: true, message: `TVA de ${mois} payée : ${fr(r.montant)} F, écriture ${r.ecriture}.` };
+    return { ok: true, message: `TVA de ${mois} payée : ${fr(r.montant)} ${symboleCourt()}, écriture ${r.ecriture}.` };
   });
 }
 
@@ -63,7 +65,7 @@ export async function cloturerExercice(exercice: string): Promise<Resultat> {
   return operer("comptabilite.exercice.cloturer", async (organizationId, userId) => {
     if (!/^\d{4}$/.test(exercice)) return { ok: false, message: "Exercice invalide." };
     const r = await db.transaction((tx) => cloturerExerciceDans(tx, organizationId, exercice, aujourdhui(), userId));
-    const sens = r.resultat >= 0 ? `bénéfice de ${fr(r.resultat)} F` : `perte de ${fr(-r.resultat)} F`;
+    const sens = r.resultat >= 0 ? `bénéfice de ${fr(r.resultat)} ${symboleCourt()}` : `perte de ${fr(-r.resultat)} ${symboleCourt()}`;
     return { ok: true, message: `Exercice ${exercice} clôturé : ${sens}, écriture ${r.ecriture}.` };
   });
 }
@@ -100,13 +102,13 @@ export async function constaterImpot(exercice: string, saisie: z.input<typeof sc
   return operer("comptabilite.exercice.cloturer", async (organizationId, userId) => {
     if (!EXERCICE.test(exercice)) return { ok: false, message: "Exercice invalide." };
     const analyse = schemaImpot.safeParse(saisie);
-    if (!analyse.success) return { ok: false, message: "Montants en francs entiers, positifs." };
+    if (!analyse.success) return { ok: false, message: "Montants illisibles ou négatifs." };
     const { regle, verifie } = await regleImpotDe(organizationId);
     if (!verifie) return { ok: false, message: "La règle d'impôt sur les bénéfices n'est pas attestée vérifiée : contrôlez le taux, le minimum et les échéances, puis attestez-les." };
     const r = await db.transaction((tx) => constaterImpotDans(tx, organizationId, exercice, analyse.data, regle, aujourdhui(), userId));
     return {
       ok: true,
-      message: r.impotDu > 0 ? `Impôt de ${exercice} constaté : ${fr(r.impotDu)} F${r.imf > r.impotTheorique ? " (minimum forfaitaire)" : ""}, écriture ${r.ecriture}.` : `Impôt de ${exercice} constaté : rien à payer.`,
+      message: r.impotDu > 0 ? `Impôt de ${exercice} constaté : ${fr(r.impotDu)} ${symboleCourt()}${r.imf > r.impotTheorique ? " (minimum forfaitaire)" : ""}, écriture ${r.ecriture}.` : `Impôt de ${exercice} constaté : rien à payer.`,
     };
   });
 }
@@ -125,7 +127,7 @@ export async function payerFractionImpot(fractionId: string, paiement: { compteT
     if (!UUID.test(paiement.compteTresorerieId)) return { ok: false, message: "Choisissez le compte qui paie." };
     if (!DATE_ISO.test(paiement.date)) return { ok: false, message: "Date invalide." };
     const r = await db.transaction((tx) => payerFractionDans(tx, organizationId, fractionId, paiement, userId));
-    return { ok: true, message: `Fraction d'impôt payée : ${fr(r.montant)} F, écriture ${r.ecriture}.` };
+    return { ok: true, message: `Fraction d'impôt payée : ${fr(r.montant)} ${symboleCourt()}, écriture ${r.ecriture}.` };
   });
 }
 
@@ -138,7 +140,7 @@ export async function affecterResultat(exercice: string, affectation: z.input<ty
     if (!EXERCICE.test(exercice)) return { ok: false, message: "Exercice invalide." };
     if (!DATE_ISO.test(dateDecision)) return { ok: false, message: "Date de la décision invalide." };
     const analyse = schemaAffectation.safeParse(affectation);
-    if (!analyse.success) return { ok: false, message: "Montants en francs entiers, positifs." };
+    if (!analyse.success) return { ok: false, message: "Montants illisibles ou négatifs." };
     const r = await db.transaction((tx) => affecterResultatDans(tx, organizationId, exercice, analyse.data, dateDecision, userId));
     return { ok: true, message: `Résultat de ${exercice} affecté, écriture ${r.ecriture}.` };
   });

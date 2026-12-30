@@ -12,6 +12,7 @@ import { creerConsultation } from "@/modules/marches/actions";
 import { listerConsultations } from "@/modules/marches/creation";
 import type { Consultation } from "@/modules/marches/schema";
 import { symboleDevise } from "@/lib/reglages";
+import { clavierMontant } from "@/lib/saisie-montant";
 
 export const metadata: Metadata = { title: "Consultations" };
 
@@ -51,7 +52,7 @@ export default async function PageConsultations({ searchParams }: PageProps<"/ma
                   <input name="dateLimite" type="date" className={`${CLASSE_CHAMP} chiffres`} />
                 </Champ>
                 <Champ libelle={`Budget (${symboleDevise()}, interne)`}>
-                  <input name="budget" inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
+                  <input name="budget" inputMode={clavierMontant()} className={`${CLASSE_CHAMP} chiffres`} />
                 </Champ>
                 <Champ libelle="Description">
                   <input name="description" placeholder="Livraison sur chantier à Bingerville" className={CLASSE_CHAMP} />

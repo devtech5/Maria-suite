@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import { CLASSE_CHAMP, Champ } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
+import { nomDevise, symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 import { ETAPES_OUVERTES, LIBELLE_ETAPE, PROBABILITE_ETAPE, type Etape } from "@/modules/crm/regles";
 
 export interface OptionsAffaire {
@@ -96,8 +98,8 @@ export function ChampsAffaire({ options, valeurs, aujourdhui }: { options: Optio
         </Champ>
       )}
 
-      <Champ libelle="Montant espéré" precision="En francs CFA.">
-        <input name="montant" inputMode="numeric" required defaultValue={valeurs ? String(valeurs.montant) : ""} placeholder="2 500 000" className={`${CLASSE_CHAMP} chiffres`} />
+      <Champ libelle="Montant espéré" precision={`En ${nomDevise()}.`}>
+        <input name="montant" inputMode={clavierMontant()} required defaultValue={valeurs ? montantEnSaisie(valeurs.montant) : ""} placeholder="2 500 000" className={`${CLASSE_CHAMP} chiffres`} />
       </Champ>
 
       {!modification && (
@@ -133,7 +135,7 @@ export function ChampsAffaire({ options, valeurs, aujourdhui }: { options: Optio
             <option value="">Aucun</option>
             {devis.map((d) => (
               <option key={d.id} value={d.id}>
-                {d.numero} · {fmt(d.totalTtc)} F
+                {d.numero} · {fmt(d.totalTtc)} {symboleCourt()}
               </option>
             ))}
           </select>

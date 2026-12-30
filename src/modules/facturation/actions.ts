@@ -9,7 +9,7 @@ import { peut, refusDroit } from "@/lib/droits/garde";
 import type { Droit } from "@/lib/droits/catalogue";
 import { tracer } from "@/lib/audit";
 import { fmt } from "@/lib/format";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
 import { NATURES_TIERS } from "@/modules/tiers/natures";
 
 import { creerAvoirPartielDans } from "./avoirs-partiels";
@@ -210,7 +210,7 @@ export async function facturerSituation(situationId: string, datePiece: string):
     if (!UUID.test(situationId)) return { ok: false, message: "Situation introuvable." };
     const { id, numero, netAPayer } = await db.transaction((tx) => facturerSituationDans(tx, organizationId, situationId, userId, datePiece));
     revalidatePath("/projets", "layout");
-    return { ok: true, id, numero, message: `Facture ${numero} émise : ${netAPayer.toLocaleString("fr-FR")} F net à payer.` };
+    return { ok: true, id, numero, message: `Facture ${numero} émise : ${fmt(netAPayer)} ${symboleCourt()} net à payer.` };
   });
 }
 
@@ -232,7 +232,7 @@ export async function annulerFacture(pieceId: string, motif: string): Promise<Re
       ok: true,
       numero: avoir,
       message: rembourse > 0
-        ? `Facture annulée par l'avoir ${avoir} ; ${rembourse.toLocaleString("fr-FR")} F de règlements contrepassés, à rendre au client.`
+        ? `Facture annulée par l'avoir ${avoir} ; ${fmt(rembourse)} ${symboleCourt()} de règlements contrepassés, à rendre au client.`
         : `Facture annulée par l'avoir ${avoir}.`,
     };
   });

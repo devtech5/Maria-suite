@@ -1,3 +1,4 @@
+import { uniteDevise } from "@/lib/saisie-montant";
 import { CHARGE_MAX, DECALAGE_MAX, DUREE_MAX, LIGNES_MAX, PROFONDEUR_MAX, estJour, faitUneBoucle, type Affectation, type LienPlanning, type PlanningCalcule, type TypeLien } from "./planificateur-regles";
 
 /**
@@ -29,6 +30,8 @@ const echapper = (v: string) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
+/** MS Project compte les coûts en centièmes d'unité, quelle que soit la devise. */
+const enCentiemes = (cout: number) => Math.round((cout * 100) / uniteDevise());
 const balise = (nom: string, valeur: string | number | null) => (valeur === null ? "" : `<${nom}>${typeof valeur === "string" ? echapper(valeur) : valeur}</${nom}>`);
 const duree = (jours: number) => `PT${jours * 8}H0M0S`;
 const matin = (jour: string) => `${jour}T${DEBUT_JOURNEE}`;
@@ -97,9 +100,9 @@ export function ecrireMspdi(e: ExportPlanning): string {
         `<WBS>${l.numero}</WBS><OutlineNumber>${l.numero}</OutlineNumber><OutlineLevel>${l.niveau + 1}</OutlineLevel><Priority>500</Priority>` +
         `<Start>${debut}</Start><Finish>${finL}</Finish><Duration>${duree(l.duree)}</Duration><DurationFormat>7</DurationFormat>` +
         `<EffortDriven>0</EffortDriven><Estimated>0</Estimated><Milestone>${jalon ? 1 : 0}</Milestone><Summary>${l.phase ? 1 : 0}</Summary><Critical>${l.critique ? 1 : 0}</Critical>` +
-        (reel && reel.cout !== null ? `<FixedCost>${reel.cout * 100}</FixedCost>` : "") +
+        (reel && reel.cout !== null ? `<FixedCost>${enCentiemes(reel.cout)}</FixedCost>` : "") +
         `<FixedCostAccrual>3</FixedCostAccrual><PercentComplete>${l.avancement}</PercentComplete>` +
-        (l.cout !== null ? `<Cost>${l.cout * 100}</Cost>` : "") +
+        (l.cout !== null ? `<Cost>${enCentiemes(l.cout)}</Cost>` : "") +
         (reel?.debutReel ? `<ActualStart>${jalon ? instantJalon(reel.debutReel) : matin(reel.debutReel)}</ActualStart>` : "") +
         (reel?.finReelle ? `<ActualFinish>${jalon ? instantJalon(reel.finReelle) : soir(reel.finReelle)}</ActualFinish>` : "") +
         `<ConstraintType>${reel?.pasAvant ? 4 : 0}</ConstraintType><CalendarUID>-1</CalendarUID>` +
@@ -342,7 +345,7 @@ export function lireMspdi(source: string, aujourdhui: string): PlanningImporte {
       finReelle = null;
     }
     const coutLu = Number(valeur(t, "Cost") || valeur(t, "FixedCost"));
-    const cout = !phase && Number.isFinite(coutLu) && coutLu > 0 ? Math.round(coutLu / 100) : null;
+    const cout = !phase && Number.isFinite(coutLu) && coutLu > 0 ? Math.round((coutLu * uniteDevise()) / 100) : null;
     const base = tous(t, "Baseline").find((b) => (valeur(b, "Number") || "0") === "0");
     const refDebut = lireJour(valeur(base, "Start"));
     const refFin = lireJour(valeur(base, "Finish"));

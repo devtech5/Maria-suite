@@ -13,7 +13,7 @@ import { accesBudgets } from "@/modules/budgets/acces";
 import { budgetPour } from "@/modules/budgets/budgets";
 import { depensesDepartements } from "@/modules/budgets/depenses";
 import { ACTIONS_BUDGET, ORDRE_POSTES_BUDGET, POSTES_BUDGET, SOURCES_DEPENSE, etatConsommation, gestesBudget, suivreBudget, tauxConsomme, totalLignes, type StatutBudget } from "@/modules/budgets/regles";
-import { fuseauEntreprise } from "@/lib/reglages";
+import { fuseauEntreprise, symboleCourt } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Budget du département" };
 
@@ -89,10 +89,10 @@ export default async function PageBudget({ params }: PageProps<"/budgets/[id]">)
       <DecisionsBudget id={id} version={budget.version} actions={gestes.actions} total={budget.total} />
 
       <section className="mb-6 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
-        <CarteIndicateur libelle="Prévu" valeur={fmt(budget.total)} unite="F" precision={`${budget.lignes.length} ligne${budget.lignes.length > 1 ? "s" : ""}`} />
-        <CarteIndicateur libelle="Dépensé" valeur={fmt(realise)} unite="F" ton={etatConsommation(budget.total, realise) === "depasse" ? "danger" : "neutre"} precision={taux === null ? undefined : `${taux} % du prévu`} />
-        <CarteIndicateur libelle="Reste" valeur={signe(budget.total - realise)} unite="F" ton={realise > budget.total ? "danger" : "valide"} />
-        <CarteIndicateur libelle={`Dépensé en ${budget.exercice - 1}`} valeur={fmt(avant)} unite="F" precision="Pour comparer" />
+        <CarteIndicateur libelle="Prévu" valeur={fmt(budget.total)} unite={symboleCourt()} precision={`${budget.lignes.length} ligne${budget.lignes.length > 1 ? "s" : ""}`} />
+        <CarteIndicateur libelle="Dépensé" valeur={fmt(realise)} unite={symboleCourt()} ton={etatConsommation(budget.total, realise) === "depasse" ? "danger" : "neutre"} precision={taux === null ? undefined : `${taux} % du prévu`} />
+        <CarteIndicateur libelle="Reste" valeur={signe(budget.total - realise)} unite={symboleCourt()} ton={realise > budget.total ? "danger" : "valide"} />
+        <CarteIndicateur libelle={`Dépensé en ${budget.exercice - 1}`} valeur={fmt(avant)} unite={symboleCourt()} precision="Pour comparer" />
       </section>
 
       {gestes.modifier ? (
@@ -110,7 +110,7 @@ export default async function PageBudget({ params }: PageProps<"/budgets/[id]">)
                   <span className="block">{l.libelle}</span>
                   {l.justification && <span className="block text-xs text-[var(--encre-douce)]">{l.justification}</span>}
                 </span>
-                <span className="chiffres shrink-0 font-semibold">{fmt(l.montant)} F</span>
+                <span className="chiffres shrink-0 font-semibold">{fmt(l.montant)} {symboleCourt()}</span>
               </li>
             ))}
           </ul>
@@ -172,7 +172,7 @@ export default async function PageBudget({ params }: PageProps<"/budgets/[id]">)
                       {SOURCES_DEPENSE[d.source]} {d.piece} · {fmtDateIso(d.jour)} · {POSTES_BUDGET[d.poste]}
                     </span>
                   </span>
-                  <span className="chiffres shrink-0 font-semibold">{fmt(d.montant)} F</span>
+                  <span className="chiffres shrink-0 font-semibold">{fmt(d.montant)} {symboleCourt()}</span>
                 </li>
               ))}
             </ul>
@@ -187,7 +187,7 @@ export default async function PageBudget({ params }: PageProps<"/budgets/[id]">)
                 <li key={e.id} className="px-4 py-2.5 text-sm">
                   <span className="flex flex-wrap items-center justify-between gap-2">
                     <strong className="font-semibold">{ACTIONS_BUDGET[e.action]}</strong>
-                    <Pastille>{fmt(e.total)} F</Pastille>
+                    <Pastille>{fmt(e.total)} {symboleCourt()}</Pastille>
                   </span>
                   <span className="block text-xs text-[var(--encre-faible)]">
                     {e.nom} · {quand(e.le)}

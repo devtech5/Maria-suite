@@ -97,26 +97,15 @@ export function prixUnitaireDeduit(montant: number, quantite: number): number {
   return Math.round((montant * ECHELLE_QUANTITE) / quantite);
 }
 
-const formateurs = new Map<number, Intl.NumberFormat>();
-
-function formateur(decimales: number): Intl.NumberFormat {
-  let f = formateurs.get(decimales);
-  if (!f) {
-    f = new Intl.NumberFormat("fr-FR", {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: decimales,
-    });
-    formateurs.set(decimales, f);
-  }
-  return f;
-}
+const formateur = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 3 });
 
 /**
  * Affiche une quantité avec son unité.
  *
  * Les décimales ne sont montrées que si elles existent : « 2 u » et non
  * « 2,000 u ». Un caissier qui lit trois zéros inutiles sur chaque ligne finit
- * par ne plus lire la colonne.
+ * par ne plus lire la colonne. Elles le sont même pour une pièce : une facture
+ * qui compte 12,5 et affiche « 13 u » ne tombe plus juste sous les yeux du client.
  */
 export function formaterQuantite(
   quantite: number,
@@ -124,8 +113,7 @@ export function formaterQuantite(
   avecUnite = true,
 ): string {
   const info = UNITES[unite];
-  const decimales = info.fractionnable ? 3 : 0;
-  const texte = formateur(decimales).format(depuisQuantite(quantite));
+  const texte = formateur.format(depuisQuantite(quantite));
   return avecUnite ? `${texte} ${info.abrege}` : texte;
 }
 

@@ -5,6 +5,9 @@ import { useState } from "react";
 import { confirmer, saisir } from "@/components/ui/dialogues";
 import { FormulaireRepliable, Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP, Champ } from "@/components/ui/primitives";
+import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 import { annulerPresence, pointerArrivee, pointerDepart, verserIntervenant } from "@/modules/projets/journal-actions";
 import { FRACTIONS_JOURNEE } from "@/modules/projets/journal-regles";
 
@@ -96,8 +99,8 @@ export function VersementChantier({ projetId, workerId, nom, resteDu }: { projet
     <FormulaireRepliable libelle="Verser" titre={`Verser à ${nom}`} action={(d) => verserIntervenant(projetId, d)} variante="discret">
       <input type="hidden" name="workerId" value={workerId} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Champ libelle="Montant (F)" precision={resteDu > 0 ? `Reste dû sur ce chantier : ${new Intl.NumberFormat("fr-FR").format(resteDu)} F.` : "Rien n'est dû : ce sera une avance."}>
-          <input name="montant" required inputMode="numeric" defaultValue={resteDu > 0 ? resteDu : ""} className={`${CLASSE_CHAMP} chiffres`} />
+        <Champ libelle={`Montant (${symboleCourt()})`} precision={resteDu > 0 ? `Reste dû sur ce chantier : ${fmt(resteDu)} ${symboleCourt()}.` : "Rien n'est dû : ce sera une avance."}>
+          <input name="montant" required inputMode={clavierMontant()} defaultValue={resteDu > 0 ? montantEnSaisie(resteDu) : ""} className={`${CLASSE_CHAMP} chiffres`} />
         </Champ>
         <Champ libelle="Moyen">
           <select name="moyen" defaultValue="especes" className={CLASSE_CHAMP}>

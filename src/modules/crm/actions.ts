@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { montantOuZero } from "@/lib/saisie-montant";
 import { accesCrm } from "./acces";
 import {
   affaireDe,
@@ -29,10 +30,9 @@ const texte = (d: FormData, c: string): string => {
 };
 
 /** Un entier saisi au clavier : « 1 500 000 » passe. Vide = 0 ; illisible = -1, refusé plus loin. */
-const nombre = (d: FormData, c: string): number => {
-  const brut = texte(d, c).replace(/[\s  ]/g, "");
-  if (brut === "") return 0;
-  return /^\d+$/.test(brut) ? Number(brut) : -1;
+const argent = (d: FormData, c: string): number => {
+  const v = montantOuZero(texte(d, c));
+  return Number.isNaN(v) ? -1 : v;
 };
 
 const uuidOuNul = (d: FormData, c: string): string | null => {
@@ -144,7 +144,7 @@ function lireAffaire(d: FormData, commercialParDefaut: string | null, superviser
     prospectId: uuidOuNul(d, "prospectId"),
     // Un commercial porte ses propres affaires ; la supervision les attribue.
     commercialId: superviser ? choisi : commercialParDefaut,
-    montant: nombre(d, "montant"),
+    montant: argent(d, "montant"),
     etape: texte(d, "etape") || undefined,
     probabilite: proba === "" ? null : /^\d+$/.test(proba) ? Number(proba) : -1,
     dateCloturePrevue: texte(d, "dateCloturePrevue"),

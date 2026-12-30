@@ -12,6 +12,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt, fmtTauxBp } from "@/lib/format";
 import { identiteEntreprise } from "@/lib/identite";
+import { symboleCourt } from "@/lib/reglages";
 import { budgetChantier } from "@/modules/projets/budget";
 import { LIBELLE_ETAT_POSTE, largeurBarre, montantHt, type EtatPoste } from "@/modules/projets/budget-regles";
 import { projets } from "@/modules/projets/schema";
@@ -79,19 +80,19 @@ export default async function PageBudget({ params }: PageProps<"/projets/[id]/bu
       ) : (
         <>
           <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <CarteIndicateur libelle="Budget (déboursé sec)" valeur={fmt(suivi.totaux.budget)} unite="F HT" precision={`Vente ${fmt(suivi.totaux.vente)} F HT`} />
+            <CarteIndicateur libelle="Budget (déboursé sec)" valeur={fmt(suivi.totaux.budget)} unite={`${symboleCourt()} HT`} precision={`Vente ${fmt(suivi.totaux.vente)} ${symboleCourt()} HT`} />
             <CarteIndicateur
               libelle="Engagé sur les postes"
               valeur={fmt(suivi.totaux.engage)}
-              unite="F HT"
+              unite={`${symboleCourt()} HT`}
               ton={suivi.totaux.engage > suivi.totaux.budget ? "danger" : "neutre"}
               precision={suivi.totaux.consommationBp === null ? "Déboursé non saisi" : `${fmtTauxBp(suivi.totaux.consommationBp)} du budget`}
             />
-            <CarteIndicateur libelle="Reste à dépenser" valeur={fmt(suivi.totaux.reste)} unite="F HT" ton={suivi.totaux.reste < 0 ? "danger" : "valide"} precision={`dont ${fmt(suivi.totaux.paye)} F payés`} />
+            <CarteIndicateur libelle="Reste à dépenser" valeur={fmt(suivi.totaux.reste)} unite={`${symboleCourt()} HT`} ton={suivi.totaux.reste < 0 ? "danger" : "valide"} precision={`dont ${fmt(suivi.totaux.paye)} ${symboleCourt()} payés`} />
             <CarteIndicateur
               libelle="Hors DQE"
               valeur={fmt(suivi.horsDqe.engage)}
-              unite="F HT"
+              unite={`${symboleCourt()} HT`}
               ton={suivi.horsDqe.nombre > 0 ? "alerte" : "neutre"}
               precision={`${suivi.horsDqe.nombre} dépense${suivi.horsDqe.nombre > 1 ? "s" : ""} sans poste`}
             />

@@ -11,6 +11,8 @@ import { situationDe } from "@/modules/projets/situations";
 import type { Cumul } from "@/modules/projets/situations-regles";
 import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
 import { identiteEntreprise } from "@/lib/identite";
+import { nomDevise, symboleCourt } from "@/lib/reglages";
+import { nomTaxe } from "@/lib/pays";
 
 export const metadata: Metadata = { title: "Situation de travaux" };
 
@@ -27,7 +29,7 @@ export default async function PageSituation({ params }: PageProps<"/projets/[id]
 
   const lignes: { libelle: string; cle: keyof Cumul; signe: 1 | -1; precision?: string }[] = [
     { libelle: "Travaux exécutés HT", cle: "travauxHt", signe: 1 },
-    { libelle: "TVA", cle: "tva", signe: 1, precision: fmtTauxBp(c.tauxTvaBp) },
+    { libelle: nomTaxe(), cle: "tva", signe: 1, precision: fmtTauxBp(c.tauxTvaBp) },
     { libelle: "Retenue de garantie", cle: "retenue", signe: -1, precision: `${fmtTauxBp(c.tauxRetenueBp)} du HT` },
     { libelle: "Remboursement de l'avance", cle: "remboursementAvance", signe: -1 },
     { libelle: "Net à payer TTC", cle: "netAPayer", signe: 1 },
@@ -60,7 +62,7 @@ export default async function PageSituation({ params }: PageProps<"/projets/[id]
           (facture ? (
             <span className="print:hidden">
               <Pastille ton={facture.regle >= facture.netAPayer ? "valide" : "marque"}>
-                Facture {facture.numero} · net {fmt(facture.netAPayer)} F · encaissé {fmt(facture.regle)} F
+                Facture {facture.numero} · net {fmt(facture.netAPayer)} {symboleCourt()} · encaissé {fmt(facture.regle)} {symboleCourt()}
               </Pastille>
             </span>
           ) : (
@@ -73,7 +75,7 @@ export default async function PageSituation({ params }: PageProps<"/projets/[id]
       <Tableau>
         <thead>
           <tr>
-            <Th>En francs CFA</Th>
+            <Th>En {nomDevise()}</Th>
             <Th aligne="droite">Cumul à date</Th>
             <Th aligne="droite">Situations précédentes</Th>
             <Th aligne="droite">Cette situation</Th>

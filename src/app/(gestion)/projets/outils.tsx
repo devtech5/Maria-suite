@@ -17,6 +17,7 @@ import {
 import { LIBELLE_STATUT_PROJET } from "@/modules/projets/calcul";
 import type { StatutDepense, StatutProjet } from "@/modules/projets/schema";
 import { Fenetre } from "@/components/ui/fenetre";
+import { clavierMontant, montantEnSaisie, montantSaisi } from "@/lib/saisie-montant";
 
 const PETIT = "h-9 rounded-lg px-2.5 text-xs font-semibold disabled:opacity-50";
 
@@ -257,9 +258,8 @@ export function PilotageProjet({
   membres: { userId: string; nom: string }[];
 }) {
   const op = useOperation();
-  const [enveloppe, setEnveloppe] = useState(budget === null ? "" : String(budget));
-  const [prix, setPrix] = useState(prixVente === null ? "" : String(prixVente));
-  const lire = (v: string) => (v.trim() === "" ? null : Number(v.replace(/[\s  ]/g, "")));
+  const [enveloppe, setEnveloppe] = useState(budget === null ? "" : montantEnSaisie(budget));
+  const [prix, setPrix] = useState(prixVente === null ? "" : montantEnSaisie(prixVente));
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -300,7 +300,7 @@ export function PilotageProjet({
           <input
             value={enveloppe}
             onChange={(e) => setEnveloppe(e.target.value)}
-            inputMode="numeric"
+            inputMode={clavierMontant()}
             placeholder="Sans plafond"
             className={`${CLASSE_CHAMP} chiffres h-9`}
           />
@@ -309,7 +309,7 @@ export function PilotageProjet({
             disabled={op.enCours}
             onClick={() =>
               op.lancer(() =>
-                modifierProjet(id, { budget: lire(enveloppe) }),
+                modifierProjet(id, { budget: montantSaisi(enveloppe) }),
               )
             }
             className={`${PETIT} shrink-0 border border-[var(--filet)]`}
@@ -324,14 +324,14 @@ export function PilotageProjet({
           <input
             value={prix}
             onChange={(e) => setPrix(e.target.value)}
-            inputMode="numeric"
+            inputMode={clavierMontant()}
             placeholder="Projet interne"
             className={`${CLASSE_CHAMP} chiffres h-9`}
           />
           <button
             type="button"
             disabled={op.enCours}
-            onClick={() => op.lancer(() => modifierProjet(id, { prixVente: lire(prix) }))}
+            onClick={() => op.lancer(() => modifierProjet(id, { prixVente: montantSaisi(prix) }))}
             className={`${PETIT} shrink-0 border border-[var(--filet)]`}
           >
             Fixer

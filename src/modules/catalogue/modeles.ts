@@ -147,7 +147,7 @@ export async function modifierPrixVariantesDans(
   await modeleVerrouille(tx, organizationId, modeleId);
   let modifiees = 0;
   for (const p of prix) {
-    if (!Number.isInteger(p.prixVente) || p.prixVente < 0) throw new Error("Prix en francs entiers, positifs.");
+    if (!Number.isInteger(p.prixVente) || p.prixVente < 0) throw new Error("Prix illisibles ou négatifs.");
     const r = await tx
       .update(articles)
       .set({
