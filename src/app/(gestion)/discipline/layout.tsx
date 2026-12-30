@@ -16,7 +16,7 @@ export default async function LayoutDiscipline({ children }: { children: React.R
     <>
       <SousNavigation
         entrees={[
-          { href: "/discipline", libelle: attente ? `Dossiers (${attente})` : "Dossiers" },
+          { href: "/discipline", libelle: attente ? `Dossiers · ${attente} à traiter` : "Dossiers" },
           { href: "/discipline/sanctions", libelle: "Fautes et sanctions" },
         ]}
       />

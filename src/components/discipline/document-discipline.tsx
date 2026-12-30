@@ -40,7 +40,7 @@ export function DocumentDiscipline({ identite, dossier: d, piece, cases, regleme
 
       {piece === "sanction" && d.annuleLe && <p className="mt-[5mm] border-2 border-red-700 px-[3mm] py-[2mm] text-center font-bold uppercase text-red-700">Sanction annulée le {JOUR.format(d.annuleLe)}</p>}
 
-      <div className="mt-[8mm] text-[10.5pt] leading-[1.5]">
+      <div className="mt-[5mm] text-[10pt] leading-[1.5]">
         <p>{piece === "rapport" ? "Collaborateur concerné :" : "À l'attention de"}</p>
         <p className="font-bold" translate="no">
           {civilite}
@@ -52,12 +52,15 @@ export function DocumentDiscipline({ identite, dossier: d, piece, cases, regleme
         {piece !== "rapport" && <p className="mt-[2mm] text-[9pt] italic">Remise en main propre contre décharge</p>}
       </div>
 
-      <div className="mt-[7mm] space-y-[3.5mm] text-[10.5pt] leading-[1.5]">{piece === "rapport" ? <Rapport d={d} /> : piece === "demande" ? <Demande d={d} base={base} /> : <Notification d={d} base={base} />}</div>
+      <div className="mt-[5mm] space-y-[2.5mm] text-[10pt] leading-[1.45]">{piece === "rapport" ? <Rapport d={d} /> : piece === "demande" ? <Demande d={d} base={base} /> : <Notification d={d} base={base} />}</div>
 
-      <p className="mt-[8mm] text-right text-[10.5pt]">
-        Fait à {identite.ville ?? villeEntreprise()}, le {JOUR.format(date)}
-      </p>
-      <GrilleVisas cases={cases} hauteur="34mm" />
+      {/* D'un bloc : des cases de signature seules sur une feuille ne disent plus ce qu'on signe. */}
+      <div className="break-inside-avoid">
+        <p className="mt-[5mm] text-right text-[10pt]">
+          Fait à {identite.ville ?? villeEntreprise()}, le {JOUR.format(date)}
+        </p>
+        <GrilleVisas cases={cases} hauteur="28mm" />
+      </div>
     </FeuilleA4>
   );
 }
@@ -74,7 +77,7 @@ function Rapport({ d }: { d: DossierVue }) {
   ];
   return (
     <>
-      <dl className="grid grid-cols-[48mm_1fr] gap-y-[1.5mm]">
+      <dl className="grid grid-cols-[54mm_1fr] gap-y-[1.5mm]">
         {lignes.map(([titre, valeur]) => (
           <div key={titre} className="contents">
             <dt className="font-semibold">{titre}</dt>

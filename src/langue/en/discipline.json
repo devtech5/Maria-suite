@@ -97,7 +97,7 @@
 "Dossier {} : une réclamation à traiter": "Case {}: a complaint to handle",
 "Dossier {}. Lisez-la, puis confirmez que vous en avez pris connaissance.": "Case {}. Read it, then confirm that you have read it.",
 "Dossier {}. Vous avez {} heures pour répondre, dès que vous en accusez réception.": "Case {}. You have {} hours to reply, from the moment you confirm receipt.",
-"Dossiers ({})": "Cases ({})",
+"Dossiers · {} à traiter": "Cases · {} to handle",
 "Dossiers d'un seul collaborateur.": "Cases of a single employee.",
 "Du {} au {} inclus": "From {} to {} inclusive",
 "Du {} au {}, sans salaire{}": "From {} to {}, unpaid{}",
