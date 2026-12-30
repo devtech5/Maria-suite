@@ -1,5 +1,5 @@
 {
-  "id": "d9a7d1c4-c1d9-4955-a1fa-961f334fa2f7",
+  "id": "d4c04153-b04a-4566-8519-7afe8e018e68",
   "prevId": "15a4b780-771c-4a77-b13a-09a9ae6f4af5",
   "version": "7",
   "dialect": "postgresql",
@@ -9513,43 +9513,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "statut": {
-          "name": "statut",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'brouillon'"
-        },
-        "verifie_par_user_id": {
-          "name": "verifie_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "verifie_le": {
-          "name": "verifie_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "valide_par_user_id": {
-          "name": "valide_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "valide_le": {
-          "name": "valide_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "motif_renvoi": {
-          "name": "motif_renvoi",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -9579,27 +9542,6 @@
         }
       },
       "indexes": {
-        "courriers_statut_idx": {
-          "name": "courriers_statut_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "statut",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "courriers_date_idx": {
           "name": "courriers_date_idx",
           "columns": [
@@ -9669,32 +9611,6 @@
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
-        },
-        "courriers_verifie_par_user_id_users_id_fk": {
-          "name": "courriers_verifie_par_user_id_users_id_fk",
-          "tableFrom": "courriers",
-          "tableTo": "users",
-          "columnsFrom": [
-            "verifie_par_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "courriers_valide_par_user_id_users_id_fk": {
-          "name": "courriers_valide_par_user_id_users_id_fk",
-          "tableFrom": "courriers",
-          "tableTo": "users",
-          "columnsFrom": [
-            "valide_par_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -9710,10 +9626,6 @@
       },
       "policies": {},
       "checkConstraints": {
-        "courriers_statut": {
-          "name": "courriers_statut",
-          "value": "\"courriers\".\"statut\" IN ('brouillon', 'a_verifier', 'a_valider', 'valide')"
-        },
         "courriers_police": {
           "name": "courriers_police",
           "value": "\"courriers\".\"police\" IN ('montserrat', 'arial', 'calibri', 'times', 'georgia', 'garamond')"
@@ -19465,156 +19377,6 @@
         "envois_courrier_statut": {
           "name": "envois_courrier_statut",
           "value": "\"envois_courrier\".\"statut\" IN ('envoye', 'echec')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.etapes_courrier": {
-      "name": "etapes_courrier",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "courrier_id": {
-          "name": "courrier_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "action": {
-          "name": "action",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "commentaire": {
-          "name": "commentaire",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "etapes_courrier_idx": {
-          "name": "etapes_courrier_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "courrier_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "etapes_courrier_organization_id_organizations_id_fk": {
-          "name": "etapes_courrier_organization_id_organizations_id_fk",
-          "tableFrom": "etapes_courrier",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "etapes_courrier_courrier_id_courriers_id_fk": {
-          "name": "etapes_courrier_courrier_id_courriers_id_fk",
-          "tableFrom": "etapes_courrier",
-          "tableTo": "courriers",
-          "columnsFrom": [
-            "courrier_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "etapes_courrier_user_id_users_id_fk": {
-          "name": "etapes_courrier_user_id_users_id_fk",
-          "tableFrom": "etapes_courrier",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "etapes_courrier_action": {
-          "name": "etapes_courrier_action",
-          "value": "\"etapes_courrier\".\"action\" IN ('soumettre', 'verifier', 'valider', 'renvoyer', 'corriger', 'reprendre')"
         }
       },
       "isRLSEnabled": false
@@ -38591,6 +38353,280 @@
       },
       "isRLSEnabled": false
     },
+    "public.cessions_immobilisation": {
+      "name": "cessions_immobilisation",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "plan_id": {
+          "name": "plan_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "motif": {
+          "name": "motif",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sortie_le": {
+          "name": "sortie_le",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "acquereur": {
+          "name": "acquereur",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "etat": {
+          "name": "etat",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "precision": {
+          "name": "precision",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "valeur": {
+          "name": "valeur",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cumul": {
+          "name": "cumul",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prix_conseille": {
+          "name": "prix_conseille",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prix_ht": {
+          "name": "prix_ht",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "taxe": {
+          "name": "taxe",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "statut_avant": {
+          "name": "statut_avant",
+          "type": "statut_actif",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ecriture_sortie": {
+          "name": "ecriture_sortie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ecriture_vente": {
+          "name": "ecriture_vente",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "encaissee_le": {
+          "name": "encaissee_le",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "compte_tresorerie_id": {
+          "name": "compte_tresorerie_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ecriture_encaissement": {
+          "name": "ecriture_encaissement",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "annulee_le": {
+          "name": "annulee_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motif_annulation": {
+          "name": "motif_annulation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "cessions_immobilisation_plan": {
+          "name": "cessions_immobilisation_plan",
+          "columns": [
+            {
+              "expression": "plan_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"cessions_immobilisation\".\"annulee_le\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cessions_immobilisation_organization_id_organizations_id_fk": {
+          "name": "cessions_immobilisation_organization_id_organizations_id_fk",
+          "tableFrom": "cessions_immobilisation",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "cessions_immobilisation_plan_id_plans_amortissement_id_fk": {
+          "name": "cessions_immobilisation_plan_id_plans_amortissement_id_fk",
+          "tableFrom": "cessions_immobilisation",
+          "tableTo": "plans_amortissement",
+          "columnsFrom": [
+            "plan_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "cessions_immobilisation_compte_tresorerie_id_comptes_tresorerie_id_fk": {
+          "name": "cessions_immobilisation_compte_tresorerie_id_comptes_tresorerie_id_fk",
+          "tableFrom": "cessions_immobilisation",
+          "tableTo": "comptes_tresorerie",
+          "columnsFrom": [
+            "compte_tresorerie_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "cessions_immobilisation_user_id_users_id_fk": {
+          "name": "cessions_immobilisation_user_id_users_id_fk",
+          "tableFrom": "cessions_immobilisation",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "cessions_immobilisation_numero": {
+          "name": "cessions_immobilisation_numero",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "numero"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "cessions_immobilisation_motif": {
+          "name": "cessions_immobilisation_motif",
+          "value": "\"cessions_immobilisation\".\"motif\" IN ('vente', 'rebut', 'perte')"
+        },
+        "cessions_immobilisation_etat": {
+          "name": "cessions_immobilisation_etat",
+          "value": "\"cessions_immobilisation\".\"etat\" IN ('bon', 'moyen', 'mauvais')"
+        },
+        "cessions_immobilisation_montants": {
+          "name": "cessions_immobilisation_montants",
+          "value": "\"cessions_immobilisation\".\"valeur\" > 0 AND \"cessions_immobilisation\".\"cumul\" BETWEEN 0 AND \"cessions_immobilisation\".\"valeur\" AND \"cessions_immobilisation\".\"taxe\" >= 0 AND (\"cessions_immobilisation\".\"motif\" = 'vente') = (\"cessions_immobilisation\".\"prix_ht\" > 0) AND (\"cessions_immobilisation\".\"motif\" = 'vente' OR \"cessions_immobilisation\".\"taxe\" = 0)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.dotations_amortissement": {
       "name": "dotations_amortissement",
       "schema": "",
@@ -47270,7 +47306,8 @@
         "mouvement",
         "impot",
         "affectation",
-        "amortissement"
+        "amortissement",
+        "cession"
       ]
     },
     "public.statut_ecriture": {

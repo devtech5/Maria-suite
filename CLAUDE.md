@@ -1401,8 +1401,19 @@ la différence de deux cumuls arrondis, la somme retombe donc sur la base.
 `passerDotationsDans` écrit une OD par exercice terminé (origine
 `amortissement`, pièce `AMO-AAAA`), refusée après l'impôt constaté ou la
 clôture ; une dotation passée fige le plan, sauf une sortie postérieure.
-Comptes et durées par catégorie dans `amortissements-regles.ts`. L'écriture de
-cession (81/82) reste manuelle.
+Comptes et durées par catégorie dans `amortissements-regles.ts`.
+
+**Vente et sortie** (`cessions-regles.ts` pur, `cessions.ts`, table
+`cessions_immobilisation`, numéro `CES-AAAA-NNNNN`, origine `cession`) : le
+plan s'arrête au jour dit, l'actif passe « Cédé », une OD solde brut et usure
+(le reste en 811/812), une autre constate le prix (485 contre 821/822, taxe en
+4431), l'encaissement solde 485 en une fois. La dotation de l'année de sortie
+passe avec les autres en fin d'exercice ; les années d'avant doivent être
+passées. Une sortie ne se modifie pas : elle s'annule (motif), ses écritures
+sont contrepassées à leur date. Le prix conseillé n'est PAS une règle fiscale
+(`prixPlancherBien`, `prixEtatMoyen`, `prixEtatMauvais` dans les règles) : ne
+pas le présenter comme telle. La taxe sur la vente se choisit à chaque fois :
+le régime ivoirien des biens d'occasion n'a pas été vérifié.
 
 ## Programme comptable et échéances
 

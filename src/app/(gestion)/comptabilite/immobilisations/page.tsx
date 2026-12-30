@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { FormulaireSortie, ListeSorties } from "@/components/comptabilite/cessions";
 import { FormulairePlan, GesteDotations } from "@/components/comptabilite/immobilisations";
 import { CarteIndicateur, EnTetePage, EtatVide, Pastille } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { droitsActifs } from "@/lib/droits/garde";
 import { fmt, fmtCompact, fmtDateIso, fmtEntier } from "@/lib/format";
 import { actifsSansPlan, dotationsPassees, ecartsImmobilisations, immobilisationsDe } from "@/modules/comptabilite/amortissements";
-import { CATEGORIES_IMMOBILISATION } from "@/modules/comptabilite/amortissements-regles";
+import { CATEGORIES_IMMOBILISATION, finAmortissement } from "@/modules/comptabilite/amortissements-regles";
+import { cessionsDe } from "@/modules/comptabilite/cessions";
+import { prixConseille, valeurNetteAuJour } from "@/modules/comptabilite/cessions-regles";
+import { listerComptes } from "@/modules/tresorerie/requetes";
 import { symboleCourt, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Immobilisations" };
@@ -22,7 +26,7 @@ export default async function PageImmobilisations({ searchParams }: { searchPara
   const annee = new Date().getUTCFullYear();
   const { exercice: demande } = await searchParams;
   const exercice = demande && /^20\d{2}$/.test(demande) && Number(demande) <= annee ? demande : String(annee);
-  const [biens, sansPlan, passees, droits] = await Promise.all([immobilisationsDe(org, exercice), actifsSansPlan(org), dotationsPassees(org), droitsActifs()]);
+  const [biens, sansPlan, passees, droits, sorties, tresorerie] = await Promise.all([immobilisationsDe(org, exercice), actifsSansPlan(org), dotationsPassees(org), droitsActifs(), cessionsDe(org), listerComptes(org)]);
   const ecarts = await ecartsImmobilisations(org, exercice, biens);
   const gerer = droits.has("comptabilite.ecriture.enregistrer");
   const cloturer = droits.has("comptabilite.exercice.cloturer");
@@ -31,6 +35,9 @@ export default async function PageImmobilisations({ searchParams }: { searchPara
   const cumul = auBilan.reduce((s, b) => s + b.cumul, 0);
   const dotation = biens.reduce((s, b) => s + b.dotation, 0);
   const passee = passees.find((p) => p.exercice === exercice);
+  const jour = new Date().toISOString().slice(0, 10);
+  const comptes = tresorerie.filter((c) => c.actif).map((c) => ({ id: c.id, nom: c.nom }));
+  const uses = biens.filter((b) => !b.plan.sortieLe && finAmortissement(b.plan) <= jour);
   const termine = Number(exercice) < annee;
 
   return (
@@ -84,6 +91,34 @@ export default async function PageImmobilisations({ searchParams }: { searchPara
         </div>
       )}
 
+      {uses.length > 0 && (
+        <section className="mb-7">
+          <h2 className="text-base font-semibold">Arrivés en fin d&apos;amortissement</h2>
+          <p className="mb-2 mt-0.5 text-sm text-[var(--encre-douce)]">Leur durée est écoulée : gardez-les tant qu&apos;ils servent, ou mettez-les en vente.</p>
+          <ul className={LISTE}>
+            {uses.map((b) => (
+              <li key={b.planId} className={LIGNE}>
+                <div className="min-w-0 flex-1 basis-60">
+                  <p className="text-sm font-semibold">
+                    <span className="chiffres">{b.code}</span> {b.designation}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[var(--encre-faible)]">
+                    Acheté {fmt(b.plan.valeur)} {symboleCourt()} · amorti depuis le {fmtDateIso(finAmortissement(b.plan))}
+                  </p>
+                </div>
+                <p className="chiffres text-right text-sm">
+                  <span className="block text-xs text-[var(--encre-faible)]">Prix conseillé, bon état</span>
+                  <span className="font-semibold">
+                    {fmt(prixConseille(b.plan, jour, "bon"))} {symboleCourt()}
+                  </span>
+                </p>
+                {gerer && <FormulaireSortie bien={{ planId: b.planId, nom: `${b.code} ${b.designation}`, plan: extrairePlan(b.plan) }} comptes={comptes} jour={jour} />}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
         <h2 className="text-base font-semibold">Biens amortis</h2>
         {cloturer && (passee || (termine && dotation > 0)) && <GesteDotations key={`${exercice}-${Boolean(passee)}`} exercice={exercice} passees={Boolean(passee)} montant={dotation} />}
@@ -102,6 +137,11 @@ export default async function PageImmobilisations({ searchParams }: { searchPara
                 <p className="mt-0.5 text-xs text-[var(--encre-faible)]">
                   {CATEGORIES_IMMOBILISATION[b.categorie].libelle} · {fmt(b.plan.valeur)} {symboleCourt()} · en service le {fmtDateIso(b.plan.miseEnService)} · {b.plan.dureeMois / 12 === 1 ? "1 an" : `${fmtEntier(b.plan.dureeMois / 12)} ans`}
                 </p>
+                {!b.plan.sortieLe && (
+                  <p className="mt-0.5 text-xs text-[var(--encre-douce)]">
+                    Vaut aujourd&apos;hui {fmt(valeurNetteAuJour(b.plan, jour))} {symboleCourt()} · amorti le {fmtDateIso(finAmortissement(b.plan))}
+                  </p>
+                )}
               </div>
               <dl className="chiffres grid w-full grid-cols-3 gap-4 text-right text-sm sm:w-auto sm:min-w-96">
                 {[
@@ -115,10 +155,27 @@ export default async function PageImmobilisations({ searchParams }: { searchPara
                   </div>
                 ))}
               </dl>
-              {gerer && <FormulairePlan initial={{ actifId: b.actifId, nom: `${b.code} ${b.designation}`, categorie: b.categorie, valeur: b.plan.valeur, miseEnService: b.plan.miseEnService, plan: extrairePlan(b.plan) }} />}
+              {gerer && !sorties.some((c) => c.planId === b.planId && !c.annuleeLe) && (
+                <div className="actions-ligne flex flex-wrap gap-2">
+                  <FormulairePlan initial={{ actifId: b.actifId, nom: `${b.code} ${b.designation}`, categorie: b.categorie, valeur: b.plan.valeur, miseEnService: b.plan.miseEnService, plan: extrairePlan(b.plan) }} />
+                  {!b.plan.sortieLe && <FormulaireSortie bien={{ planId: b.planId, nom: `${b.code} ${b.designation}`, plan: extrairePlan(b.plan) }} comptes={comptes} jour={jour} />}
+                </div>
+              )}
             </li>
           ))}
         </ul>
+      )}
+
+      {sorties.length > 0 && (
+        <section className="mt-7">
+          <h2 className="mb-2 text-base font-semibold">Ventes et sorties</h2>
+          <ListeSorties
+            sorties={sorties.map(({ id, numero, motif, sortieLe, acquereur, precision, valeur, cumul, prixConseille, prixHt, taxe, encaisseeLe, annuleeLe, motifAnnulation, code, designation }) => ({ id, numero, motif, sortieLe, acquereur, precision, valeur, cumul, prixConseille, prixHt, taxe, encaisseeLe, annulee: annuleeLe !== null, motifAnnulation, code, designation }))}
+            comptes={comptes}
+            jour={jour}
+            gerer={gerer}
+          />
+        </section>
       )}
 
       {sansPlan.length > 0 && (
