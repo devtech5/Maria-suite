@@ -825,6 +825,18 @@ export const DROITS = [
     description: "Attribuer un courrier arrivé à une personne et à un service, avec des instructions et un délai de réponse.",
   },
   {
+    cle: "courrier.verifier",
+    moduleKey: "courrier",
+    libelle: "Vérifier les courriers rédigés",
+    description: "Contrôler la conformité de chaque courrier écrit dans l'application, le corriger ou le renvoyer à son auteur, avant la validation de la direction. Lit les confidentiels qui lui sont soumis.",
+  },
+  {
+    cle: "courrier.valider",
+    moduleKey: "courrier",
+    libelle: "Valider les courriers rédigés",
+    description: "Donner la validation définitive d'un courrier : il ne s'imprime et ne s'envoie qu'ensuite. Peut aussi le vérifier en l'absence de qui s'en charge.",
+  },
+  {
     cle: "courrier.recevoir",
     moduleKey: "courrier",
     libelle: "Recevoir son courrier",
@@ -834,7 +846,7 @@ export const DROITS = [
     cle: "courrier.rediger",
     moduleKey: "courrier",
     libelle: "Écrire un courrier",
-    description: "Écrire ou importer un courrier sur le papier à en-tête, l'imprimer, l'envoyer, l'imputer à un département, et répondre à ceux adressés au sien. Accordé à tous les comptes.",
+    description: "Écrire ou importer un courrier sur le papier à en-tête, le soumettre, puis l'imprimer, l'envoyer ou l'imputer une fois validé, et répondre à ceux adressés à son département. Accordé à tous les comptes.",
   },
 
   // ---------------------------------------------------------- transmissions
@@ -1640,9 +1652,10 @@ export const PRESETS_ROLES = [
     // responsable informatique et communication (`DROITS_CAMERAS`).
     // Ni la validation des budgets pour la direction : c'est le geste de la PDG.
     // Ni le bilan général : la PDG et ses associés (29 décembre 2026).
+    // Ni l'examen des courriers : l'assistant(e) vérifie, la PDG valide (30 décembre 2026).
     // Ni l'agenda de la Présidente, dont certains rendez-vous sont confidentiels.
     droits: TOUS_LES_DROITS.filter(
-      (cle) => cle !== "organisation.parametres.gerer" && cle !== "budgets.direction.valider" && cle !== "planning.direction.gerer" && cle !== "bilan.consulter" && !CAMERAS.has(cle),
+      (cle) => cle !== "organisation.parametres.gerer" && cle !== "budgets.direction.valider" && cle !== "courrier.verifier" && cle !== "courrier.valider" && cle !== "planning.direction.gerer" && cle !== "bilan.consulter" && !CAMERAS.has(cle),
     ),
   },
   {

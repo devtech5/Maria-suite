@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { exigerEntreprise } from "@/lib/auth/dal";
+import { estRolePdg } from "@/lib/droits/catalogue";
 import { droitsActifs } from "@/lib/droits/garde";
 import { departementsDuCompte } from "@/modules/besoins/requetes";
 import { attenduSur } from "@/modules/documents/visas/ecran";
@@ -23,6 +24,10 @@ export const accesCourriers = cache(async () => {
     gerer: droits.has("documents.courrier.rediger"),
     consulter: droits.has("documents.consulter"),
     imputer: droits.has("courrier.imputer"),
+    // Qui valide n'a pas à déclarer conforme : il valide, même un courrier pas encore vérifié.
+    verifier: droits.has("courrier.verifier") && !droits.has("courrier.valider"),
+    valider: droits.has("courrier.valider"),
+    estPdg: estRolePdg(session.roleCle),
   };
   return { session, acteur, rediger: droits.has("courrier.rediger"), voitTout: acteur.estProprietaire || acteur.gerer || acteur.consulter || acteur.imputer };
 });

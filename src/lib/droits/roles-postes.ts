@@ -93,6 +93,7 @@ export const DROITS_ASSISTANCE: readonly Droit[] = [
   "planning.departement.valider",
   "taches.attribuer",
   "courrier.imputer",
+  "courrier.verifier",
   "projet.consulter",
   "commercial.piece.consulter",
   "consultants.consulter",
@@ -101,9 +102,12 @@ export const DROITS_ASSISTANCE: readonly Droit[] = [
 
 /**
  * La direction : les droits du gérant, et la première validation des budgets
- * des départements. La seconde reste à la comptabilité : deux regards.
+ * des départements. La seconde reste à la comptabilité : deux regards. Et la
+ * validation définitive des courriers ; « vérifier » s'y ajoute parce qu'on
+ * n'attribue qu'un rôle dont on détient tous les droits, celui de
+ * l'assistant(e) compris.
  */
-const DROITS_DIRECTION: readonly Droit[] = [...droitsDe("gerant").filter((d) => d !== "budgets.comptabilite.valider"), "budgets.direction.valider"];
+const DROITS_DIRECTION: readonly Droit[] = [...droitsDe("gerant").filter((d) => d !== "budgets.comptabilite.valider"), "budgets.direction.valider", "courrier.verifier", "courrier.valider"];
 
 export interface FamillePoste {
   cle: string;

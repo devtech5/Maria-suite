@@ -259,7 +259,7 @@ export function FormulaireCourrier({
           <input type="checkbox" name="confidentiel" checked={contenu.confidentiel ?? false} onChange={(e) => setContenu((c) => ({ ...c, confidentiel: e.target.checked }))} className="mt-0.5 size-5 shrink-0" />
           <span>
             <span className="font-semibold">Confidentiel</span>
-            <span className="block text-xs text-[var(--encre-faible)]">Seuls vous, le signataire, les destinataires et le propriétaire de l&apos;entreprise le lisent.</span>
+            <span className="block text-xs text-[var(--encre-faible)]">Seuls vous, le signataire, les destinataires, le propriétaire de l&apos;entreprise et ceux qui le vérifient et le valident le lisent.</span>
           </span>
         </label>
 
@@ -281,7 +281,8 @@ export function FormulaireCourrier({
         </div>
       </form>
 
-      <section aria-label="Aperçu de la feuille">
+      {/* La feuille s'imprime depuis la fiche, une fois validée. */}
+      <section aria-label="Aperçu de la feuille" className="print:hidden">
         <ApercuA4>
           <CourrierDocument courrier={contenu} identite={identite} />
         </ApercuA4>

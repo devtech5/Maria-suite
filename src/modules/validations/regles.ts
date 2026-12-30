@@ -93,6 +93,34 @@ export const CATEGORIES_VALIDATION: readonly CategorieValidation[] = [
     numero: "numero",
   },
   {
+    cle: "courriers-verifier",
+    titre: "Courriers à vérifier",
+    description: "Déclaré conforme, le courrier passe à la validation définitive.",
+    href: "/courriers/examen",
+    droit: "courrier.verifier",
+    table: "courriers",
+    attente: ["a_verifier"],
+    validees: ["a_valider", "valide"],
+    rejetees: [],
+    libelle: "case when confidentiel then 'Confidentiel' else objet end",
+    montant: null,
+    numero: "numero",
+  },
+  {
+    cle: "courriers-valider",
+    titre: "Courriers à valider",
+    description: "Un courrier ne s'imprime et ne s'envoie qu'une fois validé.",
+    href: "/courriers/examen",
+    droit: "courrier.valider",
+    table: "courriers",
+    attente: ["a_valider"],
+    validees: ["valide"],
+    rejetees: [],
+    libelle: "case when confidentiel then 'Confidentiel' else objet end",
+    montant: null,
+    numero: "numero",
+  },
+  {
     cle: "notes-service",
     titre: "Notes de service à valider",
     description: "Publiée, la note déclare le jour férié et prévient tout le personnel.",
@@ -226,7 +254,8 @@ export function categoriesVisibles(
   ouverte: (droit: Droit) => boolean = () => true,
 ): CategorieValidation[] {
   const accordes = new Set(droits);
-  return CATEGORIES_VALIDATION.filter((c) => accordes.has(c.droit) && ouverte(c.droit));
+  // La vérification des courriers attend l'assistant(e), pas qui les valide ensuite.
+  return CATEGORIES_VALIDATION.filter((c) => accordes.has(c.droit) && ouverte(c.droit) && !(c.cle === "courriers-verifier" && accordes.has("courrier.valider")));
 }
 
 export interface CompteCategorie {

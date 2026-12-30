@@ -4,21 +4,24 @@ import {
   enRetard,
   estDestinataire,
   gestesCourrier,
+  gestesExamen,
   objetReponse,
   peutReprendre,
   peutTraiter,
   refusImputation,
   resumeSuivi,
+  statutSoumis,
   typeImporte,
   voitCourrier,
   type ActeurCourrier,
+  type CourrierVu,
   type ImputationVue,
 } from "@/modules/courriers/regles";
 
-const compte = (x: Partial<ActeurCourrier> = {}): ActeurCourrier => ({ userId: "u", estProprietaire: false, serviceIds: [], gerer: false, consulter: false, imputer: false, ...x });
+const compte = (x: Partial<ActeurCourrier> = {}): ActeurCourrier => ({ userId: "u", estProprietaire: false, serviceIds: [], gerer: false, consulter: false, imputer: false, verifier: false, valider: false, estPdg: false, ...x });
 const imputation = (x: Partial<ImputationVue> = {}): ImputationVue => ({ serviceId: "compta", destinataireUserId: null, imputeParUserId: "auteur", statut: "impute", ...x });
-const ouvert = { auteurId: "auteur", confidentiel: false };
-const secret = { auteurId: "auteur", confidentiel: true };
+const ouvert: CourrierVu = { auteurId: "auteur", confidentiel: false, statut: "valide", importe: false };
+const secret: CourrierVu = { ...ouvert, confidentiel: true };
 
 describe("qui lit un courrier", () => {
   it("son auteur, son signataire et le département concerné ; pas les autres", () => {
@@ -46,14 +49,63 @@ describe("qui agit", () => {
   });
   it("transmis, un courrier ne se modifie ni ne se retire", () => {
     const auteur = compte({ userId: "auteur" });
-    expect(gestesCourrier(auteur, ouvert, false)).toEqual({ modifier: true, retirer: true, envoyer: true, imputer: true });
-    expect(gestesCourrier(auteur, ouvert, true)).toEqual({ modifier: false, retirer: false, envoyer: true, imputer: true });
-    expect(gestesCourrier(compte(), ouvert, false)).toEqual({ modifier: false, retirer: false, envoyer: false, imputer: false });
+    expect(gestesCourrier(auteur, { ...ouvert, statut: "brouillon" }, false)).toMatchObject({ modifier: true, retirer: true, soumettre: true });
+    expect(gestesCourrier(auteur, ouvert, true)).toEqual({ modifier: false, soumettre: false, reprendre: false, retirer: false, imprimer: true, envoyer: true, imputer: true });
+    expect(gestesCourrier(compte(), ouvert, false)).toMatchObject({ modifier: false, retirer: false, soumettre: false, reprendre: false, envoyer: false, imputer: false });
     expect(gestesCourrier(compte({ gerer: true, imputer: true }), secret, false).imputer).toBe(false);
   });
   it("une imputation reçue ne se reprend plus", () => {
     expect(peutReprendre(compte({ userId: "auteur" }), ouvert, imputation())).toBe(true);
     expect(peutReprendre(compte({ userId: "auteur" }), ouvert, imputation({ statut: "recu" }))).toBe(false);
+  });
+});
+
+describe("l'examen avant la sortie", () => {
+  const assistante = compte({ userId: "assistante", verifier: true, imputer: true });
+  const pdg = compte({ userId: "pdg", valider: true, estPdg: true });
+  const auteur = compte({ userId: "auteur" });
+
+  it("rien ne s'imprime, ne s'envoie ni ne s'impute avant la validation, pour personne", () => {
+    for (const statut of ["brouillon", "a_verifier", "a_valider"] as const)
+      for (const a of [auteur, assistante, pdg, compte({ userId: "auteur", estProprietaire: true, verifier: true, valider: true })])
+        expect(gestesCourrier(a, { ...ouvert, statut }, false)).toMatchObject({ imprimer: false, envoyer: false, imputer: false });
+  });
+  it("un courrier importé se distribue sans attendre, mais ne s'imprime ni ne s'envoie", () => {
+    expect(gestesCourrier(auteur, { ...ouvert, statut: "brouillon", importe: true }, false)).toMatchObject({ imputer: true, imprimer: false, envoyer: false });
+  });
+  it("l'assistante vérifie, la PDG valide, et la PDG supplée l'assistante absente", () => {
+    const verif = { ...ouvert, statut: "a_verifier" as const };
+    const valid = { ...ouvert, statut: "a_valider" as const };
+    expect(gestesExamen(assistante, verif)).toEqual({ verifier: true, valider: false, renvoyer: true });
+    expect(gestesExamen(assistante, valid)).toEqual({ verifier: false, valider: false, renvoyer: false });
+    expect(gestesExamen(pdg, verif)).toEqual({ verifier: false, valider: true, renvoyer: true });
+    expect(gestesExamen(pdg, valid)).toEqual({ verifier: false, valider: true, renvoyer: true });
+    expect(gestesExamen(auteur, valid)).toEqual({ verifier: false, valider: false, renvoyer: false });
+    // Tenir tous les droits ne permet pas de valider son propre courrier, sauf au propriétaire.
+    const support = compte({ userId: "auteur", verifier: true, valider: true });
+    expect(gestesExamen(support, valid).valider).toBe(false);
+    expect(gestesExamen({ ...support, estProprietaire: true }, valid).valider).toBe(true);
+  });
+  it("saute la vérification pour l'assistante ou sans assistante, et tout l'examen pour la PDG", () => {
+    expect(statutSoumis(auteur, "auteur", ["assistante"])).toBe("a_verifier");
+    expect(statutSoumis(assistante, "assistante", ["assistante"])).toBe("a_valider");
+    expect(statutSoumis(auteur, "auteur", [])).toBe("a_valider");
+    expect(statutSoumis(pdg, "pdg", ["assistante"])).toBe("valide");
+    // Le brouillon d'un autre soumis par la PDG passe comme les autres.
+    expect(statutSoumis(pdg, "auteur", ["assistante"])).toBe("a_verifier");
+  });
+  it("un confidentiel se lit pendant l'examen et par qui l'a décidé, pas avant", () => {
+    expect(voitCourrier(assistante, { ...secret, statut: "brouillon" }, [])).toBe(false);
+    expect(voitCourrier(assistante, { ...secret, statut: "a_verifier" }, [])).toBe(true);
+    expect(voitCourrier(assistante, secret, [])).toBe(false);
+    expect(voitCourrier(assistante, { ...secret, examinateurs: ["assistante", "pdg"] }, [])).toBe(true);
+  });
+  it("soumis, seul qui l'examine le corrige ; son auteur le reprend", () => {
+    const verif = { ...ouvert, statut: "a_verifier" as const };
+    expect(gestesCourrier(auteur, verif, false)).toMatchObject({ modifier: false, reprendre: true });
+    expect(gestesCourrier(assistante, verif, false)).toMatchObject({ modifier: true, reprendre: false });
+    expect(gestesCourrier(auteur, ouvert, false)).toMatchObject({ modifier: false, reprendre: true });
+    expect(gestesCourrier(auteur, ouvert, true).reprendre).toBe(false);
   });
 });
 
@@ -67,9 +119,11 @@ describe("imputation et suivi", () => {
     expect(refusImputation({ ...s, priorite: "toString" }, "2026-12-29")).toMatch(/Priorité/);
   });
   it("résume et compte les retards", () => {
-    expect(resumeSuivi([], false, false).libelle).toBe("Non transmis");
-    expect(resumeSuivi([{ statut: "traite" }, { statut: "recu" }], false, false).libelle).toBe("Traité par 1 sur 2");
-    expect(resumeSuivi([], false, true).libelle).toBe("Remis en réponse");
+    expect(resumeSuivi([], false, false, "brouillon").libelle).toBe("Brouillon");
+    expect(resumeSuivi([], false, false, "brouillon", true).libelle).toBe("À corriger");
+    expect(resumeSuivi([], false, false, "a_valider").libelle).toBe("Conforme, à valider");
+    expect(resumeSuivi([{ statut: "traite" }, { statut: "recu" }], false, false, "valide").libelle).toBe("Traité par 1 sur 2");
+    expect(resumeSuivi([], false, true, "valide").libelle).toBe("Remis en réponse");
     expect(enRetard({ statut: "recu", delaiReponse: "2026-12-28" }, "2026-12-29")).toBe(true);
     expect(enRetard({ statut: "traite", delaiReponse: "2026-12-28" }, "2026-12-29")).toBe(false);
   });

@@ -28,7 +28,7 @@ import {
 } from "@/modules/documents/courriers-calcul";
 
 import { accesCourriers, courrierLisible } from "./acces";
-import { accuserPour, consignerEnvoi, ficheDe, imputerPour, modifierPour, reorienterPour, reprendrePour, retirerPour, traiterPour, urlOriginal, voitFiche } from "./donnees";
+import { accuserPour, consignerEnvoi, examinerPour, ficheDe, imputerPour, modifierPour, PAS_VALIDE, reorienterPour, reprendreCourrierPour, reprendrePour, retirerPour, soumettrePour, traiterPour, urlOriginal, voitFiche } from "./donnees";
 import { gestesCourrier, typeImporte, type CanalEnvoi } from "./regles";
 import { parametre } from "@/lib/parametres";
 
@@ -184,6 +184,34 @@ export async function retirerCourrier(id: string): Promise<Resultat> {
   });
 }
 
+/** Soumet le courrier à l'examen : conformité, puis validation. */
+export async function soumettreCourrier(id: string): Promise<Resultat> {
+  return agir(async (a) => {
+    exigerId(id);
+    const statut = await soumettrePour(a.session.organizationId, a.acteur, id);
+    if (statut === "valide") return "Courrier validé : il peut s'imprimer et partir.";
+    return statut === "a_verifier" ? "Courrier soumis à la vérification." : "Courrier soumis à la validation.";
+  });
+}
+
+export async function examinerCourrier(id: string, geste: "verifier" | "valider" | "renvoyer", version: number, motif = ""): Promise<Resultat> {
+  return agir(async (a) => {
+    exigerId(id);
+    if (!["verifier", "valider", "renvoyer"].includes(geste) || !Number.isInteger(version)) throw new Error(INTROUVABLE);
+    const statut = await examinerPour(a.session.organizationId, a.acteur, id, { geste, version, motif: String(motif) });
+    if (statut === "valide") return "Courrier validé.";
+    return statut === "a_valider" ? "Conforme : la validation définitive est demandée." : "Renvoyé à son auteur.";
+  });
+}
+
+export async function reprendreCourrier(id: string): Promise<Resultat> {
+  return agir(async (a) => {
+    exigerId(id);
+    await reprendreCourrierPour(a.session.organizationId, a.acteur, id);
+    return "Courrier repris : corrigez-le, puis soumettez-le à nouveau.";
+  });
+}
+
 export async function imputerCourrier(id: string, d: FormData): Promise<Resultat> {
   return agir(async (a) => {
     exigerId(id);
@@ -252,6 +280,7 @@ export async function envoyerCourrier(id: string, d: FormData): Promise<Resultat
     exigerId(id);
     const l = await courrierLisible(id);
     if (!l) throw new Error(INTROUVABLE);
+    if (l.vu.statut !== "valide") throw new Error(PAS_VALIDE);
     if (!gestesCourrier(l.acteur, l.vu, l.fiche.transmis).envoyer) throw new Error("Seul son auteur envoie ce courrier.");
     const canal: CanalEnvoi = lire(d, "canal") === "whatsapp" ? "whatsapp" : "email";
     const destinataire = normaliserDestinataire(canal, lire(d, "destinataire"));
