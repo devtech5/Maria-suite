@@ -5,7 +5,7 @@ import { CourbeChiffreAffaires, Evolution, Evolutions, ProjetsEnCours, TablePole
 import { CARTE, Contenu, Lignes } from "@/components/tableaux/socle";
 import { fmtCompact, fmtDateIso } from "@/lib/format";
 import { moduleOuvert } from "@/lib/modules/garde";
-import { accesBilan } from "@/modules/bilan/acces";
+import { sessionBilan } from "@/modules/bilan/acces";
 import { bilanGeneral, exercicesDuBilan } from "@/modules/bilan/bilan";
 import { CHIFFRES_DE_TETE, commencee, DECOUPAGES, definition, enClair, lireChoix, ORDRE_DECOUPAGES, ORDRE_SECTEURS, SECTEURS, type Choix } from "@/modules/bilan/regles";
 import { valeurBilan } from "@/modules/bilan/texte";
@@ -29,7 +29,7 @@ function Choisir({ actif, href, children }: { actif: boolean; href: string; chil
 
 /** Le bilan général : l'entreprise d'un seul regard, comparée au point précédent. */
 export default async function PageBilan({ searchParams }: PageProps<"/bilan">) {
-  const { session, droits, saisir } = await accesBilan();
+  const { session, droits, saisir, regler } = await sessionBilan();
   const org = session.organizationId;
   const aujourdhui = jourLocal(new Date());
   const params = await searchParams;
@@ -52,9 +52,16 @@ export default async function PageBilan({ searchParams }: PageProps<"/bilan">) {
             {b.periode.libelle}, {enClair(b.periode)}. Comparé à la période {enClair(b.precedent)}.
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+        {regler && (
+          <Link href="/bilan/acces" className="h-cible inline-flex items-center rounded-lg border border-[var(--filet)] bg-[var(--surface)] px-3.5 text-sm font-semibold hover:text-marque-600">
+            Qui voit le bilan
+          </Link>
+        )}
         <Link href={lien({}, "/imprimer/bilan")} className="h-cible inline-flex items-center rounded-lg bg-marque-600 px-3.5 text-sm font-semibold text-white hover:bg-marque-700">
           Imprimer ou enregistrer en PDF
         </Link>
+        </div>
       </header>
 
       <div className="space-y-2">

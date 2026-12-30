@@ -9,6 +9,7 @@ import { ouvrirBaseDeTest, semerEntreprise } from "./base";
 
 /** La session que voient les actions : changée test par test. */
 const session = vi.hoisted(() => ({
+  bilanFerme: false,
   courante: { userId: "", organizationId: "", estProprietaire: false } as {
     userId: string;
     organizationId: string;
@@ -22,6 +23,7 @@ vi.mock("@/lib/droits/garde", async () => {
   const { presetRole, TOUS_LES_DROITS } = await import("@/lib/droits/catalogue");
   return {
     refusDroit: async () => null,
+    bilanFerme: async () => session.bilanFerme,
     exigerDroit: async () => session.courante,
     // Le propriétaire détient tout ; un autre compte, les droits du gérant.
     droitsDuRoleCourant: async () => new Set(session.courante.estProprietaire ? TOUS_LES_DROITS : presetRole("gerant")!.droits),
@@ -237,5 +239,53 @@ describe("menu d'un compte, entrée par entrée", () => {
     session.courante = { userId: e.proprietaireId, organizationId: e.organizationId, estProprietaire: true };
     expect((await basculerEntreeMenu(autre.gerant, "/securite", true)).ok).toBe(false);
     expect((await ficheAcces(autre.organizationId, autre.gerant))!.entreesMasquees).toEqual([]);
+  });
+});
+
+describe("nouvel accès d'un associé", () => {
+  async function preparer(proprietaire = true) {
+    const e = await semer();
+    session.courante = { userId: proprietaire ? e.proprietaireId : e.gerantId, organizationId: e.organizationId, estProprietaire: proprietaire };
+    const roleAssocie = newId();
+    await db.insert(roles).values({ id: roleAssocie, organizationId: e.organizationId, key: "associe", name: "Associé(e)", isSystem: true });
+    const demander = (champs: Record<string, string> = {}) => {
+      const donnees = new FormData();
+      const saisie = { sansFiche: "1", nom: "Associé Un", email: `associe-${roleAssocie}@maria-groupe.com`, roleId: roleAssocie, ...champs };
+      for (const [cle, valeur] of Object.entries(saisie)) donnees.set(cle, valeur);
+      return ajouterMembre({}, donnees);
+    };
+    return { ...e, demander };
+  }
+
+  it("s'ouvre sans fiche au personnel", async () => {
+    const e = await preparer();
+    const avant = await db.select().from(employees).where(eq(employees.organizationId, e.organizationId));
+    const r = await e.demander();
+    expect(r).toMatchObject({ ajoute: "Associé Un", motDePasse: expect.any(String) });
+    expect((await listerMembres(e.organizationId)).find((m) => m.nom === "Associé Un")).toMatchObject({ statut: "actif", roleNom: "Associé(e)" });
+    expect(await db.select().from(employees).where(eq(employees.organizationId, e.organizationId))).toEqual(avant);
+    // Deux fois la même adresse : un seul accès.
+    expect((await e.demander()).erreur).toMatch(/déjà un accès/);
+  });
+
+  it("n'ouvre aucun autre rôle sans fiche, ni l'adresse d'un collaborateur, ni une adresse extérieure", async () => {
+    const e = await preparer();
+    expect((await e.demander({ roleId: e.roleGerant })).erreur).toMatch(/Seul un associé/);
+    expect((await e.demander({ email: e.email })).erreur).toMatch(/Fabrice Kouakou/);
+    expect((await e.demander({ email: "associe@exemple.test" })).erreur).toBeTruthy();
+    expect((await e.demander({ nom: " " })).erreur).toMatch(/nom/);
+  });
+
+  it("se refuse à l'administrateur à qui la PDG a fermé le bilan", async () => {
+    const e = await preparer();
+    session.bilanFerme = true;
+    const refus = (await e.demander()).erreur;
+    session.bilanFerme = false;
+    expect(refus).toMatch(/La PDG vous a retiré le bilan/);
+  });
+
+  it("se refuse à un gérant, qui n'a pas le bilan", async () => {
+    const e = await preparer(false);
+    expect((await e.demander()).erreur).toMatch(/droits que vous n'avez pas/);
   });
 });

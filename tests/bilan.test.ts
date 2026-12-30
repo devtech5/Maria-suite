@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { presetRole } from "@/lib/droits/catalogue";
+import { appliquerDecisionBilan, estRolePdg, presetRole, resoudreDroits, roleVoitBilan } from "@/lib/droits/catalogue";
 import { entreesMasqueesDuRole } from "@/lib/droits/rubriques";
 import { bulletin, comparer, couverture, lireChoix, lireSaisies, moisDe, periode, plusFortes, pointPrecedent, type EntreeComparaison } from "@/modules/bilan/regles";
 import { ecartBilan, evolution } from "@/modules/bilan/texte";
@@ -118,6 +118,22 @@ describe("chiffres saisis", () => {
 });
 
 describe("accès", () => {
+  it("s'ouvre d'office à l'administrateur, à la PDG et aux associés, et à personne d'autre", () => {
+    for (const cle of ["proprietaire", "responsable_informatique", "responsable_informatique-modifie", "pdg", "associe", "associe-modifie-2"]) expect(roleVoitBilan(cle), cle).toBe(true);
+    for (const cle of ["gerant", "gerant_adjoint", "comptable", "assistante-de-la-pdg", "directeur-general", null]) expect(roleVoitBilan(cle), String(cle)).toBe(false);
+    // Coché sur un rôle composé, le droit n'ouvre rien.
+    expect(resoudreDroits({ cleRole: "assistante-de-la-pdg", estProprietaire: false, accords: ["bilan.consulter"] }).size).toBe(0);
+    expect([estRolePdg("pdg"), estRolePdg("assistante-pdg"), estRolePdg("proprietaire")]).toEqual([true, false, false]);
+  });
+  it("la décision de la PDG passe avant le rôle, propriétaire compris", () => {
+    const admin = resoudreDroits({ cleRole: "proprietaire", estProprietaire: true });
+    expect(appliquerDecisionBilan(admin, undefined, false).has("bilan.consulter")).toBe(true);
+    const sans = appliquerDecisionBilan(admin, false, false);
+    expect([sans.has("bilan.consulter"), sans.size]).toEqual([false, admin.size - 1]);
+    expect(appliquerDecisionBilan(new Set(), true, false).has("bilan.consulter")).toBe(true);
+    // Un module coupé pour l'entreprise reste coupé.
+    expect(appliquerDecisionBilan(new Set(), true, true).size).toBe(0);
+  });
   it("l'associé voit le bilan, le gérant n'en a pas le droit", () => {
     expect(presetRole("associe")?.droits).toContain("bilan.consulter");
     expect(entreesMasqueesDuRole("associe")).not.toContain("/bilan");

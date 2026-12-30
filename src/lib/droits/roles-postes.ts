@@ -82,10 +82,9 @@ export const DROITS_RECEPTION: readonly Droit[] = [
 
 /**
  * La direction : les droits du gérant, et la première validation des budgets
- * des départements. La seconde reste à la comptabilité : deux regards. Et le
- * bilan général, que le gérant n'a pas.
+ * des départements. La seconde reste à la comptabilité : deux regards.
  */
-const DROITS_DIRECTION: readonly Droit[] = [...droitsDe("gerant").filter((d) => d !== "budgets.comptabilite.valider"), "budgets.direction.valider", "bilan.consulter"];
+const DROITS_DIRECTION: readonly Droit[] = [...droitsDe("gerant").filter((d) => d !== "budgets.comptabilite.valider"), "budgets.direction.valider"];
 
 export interface FamillePoste {
   cle: string;
@@ -111,7 +110,7 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
     cle: "pdg",
     resume: "Direction générale : les droits du gérant et les caméras, tout sauf les paramètres de l'entreprise.",
     motif: /\bpdg\b/,
-    droits: [...DROITS_DIRECTION, "planning.direction.gerer", ...DROITS_CAMERAS],
+    droits: [...DROITS_DIRECTION, "bilan.consulter", "planning.direction.gerer", ...DROITS_CAMERAS],
   },
   {
     // Le responsable informatique et communication garde les caméras.
