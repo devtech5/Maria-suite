@@ -109,6 +109,8 @@ export interface FamillePoste {
   resume: string;
   /** Les mots du libellé qui y mènent, essayés dans l'ordre des familles. */
   motif: RegExp | null;
+  /** Un poste de direction : son assistant ou son adjoint administratif n'y entre pas. */
+  encadre?: boolean;
   /** Ajoutés au compte de base. */
   droits: readonly Droit[];
 }
@@ -123,10 +125,24 @@ const DROITS_ETUDES = ["projet.consulter", "projet.terrain.collecter", "calculs.
  */
 export const FAMILLES_POSTES: readonly FamillePoste[] = [
   {
+    // Demande du propriétaire, 29 décembre 2026 : l'agenda de la Présidente
+    // se tient au niveau de son assistant(e). Depuis l'organigramme du 30
+    // décembre, le poste « Assistant(e) » tout court est celui-là ; un
+    // assistant d'autre chose (« Assistant comptable ») reste au secrétariat.
+    // En tête : « Assistante de la PDG » n'est pas la PDG.
+    cle: "assistance_direction",
+    get resume() {
+      return `Assistance de direction : le secrétariat, l'agenda ${deLaDirection()}, les tâches, plannings et courriers de l'équipe ; projets et ventes en lecture.`;
+    },
+    motif: /^assistante?$|^(assistant|secretaire)e? (de |du |a )?(la )?(direction|president|presidente|pdg|dg|directeur general|directrice generale)\b(?! (d|financ|techn|commerc|admin|info|juri|logis|rh))/,
+    droits: [...droitsDe("secretaire"), ...DROITS_ASSISTANCE],
+  },
+  {
     // La PDG garde les caméras (17 décembre 2026), que le gérant n'a plus.
     cle: "pdg",
     resume: "Direction générale : les droits du gérant et les caméras, tout sauf les paramètres de l'entreprise.",
     motif: /\bpdg\b/,
+    encadre: true,
     droits: [...DROITS_DIRECTION, "bilan.consulter", "planning.direction.gerer", ...DROITS_CAMERAS],
   },
   {
@@ -134,6 +150,7 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
     cle: "informatique_communication",
     resume: "Informatique et communication : parc informatique, licences, campagnes et caméras.",
     motif: /responsable informatique/,
+    encadre: true,
     droits: [
       "parc_informatique.consulter",
       "parc_informatique.equipement.gerer",
@@ -147,26 +164,58 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
   {
     cle: "direction",
     resume: "Direction : les droits du gérant, tout sauf les paramètres de l'entreprise.",
-    motif: /\bpdg\b|\bdg\b|directeur general|president/,
+    motif: /\bpdg\b|\bdga?\b|(directeur general|directrice generale)|president/,
+    encadre: true,
     droits: DROITS_DIRECTION,
   },
   {
     cle: "finance",
     resume: "Finance : comptabilité, trésorerie, achats et paie à préparer ; approuve dépenses et bons de caisse.",
-    motif: /administratif et financier|\bdaf\b|\braf\b|directeur financier|tresorier/,
+    motif: /administrati(f|ve) et financi(er|ere)|\bdaf\b|\braf\b|(directeur|directrice|responsable) financi(er|ere)|chef comptable|tresorier/,
+    encadre: true,
     droits: [...droitsDe("comptable"), "depense.approuver", "tresorerie.bon.approuver"],
   },
   {
-    cle: "caisse",
-    resume: "Caisse : tient la caisse et décaisse les bons approuvés.",
-    motif: /caissier/,
-    droits: ["tresorerie.consulter", "tresorerie.caisse.tenir"],
+    // Les directions de la feuille du 30 décembre 2026. Chacune a les droits
+    // d'un rôle qui existe déjà ; elle n'est à part que pour son tableau de
+    // bord. Approuver une dépense ou voir les caméras se coche à la main.
+    cle: "direction_rh",
+    resume: "Direction des ressources humaines : dossiers, contrats, congés et permissions à décider, rapports du jour, paie à préparer.",
+    motif: /\bdrh\b|(directeur|directrice) (des |de )?(la )?(ressources humaines|rh\b)/,
+    encadre: true,
+    droits: droitsDe("responsable_rh"),
   },
   {
     cle: "projet",
     resume: "Projets : conduit les projets comme le chef de projet (missions, calculs, intervenants, demandes de dépense, tâches de l'équipe).",
     motif: /responsable (de |du |des )?projets?\b/,
     droits: droitsDe("chef_projet"),
+  },
+  {
+    cle: "direction_technique",
+    resume: "Direction technique : tous les projets et chantiers, études, missions, visites à relire, tâches et demandes de dépense de l'équipe.",
+    motif: /(directeur|directrice|responsable) (technique|(des |de )?(projets?|travaux|operations|exploitation|d exploitation|etudes))\b/,
+    encadre: true,
+    droits: [...droitsDe("chef_projet"), ...DROITS_ETUDES],
+  },
+  {
+    cle: "direction_informatique",
+    resume: "Systèmes d'information : parc informatique, licences et abonnements, tâches de l'équipe informatique.",
+    motif: /\b(dsi|rsi|rssi)\b|(directeur|directrice|responsable) (des |du |securite des )?(systemes? d information|informatique)/,
+    encadre: true,
+    droits: ["parc_informatique.consulter", "parc_informatique.equipement.gerer", "parc_informatique.licence.gerer", "documents.consulter", "taches.attribuer", "transmissions.emettre"],
+  },
+  {
+    cle: "logistique",
+    resume: "Logistique et moyens généraux : véhicules, matériel, parc informatique, fournitures et bons de caisse du service.",
+    motif: /(responsable|directeur|directrice|chef|chargee?|gestionnaire) .*(logistique|moyens generaux)|logisticien/,
+    droits: droitsDe("logistique"),
+  },
+  {
+    cle: "caisse",
+    resume: "Caisse : tient la caisse et décaisse les bons approuvés.",
+    motif: /caissier/,
+    droits: ["tresorerie.consulter", "tresorerie.caisse.tenir"],
   },
   {
     cle: "financement",
@@ -185,7 +234,7 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
   {
     cle: "analyse",
     resume: "Analyse financière : consulte écritures, rapports, trésorerie et pièces, sans rien saisir.",
-    motif: /analyste|financier|controleur de gestion|auditeur/,
+    motif: /analyste|financi(er|ere)|controleu(r|se) de gestion|auditeur|auditrice|^(?!assistant).*comptable/,
     droits: [
       "comptabilite.ecriture.consulter",
       "rapports.consulter",
@@ -198,7 +247,7 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
   {
     cle: "rh",
     resume: "Ressources humaines : dossiers, contrats, intervenants et pointages ; ne décide pas des congés.",
-    motif: /ressources humaines|\brh\b|paie/,
+    motif: /ressources humaines|\bd?rh\b|paie/,
     droits: [
       "personnes.consulter",
       "personnes.salarie.gerer",
@@ -223,18 +272,6 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
     droits: [...droitsDe("secretaire"), ...DROITS_RECEPTION],
   },
   {
-    // Demande du propriétaire, 29 décembre 2026 : l'agenda de la Présidente
-    // se tient au niveau de son assistant(e). Depuis l'organigramme du 30
-    // décembre, le poste « Assistant(e) » tout court est celui-là ; un
-    // assistant d'autre chose (« Assistant comptable ») reste au secrétariat.
-    cle: "assistance_direction",
-    get resume() {
-      return `Assistance de direction : le secrétariat, l'agenda ${deLaDirection()}, les tâches, plannings et courriers de l'équipe ; projets et ventes en lecture.`;
-    },
-    motif: /^assistante?$|(assistant|secretaire)e? (de |a )?(la )?(direction|president|pdg)/,
-    droits: [...droitsDe("secretaire"), ...DROITS_ASSISTANCE],
-  },
-  {
     cle: "secretariat",
     resume: "Secrétariat : accueil, courrier, planning de l'équipe en lecture, courriers officiels.",
     motif: /assistant|receptionniste|secretaire|standardiste/,
@@ -249,7 +286,7 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
   {
     cle: "securite",
     resume: "Sécurité : visiteurs, courrier et colis à l'entrée.",
-    motif: /gardien|vigile|securite/,
+    motif: /gardien|vigile|securite(?! (et|(du |au )?(travail|chantiers?)))/,
     droits: droitsDe("accueil_securite"),
   },
   {
@@ -273,7 +310,8 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
   {
     cle: "direction_commerciale",
     resume: "Direction commerciale : clients, devis et factures, prospection de l'équipe.",
-    motif: /responsable commercial|directeur commercial|chef des ventes/,
+    motif: /responsable commercial|(directeur commercial|directrice commerciale)|chef des ventes/,
+    encadre: true,
     droits: [...droitsDe("commercial"), "commercial.prospection.superviser"],
   },
   {
@@ -318,7 +356,7 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
   {
     cle: "chantier",
     resume: "Chantier : projets, calculs, pointage des intervenants, tâches de l'équipe, demandes de dépense.",
-    motif: /conducteur de travaux|chef de chantier|chef d equipe/,
+    motif: /conduct(eur|rice) (de |des )?travaux|chef de chantier|chef d equipe/,
     droits: [
       "projet.consulter",
       "projet.terrain.collecter",
@@ -343,9 +381,28 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
     droits: DROITS_ETUDES,
   },
   {
+    // Comme l'architecture d'intérieur : les droits des études, un tableau à soi.
+    cle: "architecture",
+    resume: "Architecture et bureau d'études : projets, plans transmis pour avis, notes de calcul, relevés de terrain.",
+    motif: /architecte|dessinat(eur|rice)|metreu(r|se)|genie civil|ingenieure? (structure|beton|btp)|bureau d etudes|economiste de la construction/,
+    droits: DROITS_ETUDES,
+  },
+  {
+    cle: "qhse",
+    resume: "Qualité, hygiène, sécurité et environnement : journaux de chantier, visites, réserves, transmissions.",
+    motif: /\bq?hse\b|\bqse\b|securite (du |au )?(travail|chantiers?)|environnement/,
+    droits: DROITS_ETUDES,
+  },
+  {
+    cle: "mines",
+    resume: "Mines et géologie : projets, visites de sites, relevés de terrain, transmissions.",
+    motif: /geologue|\bmin(es?|ier|iere)\b/,
+    droits: DROITS_ETUDES,
+  },
+  {
     cle: "etudes",
     resume: "Études et technique : projets, relevés de terrain, calculs chantier, transmissions.",
-    motif: /architecte|ingenieur|technicien|dessinateur|metreur|geometre|topographe|geologue|controleur|qhse|btp|travaux/,
+    motif: /ingenieur|technicien|geometre|topographe|controleu(r|se)|btp|travaux/,
     droits: DROITS_ETUDES,
   },
 ];
@@ -360,7 +417,8 @@ const FAMILLE_DE_BASE: FamillePoste = {
 
 export function familleDuPoste(libelle: string): FamillePoste {
   const mots = motsDuLibelle(libelle);
-  return FAMILLES_POSTES.find((f) => f.motif?.test(mots)) ?? FAMILLE_DE_BASE;
+  const seconde = /^(assistant|secretaire|aide|stagiaire|apprenti)/.test(mots);
+  return FAMILLES_POSTES.find((f) => !(seconde && f.encadre) && f.motif?.test(mots)) ?? FAMILLE_DE_BASE;
 }
 
 /** Le compte de base suivi de la famille, sans doublon. */

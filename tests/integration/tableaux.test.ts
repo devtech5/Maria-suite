@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactElement } from "react";
 
 import type { db as Db } from "@/db";
-import { memberships, organizations, roles, users } from "@/db/schema";
+import { and, eq } from "drizzle-orm";
+import { employees, memberships, organizations, roles, users } from "@/db/schema";
 import { newId } from "@/lib/ids";
 
 import { ouvrirBaseDeTest } from "./base";
@@ -25,6 +26,7 @@ const { bilanPlans } = await import("@/modules/tableaux/architecture");
 const { alertesDuCompte } = await import("@/modules/tableaux/alertes");
 const d = await import("@/modules/tableaux/donnees");
 const { chiffresSemaine, commerciauxSuivis, fixerObjectifsPour } = await import("@/modules/activite-commerciale/requetes");
+const { chantiersRentabilite } = await import("@/modules/comptabilite/chantiers");
 const { OBJECTIFS_DEPART } = await import("@/modules/activite-commerciale/regles");
 
 let db: typeof Db;
@@ -75,6 +77,19 @@ describe("les chiffres", () => {
     const f = await d.fluxMensuels();
     expect(f.entrees.reduce((a, b) => a + b, 0)).toBe(13_900_000);
     expect(f.sorties.reduce((a, b) => a + b, 0)).toBe(450_000);
+  });
+  it("ne montrent à un supérieur que les demandes de son équipe", async () => {
+    const sansDroit = new Set(["conges.demander"]);
+    poser(pleine, sansDroit);
+    expect(await d.demandesEnAttente()).toEqual([]);
+    const [chef] = await db.select({ id: employees.id }).from(employees).where(and(eq(employees.organizationId, pleine), eq(employees.userId, agent)));
+    await db.update(employees).set({ superieurId: chef.id }).where(and(eq(employees.organizationId, pleine), eq(employees.nom, "Agent Trois")));
+    poser(pleine, sansDroit);
+    expect((await d.demandesEnAttente()).map((x) => x.nom)).toEqual(["Agent Trois"]);
+    expect((await alertesDuCompte()).map((x) => x.id)).toContain("conges-a-decider");
+    await db.update(employees).set({ superieurId: null }).where(eq(employees.superieurId, chef.id));
+    poser(pleine, tous());
+    expect((await d.demandesEnAttente()).length).toBe(2);
   });
   it("séparent les bons avec et sans pièce", async () => {
     poser(pleine, tous());
@@ -128,6 +143,46 @@ describe("les chiffres", () => {
     expect(bilanPlans(await d.plans())).toEqual({ aTransmettre: 1, enAttente: 3, favorables: 2, observations: 1, refuses: 0, total: 7 });
     expect(await rendre("plans")).toContain("Plans des chambres");
     expect(await rendre("plans")).not.toContain("Planche d");
+  });
+  it("résument créances et dettes pour la direction financière", async () => {
+    poser(pleine, new Set(["comptabilite.ecriture.consulter"]));
+    expect(await CHIFFRES.creances()).toMatchObject({ detail: expect.stringContaining("37 %"), ton: "danger" });
+    expect(await CHIFFRES.dettes()).toMatchObject({ detail: expect.stringContaining("67 %"), ton: "danger" });
+  });
+  it("additionnent la marge des chantiers ouverts comme l'écran de rentabilité", async () => {
+    poser(pleine, new Set(["comptabilite.ecriture.consulter"]));
+    const m = await d.margesChantiers();
+    const ecran = (await chantiersRentabilite(pleine)).filter((c) => c.statut === "en_cours");
+    expect(m.liste.map((c) => c.id).sort()).toEqual(ecran.map((c) => c.id).sort());
+    expect(m.marge).toBe(ecran.reduce((x, c) => x + c.rentabilite.margeReelle, 0));
+    expect(m.marge).toBeLessThan(0);
+  });
+  it("tiennent l'agenda et le plan d'action de la direction", async () => {
+    poser(pleine, new Set(["planning.direction.gerer"]));
+    expect(await CHIFFRES.agenda_jour()).toMatchObject({ valeur: "1", detail: "1 à replacer" });
+    expect(await rendre("agenda_jour")).toContain("Visite du chantier Cocody");
+    expect(await rendre("agenda_jour")).not.toContain("Rendez-vous délogé");
+    expect(await d.suiviDirection()).toMatchObject({ faites: 1, enRetard: 1, decisionsEnAttente: 1 });
+    expect(await CHIFFRES.suivi_direction()).toMatchObject({ valeur: "50 %", detail: "1 action en retard" });
+  });
+  it("comptent visites et notes de calcul, sans le brouillon d'un autre ni la note annulée", async () => {
+    poser(pleine, new Set(["projet.consulter", "calculs.utiliser"]));
+    expect(await d.visitesChantier()).toMatchObject({ duMois: 2, aRelire: 1, relecteur: false });
+    expect(await rendre("visites_chantier")).not.toContain("Brouillon d'un autre");
+    expect((await d.notesCalcul()).map((n) => n.numero).sort()).toEqual(["Z-NC-1", "Z-NC-2"]);
+  });
+  it("mesurent l'équipe commerciale personne par personne", async () => {
+    poser(pleine, new Set(["commercial.prospection.superviser"]));
+    const { lignes } = await d.semaineParCommercial();
+    expect(lignes).toHaveLength(1);
+    expect(lignes[0].chiffres).toMatchObject({ visitesChantier: 2, rendezVous: 2, appels: 3 });
+    expect(lignes[0].taux).toBeGreaterThanOrEqual(0);
+    expect(lignes[0].taux).toBeLessThanOrEqual(100);
+  });
+  it("comptent les comptes de l'entreprise, et disent qui ne se connecte pas", async () => {
+    poser(pleine, new Set(["organisation.membre.gerer"]));
+    expect(await d.comptes()).toMatchObject({ actifs: 1, fermes: 0, vus: 0, proteges: 0, dormants: [{ nom: "Agent Un" }] });
+    expect(await d.equipeMaintenant()).toHaveLength(1);
   });
   it("rangent créances et dettes par ancienneté", async () => {
     poser(pleine, tous());

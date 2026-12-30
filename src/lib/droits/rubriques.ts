@@ -43,7 +43,7 @@ const POSTES_D_ACCUEIL = [
 ] as const;
 
 /** Le pôle BTP : projets, chantiers, études. */
-const POLE_BTP = ["chef_projet", "projet", "chantier", "etudes", "architecture_interieure"] as const;
+const POLE_BTP = ["chef_projet", "projet", "direction_technique", "chantier", "etudes", "architecture", "architecture_interieure", "qhse", "mines"] as const;
 
 export interface RubriqueReservee {
   /** Clé du secteur dans `GROUPES_MODULES`. */
@@ -81,20 +81,20 @@ export const RUBRIQUES_RESERVEES: readonly RubriqueReservee[] = [
   },
   {
     secteur: "biens",
-    categories: ["informatique", "gerant"],
+    categories: ["informatique", "direction_informatique", "gerant"],
   },
   {
     secteur: "administration",
     // Le bilan général suit son droit seul : la PDG et ses associés, pas le gérant.
     ouvertes: ["/contrats", "/bilan"],
     // Ni le responsable projet ni l'architecte (réponse du propriétaire).
-    categories: ["informatique", "gerant"],
+    categories: ["informatique", "direction_informatique", "gerant"],
   },
   {
     // Les contrats de travail restent aux RH, qui les rédigent.
     secteur: "administration",
     entrees: ["/contrats"],
-    categories: ["gerant", "responsable_rh", "rh"],
+    categories: ["gerant", "responsable_rh", "direction_rh", "rh"],
   },
   {
     secteur: "commerce",
@@ -103,7 +103,7 @@ export const RUBRIQUES_RESERVEES: readonly RubriqueReservee[] = [
   {
     secteur: "rh",
     entrees: ["/rh"],
-    categories: ["responsable_rh", "rh", "gerant"],
+    categories: ["responsable_rh", "direction_rh", "rh", "gerant"],
   },
   {
     // Les visiteurs à qui tient un accueil : la réceptionniste (feuille du

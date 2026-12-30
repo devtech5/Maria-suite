@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { PRESETS_ROLES, type Droit } from "@/lib/droits/catalogue";
+import { DROITS_DE_TOUS, PRESETS_ROLES, type Droit } from "@/lib/droits/catalogue";
 import { FAMILLES_POSTES, roleDuPoste } from "@/lib/droits/roles-postes";
 import { categorieDuRole, entreesMasqueesDuRole } from "@/lib/droits/rubriques";
-import { TOUTES_LES_ENTREES } from "@/lib/navigation";
 import { POSTES_DE_DEPART } from "@/modules/personnes/postes";
-import { blocPermis, CARTES, CARTES_MAX, CHIFFRE_DU_MODULE, composer, INDICATEURS, largeurs, part, PROFILS, profilDe, type CleCarte, type CleIndicateur } from "@/modules/tableaux/composition";
+import { blocPermis, CARTES, CARTES_MAX, composer, INDICATEURS, largeurs, part, PROFILS, profilDe, type CleCarte } from "@/modules/tableaux/composition";
 import { integration, journeeCommerciale } from "@/modules/tableaux/objectifs";
 
 const ouvert = () => true;
@@ -14,7 +13,7 @@ const acces = (droits: Iterable<string>, masquees: readonly string[] = []) => ({
 /** Tous les comptes possibles : les rôles fournis et ceux que composent les postes. */
 const COMPTES = [
   ...PRESETS_ROLES.map((r) => ({ nom: r.nom as string, cle: r.cle as string, droits: r.droits as readonly string[] })),
-  ...[...POSTES_DE_DEPART, "Réceptionniste", "PDG", "Technicien BTP", "Poste jamais vu"].flatMap((p) => {
+  ...[...POSTES_DE_DEPART, "DAF", "Directeur financier", "DRH", "Directeur technique", "DSI", "RSI", "Directeur commercial", "Responsable logistique", "Poste jamais vu"].flatMap((p) => {
     const r = roleDuPoste(p);
     return r.genre === "compose" ? [{ nom: p, cle: r.cle, droits: r.droits as readonly string[] }] : [];
   }),
@@ -61,16 +60,32 @@ describe("composition des tableaux de bord", () => {
     expect(t.indicateurs).toEqual(expect.arrayContaining(["projets", "budget_projets", "depenses_projet", "plans_en_attente", "finitions"]));
   });
 
+  it.each([
+    ["DAF", "direction_financiere"],
+    ["Directeur financier", "direction_financiere"],
+    ["DRH", "direction_rh"],
+    ["Directeur technique", "direction_technique"],
+    ["DSI", "direction_informatique"],
+    ["RSI", "direction_informatique"],
+    ["Directeur commercial", "direction_commerciale"],
+    ["Architecte", "architecture"],
+    ["Responsable QHSE", "qhse"],
+    ["Assistant(e) de direction", "assistanat"],
+    ["Technicien BTP", "technicien"],
+  ])("%s a son propre tableau, et ses droits en ouvrent les premiers blocs", (poste, profil) => {
+    const role = roleDuPoste(poste);
+    if (role.genre !== "compose") throw new Error("rôle fourni");
+    const t = composer(categorieDuRole(role.cle), { ...acces([...role.droits, ...DROITS_DE_TOUS], entreesMasqueesDuRole(role.cle)), dirige: true });
+    expect(t.profil).toBe(profil);
+    expect(t.indicateurs.slice(0, 6)).toEqual(PROFILS[t.profil].indicateurs.slice(0, 6));
+    expect(t.cartes.slice(0, 5)).toEqual(PROFILS[t.profil].cartes.slice(0, 5));
+  });
+
   it("un bloc masqué du menu ou sans droit disparaît", () => {
     const t = composer("comptable", acces(["tresorerie.consulter", "comptabilite.ecriture.consulter"], ["/tresorerie"]));
     expect(t.cartes).not.toContain("flux");
-    expect(t.indicateurs).toEqual(["tresorerie"]);
+    expect(t.indicateurs).toEqual(["tresorerie", "creances", "dettes", "marge_chantiers"]);
     expect(composer("comptable", acces([])).cartes).toEqual([]);
-  });
-
-  it("les chiffres des modules pointent sur des entrées du menu", () => {
-    for (const href of Object.keys(CHIFFRE_DU_MODULE)) expect(TOUTES_LES_ENTREES.some((e) => e.href === href), href).toBe(true);
-    for (const cle of Object.values(CHIFFRE_DU_MODULE)) expect(INDICATEURS[cle as CleIndicateur]).toBeDefined();
   });
 
   it("aucune rangée ne laisse de trou", () => {

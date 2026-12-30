@@ -113,6 +113,7 @@ export async function semerActivite(db: typeof Db, org: string, agent: string) {
     chantier: { meteo: null, intemperies: false, effectifs: [], prochaineReunion: { date: null, heure: null, lieu: "" }, avancement: [{ lot: "Peinture", prevu: 30, realise: 20, observation: "" }, { lot: "Menuiserie aluminium", prevu: null, realise: 55, observation: "" }, { lot: "Gros œuvre", prevu: 100, realise: 100, observation: "" }] },
   });
   await semerPlans(db, org, agent);
+  await semerDirection(db, org, agent, [pr1, pr2]);
   const mis = newId();
   await db.insert(t.missions).values({ ...o, id: mis, reference: "Z-M1", nature: "chantier", titre: "Relevé topographique", statut: "en_cours", echeanceLe: a(-1) });
   await db.insert(t.etapesMission).values({ ...o, missionId: mis, ordre: 1, libelle: "Implantation" });
@@ -235,4 +236,24 @@ export async function semerPlans(db: typeof Db, org: string, compte: string) {
     bt(4, "a_transmettre", "Plans des chambres", [piece("Plan des chambres")], { dateLimite: le(2) }),
     bt(5, "transmise", "Planche d'ambiance", [piece("Planche")], { mention: "information", transmiseLe: a(-1) }),
   ]);
+}
+
+/** L'agenda et le plan d'action de la direction, trois visites et deux notes de calcul. */
+export async function semerDirection(db: typeof Db, org: string, compte: string, [pr1, pr2]: readonly string[]) {
+  const o = { organizationId: org };
+  await db.insert(t.evenementsAgenda).values([
+    { ...o, titre: "Point avec la banque", debut: a(0, "00:01"), fin: a(0, "23:59"), lieu: "Siège" },
+    { ...o, titre: "Visite du chantier Cocody", genre: "visite", debut: a(2, "09:00"), fin: a(2, "10:30"), lieu: "Cocody" },
+    { ...o, titre: "Rendez-vous délogé", debut: a(1, "09:00"), fin: a(1, "10:00"), statut: "a_replacer" },
+  ]);
+  await db.insert(t.suiviDirection).values([
+    { ...o, libelle: "Relancer le bureau de contrôle", jour: le(-8), rubrique: "projets", responsableUserId: compte, echeance: le(-1), creeParUserId: compte },
+    { ...o, libelle: "Signer la convention", jour: J, rubrique: "projets", decision: false, statut: "realisee", closeLe: a(0), creeParUserId: compte },
+  ]);
+  const visite = (n: number, statut: "brouillon" | "transmis" | "valide", site: string, redigeParUserId: string | null) => ({
+    ...o, numero: statut === "brouillon" ? null : `Z-RV-${n}`, transmisLe: statut === "brouillon" ? null : a(0), reluLe: statut === "valide" ? a(0) : null, modele: "court" as const, statut, site, objet: "suivi" as never, jour: J, redigeParUserId, contenu: { presents: [], constats: [], lots: [], travaux: [], photos: [] } as never,
+  });
+  await db.insert(t.rapportsVisite).values([visite(1, "transmis", "Terrain de Bingerville", compte), visite(2, "valide", "Villa Bassam", compte), visite(3, "brouillon", "Brouillon d'un autre", null)]);
+  const note = (n: number, projetId: string, libelle: string, plus: object = {}) => ({ ...o, projetId, numero: `Z-NC-${n}`, type: "beton", libelle, saisie: {}, resultat: {}, materiaux: [], reglages: {}, reglagesVerifies: true, creeParUserId: compte, ...plus });
+  await db.insert(t.notesCalcul).values([note(1, pr1, "Dalle du premier étage"), note(2, pr2, "Semelles filantes"), note(3, pr2, "Note annulée", { annuleeLe: a(0), motifAnnulation: "Erreur de saisie" })]);
 }

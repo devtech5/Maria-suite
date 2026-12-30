@@ -5,18 +5,17 @@ import { Suspense } from "react";
 
 import Link from "next/link";
 
-import { PastilleModule } from "@/components/coque/icone-module";
 import { CARTES_RENDUES } from "@/components/tableaux/cartes";
 import { CHIFFRES } from "@/components/tableaux/chiffres";
 import { Attente, CARTE, CarteChiffre, Vide, type ChiffreCle } from "@/components/tableaux/socle";
 import { salutation } from "@/lib/bienvenue";
 import { categorieDuRole } from "@/lib/droits/rubriques";
 import { fmtEntier } from "@/lib/format";
-import { moduleOuvert, modulesOuverts } from "@/lib/modules/garde";
-import { groupesVisibles } from "@/lib/navigation";
+import { moduleOuvert } from "@/lib/modules/garde";
 import type { Gravite } from "@/lib/tableau-de-bord";
+import { equipeDe } from "@/modules/personnes/equipe";
 import { alertesDuCompte } from "@/modules/tableaux/alertes";
-import { blocPermis, CHIFFRE_DU_MODULE, composer, INDICATEURS, largeurs, type CleCarte, type CleIndicateur } from "@/modules/tableaux/composition";
+import { composer, INDICATEURS, largeurs, type CleCarte, type CleIndicateur } from "@/modules/tableaux/composition";
 import { contexte } from "@/modules/tableaux/donnees";
 import { dateLocale } from "@/lib/reglages";
 
@@ -29,7 +28,8 @@ export const metadata: Metadata = { title: "Tableau de bord" };
  * droits décident de ce qui s'affiche (`modules/tableaux/composition.ts`).
  * Un nouveau poste reçoit donc le sien sans rien régler. Chaque bloc se
  * charge à part : une lecture lente ne retient pas les autres, et une lecture
- * qui échoue ne ferme que sa carte.
+ * qui échoue ne ferme que sa carte. Pas de liste des modules ici : le menu la
+ * donne déjà (demande du propriétaire, 30 décembre 2026).
  */
 
 const LARGEUR: Record<number, string> = { 2: "xl:col-span-2", 3: "xl:col-span-3", 4: "xl:col-span-4", 5: "xl:col-span-5", 6: "xl:col-span-6" };
@@ -98,18 +98,11 @@ async function Decisions() {
   );
 }
 
-/** Le chiffre du module, sous son nom. */
-async function ChiffreModule({ cle, secours }: { cle: CleIndicateur; secours: string }) {
-  const c = await lire(cle, CHIFFRES[cle]);
-  return <>{c ? `${c.libelle} : ${c.valeur}${c.unite ? ` ${c.unite}` : ""}` : secours}</>;
-}
-
 export default async function PageTableauDeBord() {
   const { session, droits } = await contexte();
-  const acces = { droits, moduleOuvert, masquees: session.entreesMasquees };
+  const acces = { droits, moduleOuvert, masquees: session.entreesMasquees, dirige: (await equipeDe(session.organizationId, session.userId)).fiches.size > 0 };
   const tableau = composer(categorieDuRole(session.roleCle), acces);
   const colonnes = largeurs(tableau.cartes);
-  const groupes = groupesVisibles(droits, modulesOuverts(), session.entreesMasquees);
   const date = dateLocale({ weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
 
   return (
@@ -164,43 +157,6 @@ export default async function PageTableauDeBord() {
       <Suspense fallback={<Attente haute />}>
         <Decisions />
       </Suspense>
-
-      {groupes.length > 0 && (
-        <section className={CARTE}>
-          <h2 className="mb-4 text-sm font-semibold">Mes modules</h2>
-          <div className="space-y-5">
-            {groupes.map((g) => (
-              <div key={g.cle}>
-                <h3 className="mb-2 text-xs font-medium text-[var(--encre-faible)]">{g.titre}</h3>
-                <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                  {g.modules.map((m) => {
-                    const cle = CHIFFRE_DU_MODULE[m.href];
-                    return (
-                      <li key={m.href} className="min-w-0">
-                        <Link href={m.href} className="flex h-full items-center gap-3 rounded-2xl px-2 py-2 hover:bg-[var(--surface-creuse)]">
-                          <PastilleModule cle={m.icone} className="size-9 shrink-0" />
-                          <span className="min-w-0">
-                            <span className="block truncate text-sm font-medium">{m.libelle}</span>
-                            <span className="block truncate text-xs text-[var(--encre-douce)]">
-                              {cle && blocPermis(INDICATEURS[cle], acces) ? (
-                                <Suspense fallback="…">
-                                  <ChiffreModule cle={cle} secours={m.description} />
-                                </Suspense>
-                              ) : (
-                                m.description
-                              )}
-                            </span>
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

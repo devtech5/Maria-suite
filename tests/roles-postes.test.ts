@@ -91,11 +91,42 @@ describe("rôle d'un poste", () => {
       Juriste: "juridique",
       "Conducteur(trice) de travaux": "chantier",
       "Contrôleur(se) de travaux": "etudes",
-      Architecte: "etudes",
+      Architecte: "architecture",
       "Architecte d'intérieur": "architecture_interieure",
       Ménagère: "base",
       "Agent d'entretien": "base",
     });
+  });
+
+  it.each([
+    ["finance", ["DAF", "RAF", "Directeur financier", "Directrice financière", "Directrice administrative et financière", "Directeur(trice) administratif(ve) et financier(ère)", "Chef comptable", "Trésorière"]],
+    ["analyse", ["Aide-comptable", "Contrôleuse de gestion"]],
+    ["direction_rh", ["DRH", "Directeur des ressources humaines", "Directrice RH"]],
+    ["rh", ["Assistante RH", "Gestionnaire de paie", "Assistant DRH"]],
+    ["direction_technique", ["Directeur technique", "DIRECTEUR TECHNIQUE", "Directrice des travaux", "Directeur de projet", "Directeur des opérations", "Responsable technique"]],
+    ["projet", ["Responsable projet", "Responsable de projets"]],
+    ["direction_informatique", ["DSI", "RSI", "Directeur des systèmes d'information", "Responsable du système d'information", "Directrice informatique"]],
+    ["informatique_communication", ["Responsable informatique et communication"]],
+    ["direction_commerciale", ["Directeur commercial", "Directrice commerciale"]],
+    ["direction", ["DG", "Directrice générale", "Directeur général adjoint"]],
+    ["pdg", ["PDG"]],
+    ["assistance_direction", ["Assistant(e)", "Assistante de la PDG", "Assistant du directeur général", "Secrétaire de direction", "Assistante de la Présidente"]],
+    ["secretariat", ["Assistant comptable", "Assistante du DAF", "Assistante de la direction technique"]],
+    ["logistique", ["Responsable logistique", "Directeur logistique", "Chef des moyens généraux"]],
+    ["architecture", ["Architecte", "Ingénieur(e) génie civil", "Dessinatrice", "Métreur(se)"]],
+    ["qhse", ["Responsable QHSE", "Responsable sécurité chantier", "Responsable hygiène et environnement"]],
+    ["securite", ["Agent de sécurité", "Gardien"]],
+    ["mines", ["Géologue", "Ingénieur(e) des mines"]],
+    ["etudes", ["Technicien BTP", "Géomètre-topographe", "Contrôleur(se) de travaux"]],
+  ])("reconnaît les intitulés de la famille %s", (famille, postes) => {
+    expect(Object.fromEntries(postes.map((p) => [p, familleDuPoste(p).cle]))).toEqual(Object.fromEntries(postes.map((p) => [p, famille])));
+  });
+
+  it("un poste de direction n'ouvre ni les caméras, ni le bilan, ni l'approbation des dépenses hors finance", () => {
+    for (const p of ["DRH", "Directeur technique", "DSI", "RSI"]) {
+      for (const d of ["securite.visionner", "bilan.consulter", "depense.approuver", "tresorerie.bon.approuver", "organisation.membre.gerer"]) expect(droitsDuPoste(p), `${p} : ${d}`).not.toContain(d);
+    }
+    expect(droitsDuPoste("Assistante de la PDG")).not.toContain("tresorerie.consulter");
   });
 
   it("donne à tout rôle de poste le compte de base, et rien que des droits connus", () => {
@@ -132,7 +163,7 @@ describe("rôle d'un poste", () => {
 
   it("dit dans sa description ce que le rôle ouvre et où il se modifie", () => {
     const role = roleDuPoste("Architecte");
-    expect(role.genre === "compose" && role.description).toMatch(/Études et technique.*onglet Rôles/);
+    expect(role.genre === "compose" && role.description).toMatch(/Architecture et bureau d'études.*onglet Rôles/);
   });
 });
 
