@@ -939,6 +939,28 @@ personne.
 les restrictions ; il ne se propose pas à la composition d'un rôle. Suivi des
 lectures et relance (une par heure au plus) sur `/reglement/versions/[id]`.
 
+## Discipline : avertissements et sanctions
+
+`src/modules/discipline/` (règles pures dans `regles.ts`), écrans `/discipline`, tirés des articles 30 à 35 du règlement
+de novembre 2026. Un dossier `DIS-AAAA-NNNNN` porte des faits, une personne et au plus UNE sanction : rapport du
+supérieur → demande d'explications → explications ou délai écoulé → sanction motivée ou classement → recours.
+
+- **Rien n'est automatique.** Un retard, une absence ne créent ni dossier ni sanction : une personne rapporte, une autre
+  décide. Ne pas brancher le registre des présences ici.
+- **Qui** : le supérieur rapporte pour son équipe (`equipeDe`) ; `discipline.prononcer` (PDG et direction, PAS le gérant)
+  conduit et décide ; `discipline.avertir` est une délégation écrite, l'avertissement et sa seule équipe, donnée à
+  personne d'office ; `discipline.consulter` lit tout, à cocher pour les RH.
+- **La personne mise en cause n'a que sa propre place** (`estConcerne`), quels que soient ses droits : rien avant la
+  demande, jamais les témoins, la sanction proposée, l'auteur ni les pièces du rapport.
+- **Confidentiel** : cloche et journal ne portent que le numéro ; les trois lettres (`FICHES_DISCIPLINE`) sortent du
+  registre des signatures pour qui ne les a pas signées ; la page d'impression n'emploie pas `attenduSur`, et
+  ces fiches ne se réclament pas (`RECLAMEES`).
+- `refusSanction` réunit les refus : trop tôt, prescrit, délai de notification passé, durée hors échelle, CDD sans faute
+  lourde. Délais réglables (`discipline…`, groupe Personnel) ; celui de réponse est figé à l'envoi.
+- **Mise à pied** : jours de calendrier. Elle pose dans la même transaction un congé `sans_solde` avec `conges.impose`,
+  que personne ne modifie (`gestesConge`, `refuserImpose`) : seule l'annulation de la sanction le lève.
+- Un licenciement ne touche pas à la fiche du Personnel.
+
 ## Guide d'utilisation
 
 `src/modules/guide/`. Le guide de L'APPLICATION, écrit dans le code : un

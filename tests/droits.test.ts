@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   DROITS,
   DROITS_CAMERAS,
+  DROITS_DISCIPLINE,
   rolePeutVoirCameras,
   PRESETS_ROLES,
   TOUS_LES_DROITS,
@@ -49,7 +50,7 @@ describe("rôles préréglés", () => {
   it("retient l'abonnement, l'agenda de la Présidente, le bilan et les caméras au gérant, et rien d'autre", () => {
     const gerant = presetRole("gerant")!;
     const manquants = TOUS_LES_DROITS.filter((cle) => !gerant.droits.includes(cle));
-    expect([...manquants].sort()).toEqual(["bilan.consulter", "budgets.direction.valider", "organisation.parametres.gerer", "planning.direction.gerer", ...DROITS_CAMERAS].sort());
+    expect([...manquants].sort()).toEqual(["bilan.consulter", "budgets.direction.valider", ...DROITS_DISCIPLINE, "organisation.parametres.gerer", "planning.direction.gerer", ...DROITS_CAMERAS].sort());
   });
 
   it("fournit toujours un rôle de propriétaire", () => {

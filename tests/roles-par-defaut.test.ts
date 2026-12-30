@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { avecDroitsDeTous, droitConnu, DROITS_CAMERAS, DROITS_DE_TOUS, droitsHorsPortee, presetRole, PRESETS_ROLES, TOUS_LES_DROITS } from "@/lib/droits/catalogue";
+import { avecDroitsDeTous, droitConnu, DROITS_CAMERAS, DROITS_DISCIPLINE, DROITS_DE_TOUS, droitsHorsPortee, presetRole, PRESETS_ROLES, TOUS_LES_DROITS } from "@/lib/droits/catalogue";
 
 const NOUVEAUX = ["gerant_adjoint", "responsable_rh", "chef_projet", "logistique", "accueil_securite", "collaborateur"];
 const SOCLE = ["messagerie.utiliser", "meeting.participer", "contacts.consulter", "taches.consulter", "planning.utiliser", "conges.demander", "archives.consulter"];
@@ -58,7 +58,7 @@ describe("responsable informatique", () => {
   it("ne s'attribue que par qui détient tous ses droits", () => {
     const droits = presetRole("responsable_informatique")!.droits;
     const gerant = avecDroitsDeTous(new Set(presetRole("gerant")!.droits));
-    expect(droitsHorsPortee(gerant, droits).sort()).toEqual(["bilan.consulter", "budgets.direction.valider", "organisation.parametres.gerer", "planning.direction.gerer", ...DROITS_CAMERAS].sort());
+    expect(droitsHorsPortee(gerant, droits).sort()).toEqual(["bilan.consulter", "budgets.direction.valider", ...DROITS_DISCIPLINE, "organisation.parametres.gerer", "planning.direction.gerer", ...DROITS_CAMERAS].sort());
     expect(droitsHorsPortee(avecDroitsDeTous(new Set(TOUS_LES_DROITS)), droits)).toEqual([]);
     expect(droitsHorsPortee(avecDroitsDeTous(new Set(droits)), droits)).toEqual([]);
     expect(droitsHorsPortee(gerant, presetRole("magasinier")!.droits)).toEqual([]);

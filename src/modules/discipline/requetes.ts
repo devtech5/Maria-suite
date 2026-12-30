@@ -106,8 +106,7 @@ async function lire(organizationId: string, acteur: ActeurDiscipline, condition:
     .filter(({ d, salarieUserId }) => voitDossier(acteur, { ...d, salarieUserId }))
     .map(({ d, ...reste }) => {
       const concerne = estConcerne(acteur, { employeeId: d.employeeId, salarieUserId: reste.salarieUserId });
-      const { organizationId: _org, deletedAt: _supprime, congeId: _conge, ...vue } = d;
-      return { ...vue, ...reste, concerne, ...(concerne ? { temoins: null, sanctionProposee: null, signaleParNom: null } : {}) };
+      return { ...d, ...reste, concerne, ...(concerne ? { temoins: null, sanctionProposee: null, signaleParNom: null } : {}) };
     });
 }
 

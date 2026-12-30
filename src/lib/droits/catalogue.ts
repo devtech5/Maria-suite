@@ -1866,7 +1866,6 @@ export const PRESETS_ROLES = [
       "presences.consulter",
       "planning.equipe.consulter",
       "taches.rapport.suivre",
-      "discipline.consulter",
       "perdiem.consulter",
       "boite_mail.utiliser",
       "visiteurs.annoncer",
