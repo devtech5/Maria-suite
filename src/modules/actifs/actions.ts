@@ -155,7 +155,13 @@ export async function changerStatutActif(donnees: FormData): Promise<void> {
       version: sql`${actifs.version} + 1`,
     })
     .where(
-      and(isNull(actifs.deletedAt), eq(actifs.id, id), eq(actifs.organizationId, session.organizationId)),
+      and(
+        isNull(actifs.deletedAt),
+        eq(actifs.id, id),
+        eq(actifs.organizationId, session.organizationId),
+        // Un bien vendu ou sorti en comptabilité revient au parc en annulant sa sortie.
+        sql`not exists (select 1 from cessions_immobilisation c join plans_amortissement p on p.id = c.plan_id where p.actif_id = ${id} and c.annulee_le is null)`,
+      ),
     )
     .returning({ id: actifs.id, code: actifs.code });
 

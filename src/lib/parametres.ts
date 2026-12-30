@@ -60,6 +60,9 @@ export const GROUPES_PARAMETRES = {
       retardFiscalJours: p("Rappeler une échéance fiscale dépassée pendant", "jours", 30, 1, 180),
       rappelDossierJour: p("Dossier mensuel : premier rappel le", "du mois", 5, 1, 28),
       limiteDossierJour: p("Dossier mensuel : à remettre le", "du mois", 10, 1, 28),
+      prixPlancherBien: p("Prix conseillé d'un bien usé, au moins", "%", 10, 0, 50, "Part du prix d'achat, même une fois le bien amorti."),
+      prixEtatMoyen: p("Prix conseillé d'un bien en état moyen", "%", 80, 10, 100, "Part de la valeur restante."),
+      prixEtatMauvais: p("Prix conseillé d'un bien en mauvais état", "%", 50, 0, 100, "Part de la valeur restante."),
     },
   },
   personnel: {
