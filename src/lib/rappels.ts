@@ -18,6 +18,7 @@ import { rappelerConsultantsApresReponse } from "@/modules/consultants/requetes"
 import { rappelerApresReponse as rappelerSuivisClients } from "@/modules/crm/rappels";
 import { relancerSignaturesApresReponse } from "@/modules/documents/signatures/relances";
 import { annoncerApresReponse } from "@/modules/personnes/anniversaires-annonces";
+import { echangerApresReponse } from "@/modules/support/echange";
 import { creerTachesDuesApresReponse } from "@/modules/taches/recurrences";
 import { rappelerRapportsApresReponse } from "@/modules/taches/rapports";
 import { relancerApresReponse as relancerTransmissions } from "@/modules/transmissions/requetes";
@@ -56,6 +57,8 @@ export function lancerRappels(organizationId: string): void {
   // Bon de caisse décaissé sans facture ni reçu.
   relancerPreuvesApresReponse(organizationId);
   relancerSignaturesApresReponse(organizationId);
+  // Retours envoyés à l'éditeur, réponses et nouvelle version reçues.
+  echangerApresReponse(organizationId);
 }
 
 const jetonAttendu = () => createHmac("sha256", env.AUTH_SECRET).update("minuterie").digest();

@@ -198,6 +198,7 @@ const ICONES: Record<CleIcone, { teinte: Teinte; dessin: ReactNode }> = {
     teinte: T.vert,
     dessin: <>{L("M12 7v14")}{L("M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z")}</>,
   },
+  support: { teinte: T.sarcelle, dessin: <>{C(12, 12, 10)}{C(12, 12, 4)}{L("m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24")}</> },
   visiteurs: { teinte: T.indigo, dessin: <>{L("m16 11 2 2 4-4M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2")}{C(9, 7, 4)}</> },
   courrier: { teinte: T.rouge, dessin: <>{R(2, 4, 20, 16, 2)}{L("m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7")}</> },
   transmissions: {

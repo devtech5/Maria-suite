@@ -1936,6 +1936,31 @@ ce que MARIA GROUP utilise depuis l'origine.
   `ENTREPRISE_DOMAINES`, `ENTREPRISE_LANGUE` (`fr` ou `en`),
   `MARIA_ADMIN_EMAIL`, `MARIA_ADMIN_MOT_DE_PASSE`.
 
+## Support et mises à jour
+
+Demande du propriétaire (30 décembre 2026).
+
+- **Version** (`src/lib/version.ts`) : l'heure de construction, inscrite dans le
+  code au build. L'onglet compare la sienne à `/api/version`. Changer d'écran
+  charge de toute façon la nouvelle version (`deploymentId`) : le bouton
+  « Mettre à jour » ne fait que recharger. Jamais de rechargement d'office, une
+  saisie en cours serait perdue.
+- **Trois modes** (`organizations.mode_mise_a_jour`, `/entreprise/mises-a-jour`) :
+  `proposee` (départ d'un client), `automatique`, `silencieuse` (départ de
+  MARIA GROUP). « Mise à jour effectuée » vient une fois par compte
+  (`users.version_vue`), jamais à la première connexion.
+- **Support** (`src/modules/support/`) : `support.utiliser` à tous les comptes,
+  `support.traiter` pour répondre dans l'entreprise.
+- **Entre installations** : le client appelle l'éditeur
+  (`POST /api/support/echange`, clé `SUPPORT_CLE`), jamais l'inverse. Ne partent
+  que les champs de `retourTransmis` et la version : ni auteur, ni donnée
+  d'écran. En ajouter un change ce que le formulaire promet. Même identifiant
+  des deux côtés, donc un renvoi ne fait pas de doublon.
+- L'éditeur est l'installation de MARIA GROUP (`estEditeur`) ; l'onglet
+  « Clients » n'y est ouvert qu'au propriétaire. **Une installation cliente ne
+  se met pas à jour elle-même** : elle demande, l'éditeur sauvegarde et déploie.
+  Lui donner une clé de Dokploy lui donnerait la main sur tous les clients.
+
 ## Règles et intitulés réglables
 
 Demande du propriétaire (30 décembre 2026) : rien de métier en dur.

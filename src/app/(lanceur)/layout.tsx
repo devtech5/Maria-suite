@@ -2,8 +2,10 @@ import type { ReactNode } from "react";
 
 import { BandeauDemo } from "@/components/coque/bandeau-demo";
 import { SynchroTheme } from "@/components/coque/bascule-theme";
+import { MisesAJour } from "@/components/coque/mises-a-jour";
 import { VerrouInactivite } from "@/components/coque/verrou-inactivite";
 import { exigerSession } from "@/lib/auth/dal";
+import { reglages } from "@/lib/reglages";
 import { annoncerApresReponse } from "@/modules/personnes/anniversaires-annonces";
 import { pointerApresReponse } from "@/modules/presences/pointage";
 
@@ -32,6 +34,7 @@ export default async function LayoutLanceur({ children }: { children: ReactNode 
         {children}
       </div>
       <SynchroTheme theme={session.theme} />
+      <MisesAJour mode={reglages().miseAJour} versionVue={session.versionVue} />
       <VerrouInactivite
         cible="coque-lanceur"
         delaiMinutes={session.delaiVerrouillage}
