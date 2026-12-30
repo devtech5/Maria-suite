@@ -8,10 +8,8 @@ import { TableauRapport } from "@/components/rapports/tableau-rapport";
 import { CLASSE_CHAMP_COMPACT, EtatVide } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { droitsActifs } from "@/lib/droits/garde";
-import { identiteEntreprise } from "@/lib/identite";
 import { rapport } from "@/lib/rapports/registre";
 import { lirePeriode, periodesRapides, type ResultatRapport } from "@/lib/rapports/types";
-import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
 
 export async function generateMetadata({ params }: { params: Promise<{ cle: string }> }): Promise<Metadata> {
   const { cle } = await params;
@@ -57,12 +55,10 @@ export default async function PageRapport({
     erreur = message && !message.startsWith("Failed query") && message.length < 200 ? message : "Le rapport n'a pas pu être calculé.";
     if (erreur !== message) console.error(`Rapport ${cle}`, e);
   }
-  const identite = await identiteEntreprise(session.organizationId);
   const requete = situation ? `au=${periode.au}` : `du=${periode.du}&au=${periode.au}`;
 
   return (
     <div className="print:text-[10pt]">
-      <EnTeteImpression identite={identite} />
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-[var(--encre-faible)] print:hidden">
         <Link href={`/rapports?module=${definition.module}`} className="hover:underline">
           Rapports
@@ -138,7 +134,6 @@ export default async function PageRapport({
       ) : (
         <TableauRapport resultat={resultat} avecNote={false} />
       )}
-      <PiedImpression identite={identite} />
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useActionState, useState, type ReactNode } from "react";
 
+import { SalaireConvenu, type PaieDuPays } from "@/components/paie/salaire-convenu";
 import { ChoixPostes } from "@/components/personnes/choix-postes";
 import { ChoixPhoto } from "@/components/personnes/photo";
 import { SITUATIONS } from "@/components/personnes/dossier";
@@ -21,9 +22,9 @@ import {
   sexeDeCivilite,
   termeApresDuree,
 } from "@/modules/personnes/calcul";
-import { domainePrincipal, domainesTexte, motifAdressePro, symboleDevise } from "@/lib/reglages";
-import { clavierMontant } from "@/lib/saisie-montant";
+import { domainePrincipal, domainesTexte, motifAdressePro } from "@/lib/reglages";
 import { exempleTelephone } from "@/lib/pays";
+import { partsFiscalesDe } from "@/modules/paie/calcul";
 
 const CONTRATS = [
   {
@@ -442,6 +443,7 @@ export function FormulaireSalarie({
   dossier = false,
   postes,
   services,
+  paie,
 }: {
   premier?: boolean;
   /** Le rôle tient les dossiers : pièce d'identité, photo, CV et lettre se joignent dès l'embauche. */
@@ -450,10 +452,15 @@ export function FormulaireSalarie({
   postes: string[];
   /** Services déjà portés par les fiches. */
   services: string[];
+  /** Barème de l'entreprise, pour passer du net au brut et retour pendant la saisie. */
+  paie: PaieDuPays;
 }) {
   const [ouvert, setOuvert] = useState(false);
   // Changer la clé remonte le formulaire : une embauche faite, la fenêtre suivante repart à vide.
   const [generation, setGeneration] = useState(0);
+  // Tenus ici parce qu'ils font les parts fiscales, dont dépend le salaire plus bas.
+  const [situation, setSituation] = useState("");
+  const [enfants, setEnfants] = useState("0");
   const [etat, action, enCours] = useActionState<EtatSalarie, FormData>(embaucherSalarie, {});
 
   const [dernier, setDernier] = useState(etat.matricule);
@@ -462,6 +469,8 @@ export function FormulaireSalarie({
     if (etat.matricule) {
       setOuvert(false);
       setGeneration((g) => g + 1);
+      setSituation("");
+      setEnfants("0");
     }
   }
 
@@ -515,7 +524,7 @@ export function FormulaireSalarie({
                 <input name="lieuNaissance" maxLength={120} className={CLASSE_CHAMP} />
               </Champ>
               <Champ libelle="Situation familiale">
-                <select name="situationFamiliale" defaultValue="" className={CLASSE_CHAMP}>
+                <select name="situationFamiliale" value={situation} onChange={(e) => setSituation(e.target.value)} className={CLASSE_CHAMP}>
                   <option value="">—</option>
                   {Object.entries(SITUATIONS).map(([cle, libelle]) => (
                     <option key={cle} value={cle}>
@@ -525,7 +534,7 @@ export function FormulaireSalarie({
                 </select>
               </Champ>
               <Champ libelle="Enfants à charge" precision="Compte dans les parts de l'impôt sur salaire.">
-                <input name="enfantsACharge" type="number" min={0} max={30} defaultValue="0" className={`${CLASSE_CHAMP} chiffres`} />
+                <input name="enfantsACharge" type="number" min={0} max={30} value={enfants} onChange={(e) => setEnfants(e.target.value)} className={`${CLASSE_CHAMP} chiffres`} />
               </Champ>
               {dossier && <ChampPieceIdentite />}
             </Section>
@@ -582,10 +591,10 @@ export function FormulaireSalarie({
             </Section>
 
             <Section titre="Rémunération">
-              <Champ libelle={`Salaire de base mensuel (${symboleDevise()})`} precision="Facultatif. Brut mensuel ; à compléter avant la première paie.">
-                <input name="salaireBase" inputMode={clavierMontant()} placeholder="0" className={`${CLASSE_CHAMP} chiffres`} />
-              </Champ>
               <ChampsPaiement />
+              <div className="sm:col-span-2 lg:col-span-3">
+                <SalaireConvenu {...paie} partsFiscales={partsFiscalesDe(situation || null, Number(enfants) || 0)} precision="Facultatif ; à compléter avant la première paie." />
+              </div>
             </Section>
 
             <Section titre="Notes">

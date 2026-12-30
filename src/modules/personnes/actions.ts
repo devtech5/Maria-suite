@@ -12,10 +12,13 @@ import { exigerDroit, peut, refusDroit } from "@/lib/droits/garde";
 import { violeContrainte } from "@/lib/erreurs-pg";
 import { fmt } from "@/lib/format";
 import { newId } from "@/lib/ids";
+import { netConvenuPossible } from "@/lib/pays";
 import { versQuantite } from "@/lib/quantite";
 import { symboleCourt } from "@/lib/reglages";
 import { decimaleEnPoint, montantOuZero } from "@/lib/saisie-montant";
 import { resoudreTeleversements } from "@/lib/televersements";
+import { partsFiscalesDe, salaireBaseDe } from "@/modules/paie/calcul";
+import { baremeDe } from "@/modules/paie/creation";
 
 import {
   creerIntervenantDans,
@@ -115,6 +118,8 @@ const schemaSalarie = z.object({
   fin: z.string().regex(DATE_ISO, "Terme du contrat invalide.").optional(),
   numeroCnps: facultatif(30),
 
+  /** L'accord porte sur un brut ou sur un net ; `salaireBase` est le montant convenu, dans ce sens. */
+  modeSalaire: z.enum(["brut", "net"]).optional(),
   salaireBase: montant,
   paiementSalaire: z.enum(["virement", "mobile_money", "especes", "cheque"]).optional(),
   coordonneesPaiement: facultatif(60),
@@ -159,6 +164,18 @@ export async function embaucherSalarie(
   if (!choix.ok) return { erreur: "Choisissez les postes dans la liste. Un poste manquant s'ajoute dans l'onglet Postes." };
   const [poste, ...postesAutres] = choix.postes;
 
+  // Convenu en net, le brut s'en déduit : barème de l'entreprise, parts du dossier.
+  const netConvenu = valeurs.modeSalaire === "net" && valeurs.salaireBase > 0 && netConvenuPossible() ? valeurs.salaireBase : null;
+  let salaireBase = valeurs.salaireBase;
+  if (netConvenu !== null) {
+    try {
+      const { bareme } = await baremeDe(session.organizationId);
+      salaireBase = salaireBaseDe({ salaireBase, netConvenu }, bareme, partsFiscalesDe(valeurs.situationFamiliale ?? null, valeurs.enfantsACharge ?? null));
+    } catch (erreur) {
+      return { erreur: erreur instanceof Error ? erreur.message : "Salaire net illisible." };
+    }
+  }
+
   let cree: { id: string; matricule: string };
   try {
     cree = await db.transaction((tx) =>
@@ -172,7 +189,8 @@ export async function embaucherSalarie(
           contrat: valeurs.contrat,
           debut: valeurs.debut,
           fin: fin ?? null,
-          salaireBase: valeurs.salaireBase,
+          salaireBase,
+          netConvenu,
           numeroCnps: valeurs.numeroCnps ?? null,
           telephone: valeurs.telephone ?? null,
           telephoneProfessionnel: valeurs.telephoneProfessionnel ?? null,

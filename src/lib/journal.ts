@@ -119,6 +119,8 @@ const LIBELLES: Record<string, string> = {
   "lettrage.annuler": "a annulé un lettrage",
 
   "salarie.embaucher": "a embauché un collaborateur",
+  "salarie.remuneration": "a changé le salaire convenu d'un collaborateur",
+  "salarie.brut_recale": "a fait recalculer le brut d'un collaborateur payé au net convenu",
   "salarie.sortir": "a sorti un collaborateur des effectifs",
   "salarie.etat_civil": "a modifié l'état civil d'un collaborateur",
   "salarie.photo": "a changé la photo d'un collaborateur",
