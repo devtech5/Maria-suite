@@ -22,6 +22,7 @@ import type { StatutProjet } from "@/modules/projets/schema";
 import { listerTiers } from "@/modules/tiers/requetes";
 
 import { FormulaireProjet } from "./formulaire-projet";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Projets" };
 
@@ -115,7 +116,7 @@ export default async function PageProjets({ searchParams }: PageProps<"/projets"
             <CarteIndicateur
               libelle={resultatCumule >= 0 ? "Résultat à date : bénéfice" : "Résultat à date : perte"}
               valeur={`${resultatCumule < 0 ? "− " : ""}${fmtCompact(Math.abs(resultatCumule))}`}
-              unite="FCFA"
+              unite={symboleDevise()}
               ton={resultatCumule >= 0 ? "valide" : "danger"}
               precision={`Facturé moins coûts engagés, HT · ${fmtCompact(engage)} F engagés sur les projets actifs`}
             />
@@ -133,7 +134,7 @@ export default async function PageProjets({ searchParams }: PageProps<"/projets"
             <CarteIndicateur
               libelle="Demandes à approuver"
               valeur={fmtCompact(enAttente)}
-              unite="FCFA"
+              unite={symboleDevise()}
               ton={enAttente > 0 ? "alerte" : "valide"}
             />
 

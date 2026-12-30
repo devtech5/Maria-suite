@@ -12,6 +12,7 @@ import { listerSalaries } from "@/modules/personnes/requetes";
 import { dureeLisible, indicateursRh, joursEntre } from "@/modules/personnes/tableau-rh";
 import { chiffresRhDuJour } from "@/modules/personnes/tableau-rh-donnees";
 import { jourLocal } from "@/modules/presences/calcul";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Tableau de bord RH" };
 
@@ -75,7 +76,7 @@ export default async function TableauDeBordRh() {
         <CarteIndicateur libelle="Périodes d'essai en cours" valeur={fmtEntier(ind.essaisEnCours)} ton={ind.essais30 > 0 ? "alerte" : "neutre"} precision={ind.essais30 > 0 ? `${ind.essais30} se termine(nt) sous 30 jours` : undefined} />
         <CarteIndicateur libelle="Sans numéro CNPS" valeur={fmtEntier(ind.sansCnps)} ton={ind.sansCnps > 0 ? "danger" : "valide"} precision="Aucune déclaration possible sans lui" />
         {paie ? (
-          <CarteIndicateur libelle="Masse salariale de base" valeur={fmt(ind.masseSalariale)} unite="FCFA" precision="Salaires de base mensuels bruts" href="/paie" />
+          <CarteIndicateur libelle="Masse salariale de base" valeur={fmt(ind.masseSalariale)} unite={symboleDevise()} precision="Salaires de base mensuels bruts" href="/paie" />
         ) : (
           dossiers && <CarteIndicateur libelle="Contrats à signer" valeur={fmtEntier(jour.contratsASigner)} ton={jour.contratsASigner > 0 ? "alerte" : "valide"} href="/rh/contrats" />
         )}

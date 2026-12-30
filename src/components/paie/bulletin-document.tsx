@@ -10,6 +10,7 @@ import type { bulletinDetail, complementsBulletin } from "@/modules/paie/requete
 import { CIVILITES, PAIEMENTS_SALAIRE } from "@/modules/personnes/calcul";
 import { GrilleVisas, ZoneVisa } from "@/components/signatures/grille-visas";
 import type { CaseImprimee } from "@/modules/documents/visas/regles";
+import { symboleDevise } from "@/lib/reglages";
 
 type Detail = NonNullable<Awaited<ReturnType<typeof bulletinDetail>>>;
 type Complements = Awaited<ReturnType<typeof complementsBulletin>>;
@@ -271,7 +272,7 @@ export function BulletinDocument({ detail, identite, complements, visas = [] }: 
       {/* Net à payer. */}
       <div className="mt-[3mm] flex items-stretch text-white" style={{ background: couleur }}>
         <p className="flex-1 px-[3mm] py-[1mm] text-[10.5pt] font-bold uppercase">Net à payer</p>
-        <p className="chiffres border-l-2 border-white px-[3mm] py-[1mm] text-[11.5pt] font-bold">{fmt(b.net)} FCFA</p>
+        <p className="chiffres border-l-2 border-white px-[3mm] py-[1mm] text-[11.5pt] font-bold">{fmt(b.net)} {symboleDevise()}</p>
       </div>
       <p className="mt-[1mm] text-[8pt]">
         Arrêté le présent bulletin à la somme nette de : <span className="font-semibold italic">{nombreEnLettres(b.net)} francs CFA.</span>

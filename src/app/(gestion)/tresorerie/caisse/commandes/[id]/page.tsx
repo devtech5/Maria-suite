@@ -17,6 +17,7 @@ import { GrilleVisas } from "@/components/signatures/grille-visas";
 import { attenduSur, visasDeFiche } from "@/modules/documents/visas/ecran";
 import { ficheCommandeInterne } from "@/modules/documents/visas/fiches";
 import { titulairesVisas } from "@/modules/documents/visas/postes";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Bon de commande interne" };
 
@@ -165,7 +166,7 @@ export default async function ApercuCommandeInterne({ params }: PageProps<"/tres
             )}
             <p className="flex justify-end gap-[8mm] text-[12pt] font-bold tabular-nums">
               <span>Total général</span>
-              <span>{fmt(c.total)} FCFA</span>
+              <span>{fmt(c.total)} {symboleDevise()}</span>
             </p>
           </div>
           <p className="mt-[1.5mm] text-right text-[9pt] italic">Arrêté le présent bon à la somme de : {montantEnLettres(c.total)}.</p>

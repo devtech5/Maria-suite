@@ -22,6 +22,7 @@ import {
   supprimerMessage,
 } from "@/modules/messagerie/actions";
 import type { DetailConversation, MembreEchangeable, MessageAffiche, ResumeConversation } from "@/modules/messagerie/conversations";
+import { nomApplication } from "@/lib/reglages";
 
 /** Conversation ouverte : toutes les 3 secondes ; sinon la liste toutes les 15. */
 const PAS_OUVERTE_MS = 3_000;
@@ -398,7 +399,7 @@ export function Messagerie({
             <span className="flex size-20 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--discussion-accent)] shadow-sm">
               <Svg nom="discussions" className="size-10" />
             </span>
-            <p className="text-lg font-semibold">Messagerie Maria Suite</p>
+            <p className="text-lg font-semibold">Messagerie {nomApplication()}</p>
             <p className="max-w-sm text-sm text-[var(--encre-douce)]">Choisissez une discussion à gauche, ou écrivez à un collègue. Les messages restent dans l&apos;entreprise.</p>
           </div>
         ) : (

@@ -19,8 +19,9 @@ import type { EvenementAgenda } from "@/modules/planning/schema";
 import { ajouterJours, heureLocale, instantLocal, jourLocal, minutesDe } from "@/modules/presences/calcul";
 
 import { ActionsAgenda, AReplacer, ChoixTitulaire, GrilleAgenda, type EvenementAffiche } from "./composants";
+import { deLaDirection } from "@/lib/reglages";
 
-export const metadata: Metadata = { title: "Agenda de la Présidente" };
+export const generateMetadata = (): Metadata => ({ title: `Agenda ${deLaDirection()}` });
 
 /**
  * L'agenda de la Présidente, tenu par son assistant(e). Toute l'équipe le
@@ -108,7 +109,7 @@ export default async function PageAgenda({ searchParams }: PageProps<"/planning/
     <>
       <EnTeteImpression identite={identite} />
       <EnTetePage
-        titre="Agenda de la Présidente"
+        titre={`Agenda ${deLaDirection()}`}
         sousTitre={titulaire ? `${titulaire.nom}, semaine du ${titreJour(lundi)} au ${titreJour(ajouterJours(lundi, 6))}.` : `Semaine du ${titreJour(lundi)} au ${titreJour(ajouterJours(lundi, 6))}.`}
         actions={
           <div className="flex flex-wrap items-center gap-2 print:hidden">

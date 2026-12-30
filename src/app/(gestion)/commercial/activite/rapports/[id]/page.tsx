@@ -10,11 +10,12 @@ import { fmtPeriode } from "@/lib/format";
 import { accesActivite } from "@/modules/activite-commerciale/acces";
 import { CHIFFRES_VIDES, LIBELLE_STATUT_RAPPORT, OBJECTIFS_DEPART, finSemaine } from "@/modules/activite-commerciale/regles";
 import { rapportParId } from "@/modules/activite-commerciale/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Rapport commercial" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const LE = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const LE = dateLocale({ dateStyle: "long", timeStyle: "short" });
 
 export default async function PageRapport({ params }: PageProps<"/commercial/activite/rapports/[id]">) {
   const { id } = await params;

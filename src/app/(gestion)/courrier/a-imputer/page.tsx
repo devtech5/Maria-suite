@@ -8,10 +8,11 @@ import { EnTetePage, EtatVide, Pastille } from "@/components/ui/primitives";
 import { accesCourrier } from "@/modules/courrier/acces";
 import { NATURES, enRetard, natureValide } from "@/modules/courrier/regles";
 import { aujourdhuiPour, destinatairesPossibles, plisDe } from "@/modules/courrier/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Courrier à imputer" };
 
-const DATE = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "Africa/Abidjan" });
+const DATE = dateLocale({ dateStyle: "medium" });
 
 /**
  * La table de la direction : chaque pli arrivé s'impute à une personne,

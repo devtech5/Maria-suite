@@ -34,6 +34,7 @@ import {
   lienUrgenceConnu,
   paiementSalaireConnu,
 } from "@/modules/personnes/calcul";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Fiche collaborateur" };
 
@@ -141,7 +142,7 @@ export default async function PageFicheSalarie({ params }: { params: Promise<{ i
               Depuis le {date(salarie.debut)}
               {salarie.fin ? ` · jusqu'au ${date(salarie.fin)}` : ""}
             </span>
-            <span className="chiffres text-[var(--encre-douce)]">· {fmt(salarie.salaireBase)} FCFA brut</span>
+            <span className="chiffres text-[var(--encre-douce)]">· {fmt(salarie.salaireBase)} {symboleDevise()} brut</span>
           </p>
         </div>
         <ActionsFiche type="salarie" id={id} libelle={salarie.nom} peutGerer={false} peutSupprimer={supprimer} retour="/rh" />

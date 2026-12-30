@@ -7,6 +7,7 @@ import { fmt, fmtEntier } from "@/lib/format";
 import { lireFiltresListe } from "@/lib/recherche";
 import { consommationParService } from "@/modules/moyens-generaux/calcul";
 import { derniersMouvements } from "@/modules/moyens-generaux/creation";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Entrées et remises de fournitures" };
 
@@ -37,7 +38,7 @@ export default async function PageMouvementsFournitures({ searchParams }: PagePr
       ) : (
         <>
           <section className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
-            <CarteIndicateur libelle="Achats du mois" valeur={fmt(achatsDuMois)} unite="FCFA" ton="marque" />
+            <CarteIndicateur libelle="Achats du mois" valeur={fmt(achatsDuMois)} unite={symboleDevise()} ton="marque" />
             <CarteIndicateur libelle="Remises du mois" valeur={fmtEntier(remisesDuMois.length)} precision={`${fmtEntier(remisesDuMois.reduce((s, m) => s + m.quantite, 0))} unités remises`} />
             <CarteIndicateur
               libelle="Premier consommateur du mois"

@@ -424,8 +424,8 @@ export const DROITS = [
   {
     cle: "boite_mail.utiliser",
     moduleKey: "boite_mail",
-    libelle: "Utiliser sa boîte mail dans Maria Suite",
-    description: "Connecter SA propre adresse e-mail et la consulter sans quitter Maria Suite. Personne d'autre n'y accède.",
+    libelle: "Utiliser sa boîte mail dans l'application",
+    description: "Connecter SA propre adresse e-mail et la consulter sans quitter l'application. Personne d'autre n'y accède.",
   },
 
   // ----------------------------------------------------------- parc auto

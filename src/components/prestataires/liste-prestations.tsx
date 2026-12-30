@@ -5,6 +5,7 @@ import { EtatVide, Pastille, type TonPastille } from "@/components/ui/primitives
 import { fmt } from "@/lib/format";
 import { STATUTS_PRESTATION, type CompteCharge, type StatutPrestation } from "@/modules/prestataires/calcul";
 import type { PrestationAffichee } from "@/modules/prestataires/creation";
+import { dateLocale } from "@/lib/reglages";
 
 const TON: Record<StatutPrestation, TonPastille> = {
   demandee: "alerte",
@@ -14,7 +15,7 @@ const TON: Record<StatutPrestation, TonPastille> = {
   annulee: "neutre",
 };
 
-const JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ dateStyle: "medium" });
 
 /** Prestations, de la plus récente à la plus ancienne, avec leurs gestes. */
 export function ListePrestations({

@@ -2,6 +2,7 @@
 
 import { DetailErreur } from "@/components/coque/detail-erreur";
 import { useRechargementApresVersion } from "@/components/coque/rechargement-version";
+import { nomApplication } from "@/lib/reglages";
 
 /**
  * Dernier filet : la coque racine elle-même a échoué.
@@ -45,7 +46,7 @@ export default function ErreurGlobale({
         }}
       >
         <h1 style={{ fontSize: "1.25rem", fontWeight: 600, margin: 0 }}>
-          {version ? "Une nouvelle version de Maria Suite est en ligne" : "Maria Suite n\u2019a pas pu démarrer"}
+          {version ? `Une nouvelle version de ${nomApplication()} est en ligne` : `${nomApplication()} n\u2019a pas pu démarrer`}
         </h1>
 
         <p style={{ maxWidth: "52ch", fontSize: "0.875rem", opacity: 0.9 }}>

@@ -3,12 +3,14 @@
 import { useState } from "react";
 
 import { Retour, useOperation } from "@/components/ui/operations";
+import { imageMarque } from "@/lib/marque";
 import { CLASSE_CHAMP_COMPACT } from "@/components/ui/primitives";
-import { assombrir, FILIGRANE_MARQUE, LOGO_MARQUE } from "@/components/impression/entete-document";
+import { assombrir } from "@/components/impression/entete-document";
 import { LogoEntete } from "@/components/impression/logo-entete";
 import { lignesPied } from "@/lib/pied-document";
 import { montantSaisi } from "@/lib/saisie-montant";
 import { modifierIdentite } from "@/lib/identite-actions";
+import { symboleDevise } from "@/lib/reglages";
 
 interface Identite {
   nom: string;
@@ -149,10 +151,10 @@ export function FormulaireIdentite({ initial, libelles }: { initial: Identite; l
           <Champ libelle="Site internet">
             <input {...champ("siteWeb")} placeholder="www.maria-groupe.com" />
           </Champ>
-          <Champ libelle="Capital social (FCFA)" aide="Imprimé avec le registre et l'identifiant fiscal, en bas de chaque document.">
+          <Champ libelle={`Capital social (${symboleDevise()})`} aide="Imprimé avec le registre et l'identifiant fiscal, en bas de chaque document.">
             <input {...champ("capitalSocial")} inputMode="numeric" placeholder="1 000 000" />
           </Champ>
-          <Champ libelle="Valeur nominale d'une part (FCFA)" aide="Pour la note annexe 13 : le nombre de parts se déduit du capital.">
+          <Champ libelle={`Valeur nominale d'une part (${symboleDevise()})`} aide="Pour la note annexe 13 : le nombre de parts se déduit du capital.">
             <input {...champ("valeurNominalePart")} inputMode="numeric" placeholder="10 000" />
           </Champ>
           <Champ libelle="Couleur primaire" aide="Raison sociale, titre et filet de l'en-tête.">
@@ -230,9 +232,9 @@ export function FormulaireIdentite({ initial, libelles }: { initial: Identite; l
         <p className="text-xs font-semibold uppercase text-[var(--encre-faible)]">Aperçu de l&apos;en-tête</p>
         <div className="relative isolate overflow-hidden rounded-xl bg-white p-5 text-[11px] leading-snug text-black shadow">
           {/* eslint-disable-next-line @next/next/no-img-element -- SVG statique */}
-          <img src={FILIGRANE_MARQUE} alt="" aria-hidden className="pointer-events-none absolute -bottom-6 -right-10 -z-10 w-48 opacity-[0.06]" />
+          <img src={imageMarque("filigrane")} alt="" aria-hidden className="pointer-events-none absolute -bottom-6 -right-10 -z-10 w-48 opacity-[0.06]" />
           <div className="flex items-center justify-between gap-4" style={{ color: v.couleur }}>
-            <LogoEntete src={v.logo ?? LOGO_MARQUE} alt="" className="max-h-20 max-w-40 object-contain" />
+            <LogoEntete src={v.logo ?? imageMarque("logo")} alt="" className="max-h-20 max-w-40 object-contain" />
             <div className="text-right text-[10px] font-medium leading-4">
               <p className="mb-0.5 text-[12px] font-bold uppercase tracking-[0.12em]">{v.nom || "Raison sociale"}</p>
               {[[v.adresse, v.ville].filter(Boolean).join(", "), v.telephone, v.email, v.siteWeb].filter(Boolean).map((l) => (
@@ -262,7 +264,7 @@ export function FormulaireIdentite({ initial, libelles }: { initial: Identite; l
                 registre: libelles.registre,
                 identifiantFiscal: v.identifiantFiscal.trim() || null,
                 sigleFiscal: libelles.sigle,
-                capital: v.capitalSocial.trim() ? `${v.capitalSocial.trim()} FCFA` : null,
+                capital: v.capitalSocial.trim() ? `${v.capitalSocial.trim()} ${symboleDevise()}` : null,
                 regimeFiscal: v.regimeFiscal.trim() || null,
                 mentions: v.piedDePage,
                 adresse: v.adresse.trim() || null,

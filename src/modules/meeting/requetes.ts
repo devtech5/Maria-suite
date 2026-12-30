@@ -7,6 +7,7 @@ import { motsRecherche, type FiltresListe } from "@/lib/recherche";
 import { dansPeriodeSql, motsDans } from "@/lib/recherche-sql";
 
 import { present, reactionVisible, type Statut } from "./calcul";
+import { fuseauEntreprise } from "@/lib/reglages";
 
 const enDate = (v: string | Date) => (v instanceof Date ? v : new Date(v));
 const peutEtre = (v: string | Date | null) => (v ? enDate(v) : null);
@@ -272,5 +273,5 @@ export async function placeDansReunion(
 /** Fuseau de l'entreprise : les heures de réunion s'affichent et se saisissent dans celui-ci. */
 export async function fuseauDe(organizationId: string): Promise<string> {
   const [l] = await db.execute<{ timezone: string | null }>(sql`select timezone from organizations where id = ${organizationId}`);
-  return l?.timezone || "Africa/Abidjan";
+  return l?.timezone || fuseauEntreprise();
 }

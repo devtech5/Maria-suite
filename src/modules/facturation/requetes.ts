@@ -7,6 +7,7 @@ import { limiteRelanceDevis } from "@/modules/crm/regles";
 import { aujourdhuiPour } from "@/modules/reglement/requetes";
 
 import type { MoyenReglementPiece, NaturePiece, StatutPiece } from "./schema";
+import { tauxTvaDefaut } from "@/lib/reglages";
 
 const enDateIso = (valeur: unknown): string | null =>
   valeur === null || valeur === undefined
@@ -283,7 +284,7 @@ export async function optionsPiece(organizationId: string, userId?: string): Pro
       compte_vente: string;
     }>(sql`
       select a.id, a.designation, a.unite, a.prix_vente,
-             coalesce(a.taux_tva, f.taux_tva, 1800) as taux_tva,
+             coalesce(a.taux_tva, f.taux_tva, ${tauxTvaDefaut()}) as taux_tva,
              coalesce(a.compte_vente, f.compte_vente, '701') as compte_vente
       from articles a
         left join familles_article f on f.id = a.famille_id

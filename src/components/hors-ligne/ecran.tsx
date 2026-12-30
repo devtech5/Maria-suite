@@ -21,6 +21,7 @@ import { synchroniser } from "@/lib/hors-ligne/synchro";
 import { OngletChantiers } from "./chantiers";
 import { OngletVisites } from "./visites";
 import { OngletAnnuaire, OngletBons, OngletFile, OngletTaches } from "./autres";
+import { nomApplication } from "@/lib/reglages";
 
 type Onglet = "chantiers" | "visites" | "taches" | "bons" | "annuaire" | "file";
 
@@ -98,7 +99,7 @@ export function EcranHorsLigne() {
       <Cadre enLigne={enLigne}>
         <h1 className="text-lg font-bold">Pas de connexion</h1>
         <p className="mt-2 text-sm text-[var(--encre-douce)]">
-          Cet appareil n&apos;est pas encore prêt pour le travail hors ligne. Avec le réseau, connectez-vous une fois à Maria Suite : vos
+          Cet appareil n&apos;est pas encore prêt pour le travail hors ligne. Avec le réseau, connectez-vous une fois à {nomApplication()} : vos
           chantiers, tâches et contacts seront alors gardés sur l&apos;appareil, chiffrés.
         </p>
         <a href="/connexion" className={`${CLASSE_BOUTON} mt-5`}>
@@ -143,7 +144,7 @@ export function EcranHorsLigne() {
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-4 pb-10 pt-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--encre-faible)]">{inst?.compte.entreprise ?? "Maria Suite"}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--encre-faible)]">{inst?.compte.entreprise ?? nomApplication()}</p>
           <h1 className="text-xl font-bold tracking-tight">Mode hors ligne</h1>
           <p className="mt-0.5 flex items-center gap-2 text-sm text-[var(--encre-douce)]">
             <span className={`size-2.5 rounded-full ${enLigne ? "bg-valide-500" : "bg-danger-500"}`} />

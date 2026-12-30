@@ -10,6 +10,7 @@ import { fmt, fmtEntier } from "@/lib/format";
 import { correspond, dansPeriode, lireFiltresListe } from "@/lib/recherche";
 import { ETATS_CONVENTION, type EtatConvention } from "@/modules/marches/calcul";
 import { listerConventions } from "@/modules/marches/creation";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Contrats fournisseurs" };
 
@@ -61,7 +62,7 @@ export default async function PageContratsFournisseurs({ searchParams }: PagePro
         <CarteIndicateur libelle="En vigueur" valeur={fmtEntier(compte("en_vigueur"))} ton="valide" />
         <CarteIndicateur libelle="À renouveler" valeur={fmtEntier(compte("a_renouveler"))} ton="alerte" precision="Dans le délai de préavis" />
         <CarteIndicateur libelle="Expirés" valeur={fmtEntier(compte("expiree"))} ton="danger" />
-        <CarteIndicateur libelle="Montant engagé" valeur={fmt(engage)} unite="FCFA" precision="Contrats en vigueur, avenants compris" />
+        <CarteIndicateur libelle="Montant engagé" valeur={fmt(engage)} unite={symboleDevise()} precision="Contrats en vigueur, avenants compris" />
       </div>
 
       {lignes.length === 0 ? (

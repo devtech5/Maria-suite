@@ -28,6 +28,7 @@ import {
 } from "./notes";
 import { normaliserReglages, type ReglagesCalculs } from "./regles";
 import { calculsArticles, notesCalcul, notesCalculSuites, reglagesCalculs, type NoteCalcul } from "./schema";
+import { fuseauEntreprise, tauxTvaDefaut } from "@/lib/reglages";
 
 export interface EtatReglages {
   valeurs: ReglagesCalculs;
@@ -53,7 +54,7 @@ export const reglagesCalculsDe = cache(async (organizationId: string): Promise<E
     verifie: Boolean(r?.verifieLe),
     verifieLe: r?.verifieLe ?? null,
     personnalises: Boolean(r),
-    fuseau: o?.fuseau ?? "Africa/Abidjan",
+    fuseau: o?.fuseau ?? fuseauEntreprise(),
   };
 });
 
@@ -89,7 +90,7 @@ export async function enregistrerReglagesCalculsPour(organizationId: string, use
 
 async function fuseauDe(tx: Transaction | typeof db, organizationId: string): Promise<string> {
   const [o] = await tx.select({ fuseau: organizations.timezone }).from(organizations).where(eq(organizations.id, organizationId)).limit(1);
-  return o?.fuseau ?? "Africa/Abidjan";
+  return o?.fuseau ?? fuseauEntreprise();
 }
 
 async function journaliser(tx: Transaction, organizationId: string, userId: string, action: string, entityId: string, apres: Record<string, unknown>) {
@@ -400,7 +401,7 @@ export async function creerCommandeDepuisNotePour(
           designation: article.designation,
           quantite: materiau.quantite,
           prixUnitaireHt: article.prixAchat,
-          tauxTva: article.tauxArticle ?? article.tauxFamille ?? 1800,
+          tauxTva: article.tauxArticle ?? article.tauxFamille ?? tauxTvaDefaut(),
           compteAchat: article.compteArticle ?? article.compteFamille ?? "601",
         })),
       },

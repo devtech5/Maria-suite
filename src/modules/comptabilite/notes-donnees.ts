@@ -12,6 +12,7 @@ import { bulletinsPaie, periodesPaie } from "@/modules/paie/schema";
 import { employees, postes } from "@/modules/personnes/schema";
 
 import { soldesAuJour, soldesParCompte } from "./requetes";
+import { fuseauEntreprise } from "@/lib/reglages";
 
 /**
  * Collaborateurs déclarés, avec la catégorie du poste qu'ils occupent. Le
@@ -72,7 +73,7 @@ async function massesDe(organizationId: string, exercice: string): Promise<Map<s
 /** Le fuseau de l'entreprise d'abord : le jour d'un départ se compte chez elle. */
 async function collaborateursDuFuseau(organizationId: string): Promise<Collaborateur[]> {
   const [org] = await db.select({ fuseau: organizations.timezone }).from(organizations).where(eq(organizations.id, organizationId));
-  return collaborateursDe(organizationId, org?.fuseau ?? "Africa/Abidjan");
+  return collaborateursDe(organizationId, org?.fuseau ?? fuseauEntreprise());
 }
 
 /**

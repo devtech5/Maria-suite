@@ -52,6 +52,7 @@ import { SectionDqe } from "./section-dqe";
 import { SectionTableauChantier } from "./section-tableau";
 import { OngletsChantier } from "./onglets";
 import { SectionSituations } from "./situations";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Projet" };
 
@@ -449,13 +450,13 @@ export default async function PageProjet({
         <CarteIndicateur
           libelle="Budget"
           valeur={projet.budget === null ? "—" : fmtCompact(projet.budget)}
-          unite={projet.budget === null ? undefined : "FCFA"}
+          unite={projet.budget === null ? undefined : symboleDevise()}
           precision={projet.budget === null ? "Pas de plafond fixé" : undefined}
         />
         <CarteIndicateur
           libelle="Engagé"
           valeur={fmtCompact(projet.suivi.engage)}
-          unite="FCFA"
+          unite={symboleDevise()}
           ton={
             projet.suivi.reste !== null && projet.suivi.reste < 0
               ? "danger"
@@ -470,7 +471,7 @@ export default async function PageProjet({
         <CarteIndicateur
           libelle="Payé"
           valeur={fmtCompact(projet.suivi.paye)}
-          unite="FCFA"
+          unite={symboleDevise()}
           ton="valide"
         />
         <CarteIndicateur
@@ -484,7 +485,7 @@ export default async function PageProjet({
               ? "—"
               : fmt(Math.abs(projet.suivi.reste))
           }
-          unite={projet.suivi.reste === null ? undefined : "FCFA"}
+          unite={projet.suivi.reste === null ? undefined : symboleDevise()}
           ton={
             projet.suivi.reste !== null && projet.suivi.reste < 0
               ? "danger"

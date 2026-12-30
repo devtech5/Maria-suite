@@ -20,6 +20,7 @@ import {
   type GenreCharge,
 } from "@/modules/tresorerie/charges";
 import { chargesFixesDuMois, salairesDuMois } from "@/modules/tresorerie/requetes-charges";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Point des charges fixes" };
 
@@ -87,15 +88,15 @@ export default async function PageChargesFixes({ searchParams }: { searchParams:
         <CarteIndicateur
           libelle={`Charges fixes de ${libelleMois(mois)}`}
           valeur={fmt(salairesMois + totaux.duCeMois)}
-          unite="FCFA"
+          unite={symboleDevise()}
           ton="marque"
           precision={`Salaires ${fmt(salairesMois)} F · autres ${fmt(totaux.duCeMois)} F`}
         />
-        <CarteIndicateur libelle="Déjà payé" valeur={fmt(salairesPayes + totaux.payeCeMois)} unite="FCFA" ton="valide" precision="Salaires nets versés et échéances payées" />
+        <CarteIndicateur libelle="Déjà payé" valeur={fmt(salairesPayes + totaux.payeCeMois)} unite={symboleDevise()} ton="valide" precision="Salaires nets versés et échéances payées" />
         <CarteIndicateur
           libelle="Reste à payer"
           valeur={fmt(salairesRestent + totaux.resteCeMois)}
-          unite="FCFA"
+          unite={symboleDevise()}
           ton={salairesRestent + totaux.resteCeMois > 0 ? "alerte" : "neutre"}
           precision={enRetard.length ? `${fmtEntier(enRetard.length)} échéance${enRetard.length > 1 ? "s" : ""} en retard` : "Aucune échéance en retard"}
         />

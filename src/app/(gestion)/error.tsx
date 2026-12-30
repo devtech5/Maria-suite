@@ -5,6 +5,7 @@ import Link from "next/link";
 import { DetailErreur } from "@/components/coque/detail-erreur";
 import { useRechargementApresVersion } from "@/components/coque/rechargement-version";
 import { BoutonPrincipal } from "@/components/ui/primitives";
+import { nomApplication } from "@/lib/reglages";
 
 /**
  * Frontière d'erreur des écrans de gestion.
@@ -34,7 +35,7 @@ export default function ErreurGestion({
   if (version) {
     return (
       <div className="mx-auto max-w-[60ch] rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-6 text-center">
-        <h1 className="text-lg font-semibold">Une nouvelle version de Maria Suite est en ligne</h1>
+        <h1 className="text-lg font-semibold">Une nouvelle version de {nomApplication()} est en ligne</h1>
         <p className="mt-3 text-sm text-[var(--encre-douce)]">La page se recharge pour la prendre. Si rien ne se passe, rechargez-la.</p>
         <div className="mt-5 flex justify-center">
           <BoutonPrincipal onClick={() => window.location.reload()}>Recharger</BoutonPrincipal>

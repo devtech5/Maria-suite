@@ -18,6 +18,7 @@ import type { Gravite } from "@/lib/tableau-de-bord";
 import { alertesDuCompte } from "@/modules/tableaux/alertes";
 import { blocPermis, CHIFFRE_DU_MODULE, composer, INDICATEURS, largeurs, type CleCarte, type CleIndicateur } from "@/modules/tableaux/composition";
 import { contexte } from "@/modules/tableaux/donnees";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Tableau de bord" };
 
@@ -109,7 +110,7 @@ export default async function PageTableauDeBord() {
   const tableau = composer(categorieDuRole(session.roleCle), acces);
   const colonnes = largeurs(tableau.cartes);
   const groupes = groupesVisibles(droits, modulesOuverts(), session.entreesMasquees);
-  const date = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Abidjan" }).format(new Date());
+  const date = dateLocale({ weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
 
   return (
     // Fond gris bleuté sur toute la zone, cartes blanches très arrondies posées dessus.

@@ -12,6 +12,7 @@ import { correspond, lireFiltresListe } from "@/lib/recherche";
 import { formatJours, jourLocal } from "@/modules/presences/calcul";
 import { reglagesDe } from "@/modules/presences/creation";
 import { soldesConges } from "@/modules/presences/requetes";
+import { nomApplication } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Soldes de congés" };
 
@@ -91,7 +92,7 @@ export default async function PageSoldes({ searchParams }: PageProps<"/presences
         </tbody>
       </Tableau>
       <p className="mt-3 text-xs text-[var(--encre-faible)]">
-        Le décompte part de l&apos;embauche, ou de la dernière reprise de solde. Pour un collaborateur embauché avant Maria Suite, saisissez une reprise : son solde réel à une
+        Le décompte part de l&apos;embauche, ou de la dernière reprise de solde. Pour un collaborateur embauché avant {nomApplication()}, saisissez une reprise : son solde réel à une
         date.
       </p>
     </>

@@ -15,6 +15,7 @@ import { GrilleModulesRoles } from "./grille-modules-roles";
 import { ListeRoles } from "./liste-roles";
 import { Plafonds } from "./plafonds";
 import type { GroupeDroits } from "./formulaire-role";
+import { nomApplication } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Rôles" };
 
@@ -79,7 +80,7 @@ export default async function PageRoles() {
         titre="Rôles"
         sousTitre={
           composes === 0
-            ? `${roles.length} rôles fournis par Maria Suite`
+            ? `${roles.length} rôles fournis par ${nomApplication()}`
             : `${roles.length} rôles · ${composes} composé${composes > 1 ? "s" : ""} par vous`
         }
       />

@@ -12,10 +12,11 @@ import { enregistrerArrivee } from "@/modules/visiteurs/actions";
 import { LIBELLE_STATUT, STATUTS_VISITE } from "@/modules/visiteurs/regles";
 import { lireRegistreVisites } from "@/modules/visiteurs/registre";
 import { personnesVisitables } from "@/modules/visiteurs/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Registre des visiteurs" };
 
-const QUAND = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const QUAND = dateLocale({ dateStyle: "short", timeStyle: "short" });
 
 /**
  * Le registre : chaque accueil le sien, la supervision tous.

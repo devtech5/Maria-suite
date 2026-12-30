@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { CoqueAcces } from "@/components/coque/coque-acces";
 import { exigerSession } from "@/lib/auth/dal";
 import { FormulaireDeconnexion } from "@/components/coque/deconnexion";
+import { reglages } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Accès non ouvert" };
 
@@ -21,7 +22,7 @@ export default async function PageSansAcces() {
   return (
     <CoqueAcces titre="Accès non ouvert" sousTitre="Votre compte n'a pas d'accès ouvert.">
       <p className="text-center text-sm text-[var(--encre-douce)] lg:text-left">
-        Demandez à l&apos;administrateur de MARIA GROUP SARL de vous rattacher
+        Demandez à l&apos;administrateur de {reglages().raisonSociale} de vous rattacher
         à l&apos;entreprise et de vous attribuer un rôle.
       </p>
       <FormulaireDeconnexion

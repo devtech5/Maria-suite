@@ -23,6 +23,7 @@ import { listerTiers } from "@/modules/tiers/requetes";
 import { correspond, Recherche } from "@/components/ui/recherche";
 
 import { FormulaireArticle } from "./formulaire-article";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Articles" };
 
@@ -108,7 +109,7 @@ export default async function PageArticles({
                     catalogue.length,
                 ),
               )}
-              unite="FCFA"
+              unite={symboleDevise()}
             />
             <CarteIndicateur
               libelle="Marge brute moyenne"

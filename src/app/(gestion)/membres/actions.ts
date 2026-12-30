@@ -17,7 +17,7 @@ import {
   users,
 } from "@/db/schema";
 import { exigerEntreprise } from "@/lib/auth/dal";
-import { MOTIF_ADRESSE_REFUSEE, adresseAutorisee, normaliserEmail } from "@/lib/auth/identifiants";
+import { motifAdresseRefusee, adresseAutorisee, normaliserEmail } from "@/lib/auth/identifiants";
 import { collaborateursSansAcces, compteExclusifA, rattachementDe } from "@/lib/auth/membres";
 import { genererMotDePasseProvisoire, hacherMotDePasse } from "@/lib/auth/mot-de-passe";
 import { droitsDuRoleId } from "@/lib/auth/roles";
@@ -86,7 +86,7 @@ export async function ajouterMembre(
 
   const email = normaliserEmail(analyse.data.email);
   if (!email) return { erreur: "Adresse e-mail invalide." };
-  if (!adresseAutorisee(email)) return { erreur: MOTIF_ADRESSE_REFUSEE };
+  if (!adresseAutorisee(email)) return { erreur: motifAdresseRefusee() };
 
   // La personne vient du personnel, jamais d'un nom saisi : son compte se
   // rattache à sa fiche, et c'est ce lien qui lui ouvre son espace. La fiche

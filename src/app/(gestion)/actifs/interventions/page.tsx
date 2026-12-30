@@ -21,6 +21,7 @@ import {
   FormulaireIntervention,
   type OptionActif,
 } from "@/components/actifs/formulaire-intervention";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Interventions" };
 
@@ -108,13 +109,13 @@ export default async function PageInterventions({ searchParams }: PageProps<"/ac
             <CarteIndicateur
               libelle="Charge d'entretien"
               valeur={fmtCompact(coutInterne)}
-              unite="FCFA"
+              unite={symboleDevise()}
               precision="Actifs de l'entreprise"
             />
             <CarteIndicateur
               libelle="À facturer"
               valeur={fmtCompact(produitFacturable)}
-              unite="FCFA"
+              unite={symboleDevise()}
               ton={produitFacturable > 0 ? "marque" : "neutre"}
               precision="Travaux sur actifs de clients"
             />

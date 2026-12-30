@@ -7,6 +7,7 @@ import { fmt, fmtDateIso, fmtTauxBp } from "@/lib/format";
 import { formaterQuantite, type CodeUnite } from "@/lib/quantite";
 import { resteDu, totaliserPiece } from "@/modules/facturation/calcul";
 import { detailsPieces, listerPieces } from "@/modules/facturation/requetes";
+import { symboleDevise } from "@/lib/reglages";
 
 const TITRE = { devis: "Devis", facture: "Facture", avoir: "Avoir" } as const;
 
@@ -125,7 +126,7 @@ export async function DocumentPiece({ organizationId, pieceId: id }: { organizat
       ))}
       <div className="flex justify-between border-t border-black/40 pt-1 text-base font-bold">
         <dt>Total TTC</dt>
-        <dd>{fmt(piece.totalTtc)} FCFA</dd>
+        <dd>{fmt(piece.totalTtc)} {symboleDevise()}</dd>
       </div>
       {deductions > 0 && (
         <>
@@ -143,7 +144,7 @@ export async function DocumentPiece({ organizationId, pieceId: id }: { organizat
           )}
           <div className="flex justify-between border-t border-black/40 pt-1 text-base font-bold">
             <dt>Net à payer</dt>
-            <dd>{fmt(piece.netAPayer)} FCFA</dd>
+            <dd>{fmt(piece.netAPayer)} {symboleDevise()}</dd>
           </div>
         </>
       )}
@@ -155,7 +156,7 @@ export async function DocumentPiece({ organizationId, pieceId: id }: { organizat
           </div>
           <div className="flex justify-between font-semibold">
             <dt>Reste à payer</dt>
-            <dd>{fmt(reste)} FCFA</dd>
+            <dd>{fmt(reste)} {symboleDevise()}</dd>
           </div>
         </>
       )}

@@ -6,6 +6,7 @@ import { newId } from "@/lib/ids";
 import type { CodeUnite } from "@/lib/quantite";
 import { prochainNumero, type Transaction } from "@/lib/sequences";
 import { articles, famillesArticle } from "./schema";
+import { tauxTvaDefaut } from "@/lib/reglages";
 
 export interface NouvelArticle {
   designation: string;
@@ -51,7 +52,7 @@ export async function creerFamilleDans(
     nom: donnees.nom,
     compteVente: donnees.compteVente ?? "701",
     compteAchat: donnees.compteAchat ?? "601",
-    tauxTva: donnees.tauxTva ?? 1800,
+    tauxTva: donnees.tauxTva ?? tauxTvaDefaut(),
     ordre: donnees.ordre ?? 0,
   });
 

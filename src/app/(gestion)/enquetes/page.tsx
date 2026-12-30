@@ -10,10 +10,11 @@ import { divideMoney } from "@/lib/money";
 import { LIBELLE_STATUT, TON_STATUT, tonSatisfaction } from "@/modules/enquetes/affichage";
 import { listerEnquetes } from "@/modules/enquetes/requetes";
 import { listerProjets } from "@/modules/projets/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Enquêtes" };
 
-const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ day: "numeric", month: "short" });
 
 /** Les enquêtes de l'entreprise : collecte, satisfaction, projet commanditaire. */
 export default async function PageEnquetes() {

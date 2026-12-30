@@ -7,7 +7,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { auditLogs } from "@/db/schema";
 import { exigerEntreprise } from "@/lib/auth/dal";
-import { emailProfessionnelNormalise, MOTIF_EMAIL_PROFESSIONNEL } from "@/lib/auth/identifiants";
+import { emailProfessionnelNormalise, motifEmailProfessionnel } from "@/lib/auth/identifiants";
 import { exigerDroit, peut, refusDroit } from "@/lib/droits/garde";
 import { violeContrainte } from "@/lib/erreurs-pg";
 import { newId } from "@/lib/ids";
@@ -85,7 +85,7 @@ const schemaSalarie = z.object({
     .string()
     .trim()
     .max(120)
-    .refine((v) => emailProfessionnelNormalise(v) !== null, MOTIF_EMAIL_PROFESSIONNEL)
+    .refine((v) => emailProfessionnelNormalise(v) !== null, { error: () => motifEmailProfessionnel() })
     .transform((v) => emailProfessionnelNormalise(v) ?? v)
     .optional(),
   email: z

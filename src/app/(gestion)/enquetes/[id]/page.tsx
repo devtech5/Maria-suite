@@ -11,11 +11,12 @@ import { fmtEntier } from "@/lib/format";
 import { LIBELLE_STATUT, TON_STATUT, tonSatisfaction } from "@/modules/enquetes/affichage";
 import { ecrireQuestions } from "@/modules/enquetes/calcul";
 import { ficheEnquete } from "@/modules/enquetes/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Enquête" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const HORODATAGE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" });
+const HORODATAGE = dateLocale({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** Une enquête : ses résultats question par question, ses réponses, son pilotage. */
 export default async function PageEnquete({ params }: { params: Promise<{ id: string }> }) {

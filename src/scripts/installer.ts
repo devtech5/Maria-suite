@@ -18,6 +18,9 @@
  *   · MARIA_ADMIN_MOT_DE_PASSE  mot de passe provisoire, tiré au hasard sinon
  *                               et affiché UNE fois dans ce terminal.
  *
+ * Pour un autre client que MARIA GROUP : ENTREPRISE_NOM, ENTREPRISE_PAYS et
+ * ENTREPRISE_DOMAINES (`entrepriseDeLEnvironnement`), avec MARIA_ADMIN_EMAIL.
+ *
  * Le mot de passe est provisoire : la première connexion exige de le changer.
  *
  * Le script est idempotent. Relancé, il ne duplique rien et ne touche pas au
@@ -47,7 +50,7 @@ import { join } from "node:path";
 
 import { config as loadEnv } from "dotenv";
 
-import { ENTREPRISE, installerEntreprise, PROPRIETAIRE } from "../db/installation";
+import { entrepriseDeLEnvironnement, installerEntreprise, proprietaireDeLEnvironnement } from "../db/installation";
 import { ouvrirBase, urlBase } from "./connexion-base";
 
 loadEnv({ path: ".env.local", quiet: true });
@@ -62,17 +65,19 @@ if (!url) {
 }
 
 async function main() {
+  const entreprise = entrepriseDeLEnvironnement(process.env);
   const base = await ouvrirBase(url!);
 
   try {
     const { email, motDePasse } = await installerEntreprise(base.requete, {
-      email: process.env.MARIA_ADMIN_EMAIL?.trim() || PROPRIETAIRE,
+      email: proprietaireDeLEnvironnement(process.env),
       nom: process.env.MARIA_ADMIN_NOM?.trim() || "Administrateur",
       motDePasse: process.env.MARIA_ADMIN_MOT_DE_PASSE,
+      entreprise,
       reinitialiser: process.argv.includes("--reinitialiser"),
     });
 
-    const lignes = [`Entreprise      ${ENTREPRISE.nom}`, `Propriétaire    ${email}`];
+    const lignes = [`Entreprise      ${entreprise.nom}`, `Propriétaire    ${email}`];
     if (motDePasse) lignes.push(`Mot de passe    ${motDePasse}  (provisoire, à changer à la première connexion)`);
     const identifiants = `${lignes.join("\n")}\n`;
 
@@ -84,7 +89,7 @@ async function main() {
       ? "Le mot de passe n'est affiché qu'ici."
       : "Compte existant : mot de passe inchangé. `--reinitialiser` en tire un nouveau.";
 
-    console.info(`\n  Maria Suite installée.\n\n${identifiants.replace(/^(?=.)/gm, "    ")}\n  ${conclusion}\n`);
+    console.info(`\n  Application installée.\n\n${identifiants.replace(/^(?=.)/gm, "    ")}\n  ${conclusion}\n`);
   } finally {
     await base.fermer();
   }

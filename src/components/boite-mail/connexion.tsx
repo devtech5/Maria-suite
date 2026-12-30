@@ -7,6 +7,7 @@ import { Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP, Champ } from "@/components/ui/primitives";
 import { connecterBoite } from "@/modules/boite-mail/actions";
 import { deviner } from "@/modules/boite-mail/fournisseurs";
+import { nomApplication } from "@/lib/reglages";
 
 /**
  * Connexion d'une boîte : l'adresse et le mot de passe, rien d'autre. Les
@@ -30,7 +31,7 @@ export function ConnexionBoite({ adresseInitiale }: { adresseInitiale?: string }
       <div>
         <h2 className="text-base font-semibold">Connecter votre boîte mail</h2>
         <p className="mt-1 text-sm text-[var(--encre-douce)]">
-          Vos e-mails restent chez votre fournisseur : Maria Suite les lit en direct, sans les copier. Votre mot de passe est chiffré, et vous seul accédez à
+          Vos e-mails restent chez votre fournisseur : {nomApplication()} les lit en direct, sans les copier. Votre mot de passe est chiffré, et vous seul accédez à
           cette boîte.
         </p>
       </div>

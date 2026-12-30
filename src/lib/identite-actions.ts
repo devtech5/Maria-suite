@@ -10,6 +10,7 @@ import { tracer } from "@/lib/audit";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { delaiValide } from "@/lib/auth/verrou";
 import { refusDroit } from "@/lib/droits/garde";
+import { chargerReglages } from "@/lib/reglages-serveur";
 
 export type Resultat = { ok: true; message: string } | { ok: false; message: string };
 
@@ -43,10 +44,10 @@ const schema = z.object({
   piedDePage: texte(600),
   slogan: texte(120),
   siteWeb: texte(120),
-  /** Entier, en unités de la devise : le franc CFA n'a pas de subdivision. */
+  /** Entier, en unités de la devise : jamais de flottant. */
   capitalSocial: z.number().int("Capital social : un montant entier.").min(0, "Capital social négatif.").max(1e15).nullable(),
   /** Valeur nominale d'une part : entière et strictement positive. */
-  valeurNominalePart: z.number().int("Valeur nominale : un montant entier.").min(1, "Valeur nominale : au moins 1 franc.").max(1e15).nullable(),
+  valeurNominalePart: z.number().int("Valeur nominale : un montant entier.").min(1, "Valeur nominale : au moins 1.").max(1e15).nullable(),
   /** Absent : inchangé ; nul : retiré ; chaîne : nouveau logo. */
   logo: z
     .string()
@@ -91,6 +92,7 @@ export async function modifierIdentite(saisie: z.input<typeof schema>): Promise<
     })
     .where(eq(organizations.id, session.organizationId));
 
+  await chargerReglages();
   await tracer({
     action: "organisation.identite",
     entite: "organisation",

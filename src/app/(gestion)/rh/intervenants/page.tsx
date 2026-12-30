@@ -34,13 +34,14 @@ import {
 } from "./formulaires";
 
 import { chantiersOuverts } from "@/modules/projets/journal";
+import { dateLocale, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Intervenants" };
 
 const SANS_CHANTIER = "Sans affectation";
 
-const JOUR_HEURE = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" });
-const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Africa/Abidjan" });
+const JOUR_HEURE = dateLocale({ day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const JOUR = dateLocale({ day: "2-digit", month: "2-digit", year: "numeric" });
 const libelleMoyen = (m: string) => MOYENS.find((x) => x.valeur === m)?.libelle ?? m;
 
 /** Le détail d'un bon de paiement, ouvert par « Afficher ». */
@@ -208,13 +209,13 @@ export default async function PageIntervenants({ searchParams }: PageProps<"/rh/
             <CarteIndicateur
               libelle="Main-d'œuvre engagée"
               valeur={fmtCompact(totalEngage)}
-              unite="FCFA"
+              unite={symboleDevise()}
               precision="Somme des pointages"
             />
             <CarteIndicateur
               libelle="Reste à régler"
               valeur={fmtCompact(totalDu)}
-              unite="FCFA"
+              unite={symboleDevise()}
               ton={totalDu > 0 ? "alerte" : "valide"}
               precision="Bons de paiement déduits"
             />
@@ -250,7 +251,7 @@ export default async function PageIntervenants({ searchParams }: PageProps<"/rh/
                       <h2 className="text-sm font-semibold">{chantier}</h2>
                       <p className="text-xs text-[var(--encre-faible)]">
                         {equipe.length} intervenant{equipe.length > 1 ? "s" : ""} ·{" "}
-                        {fmt(engage)} FCFA engagés
+                        {fmt(engage)} {symboleDevise()} engagés
                       </p>
                     </div>
 

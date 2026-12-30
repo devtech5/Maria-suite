@@ -5,6 +5,7 @@ import { EnTetePage, EtatVide, Pastille, Tableau, Td, Th } from "@/components/ui
 import { accesCalculs } from "@/modules/calculs/acces";
 import { listerNotes } from "@/modules/calculs/donnees";
 import { TYPES_NOTE } from "@/modules/calculs/notes";
+import { fuseauEntreprise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Notes de calcul" };
 
@@ -47,7 +48,7 @@ export default async function PageNotes({ searchParams }: PageProps<"/calculs/no
                     </span>
                   )}
                 </Td>
-                <Td>{n.creeLe.toLocaleDateString("fr-FR", { timeZone: "Africa/Abidjan" })}</Td>
+                <Td>{n.creeLe.toLocaleDateString("fr-FR", { timeZone: fuseauEntreprise() })}</Td>
                 <Td>
                   <Link href={`/calculs/notes?projet=${n.projetId}`} className="hover:underline">
                     {n.projetCode}

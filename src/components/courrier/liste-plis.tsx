@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Pastille, type TonPastille } from "@/components/ui/primitives";
 import { LIBELLE_STATUT, NATURES, enRetard, joursDeRetard, natureValide, type StatutPli } from "@/modules/courrier/regles";
 import type { LignePli } from "@/modules/courrier/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const TON_STATUT: Record<StatutPli, TonPastille> = {
   enregistre: "alerte",
@@ -14,7 +15,7 @@ export const TON_STATUT: Record<StatutPli, TonPastille> = {
   remis: "valide",
 };
 
-const DATE = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Africa/Abidjan" });
+const DATE = dateLocale({ day: "2-digit", month: "2-digit", year: "numeric" });
 
 /** Des plis en cartes : numéro, correspondant, objet, imputation, délai. */
 export function ListePlis({ plis, aujourdhui, vide }: { plis: LignePli[]; aujourdhui: string; vide: string }) {

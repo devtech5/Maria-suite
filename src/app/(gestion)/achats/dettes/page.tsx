@@ -11,6 +11,7 @@ import { listerFactures } from "@/modules/achats/requetes";
 import { listerComptes } from "@/modules/tresorerie/requetes";
 
 import { ListeDettes } from "./liste";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Dettes fournisseurs" };
 
@@ -38,10 +39,10 @@ export default async function PageDettes({ searchParams }: PageProps<"/achats/de
     <>
       <EnTetePage titre="Dettes fournisseurs" sousTitre="Ce que l'entreprise doit, à qui, et pour quand" />
       <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
-        <CarteIndicateur libelle="Total dû" valeur={fmt(total)} unite="FCFA" precision={`${fmtEntier(factures.length)} facture${factures.length > 1 ? "s" : ""} ouverte${factures.length > 1 ? "s" : ""}`} />
-        <CarteIndicateur libelle="Échu" valeur={fmt(somme("echue"))} unite="FCFA" ton={somme("echue") > 0 ? "danger" : "valide"} precision="Échéance dépassée" />
-        <CarteIndicateur libelle="Sous sept jours" valeur={fmt(somme("bientot"))} unite="FCFA" ton={somme("bientot") > 0 ? "alerte" : "neutre"} />
-        <CarteIndicateur libelle="Plus tard" valeur={fmt(somme("a_payer"))} unite="FCFA" />
+        <CarteIndicateur libelle="Total dû" valeur={fmt(total)} unite={symboleDevise()} precision={`${fmtEntier(factures.length)} facture${factures.length > 1 ? "s" : ""} ouverte${factures.length > 1 ? "s" : ""}`} />
+        <CarteIndicateur libelle="Échu" valeur={fmt(somme("echue"))} unite={symboleDevise()} ton={somme("echue") > 0 ? "danger" : "valide"} precision="Échéance dépassée" />
+        <CarteIndicateur libelle="Sous sept jours" valeur={fmt(somme("bientot"))} unite={symboleDevise()} ton={somme("bientot") > 0 ? "alerte" : "neutre"} />
+        <CarteIndicateur libelle="Plus tard" valeur={fmt(somme("a_payer"))} unite={symboleDevise()} />
       </section>
       {factures.length === 0 ? (
         <EtatVide titre="Aucune dette" message="Toutes les factures fournisseurs sont réglées." />

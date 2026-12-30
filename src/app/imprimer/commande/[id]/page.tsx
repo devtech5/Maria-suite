@@ -19,6 +19,7 @@ import { GrilleVisas } from "@/components/signatures/grille-visas";
 import { attenduSur, visasDeFiche } from "@/modules/documents/visas/ecran";
 import { ficheCommandeAchat } from "@/modules/documents/visas/fiches";
 import { titulairesVisas } from "@/modules/documents/visas/postes";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Bon de commande" };
 
@@ -103,7 +104,7 @@ export default async function ImpressionCommande({ params }: { params: Promise<{
           </div>
           <div className="flex justify-between border-t border-black/40 pt-1 text-base font-bold">
             <dt>Total TTC</dt>
-            <dd>{fmt(c.totalTtc)} FCFA</dd>
+            <dd>{fmt(c.totalTtc)} {symboleDevise()}</dd>
           </div>
         </dl>
 

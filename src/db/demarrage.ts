@@ -6,7 +6,7 @@ import postgres from "postgres";
 
 import { synchroniserDroits } from "./droits";
 import { effacerAuDemarrage } from "./effacement";
-import { installerEntreprise, PROPRIETAIRE } from "./installation";
+import { entrepriseDeLEnvironnement, installerEntreprise, proprietaireDeLEnvironnement } from "./installation";
 import { poserRolesDesPostes } from "./roles-postes";
 import * as schema from "./schema";
 
@@ -72,9 +72,10 @@ export async function migrerAuDemarrage(): Promise<void> {
 async function installerAuDemarrage(requete: Parameters<typeof installerEntreprise>[0]): Promise<void> {
   try {
     const { email, motDePasse } = await installerEntreprise(requete, {
-      email: process.env.MARIA_ADMIN_EMAIL?.trim() || PROPRIETAIRE,
+      email: proprietaireDeLEnvironnement(process.env),
       nom: process.env.MARIA_ADMIN_NOM?.trim() || "Administrateur",
       motDePasse: process.env.MARIA_ADMIN_MOT_DE_PASSE,
+      entreprise: entrepriseDeLEnvironnement(process.env),
     });
     console.info(
       JSON.stringify({

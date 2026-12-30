@@ -17,6 +17,7 @@ import { resoudreTeleversements } from "@/lib/televersements";
 import { deviner } from "./fournisseurs";
 import * as imap from "./imap";
 import { comptesCourriel } from "./schema";
+import { domainesTexte } from "@/lib/reglages";
 
 const USAGE = "boite-mail";
 
@@ -80,7 +81,7 @@ export async function connecterBoite(d: FormData): Promise<Resultat> {
   const analyse = schemaConnexion.safeParse({ adresse: texte("adresse") ?? "", motDePasse: texte("motDePasse") ?? "" });
   if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
   const { adresse, motDePasse: saisi } = analyse.data;
-  if (!adresseAutorisee(adresse)) return { ok: false, message: "Seules les adresses @maria-groupe.com se connectent ici." };
+  if (!adresseAutorisee(adresse)) return { ok: false, message: `Seules les adresses ${domainesTexte()} se connectent ici.` };
 
   const r = deviner(adresse);
   // Gmail affiche son mot de passe d'application en quatre blocs séparés

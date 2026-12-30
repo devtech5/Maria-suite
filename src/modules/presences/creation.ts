@@ -35,6 +35,7 @@ import {
 } from "./permissions";
 import { oublierContextePresence } from "./pointage";
 import { ajustementsConge, conges, demandesPermission, joursFeries, presences, reglagesPresence } from "./schema";
+import { fuseauEntreprise } from "@/lib/reglages";
 
 async function journaliser(tx: Transaction | typeof db, organizationId: string, userId: string, action: string, entityType: string, entityId: string, apres: unknown, avant?: unknown) {
   await tx.insert(auditLogs).values({ id: newId(), organizationId, userId, action, entityType, entityId, after: apres, before: avant });
@@ -75,7 +76,7 @@ export async function reglagesDe(organizationId: string): Promise<Reglages> {
     verifie: Boolean(r?.verifieLe),
     verifieLe: r?.verifieLe ?? null,
     source: regle.source,
-    fuseau: org?.fuseau ?? "Africa/Abidjan",
+    fuseau: org?.fuseau ?? fuseauEntreprise(),
     pays,
   };
 }

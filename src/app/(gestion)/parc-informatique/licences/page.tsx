@@ -10,6 +10,7 @@ import { fmt, fmtCompact, fmtEntier } from "@/lib/format";
 import { correspond, dansPeriode, lireFiltresListe } from "@/lib/recherche";
 import type { EtatLicence } from "@/modules/parc-informatique/calcul";
 import { fournisseursProposes, listerLicences } from "@/modules/parc-informatique/requetes";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Licences logicielles" };
 
@@ -53,7 +54,7 @@ export default async function PageLicences({ searchParams }: PageProps<"/parc-in
             <CarteIndicateur libelle="Licences" valeur={fmtEntier(licences.length)} precision="En vigueur" />
             <CarteIndicateur libelle="Postes dépassés" valeur={fmtEntier(depassees)} ton={depassees > 0 ? "danger" : "valide"} precision="Installées au-delà des droits" />
             <CarteIndicateur libelle="À renouveler" valeur={fmtEntier(aRenouveler)} ton={aRenouveler > 0 ? "alerte" : "valide"} precision="Expirées ou dans les 30 jours" />
-            <CarteIndicateur libelle="Coût total" valeur={fmtCompact(cout)} unite="FCFA" precision="Dernière période de chaque licence" />
+            <CarteIndicateur libelle="Coût total" valeur={fmtCompact(cout)} unite={symboleDevise()} precision="Dernière période de chaque licence" />
           </section>
           <Recherche
             chemin="/parc-informatique/licences"

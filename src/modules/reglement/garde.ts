@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { organizations } from "@/db/schema/tenancy";
 
 import { reglementVersions } from "./schema";
+import { FUSEAU_SQL } from "@/lib/fuseau-sql";
 
 export const CLE_MODULE_REGLEMENT = "reglement";
 
@@ -32,7 +33,7 @@ export async function versionAAccepter(organizationId: string, userId: string): 
         eq(reglementVersions.organizationId, organizationId),
         eq(reglementVersions.statut, "publie"),
         isNull(reglementVersions.deletedAt),
-        sql`${reglementVersions.dateEffet} <= (now() at time zone coalesce(nullif(${organizations.timezone}, ''), 'Africa/Abidjan'))::date`,
+        sql`${reglementVersions.dateEffet} <= (now() at time zone coalesce(nullif(${organizations.timezone}, ''), ${FUSEAU_SQL}))::date`,
         sql`not exists (select 1 from organization_modules om where om.organization_id = ${reglementVersions.organizationId} and om.module_key = ${CLE_MODULE_REGLEMENT} and not om.enabled)`,
       ),
     )

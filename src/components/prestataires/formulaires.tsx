@@ -20,6 +20,7 @@ import { referentielPays } from "@/lib/pays";
 import { LIBELLE_NATURE_TIERS, NATURES_TIERS_AFFICHAGE } from "@/modules/tiers/natures";
 import type { OrigineTiers } from "@/modules/tiers/origine";
 import { COMPTES_CHARGE, METIERS_COURANTS, UNITES_TARIF, type CompteCharge, type StatutPrestation } from "@/modules/prestataires/calcul";
+import { symboleDevise } from "@/lib/reglages";
 
 export interface ProfilAffiche {
   metiers: string[];
@@ -55,7 +56,7 @@ function ChampsProfil({ initial }: { initial?: ProfilAffiche }) {
       <Champ libelle="Zone d'intervention">
         <input name="zone" defaultValue={initial?.zone ?? ""} placeholder="Cocody, Plateau, Marcory" className={CLASSE_CHAMP} />
       </Champ>
-      <Champ libelle="Tarif indicatif (FCFA)">
+      <Champ libelle={`Tarif indicatif (${symboleDevise()})`}>
         <input name="tarif" inputMode="numeric" defaultValue={initial?.tarif ?? ""} className={`${CLASSE_CHAMP} chiffres`} />
       </Champ>
       <Champ libelle="Par">
@@ -256,7 +257,7 @@ export function FormulairePrestation({ prestataires, fixe }: { prestataires: { i
         <Champ libelle="Prévue le">
           <input name="prevueLe" type="date" className={`${CLASSE_CHAMP} chiffres`} />
         </Champ>
-        <Champ libelle="Montant convenu (FCFA)">
+        <Champ libelle={`Montant convenu (${symboleDevise()})`}>
           <input name="montantConvenu" inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
         </Champ>
         <Champ libelle="Détails">
@@ -357,7 +358,7 @@ export function ActionsPrestation({
           }}
           className="grid gap-2 rounded-lg bg-[var(--surface-creuse)] p-3 text-left sm:grid-cols-2"
         >
-          <Champ libelle="Montant payé (FCFA)">
+          <Champ libelle={`Montant payé (${symboleDevise()})`}>
             <input name="montant" required inputMode="numeric" defaultValue={montantConvenu ?? ""} className={`${CLASSE_CHAMP} chiffres h-9`} />
           </Champ>
           <Champ libelle="Retenue à la source (%)" precision="Selon le régime du prestataire — à vérifier avec votre comptable.">

@@ -11,6 +11,7 @@ import { employees } from "@/modules/personnes/schema";
 
 import { jourLocal } from "./calcul";
 import { presences, reglagesPresence } from "./schema";
+import { fuseauEntreprise } from "@/lib/reglages";
 
 /**
  * Pointage automatique : le compte qui se sert de Maria Suite est présent.
@@ -43,7 +44,7 @@ async function contexte(organizationId: string): Promise<{ fuseau: string; actif
     .from(organizations)
     .leftJoin(reglagesPresence, and(eq(reglagesPresence.organizationId, organizations.id), isNull(reglagesPresence.deletedAt)))
     .where(eq(organizations.id, organizationId));
-  const c = { fuseau: ligne?.fuseau ?? "Africa/Abidjan", actif: ligne?.actif ?? true, expire: Date.now() + DUREE_CONTEXTE_MS };
+  const c = { fuseau: ligne?.fuseau ?? fuseauEntreprise(), actif: ligne?.actif ?? true, expire: Date.now() + DUREE_CONTEXTE_MS };
   contextes.set(organizationId, c);
   return c;
 }

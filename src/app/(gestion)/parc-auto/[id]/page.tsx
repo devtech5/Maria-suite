@@ -17,11 +17,12 @@ import { listerEcheances, listerInterventions } from "@/modules/actifs/requetes"
 import { ENERGIES, formaterConsommation, formaterLitres, prixAuLitre } from "@/modules/parc-auto/calcul";
 import { listerPleins, vehiculeDe } from "@/modules/parc-auto/requetes";
 import { salariesEnPoste } from "@/modules/personnes/requetes";
+import { dateLocale, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Véhicule" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ day: "2-digit", month: "2-digit", year: "numeric" });
 
 /** Fiche d'un véhicule : carte grise, conducteur, carburant, entretiens, échéances, coûts. */
 export default async function PageVehicule({ params }: { params: Promise<{ id: string }> }) {
@@ -77,9 +78,9 @@ export default async function PageVehicule({ params }: { params: Promise<{ id: s
       <section className="mb-6 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-5">
         <CarteIndicateur libelle="Kilométrage" valeur={vehicule.compteur !== null ? fmtEntier(vehicule.compteur) : "—"} unite="km" precision="Dernier relevé" />
         <CarteIndicateur libelle="Consommation" valeur={formaterConsommation(vehicule.consommation.mlPour100)} precision={vehicule.consommation.distance > 0 ? `Sur ${fmtEntier(vehicule.consommation.distance)} km mesurés` : "Deux pleins complets requis"} />
-        <CarteIndicateur libelle="Carburant" valeur={fmtCompact(vehicule.carburantTotal)} unite="FCFA" precision={formaterLitres(vehicule.volumeTotal)} />
-        <CarteIndicateur libelle="Entretien" valeur={fmtCompact(vehicule.coutMaintenance)} unite="FCFA" precision={`${vehicule.interventions} intervention${vehicule.interventions > 1 ? "s" : ""}`} />
-        <CarteIndicateur libelle="Coût au km" valeur={vehicule.coutAuKm !== null ? fmt(vehicule.coutAuKm) : "—"} unite="FCFA" precision="Carburant et entretien" />
+        <CarteIndicateur libelle="Carburant" valeur={fmtCompact(vehicule.carburantTotal)} unite={symboleDevise()} precision={formaterLitres(vehicule.volumeTotal)} />
+        <CarteIndicateur libelle="Entretien" valeur={fmtCompact(vehicule.coutMaintenance)} unite={symboleDevise()} precision={`${vehicule.interventions} intervention${vehicule.interventions > 1 ? "s" : ""}`} />
+        <CarteIndicateur libelle="Coût au km" valeur={vehicule.coutAuKm !== null ? fmt(vehicule.coutAuKm) : "—"} unite={symboleDevise()} precision="Carburant et entretien" />
       </section>
 
       <section className="mb-8">

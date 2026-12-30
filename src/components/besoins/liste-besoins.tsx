@@ -3,11 +3,12 @@ import Link from "next/link";
 import { Pastille, type TonPastille } from "@/components/ui/primitives";
 import { LIBELLE_AVANCEMENT, LIBELLE_STATUT, avancement, parDepartement, type Avancement, type StatutLigne } from "@/modules/besoins/regles";
 import type { BesoinVue } from "@/modules/besoins/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const TON_STATUT: Record<StatutLigne, TonPastille> = { a_traiter: "alerte", accepte: "marque", refuse: "danger", fourni: "valide", annule: "neutre" };
 export const TON_AVANCEMENT: Record<Avancement, TonPastille> = { en_cours: "alerte", repondu: "valide", annule: "neutre" };
 
-const JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ dateStyle: "medium" });
 
 /** Les formulaires, chacun avec la réponse de chaque département, ligne par ligne. */
 export function ListeBesoins({ liste, avecDemandeur = false }: { liste: BesoinVue[]; avecDemandeur?: boolean }) {

@@ -10,18 +10,17 @@ import { appareil, CATEGORIES, categorieAction, libelleAction, moduleAction, res
 import { acteursJournal, lireJournal, PAR_PAGE, presences } from "@/lib/journal-requetes";
 
 import { adresse, lireFiltres } from "./filtres";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Journal d'activité" };
 
-const MOMENT = new Intl.DateTimeFormat("fr-FR", {
+const MOMENT = dateLocale({
   day: "2-digit",
   month: "2-digit",
   year: "2-digit",
   hour: "2-digit",
   minute: "2-digit",
-  second: "2-digit",
-  timeZone: "Africa/Abidjan",
-});
+  second: "2-digit" });
 
 const TON: Record<Categorie, TonPastille> = {
   connexion: "neutre",

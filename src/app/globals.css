@@ -215,7 +215,7 @@
 
 /* La barre latérale : le même bleu nuit, en léger dégradé vers le bas. */
 .barre-laterale {
-  background: linear-gradient(180deg, #1c3a5c 0%, #162e49 45%, #0f2236 100%);
+  background: linear-gradient(180deg, var(--barre-haut, #1c3a5c) 0%, var(--color-nuit) 45%, var(--color-nuit-profond) 100%);
 }
 
 /* La liste défile sous la marque et le pied : ses bords s'estompent au lieu d'être coupés net. */

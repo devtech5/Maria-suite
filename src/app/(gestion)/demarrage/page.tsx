@@ -13,6 +13,7 @@ import { listerComptes } from "@/modules/tresorerie/requetes";
 
 import { ChoixDate } from "./choix-date";
 import { ImportFichier, SoldesTresorerie } from "./imports";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Démarrage" };
 
@@ -50,7 +51,7 @@ export default async function PageDemarrage({ searchParams }: { searchParams: Pr
         <CarteIndicateur
           libelle="Situation nette reprise (4711)"
           valeur={fmt(situation)}
-          unite="FCFA"
+          unite={symboleDevise()}
           ton={situation < 0 ? "danger" : "neutre"}
           precision="Créances, stock et trésorerie, moins les dettes. À reclasser par le comptable."
         />

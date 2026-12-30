@@ -19,6 +19,7 @@ import {
   modifierVisitePour,
   visiteDe,
 } from "./requetes";
+import { fuseauEntreprise, reglages } from "@/lib/reglages";
 
 export type Resultat = { ok: true; message: string; id?: string } | { ok: false; message: string };
 
@@ -195,10 +196,10 @@ async function envoyerQr(organizationId: string, visiteId: string): Promise<stri
   if (!v?.telephone) return "Pas de numéro de téléphone pour ce visiteur.";
   const numero = normaliserTelephone(v.telephone);
   if (!numero) return "Le numéro du visiteur est illisible.";
-  const quand = v.attenduLe ? v.attenduLe.toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short", timeZone: "Africa/Abidjan" }) : "";
+  const quand = v.attenduLe ? v.attenduLe.toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short", timeZone: fuseauEntreprise() }) : "";
   const r = await envoyerWhatsApp(
     numero,
-    `Bonjour ${v.nom}, votre rendez-vous chez MARIA GROUP SARL (${v.accueil}) est prévu ${quand ? `le ${quand}` : "prochainement"}. ` +
+    `Bonjour ${v.nom}, votre rendez-vous chez ${reglages().raisonSociale} (${v.accueil}) est prévu ${quand ? `le ${quand}` : "prochainement"}. ` +
       `Présentez ce QR code à l'accueil : ${lienRendezVous(organizationId, visiteId)}`,
   );
   return r.ok ? null : r.raison;

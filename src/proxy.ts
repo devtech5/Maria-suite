@@ -27,7 +27,7 @@ const ROUTES_PUBLIQUES = ["/connexion"];
  * par e-mail doit marcher même sur un téléphone resté connecté. L'écran hors
  * ligne aussi : statique, sans donnée, le service worker le garde en cache.
  */
-const ROUTES_LIBRES = ["/hors-ligne", "/mot-de-passe-oublie", "/reinitialiser", "/consulter/", "/desinscription/", "/avis/", "/signer/", "/api/video/"];
+const ROUTES_LIBRES = ["/hors-ligne", "/mot-de-passe-oublie", "/reinitialiser", "/consulter/", "/desinscription/", "/avis/", "/signer/", "/api/video/", "/api/marque/"];
 
 /**
  * Laisse passer la requête en lui posant le chemin demandé (`EN_TETE_CHEMIN`),

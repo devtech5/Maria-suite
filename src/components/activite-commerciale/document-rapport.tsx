@@ -8,8 +8,9 @@ import type { RapportVu } from "@/modules/activite-commerciale/requetes";
 import type { CaseImprimee } from "@/modules/documents/visas/regles";
 
 import { lignesResultats } from "./chiffres";
+import { dateLocale } from "@/lib/reglages";
 
-const LE = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const LE = dateLocale({ dateStyle: "long", timeStyle: "short" });
 
 export function DocumentRapport({ identite, rapport: r, cases }: { identite: IdentiteEntreprise; rapport: RapportVu; cases: CaseImprimee[] }) {
   const chiffres = { ...CHIFFRES_VIDES, ...r.chiffres };

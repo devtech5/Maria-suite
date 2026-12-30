@@ -4,7 +4,8 @@
  * appliquées à l'identique par le serveur et les écrans.
  */
 
-import { adresseAutorisee, DOMAINE_AUTORISE, normaliserEmail } from "@/lib/auth/identifiants";
+import { adresseAutorisee, normaliserEmail } from "@/lib/auth/identifiants";
+import { domainesTexte } from "@/lib/reglages";
 import { normaliserTelephone } from "@/modules/communication/calcul";
 import { cleService } from "@/modules/personnes/services";
 
@@ -18,7 +19,7 @@ import { cleService } from "@/modules/personnes/services";
 export function adresseProValide(saisie: string): { ok: true; adresse: string } | { ok: false; message: string } {
   const adresse = normaliserEmail(saisie);
   if (!adresse) return { ok: false, message: "Cette adresse e-mail n'est pas valide." };
-  if (!adresseAutorisee(adresse)) return { ok: false, message: `Seules les adresses @${DOMAINE_AUTORISE} figurent dans l'annuaire.` };
+  if (!adresseAutorisee(adresse)) return { ok: false, message: `Seules les adresses ${domainesTexte()} figurent dans l'annuaire.` };
   return { ok: true, adresse };
 }
 

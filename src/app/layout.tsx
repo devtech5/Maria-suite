@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { IndicateurActivite } from "@/components/coque/indicateur-activite";
@@ -8,25 +9,27 @@ import { PanneauTeleversements } from "@/components/ui/televersements";
 
 import { EnregistrerServiceWorker } from "./enregistrer-sw";
 import "./globals.css";
+import { couleurPorteuse, stylesMarque } from "@/lib/marque";
+import { reglages, scriptReglages } from "@/lib/reglages";
 
-export const metadata: Metadata = {
-  title: {
-    default: "Maria Suite",
-    template: "%s · Maria Suite",
-  },
-  description: "ERP de MARIA GROUP SARL.",
-  // Application installable : le manifeste vient de `app/manifest.ts`.
-  appleWebApp: { capable: true, title: "Maria Suite", statusBarStyle: "default" },
-};
+export function generateMetadata(): Metadata {
+  const { application, raisonSociale } = reglages();
+  return {
+    title: { default: application, template: `%s · ${application}` },
+    description: `ERP de ${raisonSociale}.`,
+    // Application installable : le manifeste vient de `app/manifest.ts`.
+    appleWebApp: { capable: true, title: application, statusBarStyle: "default" },
+  };
+}
 
-export const viewport: Viewport = {
+export const generateViewport = (): Viewport => ({
   // La caisse tourne sur tablette : le zoom accidentel pendant l'encaissement
   // déplace les touches sous les doigts du caissier.
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  themeColor: "#162E49",
-};
+  themeColor: reglages().marque === "maria" ? "#162E49" : couleurPorteuse(reglages().couleur),
+});
 
 /**
  * Restaure le thème choisi avant le premier rendu.
@@ -38,10 +41,17 @@ export const viewport: Viewport = {
  */
 const RESTAURER_THEME = `try{var t=localStorage.getItem('maria-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}`;
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Rendu à la demande : une page figée à la compilation garderait le nom et
+  // la devise par défaut, la base n'étant pas joignable à ce moment-là.
+  await connection();
+  const styles = stylesMarque();
   return (
     <html lang="fr">
       <head>
+        {/* Nom, devise, fuseau : posés avant l'application, donc avant l'hydratation. */}
+        <script dangerouslySetInnerHTML={{ __html: scriptReglages(reglages()) }} />
+        {styles && <style dangerouslySetInnerHTML={{ __html: styles }} />}
         <script dangerouslySetInnerHTML={{ __html: RESTAURER_THEME }} />
         {/* L'invite d'installation part parfois avant le montage de React. */}
         <script dangerouslySetInnerHTML={{ __html: CAPTURER_INSTALLATION }} />

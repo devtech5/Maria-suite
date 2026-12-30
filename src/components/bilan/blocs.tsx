@@ -10,6 +10,7 @@ import { bulletin, definition, LIBELLE_TENDANCE, plusFortes, pourCent, type Comp
 import { ecartBilan, evolution, valeurBilan } from "@/modules/bilan/texte";
 import { SEUIL_ALERTE } from "@/modules/budgets/regles";
 import { LISTE_POLES, POLES } from "@/modules/personnes/services";
+import { symboleDevise } from "@/lib/reglages";
 
 /** Pièces du bilan général, partagées par l'écran Bilan et le tableau de bord des associés. */
 
@@ -97,7 +98,7 @@ export function Evolutions({ chiffres, sens }: { chiffres: readonly Comparaison[
 }
 
 export function CourbeChiffreAffaires({ bilan: b }: { bilan: BilanGeneral }) {
-  if (b.mois.length < 2) return <Vide>{b.chiffreAffaires[0] > 0 ? `${fmtCompact(b.chiffreAffaires[0])} FCFA facturés. ` : ""}La courbe commence au deuxième mois de la période.</Vide>;
+  if (b.mois.length < 2) return <Vide>{b.chiffreAffaires[0] > 0 ? `${fmtCompact(b.chiffreAffaires[0])} ${symboleDevise()} facturés. ` : ""}La courbe commence au deuxième mois de la période.</Vide>;
   const n = b.mois.length;
   const avant = b.chiffreAffairesAvant && b.chiffreAffairesAvant.length === n ? b.chiffreAffairesAvant : null;
   // Deux périodes voisines n'ont pas les mêmes mois : l'axe compte alors les mois.

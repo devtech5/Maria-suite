@@ -12,6 +12,7 @@ import { pointerApresReponse } from "@/modules/presences/pointage";
 import { versionAAccepter } from "@/modules/reglement/garde";
 import { dateLongue } from "@/modules/reglement/regles";
 import { versionDe } from "@/modules/reglement/requetes";
+import { nomApplication } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Règlement intérieur" };
 
@@ -46,7 +47,7 @@ export default async function PageLectureReglement() {
           </header>
 
           <div className="mb-6 rounded-xl border border-or/40 bg-[var(--surface)] p-4 text-sm shadow-sm">
-            <p className="font-semibold">Bonjour {session.nom}, avant d&apos;utiliser Maria Suite, prenez connaissance du règlement intérieur.</p>
+            <p className="font-semibold">Bonjour {session.nom}, avant d&apos;utiliser {nomApplication()}, prenez connaissance du règlement intérieur.</p>
             <p className="mt-1 text-[var(--encre-douce)]">
               {`Version ${version.numero}, en vigueur depuis le ${dateLongue(version.dateEffet as string)}. Votre acceptation est enregistrée avec la date et l'heure ; vous pourrez le relire à tout moment dans le menu Équipe.`}
             </p>

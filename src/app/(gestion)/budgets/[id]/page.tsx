@@ -13,12 +13,13 @@ import { accesBudgets } from "@/modules/budgets/acces";
 import { budgetPour } from "@/modules/budgets/budgets";
 import { depensesDepartements } from "@/modules/budgets/depenses";
 import { ACTIONS_BUDGET, ORDRE_POSTES_BUDGET, POSTES_BUDGET, SOURCES_DEPENSE, etatConsommation, gestesBudget, suivreBudget, tauxConsomme, totalLignes, type StatutBudget } from "@/modules/budgets/regles";
+import { fuseauEntreprise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Budget du département" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const signe = (n: number) => (n < 0 ? `− ${fmt(-n)}` : fmt(n));
-const quand = (d: Date) => d.toLocaleString("fr-FR", { timeZone: "Africa/Abidjan", dateStyle: "short", timeStyle: "short" });
+const quand = (d: Date) => d.toLocaleString("fr-FR", { timeZone: fuseauEntreprise(), dateStyle: "short", timeStyle: "short" });
 const DEPENSES_AFFICHEES = 50;
 
 /** Étapes franchies à chaque statut, sur les trois du circuit. */

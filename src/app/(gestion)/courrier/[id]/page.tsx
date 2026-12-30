@@ -9,11 +9,12 @@ import { EnTetePage, Pastille } from "@/components/ui/primitives";
 import { accesCourrier, masquer } from "@/modules/courrier/acces";
 import { CANAUX, LIBELLE_STATUT, NATURES, canalValide, enRetard, joursDeRetard, natureValide } from "@/modules/courrier/regles";
 import { aujourdhuiPour, destinatairesPossibles, pliDe, plisDe } from "@/modules/courrier/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Courrier" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const QUAND = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const QUAND = dateLocale({ dateStyle: "long", timeStyle: "short" });
 const jour = (d: string | null) => (d ? d.split("-").reverse().join("/") : "—");
 
 /** La fiche d'un pli : son parcours, ses pièces, et le geste suivant selon qui regarde. */

@@ -2,6 +2,8 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 
 import { SignatureMaria } from "./signature";
+import { imageMarque } from "@/lib/marque";
+import { nomApplication, reglages } from "@/lib/reglages";
 
 /**
  * Coque des écrans d'accès — connexion, mot de passe oublié, nouveau mot de
@@ -29,16 +31,16 @@ export function CoqueAcces({
         <div className="w-full max-w-sm">
           <header className="mb-8 flex flex-col items-center text-center lg:items-start lg:text-left">
             <Image
-              src="/marque/icone-blanc-or.png"
-              alt="MARIA GROUP"
+              src={imageMarque("pastille")}
+              alt={reglages().nomCourt}
               width={400}
               height={400}
               loading="eager"
               unoptimized
-              className="mb-5 size-16 rounded-2xl lg:hidden"
+              className="mb-5 size-16 rounded-2xl object-contain lg:hidden"
             />
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--encre-faible)]">
-              Maria Suite
+              {nomApplication()}
             </p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight">{titre}</h1>
             <span aria-hidden className="mt-3 h-0.5 w-10 rounded-full bg-or" />
@@ -70,22 +72,22 @@ function PanneauMarque() {
       <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-nuit-profond to-transparent" />
 
       <p className="relative text-center text-xs font-semibold uppercase tracking-[0.25em] text-or">
-        MARIA GROUP SARL
+        {reglages().raisonSociale}
       </p>
 
       <div className="relative flex flex-col items-center text-center">
         <Image
-          src="/marque/logo-blanc-or.png"
-          alt="MARIA GROUP"
+          src={imageMarque("panneau")}
+          alt={reglages().nomCourt}
           width={400}
           height={400}
           loading="eager"
           unoptimized
-          className="size-72 xl:size-80"
+          className="size-72 object-contain xl:size-80"
         />
         <span aria-hidden className="mt-2 h-px w-24 bg-or/70" />
         <p className="mt-6 max-w-xs text-lg leading-relaxed text-white/85">
-          Ouvrir les horizons, bâtir avec puissance et détermination.
+          {reglages().slogan}
         </p>
       </div>
 

@@ -456,7 +456,7 @@ export const MODULES: ModuleDefinition[] = [
     // adresses @maria-groupe.com prennent d'elles-mêmes les serveurs Hostinger.
     status: "en_cours",
     requires: [],
-    description: "Consulter et envoyer ses e-mails @maria-groupe.com (Hostinger) sans quitter Maria Suite.",
+    description: "Consulter et envoyer ses e-mails professionnels sans quitter l'application.",
   },
 
   {

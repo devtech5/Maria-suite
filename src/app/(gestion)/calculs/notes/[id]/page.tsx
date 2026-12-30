@@ -11,6 +11,7 @@ import { articlesPourCalculs, correspondancesDe, fournisseursPourCalculs, noteDe
 import { TYPES_NOTE, lignesResultat, resumeSaisie } from "@/modules/calculs/notes";
 import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
 import { identiteEntreprise } from "@/lib/identite";
+import { fuseauEntreprise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Note de calcul" };
 
@@ -32,7 +33,7 @@ export default async function PageNote({ params }: PageProps<"/calculs/notes/[id
   const { note, calcul, reglages } = d;
   const active = note.annuleeLe === null;
   const lignes = lignesResultat(calcul, reglages);
-  const date = note.createdAt.toLocaleDateString("fr-FR", { timeZone: "Africa/Abidjan", day: "numeric", month: "long", year: "numeric" });
+  const date = note.createdAt.toLocaleDateString("fr-FR", { timeZone: fuseauEntreprise(), day: "numeric", month: "long", year: "numeric" });
 
   const identite = await identiteEntreprise(a.session.organizationId);
 
@@ -99,7 +100,7 @@ export default async function PageNote({ params }: PageProps<"/calculs/notes/[id
                         {s.libelle}
                       </Link>
                     )}{" "}
-                    <span className="text-xs text-[var(--encre-faible)]">· {s.creeLe.toLocaleDateString("fr-FR", { timeZone: "Africa/Abidjan" })}</span>
+                    <span className="text-xs text-[var(--encre-faible)]">· {s.creeLe.toLocaleDateString("fr-FR", { timeZone: fuseauEntreprise() })}</span>
                   </li>
                 ))}
               </ul>

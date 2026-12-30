@@ -7,6 +7,7 @@ import { jourIso, type DefinitionRapport } from "@/lib/rapports/types";
 
 import { SEUIL_JOURS_PROCHE } from "./echeance";
 import type { NatureEcheance, TypeActif } from "./schema";
+import { FUSEAU_SQL } from "@/lib/fuseau-sql";
 
 const TYPES: Record<TypeActif, string> = {
   vehicule: "Véhicule",
@@ -54,7 +55,7 @@ export const RAPPORTS_ACTIFS: DefinitionRapport[] = [
                a.valeur_acquisition as valeur
         from interventions i join actifs a on a.id = i.actif_id
         where i.organization_id = ${organizationId} and i.deleted_at is null
-          and (i.effectuee_le at time zone 'Africa/Abidjan')::date between ${du}::date and ${au}::date
+          and (i.effectuee_le at time zone ${FUSEAU_SQL})::date between ${du}::date and ${au}::date
         group by a.id, a.code, a.designation, a.type, a.valeur_acquisition
         order by sum(i.cout) desc, a.code
       `);
@@ -109,7 +110,7 @@ export const RAPPORTS_ACTIFS: DefinitionRapport[] = [
         from echeances e join actifs a on a.id = e.actif_id
         where e.organization_id = ${organizationId} and e.deleted_at is null and a.deleted_at is null
           and a.statut <> 'cede' and e.echeance_le is not null
-          and (e.honoree_le is null or (e.honoree_le at time zone 'Africa/Abidjan')::date > ${au}::date)
+          and (e.honoree_le is null or (e.honoree_le at time zone ${FUSEAU_SQL})::date > ${au}::date)
           and e.echeance_le <= ${au}::date + ${SEUIL_JOURS_PROCHE}::int
         order by e.echeance_le, a.code
       `);

@@ -10,6 +10,7 @@
 import { ajouterJours, heureLocale, instantLocal, jourLocal, jourSemaine, LIBELLES_JOURS, minutesDe } from "@/modules/presences/calcul";
 
 import type { StatutPlanning } from "./schema";
+import { fuseauEntreprise } from "@/lib/reglages";
 
 export type { StatutPlanning };
 export { LIBELLES_JOURS };
@@ -223,7 +224,7 @@ export function comparerPriorite(a: Creneau, b: Creneau): number {
  * horaires ». Sans horaires, on ne sait pas — et on le dit, plutôt que
  * d'afficher « disponible » à tort.
  */
-export function etatActuel(maintenant: Date, tous: readonly Creneau[], plages: readonly Plage[], fuseau = "Africa/Abidjan"): EtatActuel {
+export function etatActuel(maintenant: Date, tous: readonly Creneau[], plages: readonly Plage[], fuseau = fuseauEntreprise()): EtatActuel {
   const creneaux = tous.filter((c) => !c.sansHeure && !c.habituel);
   const enCours = creneaux.filter((c) => c.debut <= maintenant && maintenant < c.fin).sort(comparerPriorite)[0];
   if (enCours) {
@@ -274,7 +275,7 @@ export interface Bloc {
 }
 
 /** Les créneaux d'un jour, coupés à minuit de part et d'autre, dans l'ordre. */
-export function blocsDuJour(jour: string, creneaux: readonly Creneau[], fuseau = "Africa/Abidjan"): Bloc[] {
+export function blocsDuJour(jour: string, creneaux: readonly Creneau[], fuseau = fuseauEntreprise()): Bloc[] {
   const debutJour = minuit(jour, fuseau);
   const finJour = minuit(ajouterJours(jour, 1), fuseau);
   // Tronquer, comme `heureLocale` : un statut posé à 12:43:40 pour une heure
@@ -315,7 +316,7 @@ export type CleDuree = (typeof DUREES_RAPIDES)[number]["cle"];
  * Fin d'un statut posé « maintenant ». « Jusqu'à ce soir » s'arrête à la fin
  * de la dernière plage de la journée, ou à minuit si elle est passée.
  */
-export function finRapide(cle: CleDuree, maintenant: Date, plages: readonly Plage[], fuseau = "Africa/Abidjan"): Date {
+export function finRapide(cle: CleDuree, maintenant: Date, plages: readonly Plage[], fuseau = fuseauEntreprise()): Date {
   const duree = DUREES_RAPIDES.find((d) => d.cle === cle);
   if (duree?.minutes) return new Date(maintenant.getTime() + duree.minutes * 60_000);
   const jour = jourLocal(maintenant, fuseau);

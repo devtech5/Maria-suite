@@ -26,9 +26,15 @@ import {
   type MoyenReglementVente,
 } from "./schema";
 import { sessionsCaisse } from "./schema-session";
+import { tauxTvaDefaut } from "@/lib/reglages";
 
 /** Valeurs retenues quand l'article n'a ni taux propre ni famille. */
-const DEFAUTS = { tauxTva: 1800, compteVente: "701" };
+const DEFAUTS = {
+  /** Le taux de l'entreprise, lu à chaque pièce. */
+  get tauxTva() {
+    return tauxTvaDefaut();
+  },
+  compteVente: "701" };
 
 export interface LigneAEnregistrer {
   /** Produit par la caisse, y compris hors connexion. */

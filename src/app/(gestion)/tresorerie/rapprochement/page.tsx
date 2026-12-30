@@ -12,6 +12,7 @@ import { ecrituresNonPointees, listerComptes, releveDuCompte } from "@/modules/t
 
 import { libelleChamp } from "../champs";
 import { Releve } from "./releve";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Rapprochement bancaire" };
 
@@ -85,7 +86,7 @@ export default async function PageRapprochement({ searchParams }: PageProps<"/tr
       )}
 
       <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
-        <CarteIndicateur libelle="Solde comptable" valeur={fmt(compte.solde)} unite="FCFA" precision="Somme des écritures du compte" />
+        <CarteIndicateur libelle="Solde comptable" valeur={fmt(compte.solde)} unite={symboleDevise()} precision="Somme des écritures du compte" />
         <CarteIndicateur libelle="Lignes de relevé" valeur={fmtEntier(releve.length)} precision={`${fmtEntier(pointees)} pointée${pointees > 1 ? "s" : ""}`} />
         <CarteIndicateur
           libelle="Relevé non pointé"

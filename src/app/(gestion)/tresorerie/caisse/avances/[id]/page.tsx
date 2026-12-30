@@ -17,6 +17,7 @@ import { GrilleVisas } from "@/components/signatures/grille-visas";
 import { attenduSur, visasDeFiche } from "@/modules/documents/visas/ecran";
 import { ficheAvance } from "@/modules/documents/visas/fiches";
 import { titulairesVisas } from "@/modules/documents/visas/postes";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Avance au personnel" };
 
@@ -92,7 +93,7 @@ export default async function ApercuAvance({ params }: PageProps<"/tresorerie/ca
 
           <section className="mt-[5mm] rounded border border-black/30 p-[4mm] text-center">
             <p className="text-[9pt] uppercase text-black/60">Montant remis</p>
-            <p className="text-[18pt] font-bold tabular-nums">{fmt(a.montant)} FCFA</p>
+            <p className="text-[18pt] font-bold tabular-nums">{fmt(a.montant)} {symboleDevise()}</p>
             <p className="mt-1 italic">{montantEnLettres(a.montant)}</p>
           </section>
 
@@ -146,7 +147,7 @@ export default async function ApercuAvance({ params }: PageProps<"/tresorerie/ca
             <dt>Justifié ou rendu</dt>
             <dd className="text-right">− {fmt(a.montant - a.reste)}</dd>
             <dt className="font-bold">Reste à régulariser</dt>
-            <dd className="text-right font-bold">{fmt(annulee ? 0 : a.reste)} FCFA</dd>
+            <dd className="text-right font-bold">{fmt(annulee ? 0 : a.reste)} {symboleDevise()}</dd>
           </dl>
 
           <GrilleVisas cases={etat.cases} hauteur="32mm" />

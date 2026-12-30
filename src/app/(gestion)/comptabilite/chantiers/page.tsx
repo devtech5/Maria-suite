@@ -10,6 +10,7 @@ import { identiteEntreprise } from "@/lib/identite";
 import { chantiersRentabilite, resteAImputer } from "@/modules/comptabilite/chantiers";
 import { LIBELLE_ETAT_CHANTIER, type EtatChantier } from "@/modules/comptabilite/chantiers-regles";
 import { LIBELLE_STATUT_PROJET } from "@/modules/projets/calcul";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Rentabilité des chantiers" };
 
@@ -63,12 +64,12 @@ export default async function PageChantiers() {
             <CarteIndicateur
               libelle="Marge réelle"
               valeur={`${marge < 0 ? "− " : ""}${fmtCompact(Math.abs(marge))}`}
-              unite="FCFA"
+              unite={symboleDevise()}
               ton={marge < 0 ? "danger" : "valide"}
               precision={`Sur ${fmtCompact(reconnu)} F de travaux, HT${deficitaires > 0 ? ` · ${deficitaires} déficitaire${deficitaires > 1 ? "s" : ""}` : ""}`}
             />
-            <CarteIndicateur libelle="Reste à encaisser" valeur={fmtCompact(aEncaisser)} unite="FCFA" precision="Marchés TTC moins encaissé" />
-            <CarteIndicateur libelle="Travaux non facturés" valeur={fmtCompact(nonFacture)} unite="FCFA" ton={nonFacture > 0 ? "alerte" : "neutre"} precision="Exécutés, à facturer, HT" />
+            <CarteIndicateur libelle="Reste à encaisser" valeur={fmtCompact(aEncaisser)} unite={symboleDevise()} precision="Marchés TTC moins encaissé" />
+            <CarteIndicateur libelle="Travaux non facturés" valeur={fmtCompact(nonFacture)} unite={symboleDevise()} ton={nonFacture > 0 ? "alerte" : "neutre"} precision="Exécutés, à facturer, HT" />
             <CarteIndicateur
               libelle="Pièces sans chantier"
               valeur={String(aImputer.nombre)}

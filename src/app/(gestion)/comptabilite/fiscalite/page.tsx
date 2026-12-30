@@ -23,6 +23,7 @@ import { listerPeriodes } from "@/modules/paie/requetes";
 import { listerComptes } from "@/modules/tresorerie/requetes";
 
 import { ActionTva, AffecterResultat, AnnulerImpot, CloturerExercice, ConstaterImpot, PayerFraction, RouvrirExercice } from "./actions-fiscalite";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Fiscalité" };
 
@@ -113,21 +114,21 @@ export default async function PageFiscalite() {
         <CarteIndicateur
           libelle="TVA due à la DGI"
           valeur={fmtCompact(dus.reduce((s, o) => s + o.liquidation.aPayer, 0))}
-          unite="FCFA"
+          unite={symboleDevise()}
           ton={dus.some((o) => o.enRetard) ? "danger" : dus.length > 0 ? "alerte" : "neutre"}
           precision={dus.length > 0 ? `${dus.length} déclaration${dus.length > 1 ? "s" : ""} non payée${dus.length > 1 ? "s" : ""}` : "Rien de déclaré en attente"}
         />
         <CarteIndicateur
           libelle="Crédit de TVA"
           valeur={fmtCompact(derniereDeclaree?.liquidation.creditReporte ?? 0)}
-          unite="FCFA"
+          unite={symboleDevise()}
           ton="neutre"
           precision={derniereDeclaree ? `Reporté après ${libelleMois(derniereDeclaree.mois)}` : "Aucune déclaration déposée"}
         />
         <CarteIndicateur
           libelle={enCours ? `Résultat ${enCours.exercice}` : "Résultat"}
           valeur={fmtCompact(enCours?.resultat ?? 0)}
-          unite="FCFA"
+          unite={symboleDevise()}
           ton={(enCours?.resultat ?? 0) < 0 ? "danger" : "valide"}
           precision={enCours?.clos ? "Exercice clôturé" : "Provisoire, d'après les écritures"}
         />

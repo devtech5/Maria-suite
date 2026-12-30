@@ -20,6 +20,7 @@ import { listerTiers } from "@/modules/tiers/requetes";
 
 import { FormulaireDepense } from "../formulaire-depense";
 import { TableauDepenses } from "../tableau-depenses";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Dépenses" };
 
@@ -110,20 +111,20 @@ export default async function PageDepenses({
             <CarteIndicateur
               libelle="À approuver"
               valeur={fmtCompact(somme("demandee"))}
-              unite="FCFA"
+              unite={symboleDevise()}
               ton={somme("demandee") > 0 ? "alerte" : "valide"}
               precision={`${demandes} demande${demandes > 1 ? "s" : ""}`}
             />
             <CarteIndicateur
               libelle="Approuvé, à payer"
               valeur={fmtCompact(somme("approuvee"))}
-              unite="FCFA"
+              unite={symboleDevise()}
               ton="marque"
             />
             <CarteIndicateur
               libelle="Payé"
               valeur={fmtCompact(somme("payee"))}
-              unite="FCFA"
+              unite={symboleDevise()}
               ton="valide"
             />
             <CarteIndicateur

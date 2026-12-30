@@ -8,6 +8,7 @@ import { avancementsProjets } from "./avancement";
 import type { AvancementProjet } from "./avancement-regles";
 import { bilanProjet, suiviBudget, type Bilan, type SuiviBudget } from "./calcul";
 import type { MoyenDepense, NaturePieceProjet, StatutDepense, StatutProjet } from "./schema";
+import { FUSEAU_SQL } from "@/lib/fuseau-sql";
 
 const iso = (v: unknown): string | null =>
   v === null || v === undefined ? null : v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10);
@@ -130,14 +131,14 @@ function requeteProjets(organizationId: string, projetId?: string) {
   return sql`
     select p.id, p.code, p.nom, p.description, p.client_id, t.nom as client, p.responsable_user_id,
            u.full_name as responsable, p.budget, p.prix_vente, p.debut, p.fin, p.termine_le, p.statut,
-           (p.created_at at time zone 'Africa/Abidjan')::date as cree_le,
+           (p.created_at at time zone ${FUSEAU_SQL})::date as cree_le,
            -- Une annulation n'a pas de colonne de date : le journal d'audit dit quand elle a été décidée.
            case when p.statut in ('termine', 'annule') then coalesce(
              case when p.statut = 'termine' then p.termine_le end,
-             (select max((a.created_at at time zone 'Africa/Abidjan')::date) from audit_logs a
+             (select max((a.created_at at time zone ${FUSEAU_SQL})::date) from audit_logs a
                where a.entity_type = 'projet' and a.entity_id = p.id and a.organization_id = p.organization_id
                  and a.action = 'projet.modifier' and a.after->>'statut' = p.statut::text),
-             (p.updated_at at time zone 'Africa/Abidjan')::date) end as clos_le,
+             (p.updated_at at time zone ${FUSEAU_SQL})::date) end as clos_le,
            coalesce(sum(d.montant) filter (where d.statut in ('approuvee', 'payee')), 0) as engage,
            coalesce(sum(d.montant) filter (where d.statut = 'payee'), 0) as paye,
            -- Coûts hors taxes : la TVA récupérée n'est pas une charge du projet.

@@ -8,8 +8,9 @@ import type { DefinitionRapport } from "@/lib/rapports/types";
 
 import { consommation, ENERGIES, prixAuLitre, type PleinMesure } from "./calcul";
 import type { EnergieVehicule } from "./schema";
+import { FUSEAU_SQL } from "@/lib/fuseau-sql";
 
-const JOUR_PLEIN = sql`(p.fait_le at time zone 'Africa/Abidjan')::date`;
+const JOUR_PLEIN = sql`(p.fait_le at time zone ${FUSEAU_SQL})::date`;
 
 export const RAPPORTS_PARC_AUTO: DefinitionRapport[] = [
   {
@@ -39,7 +40,7 @@ export const RAPPORTS_PARC_AUTO: DefinitionRapport[] = [
           select i.actif_id, sum(i.cout) as entretien
           from interventions i
           where i.organization_id = ${organizationId} and i.deleted_at is null and not i.facturable
-            and (i.effectuee_le at time zone 'Africa/Abidjan')::date between ${du}::date and ${au}::date
+            and (i.effectuee_le at time zone ${FUSEAU_SQL})::date between ${du}::date and ${au}::date
           group by i.actif_id
         )
         select v.immatriculation, trim(concat_ws(' ', v.marque, v.modele)) as vehicule,

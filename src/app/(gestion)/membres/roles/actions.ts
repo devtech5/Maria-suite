@@ -11,6 +11,7 @@ import { administreRolesFournis, cleDuRoleDetache, droitsAccordables, presetRole
 import { droitsActifs, droitsDuRoleCourant, exigerDroit } from "@/lib/droits/garde";
 import { newId } from "@/lib/ids";
 import { estDoublon, estReferencee } from "@/lib/erreurs-pg";
+import { nomApplication } from "@/lib/reglages";
 
 export interface EtatRole {
   erreur?: string;
@@ -59,7 +60,7 @@ export async function creerRole(
   // les droits du code au lieu des siens : la résolution regarde la clé avant
   // de descendre en base.
   if (presetRole(cle)) {
-    return { erreur: `Ce nom est celui d'un rôle fourni par Maria Suite.` };
+    return { erreur: `Ce nom est celui d'un rôle fourni par ${nomApplication()}.` };
   }
 
   const accordes = droitsAccordables(await droitsActifs(), droitsCoches(donnees));

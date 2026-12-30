@@ -24,6 +24,8 @@ import {
   type SourceImputable,
 } from "./chantiers-regles";
 import { budgetsChantier, imputationsChantier } from "./chantiers-schema";
+import { FUSEAU_SQL } from "@/lib/fuseau-sql";
+import { tauxTvaDefaut } from "@/lib/reglages";
 
 const nombre = (v: string | number | null | undefined) => Number(v ?? 0);
 const nombreOuNul = (v: string | number | null) => (v === null ? null : Number(v));
@@ -66,16 +68,16 @@ function requetePieces(organizationId: string) {
       from factures_fournisseur f
       where f.organization_id = ${organizationId} and f.deleted_at is null and f.statut = 'comptabilisee'
       union all
-      select 'bon_caisse', b.id, (b.decaisse_le at time zone 'Africa/Abidjan')::date, b.numero, b.beneficiaire || ' — ' || b.motif, b.montant, b.nature::text, false
+      select 'bon_caisse', b.id, (b.decaisse_le at time zone ${FUSEAU_SQL})::date, b.numero, b.beneficiaire || ' — ' || b.motif, b.montant, b.nature::text, false
       from bons_caisse b
       where b.organization_id = ${organizationId} and b.deleted_at is null and b.statut = 'decaisse'
       union all
-      select 'avance_justifiee', g.id, (g.created_at at time zone 'Africa/Abidjan')::date, a.numero, a.beneficiaire || ' — ' || coalesce(g.libelle, a.motif), g.montant, g.nature::text, false
+      select 'avance_justifiee', g.id, (g.created_at at time zone ${FUSEAU_SQL})::date, a.numero, a.beneficiaire || ' — ' || coalesce(g.libelle, a.motif), g.montant, g.nature::text, false
       from regularisations_avance g join avances_tresorerie a on a.id = g.avance_id
       where g.organization_id = ${organizationId} and g.type = 'justification' and g.deleted_at is null
         and a.annule_le is null and a.deleted_at is null
       union all
-      select 'sortie_stock', m.id, (m.effectue_le at time zone 'Africa/Abidjan')::date, m.piece,
+      select 'sortie_stock', m.id, (m.effectue_le at time zone ${FUSEAU_SQL})::date, m.piece,
              x.designation || coalesce(' — ' || m.motif, ''), round(-m.quantite::numeric * m.cout_unitaire / 1000), null, false
       from mouvements_stock m join articles x on x.id = m.article_id
       where m.organization_id = ${organizationId} and m.deleted_at is null and m.annule_le is null
@@ -267,7 +269,7 @@ export async function chantiersRentabilite(organizationId: string, options: { pr
   const { projetId, au } = options;
   const jusquA = (colonne: ReturnType<typeof sql>) => (au ? sql`and ${colonne} <= ${au}::date` : sql``);
   const duProjet = (colonne: ReturnType<typeof sql>) => (projetId ? sql`and ${colonne} = ${projetId}` : sql``);
-  const local = (colonne: ReturnType<typeof sql>) => sql`(${colonne} at time zone 'Africa/Abidjan')::date`;
+  const local = (colonne: ReturnType<typeof sql>) => sql`(${colonne} at time zone ${FUSEAU_SQL})::date`;
 
   const [lignes, budgets, couts] = await Promise.all([
     db.execute<{
@@ -393,7 +395,7 @@ export async function chantiersRentabilite(organizationId: string, options: { pr
     const sesBudgets = budgetsDe.get(l.id) ?? {};
     const donnees: DonneesChantier = {
       marcheHt: nombreOuNul(l.marche),
-      tauxTvaBp: l.tva === null ? 1_800 : Number(l.tva),
+      tauxTvaBp: l.tva === null ? tauxTvaDefaut() : Number(l.tva),
       avanceDemarrage: nombre(l.avance),
       situeHt: nombreOuNul(l.situe),
       factureHt: nombre(l.facture_ht),

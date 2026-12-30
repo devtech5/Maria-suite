@@ -9,6 +9,7 @@ import { enregistrerBrouillon, type BrouillonEntrant, type Resultat } from "@/mo
 import { LIBELLE_NATURE_TIERS, NATURES_TIERS_AFFICHAGE, type NatureTiers } from "@/modules/tiers/natures";
 import { montantHtLigne, totaliserPiece } from "@/modules/facturation/calcul";
 import type { OptionsPiece } from "@/modules/facturation/requetes";
+import { tauxTvaDefaut } from "@/lib/reglages";
 
 export interface PieceAEditer {
   id?: string;
@@ -126,7 +127,7 @@ export function EditeurPiece({
       quantite: lireQuantite(l.quantite),
       prixUnitaireHt: lireMontant(l.prix),
       remise: lireMontant(l.remise || "0"),
-      tauxTva: article?.tauxTva ?? 1800,
+      tauxTva: article?.tauxTva ?? tauxTvaDefaut(),
       compteVente: article?.compteVente ?? "706",
     };
   });

@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { seConnecter, type EtatConnexion } from "@/lib/auth/actions";
 import { ChampMotDePasse } from "@/components/ui/mot-de-passe";
 import { preparerConnexion } from "@/lib/hors-ligne/base-locale";
+import { domainePrincipal } from "@/lib/reglages";
 
 /** Saisie des écrans d'accès, aux couleurs de MARIA GROUP : l'or entoure, le bleu nuit trace. */
 export const CLASSE_SAISIE =
@@ -50,7 +51,7 @@ export function FormulaireConnexion({ suite }: { suite?: string }) {
           autoFocus
           required
           defaultValue={etat.email}
-          placeholder="prenom.nom@maria-groupe.com"
+          placeholder={`prenom.nom@${domainePrincipal()}`}
           className={CLASSE_SAISIE}
         />
       </label>

@@ -19,6 +19,7 @@ import {
   preparerEcheanceDans,
   supprimerChargeDans,
 } from "./creation-charges";
+import { tauxTvaDefaut } from "@/lib/reglages";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PERIODE = /^\d{4}-\d{2}$/;
@@ -95,7 +96,7 @@ export async function creerChargeRecurrente(donnees: FormData): Promise<Resultat
         organizationId,
         {
           ...analyse.data,
-          tauxTva: donnees.get("avecTva") === "on" ? 1800 : 0,
+          tauxTva: donnees.get("avecTva") === "on" ? tauxTvaDefaut() : 0,
           fournisseurId: fournisseurId && UUID.test(fournisseurId) ? fournisseurId : null,
         },
         userId,

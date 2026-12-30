@@ -9,10 +9,11 @@ import { lireFiltresListe } from "@/lib/recherche";
 import { whatsappConfigure } from "@/lib/whatsapp";
 import { CANAUX } from "@/modules/communication/calcul";
 import { listerEnvois } from "@/modules/communication/envoi";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Communication" };
 
-const HEURE = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const HEURE = dateLocale({ dateStyle: "short", timeStyle: "short" });
 
 const STATUT: Record<string, { libelle: string; ton: TonPastille }> = {
   envoye: { libelle: "Envoyé", ton: "valide" },

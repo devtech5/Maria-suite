@@ -8,6 +8,7 @@ import type { RoleDeLEntreprise } from "@/lib/auth/roles";
 import type { Droit } from "@/lib/droits/catalogue";
 import { supprimerRole } from "./actions";
 import { FormulaireRole, type GroupeDroits } from "./formulaire-role";
+import { nomApplication } from "@/lib/reglages";
 
 /**
  * Les rôles de l'entreprise, en tableau : nom, code, droits, comptes actifs.
@@ -139,7 +140,7 @@ export function ListeRoles({
                         <>
                         {role.systeme && (
                           <p className="text-xs text-[var(--encre-faible)]">
-                            Rôle fourni par Maria Suite : une fois modifié, il devient un rôle composé et ne suit plus les mises à jour des
+                            Rôle fourni par {nomApplication()} : une fois modifié, il devient un rôle composé et ne suit plus les mises à jour des
                             droits fournis. Ses porteurs gardent ce rôle.
                           </p>
                         )}

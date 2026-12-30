@@ -27,6 +27,7 @@ import {
   type StatutRapport,
 } from "./rapports-regles";
 import { rapportsJournaliers, rapportsJournaliersRappels, taches } from "./schema";
+import { fuseauEntreprise } from "@/lib/reglages";
 
 /**
  * Rapport journalier des tâches, côté base. Toute fonction prend l'entreprise
@@ -36,7 +37,7 @@ import { rapportsJournaliers, rapportsJournaliersRappels, taches } from "./schem
 
 async function fuseauDe(organizationId: string): Promise<string> {
   const [o] = await db.select({ fuseau: organizations.timezone }).from(organizations).where(eq(organizations.id, organizationId));
-  return o?.fuseau || "Africa/Abidjan";
+  return o?.fuseau || fuseauEntreprise();
 }
 
 /** Jour, heure et minute dans le fuseau de l'entreprise. */

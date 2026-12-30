@@ -19,12 +19,27 @@ export async function register() {
       const { migrerAuDemarrage } = await import("./db/demarrage");
       await migrerAuDemarrage();
     }
+    if (url) await reglagesAuDemarrage();
     return;
   }
 
   const { ouvrirPglite } = await import("./db/pglite");
   const instance = await ouvrirPglite(url);
   (globalThis as { mariaDb?: unknown }).mariaDb = instance;
+  await reglagesAuDemarrage();
+}
+
+/**
+ * Nom, pays, devise et domaines de l'entreprise, avant la première page. Un
+ * échec se journalise sans arrêter le serveur : les valeurs d'origine valent.
+ */
+async function reglagesAuDemarrage(): Promise<void> {
+  try {
+    const { chargerReglages } = await import("./lib/reglages-serveur");
+    await chargerReglages();
+  } catch (erreur) {
+    console.error(JSON.stringify({ evenement: "reglages_en_echec", message: erreur instanceof Error ? erreur.message : String(erreur), horodatage: new Date().toISOString() }));
+  }
 }
 
 /**

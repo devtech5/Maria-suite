@@ -7,11 +7,12 @@ import { EnTetePage, Pastille } from "@/components/ui/primitives";
 import { accesBesoins } from "@/modules/besoins/acces";
 import { LIBELLE_AVANCEMENT, avancement, parDepartement, peutTraiter } from "@/modules/besoins/regles";
 import { besoinPour, departementsPossibles } from "@/modules/besoins/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Expression de besoins" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const QUAND = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const QUAND = dateLocale({ dateStyle: "long", timeStyle: "short" });
 
 /** Un formulaire, département par département : la réponse de chacun, et les gestes de qui regarde. */
 export default async function PageBesoin({ params }: PageProps<"/besoins/[id]">) {

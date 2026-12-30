@@ -18,6 +18,7 @@ import {
 } from "pdf-lib";
 
 import { appareilLisible, boiteTrace, EVENEMENTS, PAGES_MAX, rectangleZone, repereAffiche, type ModeTrace, type TypeEvenement, type Zone } from "./regles";
+import { dateLocale, nomApplication } from "@/lib/reglages";
 
 /**
  * Le PDF des signatures : copie figée au départ, PDF signé à l'arrivée.
@@ -98,8 +99,8 @@ export interface DossierPdf {
 }
 
 /** Côte d'Ivoire : heure universelle, toute l'année. */
-const JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeZone: "Africa/Abidjan" });
-const MOMENT = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ dateStyle: "short" });
+const MOMENT = dateLocale({ day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 interface Polices {
   texte: PDFFont;
@@ -259,7 +260,7 @@ function certificat(doc: PDFDocument, d: DossierPdf, p: Polices) {
   const f = new Feuille(doc, p, `${d.entreprise} · Certificat de signature ${d.reference} · Heures d'Abidjan (UTC)`);
   f.texte("Certificat de signature", { taille: 20, gras: true });
   f.y -= 5;
-  f.texte(`${d.entreprise} · Maria Suite`, { taille: 9, couleur: GRIS });
+  f.texte(`${d.entreprise} · ${nomApplication()}`, { taille: 9, couleur: GRIS });
 
   f.titre("Document");
   f.champ("Référence", d.reference);
@@ -281,7 +282,7 @@ function certificat(doc: PDFDocument, d: DossierPdf, p: Polices) {
     if (s.fonction) f.texte(s.fonction, { couleur: GRIS, largeur: 300 });
     const bloc = (libelle: string, valeur: string) => f.champ(libelle, valeur, MARGE, 90, 310);
     bloc("Signé le", MOMENT.format(s.signeLe));
-    bloc("Identifié par", s.interne ? "son compte Maria Suite" : `un lien personnel${s.parCode ? " et un code de sécurité" : ""}`);
+    bloc("Identifié par", s.interne ? `son compte ${nomApplication()}` : `un lien personnel${s.parCode ? " et un code de sécurité" : ""}`);
     const contact = [s.email, s.telephone].filter(Boolean).join(" · ");
     if (contact) bloc("Coordonnées", contact);
     bloc("Signature", s.mode === "dessinee" ? "dessinée à l'écran" : "nom tapé au clavier");

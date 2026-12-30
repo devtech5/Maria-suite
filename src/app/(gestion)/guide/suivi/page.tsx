@@ -5,10 +5,11 @@ import { CarteIndicateur, EnTetePage, Pastille, Tableau, Td, Th } from "@/compon
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { suiviGuide } from "@/modules/guide/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Suivi du guide" };
 
-const DATE = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "Africa/Abidjan" });
+const DATE = dateLocale({ dateStyle: "medium" });
 
 /**
  * Où en est chacun : chapitres lus, quiz réussi. Le parcours est terminé
