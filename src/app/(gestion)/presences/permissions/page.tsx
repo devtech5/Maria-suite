@@ -11,6 +11,7 @@ import { droitsActifs } from "@/lib/droits/garde";
 import { fmtEntier } from "@/lib/format";
 import { lireFiltresListe } from "@/lib/recherche";
 import { ajouterJours, formatJours, heureLocale, jourLocal, STATUTS_CONGE } from "@/modules/presences/calcul";
+import { equipeDe } from "@/modules/personnes/equipe";
 import { reglagesDe, salarieDuCompte } from "@/modules/presences/creation";
 import { formatDuree, gestesPermission, regularisationJours, TRAITEMENTS_PERMISSION } from "@/modules/presences/permissions";
 import { listerPermissions, salariesSur, type LignePermission } from "@/modules/presences/requetes";
@@ -84,7 +85,8 @@ function TablePermissions({
   avecNom: boolean;
   /** Accorder et refuser se proposent dans « À décider », pas dans « Mes demandes ». */
   peutDecider: boolean;
-  droits: { valider: boolean; administrer: boolean };
+  /** `equipe` : les fiches dont il est le supérieur, à qui il accorde sans le droit général. */
+  droits: { valider: boolean; administrer: boolean; equipe: ReadonlySet<string> };
   userId: string;
   aujourdhui: string;
   fuseau: string;
@@ -104,7 +106,7 @@ function TablePermissions({
       </thead>
       <tbody>
         {lignes.map((p) => {
-          const gestes = gestesPermission({ statut: p.statut, debut: p.debut, sienne: p.salarieUserId === userId }, droits, aujourdhui);
+          const gestes = gestesPermission({ statut: p.statut, debut: p.debut, sienne: p.salarieUserId === userId }, { ...droits, valider: droits.valider || droits.equipe.has(p.employeeId) }, aujourdhui);
           return (
             <tr key={p.id}>
               <Td chiffres>{p.numero}</Td>
@@ -174,15 +176,19 @@ export default async function PagePermissions({ searchParams }: PageProps<"/pres
   const aujourdhui = jourLocal(new Date(), r.fuseau);
   const valideur = droits.has("conges.valider");
   const administrateur = droits.has("conges.permission.administrer");
-  const equipe = valideur || administrateur;
-  const droitsLigne = { valider: valideur, administrer: administrateur };
+  const siens = (await equipeDe(session.organizationId, session.userId)).fiches;
+  const accorde = valideur || siens.size > 0;
+  const equipe = accorde || administrateur;
+  // Sans droit sur toute l'entreprise, un supérieur ne voit que son équipe.
+  const fiches = valideur || administrateur ? undefined : siens;
+  const droitsLigne = { valider: valideur, administrer: administrateur, equipe: siens };
   const moi = await salarieDuCompte(session.organizationId, session.userId);
 
   const [miennes, aDecider, historique, salaries] = await Promise.all([
     moi ? listerPermissions(session.organizationId, { employeeId: moi.id, filtres: cherche }) : Promise.resolve([]),
-    equipe ? listerPermissions(session.organizationId, { statuts: ["demande"], filtres: cherche }) : Promise.resolve([]),
-    equipe ? listerPermissions(session.organizationId, { statuts: ["approuve", "refuse", "annule"], limite: 100, filtres: cherche }) : Promise.resolve([]),
-    valideur ? salariesSur(session.organizationId, aujourdhui, aujourdhui) : Promise.resolve([]),
+    equipe ? listerPermissions(session.organizationId, { fiches, statuts: ["demande"], filtres: cherche }) : Promise.resolve([]),
+    equipe ? listerPermissions(session.organizationId, { fiches, statuts: ["approuve", "refuse", "annule"], limite: 100, filtres: cherche }) : Promise.resolve([]),
+    equipe ? salariesSur(session.organizationId, aujourdhui, aujourdhui) : Promise.resolve([]),
   ]);
   const trouvees = new Set([...aDecider, ...miennes, ...historique].map((p) => p.id)).size;
 
@@ -208,8 +214,8 @@ export default async function PagePermissions({ searchParams }: PageProps<"/pres
               Formulaire vierge
             </Link>
             {moi && droits.has("conges.demander") && <FormulairePermission aujourdhui={aujourdhui} debutMin={ajouterJours(aujourdhui, -regularisationJours())} />}
-            {valideur && (
-              <FormulairePermission salaries={salaries.map((s) => ({ id: s.id, nom: s.nom }))} aujourdhui={aujourdhui} debutMin={ajouterJours(aujourdhui, -regularisationJours())} />
+            {equipe && (
+              <FormulairePermission accorde={accorde} salaries={salaries.filter((s) => !fiches || fiches.has(s.id)).map((s) => ({ id: s.id, nom: s.nom }))} aujourdhui={aujourdhui} debutMin={ajouterJours(aujourdhui, -regularisationJours())} />
             )}
           </div>
         }
@@ -241,7 +247,7 @@ export default async function PagePermissions({ searchParams }: PageProps<"/pres
       {equipe && (
         <section className="mb-8">
           <h2 className="mb-2 text-sm font-semibold">
-            {valideur ? "À décider" : "En attente de décision"} <span className="chiffres font-normal text-[var(--encre-faible)]">{aDecider.length}</span>
+            {accorde ? "À décider" : "En attente de décision"} <span className="chiffres font-normal text-[var(--encre-faible)]">{aDecider.length}</span>
           </h2>
           {aDecider.length ? (
             <TablePermissions lignes={aDecider} avecNom peutDecider droits={droitsLigne} userId={session.userId} aujourdhui={aujourdhui} fuseau={r.fuseau} />

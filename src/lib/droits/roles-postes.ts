@@ -61,13 +61,14 @@ function droitsDe(cle: string): readonly Droit[] {
  * arrivée, créer l'accueil s'il manque) et le dépôt d'un fichier soumis à
  * l'approbation d'un signataire. Le 18 décembre, la main entière sur
  * Présences et congés et sur Visiteurs (ajouter, modifier, afficher,
- * imprimer), cahiers papier repris compris (migration 0141).
+ * imprimer), cahiers papier repris compris (migration 0141). Le 30 décembre,
+ * d'après l'organigramme : elle saisit les demandes, leur responsable les
+ * accorde. « conges.valider » lui est retiré (migration 0176).
  */
 export const DROITS_RECEPTION: readonly Droit[] = [
   "presences.consulter",
   "presences.gerer",
   "presences.pointage.administrer",
-  "conges.valider",
   "conges.administrer",
   "conges.permission.administrer",
   "planning.equipe.consulter",
@@ -78,6 +79,22 @@ export const DROITS_RECEPTION: readonly Droit[] = [
   "documents.consulter",
   "documents.gerer",
   "documents.signature.demander",
+];
+
+/**
+ * L'assistant(e) de la PDG, au-dessus de quatre postes dans l'organigramme du
+ * 30 décembre 2026 : organise l'équipe, tient l'agenda, voit projets et
+ * ventes sans les modifier. Ni finance, ni salaires, ni dossiers. Les congés
+ * et les rapports de son équipe ne demandent aucun droit : ils suivent le
+ * supérieur de chaque fiche (`equipeDe`), donc jamais la comptable.
+ */
+export const DROITS_ASSISTANCE: readonly Droit[] = [
+  "planning.direction.gerer",
+  "planning.departement.valider",
+  "taches.attribuer",
+  "courrier.imputer",
+  "projet.consulter",
+  "commercial.piece.consulter",
 ];
 
 /**
@@ -207,14 +224,15 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
   },
   {
     // Demande du propriétaire, 29 décembre 2026 : l'agenda de la Présidente
-    // se tient au niveau de son assistant(e). Un « Assistant(e) » tout court
-    // reste au secrétariat : l'agenda porte des rendez-vous confidentiels.
+    // se tient au niveau de son assistant(e). Depuis l'organigramme du 30
+    // décembre, le poste « Assistant(e) » tout court est celui-là ; un
+    // assistant d'autre chose (« Assistant comptable ») reste au secrétariat.
     cle: "assistance_direction",
     get resume() {
-      return `Assistance de direction : le secrétariat, plus l'agenda ${deLaDirection()} et ses imprévus.`;
+      return `Assistance de direction : le secrétariat, l'agenda ${deLaDirection()}, les tâches, plannings et courriers de l'équipe ; projets et ventes en lecture.`;
     },
-    motif: /(assistant|secretaire)e? (de |a )?(la )?(direction|president|pdg)/,
-    droits: [...droitsDe("secretaire"), "planning.direction.gerer"],
+    motif: /^assistante?$|(assistant|secretaire)e? (de |a )?(la )?(direction|president|pdg)/,
+    droits: [...droitsDe("secretaire"), ...DROITS_ASSISTANCE],
   },
   {
     cle: "secretariat",

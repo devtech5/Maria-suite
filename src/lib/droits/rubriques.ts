@@ -127,6 +127,24 @@ export const ENTREES_RETIREES: readonly { entree: string; categories: readonly s
   { entree: "/budgets", categories: ["reception"] },
 ];
 
+/**
+ * Le menu de leur métier, rendu à des postes que la feuille du 17 décembre
+ * n'avait pas prévus (réponse du propriétaire, 30 décembre 2026) : ils en
+ * tenaient déjà les droits, sans voir la page. Le gérant n'y est pas : il
+ * reste sans Finance.
+ */
+export const ENTREES_RENDUES: readonly { categories: readonly string[]; entrees: readonly string[] | "toutes" }[] = [
+  { categories: ["direction"], entrees: "toutes" },
+  { categories: ["assistance_direction"], entrees: ["/projets", "/projets/suivi", "/projets/journal", "/commercial", "/commercial/fournisseurs", "/commercial/factures"] },
+  { categories: ["caisse"], entrees: ["/tresorerie"] },
+  { categories: ["achats"], entrees: ["/achats", "/commercial/fournisseurs"] },
+  { categories: ["conduite"], entrees: ["/parc-auto"] },
+  { categories: ["maintenance"], entrees: ["/actifs", "/moyens-generaux"] },
+  { categories: ["juridique"], entrees: ["/marches"] },
+  { categories: ["financement"], entrees: ["/projets", "/marches"] },
+  { categories: ["analyse"], entrees: ["/comptabilite", "/tresorerie"] },
+];
+
 /** La catégorie d'un rôle, d'après sa clé ; nulle sans rôle. */
 export function categorieDuRole(cleRole: string | null | undefined): string | null {
   if (!cleRole) return null;
@@ -152,5 +170,8 @@ export function entreesMasqueesDuRole(cleRole: string | null | undefined): strin
   if (categorie && (ADMIN as readonly string[]).includes(categorie)) return [];
   const reservees = RUBRIQUES_RESERVEES.filter((r) => !categorie || !r.categories.includes(categorie)).flatMap(entreesDeLaRubrique);
   const retirees = ENTREES_RETIREES.filter((r) => categorie && r.categories.includes(categorie)).map((r) => r.entree);
-  return [...reservees, ...retirees];
+  const rendues = ENTREES_RENDUES.filter((r) => categorie && r.categories.includes(categorie)).map((r) => r.entrees);
+  if (rendues.includes("toutes")) return retirees;
+  const ouvertes = new Set(rendues.flat());
+  return [...reservees.filter((href) => !ouvertes.has(href)), ...retirees];
 }

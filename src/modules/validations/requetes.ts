@@ -34,8 +34,10 @@ function statutParmi(statuts: readonly string[]): SQL {
  * de la saisie. « Du mois » se lit sur `updated_at` : la dernière écriture
  * d'une demande décidée est sa décision.
  */
-async function etatCategorie(organizationId: string, c: CategorieValidation, limite: number): Promise<EtatCategorie> {
+async function etatCategorie(organizationId: string, c: CategorieValidation, limite: number, fiches?: ReadonlySet<string>): Promise<EtatCategorie> {
   const table = sql.identifier(c.table);
+  // Un supérieur sans le droit général ne compte que son équipe.
+  const perimetre = fiches ? sql`and employee_id in (${sql.join([...fiches].map((f) => sql`${f}::uuid`), sql`, `)})` : sql``;
   const [comptes, dernieres] = await Promise.all([
     db.execute<{ en_attente: string; validees: string; rejetees: string }>(sql`
       select
@@ -45,6 +47,7 @@ async function etatCategorie(organizationId: string, c: CategorieValidation, lim
       from ${table}
       where organization_id = ${organizationId}
         and deleted_at is null
+        ${perimetre}
     `),
     db.execute<{ id: string; numero: string; libelle: string | null; montant: string | null; cree_le: string | Date }>(sql`
       select
@@ -56,6 +59,7 @@ async function etatCategorie(organizationId: string, c: CategorieValidation, lim
       from ${table}
       where organization_id = ${organizationId}
         and deleted_at is null
+        ${perimetre}
         and ${statutParmi(c.attente)}
       order by created_at
       limit ${limite}
@@ -82,6 +86,8 @@ export async function etatValidations(
   organizationId: string,
   categories: readonly CategorieValidation[],
   limite = 4,
+  /** Catégories à borner à une équipe (congés, permissions) : clé → fiches. */
+  perimetres: ReadonlyMap<string, ReadonlySet<string>> = new Map(),
 ): Promise<EtatCategorie[]> {
-  return Promise.all(categories.map((c) => etatCategorie(organizationId, c, limite)));
+  return Promise.all(categories.map((c) => etatCategorie(organizationId, c, limite, perimetres.get(c.cle))));
 }

@@ -289,10 +289,11 @@ const libelleNatureSql = sql`(case ${conges.nature}::text ${sql.join(
 
 export async function listerConges(
   organizationId: string,
-  filtre: { employeeId?: string; statuts?: LigneConge["statut"][]; limite?: number; filtres?: FiltresListe } = {},
+  filtre: { employeeId?: string; fiches?: ReadonlySet<string>; statuts?: LigneConge["statut"][]; limite?: number; filtres?: FiltresListe } = {},
 ): Promise<LigneConge[]> {
   const conditions = [eq(conges.organizationId, organizationId), isNull(conges.deletedAt)];
   if (filtre.employeeId) conditions.push(eq(conges.employeeId, filtre.employeeId));
+  if (filtre.fiches) conditions.push(inArray(conges.employeeId, [...filtre.fiches]));
   if (filtre.statuts?.length) conditions.push(inArray(conges.statut, filtre.statuts));
   if (filtre.filtres) {
     // Filtrés en base, pas après coup : l'historique s'arrête aux cent derniers.
@@ -415,11 +416,12 @@ const libelleTraitementSql = sql`(case ${demandesPermission.traitement} ${sql.jo
 
 export async function listerPermissions(
   organizationId: string,
-  filtre: { id?: string; employeeId?: string; statuts?: LignePermission["statut"][]; limite?: number; filtres?: FiltresListe } = {},
+  filtre: { id?: string; employeeId?: string; fiches?: ReadonlySet<string>; statuts?: LignePermission["statut"][]; limite?: number; filtres?: FiltresListe } = {},
 ): Promise<LignePermission[]> {
   const conditions = [eq(demandesPermission.organizationId, organizationId), isNull(demandesPermission.deletedAt)];
   if (filtre.id) conditions.push(eq(demandesPermission.id, filtre.id));
   if (filtre.employeeId) conditions.push(eq(demandesPermission.employeeId, filtre.employeeId));
+  if (filtre.fiches) conditions.push(inArray(demandesPermission.employeeId, [...filtre.fiches]));
   if (filtre.statuts?.length) conditions.push(inArray(demandesPermission.statut, filtre.statuts));
   if (filtre.filtres) {
     const { q, periode } = filtre.filtres;

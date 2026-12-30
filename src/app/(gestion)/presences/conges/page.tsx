@@ -11,6 +11,7 @@ import { droitsActifs } from "@/lib/droits/garde";
 import { fmtEntier } from "@/lib/format";
 import { lireFiltresListe } from "@/lib/recherche";
 import { NATURES_CONGE, STATUTS_CONGE, formatJours, gestesConge, heureLocale, jourLocal } from "@/modules/presences/calcul";
+import { equipeDe } from "@/modules/personnes/equipe";
 import { reglagesDe, salarieDuCompte } from "@/modules/presences/creation";
 import { listerConges, salariesSur, soldesConges, type LigneConge } from "@/modules/presences/requetes";
 
@@ -71,7 +72,8 @@ function TableConges({
   avecNom: boolean;
   /** Accorder et refuser se proposent dans « À décider », pas dans « Mes demandes ». */
   peutDecider: boolean;
-  droits: { valider: boolean; administrer: boolean };
+  /** `equipe` : les fiches dont il est le supérieur, à qui il accorde sans le droit général. */
+  droits: { valider: boolean; administrer: boolean; equipe: ReadonlySet<string> };
   userId: string;
   aujourdhui: string;
   fuseau: string;
@@ -91,7 +93,7 @@ function TableConges({
       </thead>
       <tbody>
         {lignes.map((c) => {
-          const gestes = gestesConge({ statut: c.statut, debut: c.debut, sien: c.salarieUserId === userId }, droits, aujourdhui);
+          const gestes = gestesConge({ statut: c.statut, debut: c.debut, sien: c.salarieUserId === userId }, { ...droits, valider: droits.valider || droits.equipe.has(c.employeeId) }, aujourdhui);
           return (
             <tr key={c.id}>
               <Td chiffres>{c.numero}</Td>
@@ -153,16 +155,20 @@ export default async function PageConges({ searchParams }: PageProps<"/presences
   const aujourdhui = jourLocal(new Date(), r.fuseau);
   const valideur = droits.has("conges.valider");
   const administrateur = droits.has("conges.administrer");
-  const equipe = valideur || administrateur;
-  const droitsLigne = { valider: valideur, administrer: administrateur };
+  const siens = (await equipeDe(session.organizationId, session.userId)).fiches;
+  const accorde = valideur || siens.size > 0;
+  const equipe = accorde || administrateur;
+  // Sans droit sur toute l'entreprise, un supérieur ne voit que son équipe.
+  const fiches = valideur || administrateur ? undefined : siens;
+  const droitsLigne = { valider: valideur, administrer: administrateur, equipe: siens };
   const moi = await salarieDuCompte(session.organizationId, session.userId);
 
   const [mesConges, [monSolde], aDecider, tous, salaries] = await Promise.all([
     moi ? listerConges(session.organizationId, { employeeId: moi.id, filtres: cherche }) : Promise.resolve([]),
     moi ? soldesConges(session.organizationId, r, aujourdhui, [moi.id]) : Promise.resolve([]),
-    equipe ? listerConges(session.organizationId, { statuts: ["demande"], filtres: cherche }) : Promise.resolve([]),
-    equipe ? listerConges(session.organizationId, { statuts: ["approuve", "refuse", "annule"], limite: 100, filtres: cherche }) : Promise.resolve([]),
-    valideur ? salariesSur(session.organizationId, aujourdhui, aujourdhui) : Promise.resolve([]),
+    equipe ? listerConges(session.organizationId, { fiches, statuts: ["demande"], filtres: cherche }) : Promise.resolve([]),
+    equipe ? listerConges(session.organizationId, { fiches, statuts: ["approuve", "refuse", "annule"], limite: 100, filtres: cherche }) : Promise.resolve([]),
+    equipe ? salariesSur(session.organizationId, aujourdhui, aujourdhui) : Promise.resolve([]),
   ]);
 
   // Une demande à moi en attente figure dans deux listes : comptée une fois.
@@ -183,7 +189,7 @@ export default async function PageConges({ searchParams }: PageProps<"/presences
               Formulaire vierge
             </Link>
             {moi && droits.has("conges.demander") && <FormulaireConge aujourdhui={aujourdhui} pourMoi />}
-            {valideur && <FormulaireConge salaries={salaries.map((s) => ({ id: s.id, nom: s.nom }))} aujourdhui={aujourdhui} pourMoi={false} />}
+            {equipe && <FormulaireConge accorde={accorde} salaries={salaries.filter((s) => !fiches || fiches.has(s.id)).map((s) => ({ id: s.id, nom: s.nom }))} aujourdhui={aujourdhui} pourMoi={false} />}
           </div>
         }
       />
@@ -215,7 +221,7 @@ export default async function PageConges({ searchParams }: PageProps<"/presences
       {equipe && (
         <section className="mb-8">
           <h2 className="mb-2 text-sm font-semibold">
-            {valideur ? "À décider" : "En attente de décision"} <span className="chiffres font-normal text-[var(--encre-faible)]">{aDecider.length}</span>
+            {accorde ? "À décider" : "En attente de décision"} <span className="chiffres font-normal text-[var(--encre-faible)]">{aDecider.length}</span>
           </h2>
           {aDecider.length ? (
             <TableConges lignes={aDecider} avecNom peutDecider droits={droitsLigne} userId={session.userId} aujourdhui={aujourdhui} fuseau={r.fuseau} />

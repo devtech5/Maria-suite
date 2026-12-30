@@ -350,11 +350,14 @@ poste qui EST un rôle fourni sous un autre accord (« Commercial(e) »,
 « Responsable des ressources humaines ») s'y rattache, sans doublon ;
 sinon un rôle COMPOSÉ à son nom reçoit les droits de Collaborateur plus
 ceux de sa famille de métier (`FAMILLES_POSTES`, premier motif qui répond),
-et se recompose dans l'onglet Rôles. La famille « reception » (Réceptionniste,
+et se recompose dans l'onglet Rôles. La famille « assistance_direction »
+(`DROITS_ASSISTANCE`, migration 0176) couvre aussi le poste « Assistant(e) ».
+La famille « reception » (Réceptionniste,
 migration 0132) ajoute au secrétariat la main sur présences, congés,
 permissions et planning de l'équipe (`DROITS_RECEPTION`) ; depuis le
 18 décembre 2026 (migration 0141), la main entière sur Présences et congés
-et Visiteurs, reprise des cahiers papier comprise (voir ces chapitres). Pose en base : `poserRolesDesPostes`
+et Visiteurs, reprise des cahiers papier comprise (voir ces chapitres), sauf
+accorder : depuis le 30 décembre (0176), elle saisit, le responsable décide. Pose en base : `poserRolesDesPostes`
 (`src/db/roles-postes.ts`) au démarrage, à l'ajout d'un poste et à sa
 remise dans la liste ; une seule fois par poste (`postes.role_propose_le`) :
 un rôle supprimé ne revient pas. `postes.role_id` les relie ; renommer le
@@ -511,6 +514,12 @@ Jours de congé en CENTIÈMES entiers (2,2 j = 220), jamais en flottant. Le jour
 se calcule dans le fuseau de l'entreprise (`organizations.timezone`). La règle
 d'acquisition vient du pays (`regleConges`) et reste « à vérifier » tant que
 personne ne l'a attestée, comme le barème de paie.
+
+**Qui décide** (organigramme du 30 décembre 2026) : `conges.valider` accorde
+pour toute l'entreprise ; sans lui, un supérieur accorde les congés et
+permissions de SON équipe, à tous les niveaux (`equipeDe`,
+`src/modules/personnes/equipe.ts`), et valide de même ses rapports
+journaliers. Qui administre sans accorder saisit une demande, pas un congé.
 
 **Permissions et absences** (`/presences/permissions`, table
 `demandes_permission`, règles pures dans `src/modules/presences/permissions.ts`) :
