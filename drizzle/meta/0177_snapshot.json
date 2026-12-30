@@ -1294,12 +1294,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "organe_supreme": {
-          "name": "organe_supreme",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "taux_tva_defaut": {
           "name": "taux_tva_defaut",
           "type": "integer",
