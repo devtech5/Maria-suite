@@ -698,8 +698,9 @@ export const maSemaine = cache(async () => {
   const { org, userId, jour } = await contexte();
   const jours: string[] = [];
   for (let j = jour; jours.length < 7; j = ajouterJours(j, -1)) if (jourSemaine(j) <= 5) jours.unshift(j);
-  const [reglages, pointages, rapports] = await Promise.all([
+  const [reglages, feries, pointages, rapports] = await Promise.all([
     reglagesDe(org),
+    feriesSur(org, jours[0], jour),
     db.execute<{ jour: string | Date; arrivee: string | Date }>(sql`
       select jour, arrivee from presences where organization_id = ${org} and user_id = ${userId}::uuid and deleted_at is null and jour >= ${jours[0]}::date and jour <= ${jour}::date`),
     rapportsDe(org, userId, 14),
@@ -708,7 +709,7 @@ export const maSemaine = cache(async () => {
   const remis = new Map(rapports.map((r) => [r.jour, r]));
   return jours.map((j) => {
     const arrivee = arrivees.get(j) ?? null;
-    return { jour: j, arrivee, retard: arrivee ? retardMinutes(arrivee, reglages.heureArrivee, reglages.toleranceMinutes) : 0, rapport: (remis.get(j)?.statut ?? null) as StatutRapport | null, minutes: remis.get(j)?.minutes ?? 0 };
+    return { jour: j, arrivee, retard: arrivee && !feries.has(j) ? retardMinutes(arrivee, reglages.heureArrivee, reglages.toleranceMinutes) : 0, rapport: (remis.get(j)?.statut ?? null) as StatutRapport | null, minutes: remis.get(j)?.minutes ?? 0 };
   });
 });
 

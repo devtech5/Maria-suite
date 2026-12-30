@@ -369,6 +369,17 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         etapes: ["Onglet Permissions, « Demander une permission ».", "Choisissez permission ou absence, puis les heures ou les dates.", "Indiquez le motif, joignez un justificatif si vous l'avez.", "Attendez la décision dans la cloche."],
       },
       {
+        ancre: "notes-service",
+        titre: "Un jour férié décidé par la direction",
+        chemin: "/presences/notes",
+        texte: [
+          "La direction peut déclarer fériée et payée une journée travaillée d'ordinaire. Elle le fait par une note de service, sur papier à en-tête et numérotée ; vous la recevez dans la cloche et la relisez dans l'onglet Notes de service.",
+          "Dès la publication, le registre marque la journée « F », personne n'y est absent ni en retard, un nouveau congé ne la décompte pas et le salaire ne bouge pas. Un congé déjà accordé garde son décompte : qui administre les congés le modifie pour le recompter.",
+          "Annuler une note demande un motif : le jour redevient ordinaire et chacun en est prévenu.",
+        ],
+        etapes: ["Onglet Notes de service, « Déclarer un jour férié ».", "Choisissez le jour et relisez le texte proposé.", "La direction publie la note.", "« Afficher » pour la signer et l'imprimer."],
+      },
+      {
         ancre: "soldes",
         titre: "Les soldes",
         chemin: "/presences/soldes",
