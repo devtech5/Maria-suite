@@ -10,7 +10,7 @@ import { LogoEntete } from "@/components/impression/logo-entete";
 import { lignesPied } from "@/lib/pied-document";
 import { montantSaisi } from "@/lib/saisie-montant";
 import { modifierIdentite } from "@/lib/identite-actions";
-import { symboleDevise } from "@/lib/reglages";
+import { domainePrincipal, reglages, symboleDevise } from "@/lib/reglages";
 
 interface Identite {
   nom: string;
@@ -128,12 +128,12 @@ export function FormulaireIdentite({ initial, libelles }: { initial: Identite; l
             <input {...champ("identifiantFiscal")} />
           </Champ>
           <Champ libelle={`Registre du commerce (${libelles.registre})`}>
-            <input {...champ("rccm")} placeholder="CI-ABJ-2024-B-12345" />
+            <input {...champ("rccm")} placeholder={reglages().pays === "CI" ? "CI-ABJ-2024-B-12345" : undefined} />
           </Champ>
-          <Champ libelle="N° employeur CNPS" aide="Imprimé sur les bulletins de paie.">
+          <Champ libelle={reglages().pays === "CI" ? "N° employeur CNPS" : "N° employeur à la caisse sociale"} aide="Imprimé sur les bulletins de paie.">
             <input {...champ("numeroEmployeurSocial")} />
           </Champ>
-          <Champ libelle="Régime d'imposition" aide="Réel normal, réel simplifié, TSU…">
+          <Champ libelle="Régime d'imposition" aide={reglages().pays === "CI" ? "Réel normal, réel simplifié, TSU…" : undefined}>
             <input {...champ("regimeFiscal")} />
           </Champ>
           <Champ libelle="Téléphone">
@@ -149,7 +149,7 @@ export function FormulaireIdentite({ initial, libelles }: { initial: Identite; l
             <input {...champ("email")} type="email" />
           </Champ>
           <Champ libelle="Site internet">
-            <input {...champ("siteWeb")} placeholder="www.maria-groupe.com" />
+            <input {...champ("siteWeb")} placeholder={`www.${domainePrincipal()}`} />
           </Champ>
           <Champ libelle={`Capital social (${symboleDevise()})`} aide="Imprimé avec le registre et l'identifiant fiscal, en bas de chaque document.">
             <input {...champ("capitalSocial")} inputMode="numeric" placeholder="1 000 000" />

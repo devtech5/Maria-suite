@@ -1579,6 +1579,22 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         titre: "Paramètres",
         texte: ["Raison sociale, identifiants fiscaux (NCC), adresse, logo et délai de verrouillage de l'écran (5, 10 ou 15 minutes) se règlent ici."],
       },
+      {
+        ancre: "application",
+        titre: "Application : nom et adresses admises",
+        texte: [
+          "Onglet « Application » : le nom de l'application, le nom court affiché en haut du menu, le titre du dirigeant et le début des matricules. Les matricules déjà donnés ne changent pas.",
+          "Seules les adresses des domaines listés peuvent se connecter. Un domaine encore utilisé par un compte actif ne se retire pas, et les messageries ouvertes à tous (Gmail, Yahoo…) sont refusées.",
+        ],
+      },
+      {
+        ancre: "pays",
+        titre: "Pays et monnaie",
+        texte: [
+          "Onglet « Pays » : choisir un pays propose sa monnaie, son taux de taxe et son heure locale. Chaque valeur reste modifiable ; faites confirmer le taux par votre comptable.",
+          "La monnaie se fige dès le premier montant enregistré. La liste de droite dit ce que l'application couvre déjà dans ce pays, et ce qui reste à compléter.",
+        ],
+      },
     ],
     quiz: [],
   },

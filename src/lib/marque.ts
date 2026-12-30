@@ -34,17 +34,19 @@ export function initiales(nom: string): string {
 const echapper = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 /** Les initiales, en SVG dans l'adresse même : ni fichier, ni requête, net à toute taille. */
-export function emblemeInitiales(nom: string, fond: string, filet: string): string {
+export function emblemeInitiales(nom: string, fond: string, filet: string, encre = "#fff"): string {
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240">` +
     `<rect x="4" y="4" width="112" height="112" rx="26" fill="${fond}" stroke="${filet}" stroke-width="5"/>` +
-    `<text x="60" y="63" text-anchor="middle" dominant-baseline="central" font-family="system-ui,Arial,sans-serif" font-weight="700" font-size="52" fill="#fff">${echapper(initiales(nom))}</text></svg>`;
+    `<text x="60" y="63" text-anchor="middle" dominant-baseline="central" font-family="system-ui,Arial,sans-serif" font-weight="700" font-size="52" fill="${encre}">${echapper(initiales(nom))}</text></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
 export function imageMarque(image: ImageMarque): string {
   const r = reglages();
   if (r.marque === "maria") return FICHIERS_MARIA[image];
+  // En fond de page, un carré plein gênerait la lecture : les initiales seules.
+  if (image === "filigrane" && !r.logo) return emblemeInitiales(r.nomCourt, "none", "none", r.couleur);
   return r.logo ?? emblemeInitiales(r.nomCourt, r.couleur, r.couleurSecondaire);
 }
 

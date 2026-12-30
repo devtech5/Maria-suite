@@ -23,7 +23,7 @@ export async function chargerReglages(): Promise<void> {
   const maria = o.slug === SLUG_MARIA;
   const d = REGLAGES_PAR_DEFAUT;
   poserReglages({
-    application: o.nomApplication ?? (maria ? d.application : o.name),
+    application: o.nomApplication ?? (maria ? d.application : "Espace de gestion"),
     nomCourt: o.nomCourt ?? (maria ? d.nomCourt : o.name),
     raisonSociale: o.name,
     slogan: o.slogan ?? "",

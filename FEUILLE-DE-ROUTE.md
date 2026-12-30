@@ -269,3 +269,15 @@ l'instant : photos et matériel du journal, tout le reste des modules.
   retour du réseau.
 - **Écrans exclus du hors ligne**, au-delà de ceux qui restent en ligne par
   nature.
+
+## Commercialisation
+
+Demande du 30 décembre 2026 : rendre l'application vendable en Afrique, en
+Europe, en Amérique et en Asie. La FNE y entre, **sans être obligatoire** tant
+que la direction financière ne l'a pas revue.
+
+1. Identité et pays propres à chaque installation : **livré**.
+2. FNE, facultative.
+3. Double vérification à la connexion, rappels sans visite, alertes de panne.
+4. Avoirs partiels, avoirs fournisseurs, tâches répétitives.
+5. Centimes, puis langue anglaise ; plans comptables et paies des autres pays.
