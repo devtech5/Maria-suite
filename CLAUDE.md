@@ -1263,6 +1263,19 @@ dossier demande `comptabilite.ecriture.consulter`, plus le droit de préparer
 la paie pour la section 7 (`sectionOuverte`). Relance dès le 5 du mois suivant, puis
 chaque semaine, à partir de janvier 2027 (`PREMIER_MOIS_RAPPELE`).
 
+## Fiches de dépenses et de caisse
+
+`/comptabilite/fiches` (`src/modules/comptabilite/fiches.ts`, règles pures dans
+`fiches-regles.ts`) : les deux feuilles que la comptable tenait sur tableur, et
+leur synthèse par mois. LUES dans les écritures, jamais saisies. `classement`
+dit ce qui est une dépense : argent sorti contre une charge, un bien ou une
+dette soldée ; ni virement interne, ni remise d'avance (la dépense naît à la
+justification), ni écart de caisse. Les corrections d'une pièce se compensent à
+l'intérieur d'un mois seulement (`compenserCorrections`), pour que le total
+d'un mois déjà imprimé ne bouge plus. La fiche de caisse ne compense rien : son
+solde est celui du tableau de caisse. Un nouveau circuit qui paie apparaît seul
+s'il passe son écriture ; ajouter sa pièce à `pieces` pour nommer le bénéficiaire.
+
 ## Pouvoirs de dépense
 
 `plafonds_approbation` : montant le plus élevé qu'un rôle approuve seul, fixé

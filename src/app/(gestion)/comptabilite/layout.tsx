@@ -4,7 +4,10 @@ import { lienRapports } from "@/lib/rapports/registre";
 import { peut } from "@/lib/droits/garde";
 
 /**
- * Cinq sections, le maximum — la caisse de dépenses est partie en Trésorerie. Le concurrent en aligne vingt-sept, sur quatre lignes.
+ * Cinq sections, plus « Dépenses et caisse », que la comptable ouvre chaque
+ * jour (propriétaire, 30 décembre 2026). Elle ne fait que lire : bons et
+ * mouvements se saisissent en Trésorerie. Le concurrent aligne vingt-sept
+ * onglets, sur quatre lignes.
  *
  * Ce qui a été absorbé plutôt qu'ajouté : le grand livre, la balance et les
  * journaux sont des vues du même écran d'écritures, pas trois onglets ; le
@@ -13,6 +16,7 @@ import { peut } from "@/lib/droits/garde";
  */
 const SECTIONS = [
   { href: "/comptabilite", libelle: "Vue d'ensemble" },
+  { href: "/comptabilite/fiches", libelle: "Dépenses et caisse" },
   { href: "/comptabilite/ecritures", libelle: "Écritures" },
   { href: "/comptabilite/chantiers", libelle: "Chantiers" },
   { href: "/comptabilite/etats", libelle: "États financiers" },

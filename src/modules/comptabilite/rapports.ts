@@ -17,6 +17,8 @@ import { immobilisationsDe } from "./amortissements";
 import { CATEGORIES_IMMOBILISATION } from "./amortissements-regles";
 import { chantiersRentabilite } from "./chantiers";
 import { LIBELLE_ETAT_CHANTIER } from "./chantiers-regles";
+import { caissesEspeces, depensesDeLaPeriode, operationsDeCaisse } from "./fiches";
+import { avecSolde } from "./fiches-regles";
 import { soldesAuJour } from "./requetes";
 
 const LIBELLE_TVA: Record<StatutTva, string> = {
@@ -30,6 +32,67 @@ const LIBELLE_TVA: Record<StatutTva, string> = {
 };
 
 export const RAPPORTS_COMPTABILITE: DefinitionRapport[] = [
+  {
+    cle: "fiche-de-depenses",
+    module: "comptabilite",
+    rubrique: "Comptabilité",
+    titre: "Fiche de dépenses",
+    description: "Chaque dépense payée : date, nature, montant, mode de paiement, pièce justificative et bénéficiaire.",
+    droit: "comptabilite.ecriture.consulter",
+    periode: "intervalle",
+    async executer(organizationId, { du, au }) {
+      const lignes = await depensesDeLaPeriode(organizationId, du, au);
+      return {
+        colonnes: [
+          { cle: "date", libelle: "Date", type: "date" },
+          { cle: "nature", libelle: "Nature de dépense", type: "texte" },
+          { cle: "famille", libelle: "Famille", type: "texte" },
+          { cle: "montant", libelle: "Montant", type: "montant" },
+          { cle: "mode", libelle: "Mode de paiement", type: "texte" },
+          { cle: "piece", libelle: "Pièce justificative", type: "texte" },
+          { cle: "numero", libelle: "N°", type: "texte" },
+          { cle: "beneficiaire", libelle: "Bénéficiaire", type: "texte" },
+        ],
+        lignes: lignes.map((l) => ({ date: l.date, nature: l.nature, famille: l.famille, montant: l.montant, mode: l.mode, piece: l.piece, numero: l.numero, beneficiaire: l.beneficiaire })),
+        note: "Ce qui a été payé, à la date du paiement. Une avance compte quand elle est justifiée ; les virements internes n'y sont pas.",
+      };
+    },
+  },
+  {
+    cle: "fiche-de-caisse",
+    module: "comptabilite",
+    rubrique: "Comptabilité",
+    titre: "Fiche de caisse",
+    description: "Chaque entrée et sortie d'espèces, avec le solde après elle et le bénéficiaire.",
+    droit: "comptabilite.ecriture.consulter",
+    periode: "intervalle",
+    async executer(organizationId, { du, au }) {
+      const { ouverture, lignes } = await operationsDeCaisse(organizationId, await caissesEspeces(organizationId), du, au);
+      return {
+        colonnes: [
+          { cle: "date", libelle: "Date", type: "date" },
+          { cle: "designation", libelle: "Désignation", type: "texte" },
+          { cle: "caisse", libelle: "Caisse", type: "texte" },
+          { cle: "numero", libelle: "N°", type: "texte" },
+          { cle: "entree", libelle: "Entrée", type: "montant" },
+          { cle: "sortie", libelle: "Sortie", type: "montant" },
+          { cle: "solde", libelle: "Solde", type: "montant", total: false },
+          { cle: "beneficiaire", libelle: "Bénéficiaire", type: "texte" },
+        ],
+        lignes: avecSolde(ouverture, lignes).map((l) => ({
+          date: l.date,
+          designation: l.designation,
+          caisse: l.caisse,
+          numero: l.numero,
+          entree: l.entree || null,
+          sortie: l.sortie || null,
+          solde: l.solde,
+          beneficiaire: l.beneficiaire,
+        })),
+        note: `Toutes les caisses en espèces. Solde à l'ouverture : ${fmt(ouverture)} ${symboleCourt()}.`,
+      };
+    },
+  },
   {
     cle: "balance-ouverture",
     module: "comptabilite",
