@@ -22,6 +22,7 @@ import { enRetard as pliEnRetard, LIBELLE_STATUT as STATUT_PLI } from "@/modules
 import { ETAPES_OUVERTES, LIBELLE_ETAPE, type Etape } from "@/modules/crm/regles";
 import { suivisAFaire } from "@/modules/crm/requetes";
 import { aSignerPar } from "@/modules/documents/signatures/donnees";
+import { cheminMasque } from "@/lib/navigation";
 import { fichesASigner } from "@/modules/documents/visas/attente";
 import { LIBELLE_ETAT_STOCK, LIBELLE_STATUT as STATUT_BON_MAGASIN, NATURES } from "@/modules/magasin/regles";
 import { ETATS_CONVENTION, STATUTS_SOUMISSION } from "@/modules/marches/calcul";
@@ -1221,7 +1222,7 @@ export const CARTES_RENDUES: Record<CleCarte, () => Promise<ReactNode>> = {
         <Lignes
           vide="Aucun document n'attend votre signature."
           lignes={[
-            ...fiches.map((f) => ({ id: `${f.type}-${f.numero}`, titre: f.titre, detail: f.numero, pastille: { ton: "alerte" as const, texte: "À signer" }, href: f.lien })),
+            ...fiches.filter((f) => !cheminMasque(f.lien, session.entreesMasquees)).map((f) => ({ id: `${f.type}-${f.numero}`, titre: f.titre, detail: f.numero, pastille: { ton: "alerte" as const, texte: "À signer" }, href: f.lien })),
             ...documents.map((x) => ({ id: x.signataireId, titre: x.document, detail: `${x.reference}${x.demandeur ? ` · ${x.demandeur}` : ""}`, pastille: { ton: "alerte" as const, texte: "À signer" }, href: "/a-signer" })),
           ].slice(0, 5)}
         />

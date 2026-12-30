@@ -11,6 +11,7 @@ import { peut, refusDroit } from "@/lib/droits/garde";
 import { estDoublon } from "@/lib/erreurs-pg";
 import { fmt } from "@/lib/format";
 import { moduleOuvert } from "@/lib/modules/garde";
+import { cheminMasque } from "@/lib/navigation";
 import { stockageConfigure, urlSignee } from "@/lib/stockage";
 
 import { compteTresorerieValide, lireReleve, NATURES_BON, type NatureBon } from "./calcul";
@@ -59,6 +60,8 @@ async function operer(droit: Droit | readonly Droit[], travail: (ctx: Contexte) 
   const droits = typeof droit === "string" ? [droit] : droit;
   const refus = (await Promise.all(droits.map((d) => peut(d)))).some(Boolean) ? null : await refusDroit(droits[0]);
   if (refus) return { ok: false, message: refus.erreur };
+  // Écran masqué au rôle ou au compte : fermé aussi à une action appelée depuis un autre écran.
+  if (droits.includes("tresorerie.bon.demander") && cheminMasque("/tresorerie/caisse", session.entreesMasquees)) return { ok: false, message: "Votre compte n'ouvre pas les bons de caisse." };
   try {
     const r = await travail({ organizationId: session.organizationId, userId: session.userId, estProprietaire: session.estProprietaire });
     if (r.ok) {
