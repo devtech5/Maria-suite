@@ -107,7 +107,7 @@ export default async function PageTableauDeBord() {
 
   return (
     // Fond gris bleuté sur toute la zone, cartes blanches très arrondies posées dessus.
-    <div className="-m-4 min-h-full space-y-4 bg-[var(--surface-creuse)] p-4 lg:-mx-8 lg:-my-6 lg:px-8 lg:py-6">
+    <div className="-m-4 min-h-full space-y-4 bg-[var(--surface-creuse)] p-4 lg:-mx-8 lg:-my-6 lg:px-8 lg:py-6 print:m-0 print:min-h-0 print:bg-transparent print:p-0">
       <header>
         <p className="text-sm font-medium text-[var(--encre-douce)]">Tableau de bord · {tableau.titre}</p>
         <h1 className="mt-0.5 text-2xl font-bold tracking-tight">{salutation(new Date())} {session.nom}</h1>
