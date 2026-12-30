@@ -782,6 +782,15 @@ export const CHAPITRES_GESTION: Chapitre[] = [
     resume: "SYSCOHADA : écritures, états financiers, TVA et clôture.",
     sections: [
       {
+        ancre: "fiches",
+        titre: "Dépenses et caisse",
+        chemin: "/comptabilite/fiches",
+        texte: [
+          "La fiche de dépenses et la fiche de caisse se remplissent d'elles-mêmes avec les bons décaissés, les dépenses payées, les règlements et les mouvements. Rien ne s'y saisit. La synthèse donne, mois par mois, les dépenses, les entrées, les sorties et le solde de caisse.",
+          "Une avance sort de la caisse le jour de la remise, mais ne devient une dépense qu'à sa justification. Un virement de la caisse vers la banque est une sortie de caisse, pas une dépense.",
+        ],
+      },
+      {
         ancre: "ecritures",
         titre: "Écritures",
         chemin: "/comptabilite/ecritures",
