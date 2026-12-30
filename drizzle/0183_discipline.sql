@@ -86,8 +86,8 @@ INSERT INTO "permissions" ("key", "module_key", "label", "description")
 VALUES
 	('discipline.utiliser', 'discipline', 'Répondre et rapporter des faits', 'Répondre à une demande d''explications, contester, rapporter des faits pour son équipe.'),
 	('discipline.consulter', 'discipline', 'Consulter tous les dossiers disciplinaires', 'Lire les dossiers de toute l''entreprise.'),
-	('discipline.prononcer', 'discipline', 'Prononcer une sanction', 'Conduire la procédure et décider. Le geste de la direction.'),
-	('discipline.avertir', 'discipline', 'Prononcer un avertissement par délégation', 'Un avertissement écrit pour son équipe, avec une délégation écrite de la direction.')
+	('discipline.prononcer', 'discipline', 'Prononcer une sanction', 'Conduire la procédure et décider. Le geste de la PDG.'),
+	('discipline.avertir', 'discipline', 'Prononcer un avertissement par délégation', 'Un avertissement écrit pour son équipe, avec une délégation écrite de la PDG.')
 ON CONFLICT ("key") DO NOTHING;--> statement-breakpoint
 -- La direction prononce les sanctions. « avertir » lui va aussi : on n'attribue qu'un rôle dont on détient tous les droits.
 INSERT INTO "role_permissions" ("role_id", "permission_key")

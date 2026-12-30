@@ -10,6 +10,7 @@ import { BoutonRetour } from "@/components/ui/bouton-retour";
 import { identiteEntreprise } from "@/lib/identite";
 import { moduleOuvert } from "@/lib/modules/garde";
 import { accesDiscipline } from "@/modules/discipline/acces";
+import { peutConduire } from "@/modules/discipline/regles";
 import { dossierPour, reglementEnVigueur } from "@/modules/discipline/requetes";
 import { visasDeFiche } from "@/modules/documents/visas/ecran";
 import { ficheDiscipline } from "@/modules/documents/visas/fiches";
@@ -35,7 +36,7 @@ export default async function DisciplineImprimee({ params, searchParams }: { par
   const d = await dossierPour(org, a.acteur, id);
   if (!d || (piece === "rapport" && d.concerne) || (piece === "demande" && !d.demandeeLe) || (piece === "sanction" && !d.sanction)) notFound();
   const [titulaires, identite, reglement] = await Promise.all([titulairesVisas(org), identiteEntreprise(org), reglementEnVigueur(org)]);
-  const etat = await visasDeFiche(ficheDiscipline(titulaires, d, piece));
+  const etat = await visasDeFiche(ficheDiscipline(titulaires, d, piece, { decideurs: a.decideurs, conduit: peutConduire(a.acteur, d) }));
   return (
     <main className="min-h-dvh bg-[var(--fond)] py-6 print:bg-white print:py-0">
       <div className="mx-auto mb-4 flex max-w-[210mm] items-center justify-between gap-3 px-4 print:hidden">

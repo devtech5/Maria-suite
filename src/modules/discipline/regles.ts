@@ -1,3 +1,4 @@
+import { estRolePdg } from "@/lib/droits/catalogue";
 import { parametre } from "@/lib/parametres";
 import { ajouterJours, jourSemaine } from "@/modules/presences/calcul";
 
@@ -154,6 +155,17 @@ export interface Rattachement {
   statut: Statut;
   /** La demande d'explications est partie : la personne sait. */
   demandeeLe: Date | null;
+}
+
+/**
+ * Qui décide, parmi les comptes qui en ont le droit : la PDG, et elle seule
+ * (article 32 du règlement). Le responsable informatique détient tous les
+ * droits pour le support, pas pour juger un collègue. Sans compte de PDG, le
+ * propriétaire décide, sinon aucun dossier n'aboutirait.
+ */
+export function quiDecide(comptes: readonly { userId: string; roleCle: string | null; proprietaire: boolean }[]): string[] {
+  const pdg = comptes.filter((c) => estRolePdg(c.roleCle));
+  return (pdg.length ? pdg : comptes.filter((c) => c.proprietaire)).map((c) => c.userId);
 }
 
 /** La personne mise en cause n'a jamais que sa propre place, quels que soient ses droits. */

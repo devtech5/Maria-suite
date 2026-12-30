@@ -5,7 +5,6 @@ import { aliasedTable, and, asc, desc, eq, inArray, isNull, or, sql, type SQL } 
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { tracerPour } from "@/lib/audit";
-import { utilisateursAyantDroit } from "@/lib/droits/destinataires";
 import { dateLocale, nomApplication } from "@/lib/reglages";
 import { newId } from "@/lib/ids";
 import { parametre } from "@/lib/parametres";
@@ -40,6 +39,7 @@ import {
   type ModeExplications,
   type Sanction,
 } from "./regles";
+import { comptesQuiDecident } from "./direction";
 import { dossiersDisciplinaires as dossiers, piecesDiscipline } from "./schema";
 
 /**
@@ -234,7 +234,7 @@ const prevenir = (d: Pick<Dossier, "organizationId" | "id">, comptes: readonly (
   notifier(d.organizationId, comptes.filter((u): u is string => u !== null && u !== auteur), { categorie: "discipline", titre, corps, lien: lien(d.id) });
 
 /** Ceux qui décident, la personne mise en cause exceptée. */
-const direction = async (organizationId: string, salarieUserId: string | null) => (await utilisateursAyantDroit(organizationId, "discipline.prononcer")).filter((u) => u !== salarieUserId);
+const direction = async (organizationId: string, salarieUserId: string | null) => (await comptesQuiDecident(organizationId)).filter((u) => u !== salarieUserId);
 
 export interface NouvellePiece {
   nom: string;

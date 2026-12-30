@@ -471,16 +471,15 @@ export function ficheCourrier(t: Titulaires, c: { id: string; numero: string; ob
  * Les trois lettres d'un dossier disciplinaire. Titre neutre : il paraît au
  * registre et dans la cloche, hors de ceux qui suivent le dossier.
  */
-export function ficheDiscipline(t: Titulaires, d: DossierVue, piece: "rapport" | "demande" | "sanction"): FicheAViser {
+export function ficheDiscipline(t: Titulaires, d: DossierVue, piece: "rapport" | "demande" | "sanction", qui: { decideurs: readonly string[]; conduit: boolean }): FicheAViser {
   const commun = { cle: d.id, numero: d.numero, titre: "Dossier confidentiel", lien: `/imprimer/discipline/${d.id}?piece=${piece}` };
   // Par délégation, celui qui a décidé signe en son nom ; sinon c'est la direction.
   const direction = (delegue: boolean, nom: string | null, compte: string | null) => {
     if (delegue) return { nom, comptes: [compte] };
-    const { comptes, ...titulaire } = pdg(t);
-    // Mise en cause, la direction ne signe pas aussi pour elle-même.
-    return { ...titulaire, comptes: comptes?.filter((u) => u !== d.salarieUserId), droits: ["discipline.prononcer"] satisfies Droit[] };
+    // Personne ne signe pour l'ordre de qui décide. Mise en cause, la direction ne signe pas aussi pour elle-même.
+    return { nom: pdg(t).nom, comptes: qui.decideurs.filter((u) => u !== d.salarieUserId) };
   };
-  const salarie = { nom: d.nom, comptes: [d.salarieUserId], surPlace: ["discipline.prononcer", "discipline.avertir"] satisfies Droit[] };
+  const salarie = { nom: d.nom, comptes: [d.salarieUserId], recueillir: qui.conduit };
   if (piece === "rapport") {
     return {
       ...commun,

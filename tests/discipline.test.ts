@@ -8,6 +8,7 @@ import {
   peutConduire,
   peutEtreDecide,
   peutSignaler,
+  quiDecide,
   refusSanction,
   sanctionsPermises,
   voitDossier,
@@ -113,4 +114,17 @@ describe("qui voit, qui décide", () => {
 it("une absence imposée ne se touche par personne depuis les congés", () => {
   const gestes = gestesConge({ statut: "approuve", debut: "2027-01-18", sien: true, impose: true }, { valider: true, administrer: true }, "2027-01-10");
   expect(Object.values(gestes).some(Boolean)).toBe(false);
+});
+
+describe("qui décide", () => {
+  const c = (userId: string, roleCle: string, proprietaire = false) => ({ userId, roleCle, proprietaire });
+  const tous = [c("proprio", "proprietaire", true), c("info", "responsable_informatique"), c("dg", "directeur-general")];
+
+  it("la PDG seule, même face à qui détient tous les droits", () => {
+    expect(quiDecide([...tous, c("pdg", "pdg")])).toEqual(["pdg"]);
+  });
+  it("le propriétaire tant que la PDG n'a pas de compte, jamais l'informatique", () => {
+    expect(quiDecide(tous)).toEqual(["proprio"]);
+    expect(quiDecide([c("info", "responsable_informatique")])).toEqual([]);
+  });
 });

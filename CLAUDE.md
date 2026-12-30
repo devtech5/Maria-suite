@@ -947,8 +947,9 @@ supérieur → demande d'explications → explications ou délai écoulé → sa
 
 - **Rien n'est automatique.** Un retard, une absence ne créent ni dossier ni sanction : une personne rapporte, une autre
   décide. Ne pas brancher le registre des présences ici.
-- **Qui** : le supérieur rapporte pour son équipe (`equipeDe`) ; `discipline.prononcer` (PDG et direction, PAS le gérant)
-  conduit et décide ; `discipline.avertir` est une délégation écrite, l'avertissement et sa seule équipe, donnée à
+- **Qui** : le supérieur rapporte pour son équipe (`equipeDe`) ; seule la PDG conduit et décide (article 32,
+  `quiDecide`), le propriétaire tant qu'elle n'a pas de compte. Détenir `discipline.prononcer` ne suffit donc pas : le
+  responsable informatique lit les dossiers, il n'en décide pas ; `discipline.avertir` est une délégation écrite, l'avertissement et sa seule équipe, donnée à
   personne d'office ; `discipline.consulter` lit tout, à cocher pour les RH.
 - **La personne mise en cause n'a que sa propre place** (`estConcerne`), quels que soient ses droits : rien avant la
   demande, jamais les témoins, la sanction proposée, l'auteur ni les pièces du rapport.

@@ -69,7 +69,7 @@ export default async function PageFicheSalarie({ params }: { params: Promise<{ i
     peut("personnes.salarie.gerer"),
   ]);
   const voitLeDossier = consulter || gerer;
-  const voitLaDiscipline = moduleOuvert("discipline") && ((await peut("discipline.consulter")) || (await peut("discipline.prononcer"))) && salarie.userId !== session.userId;
+  const voitLaDiscipline = moduleOuvert("discipline") && (await peut("discipline.consulter")) && salarie.userId !== session.userId;
 
   const aujourdhui = new Date().toISOString().slice(0, 10);
   const [pieces, autres, postes, sesPostes, services, paie] = await Promise.all([

@@ -912,13 +912,13 @@ export const DROITS = [
     cle: "discipline.prononcer",
     moduleKey: "discipline",
     libelle: "Prononcer une sanction",
-    description: "Demander des explications, décider d'une sanction ou classer sans suite, répondre aux réclamations, annuler une sanction. Le geste de la direction.",
+    description: "Demander des explications, décider d'une sanction ou classer sans suite, répondre aux réclamations, annuler une sanction. N'agit que sur le compte de la PDG, ou du propriétaire tant qu'elle n'en a pas.",
   },
   {
     cle: "discipline.avertir",
     moduleKey: "discipline",
     libelle: "Prononcer un avertissement par délégation",
-    description: "Conduire la procédure pour son équipe et prononcer un avertissement écrit, rien de plus. À n'accorder qu'avec une délégation écrite de la direction.",
+    description: "Conduire la procédure pour son équipe et prononcer un avertissement écrit, rien de plus. À n'accorder qu'avec une délégation écrite de la PDG.",
   },
 
   // ------------------------------------------------------- procès-verbaux

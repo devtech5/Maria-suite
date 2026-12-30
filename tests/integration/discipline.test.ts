@@ -5,6 +5,7 @@ import type { db as Db } from "@/db";
 import { auditLogs, memberships, notifications, rolePermissions, roles, users } from "@/db/schema";
 import { newId } from "@/lib/ids";
 import { lireFiltresListe } from "@/lib/recherche";
+import { comptesQuiDecident } from "@/modules/discipline/direction";
 import type { ActeurDiscipline } from "@/modules/discipline/regles";
 import {
   annulerSanctionPour,
@@ -49,13 +50,13 @@ interface Personne {
   userId: string;
   fiche: string;
 }
-let pdg: Personne, chef: Personne, agent: Personne, autre: Personne;
+let pdg: Personne, chef: Personne, agent: Personne, autre: Personne, support: Personne;
 
-async function personne(nom: string, superieur: Personne | null, droits: string[] = []): Promise<Personne> {
+async function personne(nom: string, superieur: Personne | null, droits: string[] = [], cle?: string): Promise<Personne> {
   const userId = newId();
   const roleId = newId();
   await db.insert(users).values({ id: userId, fullName: nom, email: `${userId}@exemple.test` });
-  await db.insert(roles).values({ id: roleId, organizationId: org, key: `essai-${roleId}`, name: nom, isSystem: false });
+  await db.insert(roles).values({ id: roleId, organizationId: org, key: cle ?? `essai-${roleId}`, name: nom, isSystem: false });
   if (droits.length) await db.insert(rolePermissions).values(droits.map((permissionKey) => ({ roleId, permissionKey })));
   await db.insert(memberships).values({ id: newId(), organizationId: org, userId, roleId, status: "actif" });
   const { id } = await creerSalariePour(org, { nom, poste: "Agent", debut: "2026-01-05", salaireBase: 200_000 }, userId);
@@ -95,7 +96,8 @@ function lundiApres(n: number): string {
 beforeAll(async () => {
   ({ db, fermer } = await ouvrirBaseDeTest());
   ({ organizationId: org } = await semerEntreprise(db));
-  pdg = await personne("Directrice Essai", null, ["discipline.prononcer", "discipline.consulter"]);
+  pdg = await personne("Directrice Essai", null, ["discipline.prononcer", "discipline.consulter"], "pdg");
+  support = await personne("Support Essai", pdg, ["discipline.prononcer", "discipline.consulter", "discipline.avertir"], "responsable_informatique-modifie");
   chef = await personne("Chef Essai", pdg);
   agent = await personne("Agent Essai", chef);
   autre = await personne("Autre Essai", pdg);
@@ -107,6 +109,9 @@ describe("un dossier disciplinaire sur une vraie base", () => {
     const { id, numero } = await signalerPour(org, await acteur(chef), rapport(agent.fiche), [{ nom: "photo.jpg", chemin: `${org}/p.jpg`, typeMime: "image/jpeg" }]);
     expect(numero).toMatch(/^DIS-\d{4}-00001$/);
     expect(await cloche(pdg)).toHaveLength(1);
+    // Le responsable informatique a tous les droits, pas celui de décider : il n'est pas prévenu.
+    expect(await comptesQuiDecident(org)).toEqual([pdg.userId]);
+    expect(await cloche(support)).toEqual([]);
     // La personne ne sait rien encore ; un collègue ne voit rien.
     expect(await mesDossiers(org, await acteur(agent))).toEqual([]);
     expect(await dossierPour(org, await acteur(agent), id)).toBeNull();
