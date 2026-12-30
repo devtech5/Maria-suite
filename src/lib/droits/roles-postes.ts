@@ -96,6 +96,7 @@ export const DROITS_ASSISTANCE: readonly Droit[] = [
   "courrier.verifier",
   "projet.consulter",
   "commercial.piece.consulter",
+  "consultants.consulter",
   "organisation.journal.equipe",
 ];
 
