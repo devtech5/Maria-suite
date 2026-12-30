@@ -11,6 +11,7 @@ import type { ControleVu, HebdoVu, PlanVu } from "@/modules/technicien/requetes"
 import type { DossierMensuel } from "@/modules/comptabilite/dossier";
 import type { AttestationTravail } from "@/modules/personnes/attestations-donnees";
 import type { ContratTravail } from "@/modules/personnes/contrats-donnees";
+import type { NoteVue } from "@/modules/presences/notes";
 import type { CongeAImprimer, PermissionAImprimer } from "@/modules/presences/requetes";
 import type { PageJournal } from "@/modules/projets/journal";
 import type { VisiteVue } from "@/modules/projets/visites";
@@ -213,6 +214,20 @@ export function ficheAttestation(t: Titulaires, a: AttestationTravail): FicheAVi
     faits: [a.numero, a.nom, a.poste, a.delivreeLe, a.signataireNom, a.signataireQualite],
     fermee: a.annuleLe !== null,
     cases: casesDe("attestation_travail", { employeur: { ...t.nomme(a.signataireNom), droits: DIRECTION } }),
+  };
+}
+
+/** Une note de service se signe une fois publiée : son texte ne bouge plus. */
+export function ficheNoteService(t: Titulaires, n: NoteVue): FicheAViser {
+  return {
+    type: "note_service",
+    cle: n.id,
+    numero: n.numero ?? "Note de service",
+    titre: n.objet,
+    lien: `/imprimer/note-service/${n.id}`,
+    faits: [n.numero, n.du, n.au, n.objet, n.corps],
+    fermee: n.statut !== "publiee",
+    cases: casesDe("note_service", { pdg: { ...pdg(t), date: n.publieeLe } }),
   };
 }
 

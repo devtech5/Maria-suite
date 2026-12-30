@@ -48,6 +48,8 @@ export const TABLES_GARDEES = [
   // La règle d'impôt sur les bénéfices et son attestation par le comptable.
   "parametres_fiscaux",
   "jours_feries",
+  // Les notes qui les ont décidés : un férié pointe vers la sienne.
+  "notes_service",
   "horaires_planning",
   // À qui est l'agenda de direction, et les semaines réutilisables.
   "reglages_agenda",

@@ -70,11 +70,11 @@ export function MisesAJour({ mode, versionVue }: { mode: ModeMiseAJour; versionV
 
   if (!disponible && !faite) return null;
   return (
-    <div role="status" className="notification-entree fixed inset-x-3 bottom-20 z-[60] rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-4 shadow-lg sm:left-auto sm:right-4 sm:w-96 lg:bottom-12 print:hidden">
+    <div role="status" className="notification-entree fixed inset-x-3 bottom-32 z-[60] rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-4 shadow-lg sm:left-auto sm:right-4 sm:w-96 lg:bottom-12 print:hidden">
       {disponible ? (
         <>
           <p className="font-semibold">Une mise à jour est disponible</p>
-          <p className="mt-1 text-sm text-[var(--encre-douce)]">Enregistrez votre saisie en cours, puis installez-la : cela prend quelques secondes.</p>
+          <p className="mt-1 text-sm text-[var(--encre-douce)]">Enregistrez votre saisie en cours, puis installez-la. Cela prend quelques secondes.</p>
           <div className="mt-3 flex gap-2">
             <button
               type="button"

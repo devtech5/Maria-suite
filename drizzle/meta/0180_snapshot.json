@@ -1,5 +1,5 @@
 {
-  "id": "40b5940f-1f22-4193-9283-aabd4d1285d9",
+  "id": "d4808d94-2338-475b-8510-41f0f3a60cd1",
   "prevId": "f493bba1-4255-4edb-aeca-c95f75b34fda",
   "version": "7",
   "dialect": "postgresql",
@@ -271,12 +271,6 @@
         },
         "theme": {
           "name": "theme",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_vue": {
-          "name": "version_vue",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -1336,12 +1330,6 @@
         },
         "mention_pied": {
           "name": "mention_pied",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "mode_mise_a_jour": {
-          "name": "mode_mise_a_jour",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -19229,442 +19217,6 @@
         "lignes_besoin_refus_motive": {
           "name": "lignes_besoin_refus_motive",
           "value": "\"lignes_besoin\".\"statut\" <> 'refuse' OR \"lignes_besoin\".\"reponse\" IS NOT NULL"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.installations_clientes": {
-      "name": "installations_clientes",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nom": {
-          "name": "nom",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cle_hash": {
-          "name": "cle_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "actif": {
-          "name": "actif",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "version_client": {
-          "name": "version_client",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "vue_le": {
-          "name": "vue_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "mise_a_jour_demandee_le": {
-          "name": "mise_a_jour_demandee_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "installations_clientes_org_idx": {
-          "name": "installations_clientes_org_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "installations_clientes_organization_id_organizations_id_fk": {
-          "name": "installations_clientes_organization_id_organizations_id_fk",
-          "tableFrom": "installations_clientes",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "installations_clientes_cle_unique": {
-          "name": "installations_clientes_cle_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "cle_hash"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.liaisons_support": {
-      "name": "liaisons_support",
-      "schema": "",
-      "columns": {
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "version_editeur": {
-          "name": "version_editeur",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "echange_le": {
-          "name": "echange_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "erreur": {
-          "name": "erreur",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "demandee_pour": {
-          "name": "demandee_pour",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "annoncee_pour": {
-          "name": "annoncee_pour",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "liaisons_support_organization_id_organizations_id_fk": {
-          "name": "liaisons_support_organization_id_organizations_id_fk",
-          "tableFrom": "liaisons_support",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.retours_support": {
-      "name": "retours_support",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "numero": {
-          "name": "numero",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "installation_id": {
-          "name": "installation_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "auteur_user_id": {
-          "name": "auteur_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "nature": {
-          "name": "nature",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "titre": {
-          "name": "titre",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ecran": {
-          "name": "ecran",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_application": {
-          "name": "version_application",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "statut": {
-          "name": "statut",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'nouveau'"
-        },
-        "reponse": {
-          "name": "reponse",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "traite_par_user_id": {
-          "name": "traite_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "traite_le": {
-          "name": "traite_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "transmis_le": {
-          "name": "transmis_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "retours_support_liste_idx": {
-          "name": "retours_support_liste_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "retours_support_installation_idx": {
-          "name": "retours_support_installation_idx",
-          "columns": [
-            {
-              "expression": "installation_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "retours_support_organization_id_organizations_id_fk": {
-          "name": "retours_support_organization_id_organizations_id_fk",
-          "tableFrom": "retours_support",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "retours_support_installation_id_installations_clientes_id_fk": {
-          "name": "retours_support_installation_id_installations_clientes_id_fk",
-          "tableFrom": "retours_support",
-          "tableTo": "installations_clientes",
-          "columnsFrom": [
-            "installation_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "retours_support_auteur_user_id_users_id_fk": {
-          "name": "retours_support_auteur_user_id_users_id_fk",
-          "tableFrom": "retours_support",
-          "tableTo": "users",
-          "columnsFrom": [
-            "auteur_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "retours_support_traite_par_user_id_users_id_fk": {
-          "name": "retours_support_traite_par_user_id_users_id_fk",
-          "tableFrom": "retours_support",
-          "tableTo": "users",
-          "columnsFrom": [
-            "traite_par_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "retours_support_nature": {
-          "name": "retours_support_nature",
-          "value": "\"retours_support\".\"nature\" IN ('probleme', 'idee', 'question')"
-        },
-        "retours_support_statut": {
-          "name": "retours_support_statut",
-          "value": "\"retours_support\".\"statut\" IN ('nouveau', 'etudie', 'prevu', 'regle', 'refuse')"
-        },
-        "retours_support_origine": {
-          "name": "retours_support_origine",
-          "value": "(\"retours_support\".\"installation_id\" IS NULL) <> (\"retours_support\".\"auteur_user_id\" IS NULL)"
-        },
-        "retours_support_refus_motive": {
-          "name": "retours_support_refus_motive",
-          "value": "\"retours_support\".\"statut\" <> 'refuse' OR \"retours_support\".\"reponse\" IS NOT NULL"
         }
       },
       "isRLSEnabled": false
@@ -43962,6 +43514,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "note_id": {
+          "name": "note_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -44004,6 +43562,19 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "jours_feries_note_id_notes_service_id_fk": {
+          "name": "jours_feries_note_id_notes_service_id_fk",
+          "tableFrom": "jours_feries",
+          "tableTo": "notes_service",
+          "columnsFrom": [
+            "note_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -44019,6 +43590,194 @@
       },
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.notes_service": {
+      "name": "notes_service",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "statut": {
+          "name": "statut",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'a_valider'"
+        },
+        "du": {
+          "name": "du",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "au": {
+          "name": "au",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "libelle": {
+          "name": "libelle",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "objet": {
+          "name": "objet",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "corps": {
+          "name": "corps",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prepare_par_user_id": {
+          "name": "prepare_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "publiee_par_user_id": {
+          "name": "publiee_par_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "publiee_le": {
+          "name": "publiee_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "annulee_le": {
+          "name": "annulee_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motif_annulation": {
+          "name": "motif_annulation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "notes_service_periode": {
+          "name": "notes_service_periode",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "du",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "notes_service_organization_id_organizations_id_fk": {
+          "name": "notes_service_organization_id_organizations_id_fk",
+          "tableFrom": "notes_service",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "notes_service_numero": {
+          "name": "notes_service_numero",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "numero"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "notes_service_dates": {
+          "name": "notes_service_dates",
+          "value": "\"notes_service\".\"au\" >= \"notes_service\".\"du\""
+        },
+        "notes_service_statut": {
+          "name": "notes_service_statut",
+          "value": "\"notes_service\".\"statut\" in ('a_valider', 'publiee', 'annulee')"
+        },
+        "notes_service_publiee": {
+          "name": "notes_service_publiee",
+          "value": "\"notes_service\".\"statut\" = 'a_valider' or (\"notes_service\".\"numero\" is not null and \"notes_service\".\"publiee_le\" is not null)"
+        },
+        "notes_service_annulee": {
+          "name": "notes_service_annulee",
+          "value": "\"notes_service\".\"statut\" <> 'annulee' or \"notes_service\".\"motif_annulation\" is not null"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.presences": {
