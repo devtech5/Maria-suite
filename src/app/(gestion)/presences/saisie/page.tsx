@@ -6,7 +6,7 @@ import { SaisieJournee, type LigneSaisieJournee } from "@/components/presences/s
 import { CLASSE_CHAMP_COMPACT, EnTetePage } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
-import { NATURES_CONGE, ajouterJours, heureLocale, jourLocal, type EtatJour } from "@/modules/presences/calcul";
+import { NATURES_CONGE, ajouterJours, heureLocale, horaireDu, jourLocal, type EtatJour } from "@/modules/presences/calcul";
 import { reglagesDe } from "@/modules/presences/creation";
 import { presencesDuJour, registre } from "@/modules/presences/requetes";
 
@@ -42,6 +42,7 @@ export default async function PageSaisieJournee({ searchParams }: PageProps<"/pr
   const aujourdhui = jourLocal(maintenant, r.fuseau);
   const { jour: brut } = await searchParams;
   const jour = typeof brut === "string" && JOUR.test(brut) && brut <= aujourdhui ? brut : ajouterJours(aujourdhui, -1);
+  const horaire = horaireDu(r.horaires, jour);
 
   const [{ lignes }, pointages] = await Promise.all([
     registre(session.organizationId, jour, jour, r, aujourdhui, heureLocale(maintenant, r.fuseau)),
@@ -86,7 +87,7 @@ export default async function PageSaisieJournee({ searchParams }: PageProps<"/pr
           Aucun collaborateur en poste ce jour-là. Un collaborateur manque ? Vérifiez sa date d&apos;entrée dans sa fiche du Personnel.
         </p>
       ) : (
-        <SaisieJournee key={jour} jour={jour} lignes={saisie} heureArrivee={r.heureArrivee} heureDepart={r.heureDepart} />
+        <SaisieJournee key={jour} jour={jour} lignes={saisie} heureArrivee={horaire.heureArrivee} heureDepart={horaire.heureDepart} />
       )}
     </>
   );

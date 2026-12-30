@@ -334,7 +334,7 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         ancre: "aujourdhui",
         titre: "Aujourd'hui",
         chemin: "/presences",
-        texte: ["Le pointage se pose tout seul à votre première activité du jour. L'écran Aujourd'hui montre qui est arrivé, à quelle heure, et les retards au regard des horaires attendus."],
+        texte: ["Le pointage se pose tout seul à votre première activité du jour. L'écran Aujourd'hui montre qui est arrivé, à quelle heure, et les retards au regard des horaires attendus.", "Les horaires et la pause se règlent dans l'onglet Réglages, avec la date où ils s'appliquent : les journées d'avant gardent les leurs."],
       },
       {
         ancre: "pointages",

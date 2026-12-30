@@ -8,7 +8,7 @@ import { motsRecherche, type FiltresListe } from "@/lib/recherche";
 import { dansPeriodeSql, motsDans } from "@/lib/recherche-sql";
 import { employees } from "@/modules/personnes/schema";
 
-import { NATURES_CONGE, ajouterJours, calculerSolde, etatDuJour, heureLocale, joursEntre, type EtatJour, type NatureConge, type Solde } from "./calcul";
+import { NATURES_CONGE, ajouterJours, calculerSolde, etatDuJour, heureLocale, horaireDu, joursEntre, type EtatJour, type NatureConge, type Solde } from "./calcul";
 import { feriesEntre, type Reglages } from "./creation";
 import { MOTIFS_PERMISSION, TRAITEMENTS_PERMISSION, type GenrePermission, type MotifPermission, type TraitementPermission } from "./permissions";
 import { ajustementsConge, conges, demandesPermission, joursFeries, presences } from "./schema";
@@ -177,7 +177,7 @@ export async function registre(
         jour,
         aujourdhui,
         maintenant,
-        heureArrivee: r.heureArrivee,
+        heureArrivee: horaireDu(r.horaires, jour).heureArrivee,
         tolerance: r.toleranceMinutes,
         joursTravailles: r.joursTravailles,
         feries,

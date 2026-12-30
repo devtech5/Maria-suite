@@ -12,7 +12,7 @@ import { blocsDuJour, etatActuel, lundiDe, STATUTS, type Bloc } from "@/modules/
 import { disponibilite, disponibiliteDuJour, echelle, GROUPES, groupeConnu, heuresDuBloc, plagesParDefaut, titreDuBloc, type GroupeDisponibilite } from "@/modules/planning/commun-regles";
 import { jourReel } from "@/modules/planning/departement-regles";
 import { equipePlanning, feriesSur, horairesDe, planningSur, type CollaborateurPlanning } from "@/modules/planning/requetes";
-import { ajouterJours, heureLocale, instantLocal, jourLocal, jourSemaine, minutesDe } from "@/modules/presences/calcul";
+import { ajouterJours, heureLocale, horaireDu, instantLocal, jourLocal, jourSemaine, minutesDe } from "@/modules/presences/calcul";
 import { reglagesDe } from "@/modules/presences/creation";
 import { presencesDuJour } from "@/modules/presences/requetes";
 
@@ -64,7 +64,7 @@ export default async function PagePlanningCommun({ searchParams }: PageProps<"/p
     feriesSur(org, jourLocal(du, fuseau), jourLocal(au, fuseau)),
     vue === "jour" && jour === aujourdhui && suiviPresence ? presencesDuJour(org, aujourdhui, fuseau) : Promise.resolve([]),
   ]);
-  const parDefaut = plagesParDefaut(reglages);
+  const parDefaut = plagesParDefaut(horaireDu(reglages.horaires, jour), reglages.joursTravailles);
   const creneauxPar = Map.groupBy(creneaux, (c) => c.userId);
   const plagesDe = (userId: string) => horaires.get(userId) ?? parDefaut;
   const blocsDe = (userId: string, j: string) => blocsDuJour(j, creneauxPar.get(userId) ?? [], fuseau);

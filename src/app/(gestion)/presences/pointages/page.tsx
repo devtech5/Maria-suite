@@ -7,7 +7,7 @@ import { TablePointages } from "@/components/presences/table-pointages";
 import { CLASSE_CHAMP_COMPACT, EnTetePage } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { droitsActifs } from "@/lib/droits/garde";
-import { ajouterJours, jourLocal } from "@/modules/presences/calcul";
+import { ajouterJours, horaireDu, jourLocal } from "@/modules/presences/calcul";
 import { reglagesDe } from "@/modules/presences/creation";
 import { presencesDuJour } from "@/modules/presences/requetes";
 
@@ -73,7 +73,7 @@ export default async function PagePointages({ searchParams }: PageProps<"/presen
       <TablePointages
         lignes={lignes}
         fuseau={r.fuseau}
-        heureArrivee={r.heureArrivee}
+        horaire={horaireDu(r.horaires, jour)}
         tolerance={r.toleranceMinutes}
         administrer={administrer}
         vide="Aucun pointage ce jour-là."

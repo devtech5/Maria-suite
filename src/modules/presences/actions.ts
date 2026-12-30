@@ -26,6 +26,8 @@ import {
   demanderCongePour,
   demanderPermissionPour,
   enregistrerReglagesPour,
+  poserHorairePour,
+  retirerHorairePour,
   modifierCongePour,
   modifierPermissionPour,
   modifierPointagePour,
@@ -212,8 +214,6 @@ export async function supprimerPointage(id: string, motif: string): Promise<Resu
 
 const schemaReglages = z.object({
   pointageAuto: z.boolean(),
-  heureArrivee: z.string(),
-  heureDepart: z.string(),
   toleranceMinutes: z.number().int("Tolérance en minutes entières.").min(0).max(240),
   joursTravailles: z.array(z.number().int().min(1).max(7)).min(1, "Cochez au moins un jour travaillé."),
   congesCentiemesParMois: z.number().int().min(0).max(1000, "Plus de 10 jours par mois : vérifiez la saisie."),
@@ -227,8 +227,6 @@ export async function enregistrerReglages(d: FormData): Promise<Resultat> {
   const taux = Number(String(d.get("joursParMois") ?? "").replace(",", "."));
   const analyse = schemaReglages.safeParse({
     pointageAuto: d.get("pointageAuto") === "on",
-    heureArrivee: texte(d, "heureArrivee") ?? "",
-    heureDepart: texte(d, "heureDepart") ?? "",
     toleranceMinutes: Number(texte(d, "toleranceMinutes") ?? "0"),
     joursTravailles: d.getAll("joursTravailles").map(Number),
     // Saisie en jours (2,2) ; stockage en centièmes entiers (220).
@@ -240,6 +238,41 @@ export async function enregistrerReglages(d: FormData): Promise<Resultat> {
     await enregistrerReglagesPour(s.organizationId, s.userId, analyse.data, d.get("atteste") === "on");
     revalider();
     return { ok: true, message: "Réglages enregistrés." };
+  } catch (e) {
+    return { ok: false, message: lisible(e) };
+  }
+}
+
+export async function poserHoraire(d: FormData): Promise<Resultat> {
+  const s = await exigerEntreprise();
+  const refus = await refusDroit("presences.gerer");
+  if (refus) return { ok: false, message: refus.erreur };
+  const des = texte(d, "des") ?? "";
+  if (!DATE_ISO.test(des)) return { ok: false, message: "Date invalide." };
+  try {
+    await poserHorairePour(s.organizationId, s.userId, {
+      des,
+      heureArrivee: texte(d, "heureArrivee") ?? "",
+      heureDepart: texte(d, "heureDepart") ?? "",
+      pauseDebut: texte(d, "pauseDebut") || null,
+      pauseFin: texte(d, "pauseFin") || null,
+    });
+    revalider();
+    return { ok: true, message: "Horaires enregistrés." };
+  } catch (e) {
+    return { ok: false, message: lisible(e) };
+  }
+}
+
+export async function retirerHoraire(des: string): Promise<Resultat> {
+  const s = await exigerEntreprise();
+  const refus = await refusDroit("presences.gerer");
+  if (refus) return { ok: false, message: refus.erreur };
+  if (!DATE_ISO.test(des)) return { ok: false, message: "Date invalide." };
+  try {
+    await retirerHorairePour(s.organizationId, s.userId, des);
+    revalider();
+    return { ok: true, message: "Horaires retirés." };
   } catch (e) {
     return { ok: false, message: lisible(e) };
   }

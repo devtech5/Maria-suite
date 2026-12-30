@@ -46,6 +46,39 @@ export const reglagesPresence = pgTable(
   ],
 );
 
+/**
+ * Horaires collectifs, datés : ceux d'un jour sont ceux de la dernière ligne
+ * applicable ce jour-là. Changer d'horaires ajoute une ligne et laisse les
+ * journées passées jugées sur les leurs. Avant la première ligne valent les
+ * heures de `reglages_presence`.
+ */
+export const horairesPresence = pgTable(
+  "horaires_presence",
+  {
+    id: primaryId(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    /** Premier jour où ces horaires s'appliquent. */
+    des: date("des").notNull(),
+    heureArrivee: text("heure_arrivee").notNull(),
+    heureDepart: text("heure_depart").notNull(),
+    /** Pause non comprise dans le temps de travail ; nulles ensemble : journée continue. */
+    pauseDebut: text("pause_debut"),
+    pauseFin: text("pause_fin"),
+    ...timestamps,
+    ...rowVersion,
+  },
+  (t) => [
+    unique("horaires_presence_des").on(t.organizationId, t.des),
+    check("horaires_presence_heures", sql`${t.heureArrivee} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' AND ${t.heureDepart} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' AND ${t.heureDepart} > ${t.heureArrivee}`),
+    check(
+      "horaires_presence_pause",
+      sql`(${t.pauseDebut} IS NULL AND ${t.pauseFin} IS NULL) OR (${t.pauseDebut} IS NOT NULL AND ${t.pauseFin} IS NOT NULL AND ${t.pauseDebut} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' AND ${t.pauseFin} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' AND ${t.pauseDebut} > ${t.heureArrivee} AND ${t.pauseFin} > ${t.pauseDebut} AND ${t.pauseFin} < ${t.heureDepart})`,
+    ),
+  ],
+);
+
 export const sourcePresence = pgEnum("source_presence", ["automatique", "manuel"]);
 
 /**
