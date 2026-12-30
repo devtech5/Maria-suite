@@ -135,6 +135,52 @@ export const FICHES = {
     ],
     chemins: ["/actifs", "/parc-auto", "/parc-informatique"],
   },
+  // Un cabinet qui a déjà des missions ou des rapports ne se supprime pas : son suivi se clôt.
+  cabinet_consultant: {
+    table: "cabinets_consultants",
+    libelle: "domaine",
+    designation: "ce cabinet",
+    gerer: "consultants.gerer",
+    supprimer: "consultants.gerer",
+    actif: false,
+    chemins: ["/consultants"],
+  },
+  mission_consultant: {
+    table: "missions_consultants",
+    libelle: "numero",
+    designation: "cette mission",
+    gerer: "consultants.gerer",
+    supprimer: "consultants.gerer",
+    actif: false,
+    chemins: ["/consultants"],
+  },
+  rencontre_consultant: {
+    table: "rencontres_consultants",
+    libelle: "genre",
+    designation: "cette rencontre",
+    gerer: "consultants.gerer",
+    supprimer: "consultants.gerer",
+    actif: false,
+    chemins: ["/consultants"],
+  },
+  recommandation_consultant: {
+    table: "recommandations_consultants",
+    libelle: "texte",
+    designation: "cette recommandation",
+    gerer: "consultants.gerer",
+    supprimer: "consultants.gerer",
+    actif: false,
+    chemins: ["/consultants"],
+  },
+  piece_consultant: {
+    table: "pieces_consultants",
+    libelle: "nom",
+    designation: "cette pièce",
+    gerer: "consultants.gerer",
+    supprimer: "consultants.gerer",
+    actif: false,
+    chemins: ["/consultants"],
+  },
 } as const satisfies Record<string, DefinitionFiche>;
 
 export type TypeFiche = keyof typeof FICHES;
