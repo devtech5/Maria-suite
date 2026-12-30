@@ -135,7 +135,8 @@ export default async function PageAccueil({ searchParams }: PageProps<"/accueil"
         </div>
       </div>
 
-      <footer className="flex justify-center pb-3 pt-2">
+      {/* Sur téléphone, la signature est sous la barre d'onglets. */}
+      <footer className="hidden justify-center pb-3 pt-2 lg:flex">
         <SignatureMaria />
       </footer>
 
@@ -145,6 +146,7 @@ export default async function PageAccueil({ searchParams }: PageProps<"/accueil"
         validations={decide}
         messagerie={entreesVisibles.has("/messagerie")}
         actions={actionsRapides(entreesVisibles)}
+        signature={<SignatureMaria bandeau />}
       />
       <TiroirNavigation droits={[...droits]} modulesOuverts={ouverts} masquees={session.entreesMasquees} />
     </main>
