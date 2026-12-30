@@ -1,5 +1,5 @@
 {
-  "id": "45c24b9a-edfd-45fe-9a9b-f6bf731177e4",
+  "id": "d4c04153-b04a-4566-8519-7afe8e018e68",
   "prevId": "15a4b780-771c-4a77-b13a-09a9ae6f4af5",
   "version": "7",
   "dialect": "postgresql",
@@ -19221,599 +19221,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.dossiers_disciplinaires": {
-      "name": "dossiers_disciplinaires",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "numero": {
-          "name": "numero",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "employee_id": {
-          "name": "employee_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "poste": {
-          "name": "poste",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "statut": {
-          "name": "statut",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'signale'"
-        },
-        "signale_par_user_id": {
-          "name": "signale_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "categorie": {
-          "name": "categorie",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "faits_le": {
-          "name": "faits_le",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "lieu": {
-          "name": "lieu",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "faits": {
-          "name": "faits",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "temoins": {
-          "name": "temoins",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "connu_le": {
-          "name": "connu_le",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sanction_proposee": {
-          "name": "sanction_proposee",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "demande_par_user_id": {
-          "name": "demande_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "demandee_le": {
-          "name": "demandee_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "demande_deleguee": {
-          "name": "demande_deleguee",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "delai_heures": {
-          "name": "delai_heures",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "remise_le": {
-          "name": "remise_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "explications": {
-          "name": "explications",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "explications_mode": {
-          "name": "explications_mode",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "explique_le": {
-          "name": "explique_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "assiste_par": {
-          "name": "assiste_par",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "decide_par_user_id": {
-          "name": "decide_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "decide_le": {
-          "name": "decide_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "decision_deleguee": {
-          "name": "decision_deleguee",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "sanction": {
-          "name": "sanction",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "faute_lourde": {
-          "name": "faute_lourde",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "motifs": {
-          "name": "motifs",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "mise_a_pied_debut": {
-          "name": "mise_a_pied_debut",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "mise_a_pied_fin": {
-          "name": "mise_a_pied_fin",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "conge_id": {
-          "name": "conge_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "lue_le": {
-          "name": "lue_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "inspection_le": {
-          "name": "inspection_le",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "recours": {
-          "name": "recours",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "recours_le": {
-          "name": "recours_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "recours_reponse": {
-          "name": "recours_reponse",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "recours_reponse_le": {
-          "name": "recours_reponse_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "annule_le": {
-          "name": "annule_le",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "annule_motif": {
-          "name": "annule_motif",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "annule_par_user_id": {
-          "name": "annule_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "dossiers_disciplinaires_salarie_idx": {
-          "name": "dossiers_disciplinaires_salarie_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "employee_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "dossiers_disciplinaires_organization_id_organizations_id_fk": {
-          "name": "dossiers_disciplinaires_organization_id_organizations_id_fk",
-          "tableFrom": "dossiers_disciplinaires",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "dossiers_disciplinaires_employee_id_employees_id_fk": {
-          "name": "dossiers_disciplinaires_employee_id_employees_id_fk",
-          "tableFrom": "dossiers_disciplinaires",
-          "tableTo": "employees",
-          "columnsFrom": [
-            "employee_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "dossiers_disciplinaires_signale_par_user_id_users_id_fk": {
-          "name": "dossiers_disciplinaires_signale_par_user_id_users_id_fk",
-          "tableFrom": "dossiers_disciplinaires",
-          "tableTo": "users",
-          "columnsFrom": [
-            "signale_par_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "dossiers_disciplinaires_demande_par_user_id_users_id_fk": {
-          "name": "dossiers_disciplinaires_demande_par_user_id_users_id_fk",
-          "tableFrom": "dossiers_disciplinaires",
-          "tableTo": "users",
-          "columnsFrom": [
-            "demande_par_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "dossiers_disciplinaires_decide_par_user_id_users_id_fk": {
-          "name": "dossiers_disciplinaires_decide_par_user_id_users_id_fk",
-          "tableFrom": "dossiers_disciplinaires",
-          "tableTo": "users",
-          "columnsFrom": [
-            "decide_par_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "dossiers_disciplinaires_conge_id_conges_id_fk": {
-          "name": "dossiers_disciplinaires_conge_id_conges_id_fk",
-          "tableFrom": "dossiers_disciplinaires",
-          "tableTo": "conges",
-          "columnsFrom": [
-            "conge_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "dossiers_disciplinaires_annule_par_user_id_users_id_fk": {
-          "name": "dossiers_disciplinaires_annule_par_user_id_users_id_fk",
-          "tableFrom": "dossiers_disciplinaires",
-          "tableTo": "users",
-          "columnsFrom": [
-            "annule_par_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "dossiers_disciplinaires_numero": {
-          "name": "dossiers_disciplinaires_numero",
-          "nullsNotDistinct": false,
-          "columns": [
-            "organization_id",
-            "numero"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "dossiers_disciplinaires_statut": {
-          "name": "dossiers_disciplinaires_statut",
-          "value": "\"dossiers_disciplinaires\".\"statut\" IN ('signale', 'demande', 'explique', 'sanctionne', 'classe', 'annule')"
-        },
-        "dossiers_disciplinaires_sanction": {
-          "name": "dossiers_disciplinaires_sanction",
-          "value": "\"dossiers_disciplinaires\".\"sanction\" IS NULL OR \"dossiers_disciplinaires\".\"sanction\" IN ('avertissement', 'mise_a_pied_1', 'mise_a_pied_2', 'licenciement')"
-        },
-        "dossiers_disciplinaires_procedure": {
-          "name": "dossiers_disciplinaires_procedure",
-          "value": "\"dossiers_disciplinaires\".\"sanction\" IS NULL OR (\"dossiers_disciplinaires\".\"demandee_le\" IS NOT NULL AND \"dossiers_disciplinaires\".\"remise_le\" IS NOT NULL AND \"dossiers_disciplinaires\".\"motifs\" IS NOT NULL AND \"dossiers_disciplinaires\".\"decide_le\" IS NOT NULL)"
-        },
-        "dossiers_disciplinaires_mise_a_pied": {
-          "name": "dossiers_disciplinaires_mise_a_pied",
-          "value": "\"dossiers_disciplinaires\".\"mise_a_pied_fin\" IS NULL OR \"dossiers_disciplinaires\".\"mise_a_pied_fin\" - \"dossiers_disciplinaires\".\"mise_a_pied_debut\" BETWEEN 0 AND 7"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.pieces_discipline": {
-      "name": "pieces_discipline",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "dossier_id": {
-          "name": "dossier_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cote": {
-          "name": "cote",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nom": {
-          "name": "nom",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "chemin": {
-          "name": "chemin",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "type_mime": {
-          "name": "type_mime",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "depose_par_user_id": {
-          "name": "depose_par_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "pieces_discipline_dossier_idx": {
-          "name": "pieces_discipline_dossier_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "dossier_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "pieces_discipline_organization_id_organizations_id_fk": {
-          "name": "pieces_discipline_organization_id_organizations_id_fk",
-          "tableFrom": "pieces_discipline",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "pieces_discipline_dossier_id_dossiers_disciplinaires_id_fk": {
-          "name": "pieces_discipline_dossier_id_dossiers_disciplinaires_id_fk",
-          "tableFrom": "pieces_discipline",
-          "tableTo": "dossiers_disciplinaires",
-          "columnsFrom": [
-            "dossier_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "pieces_discipline_depose_par_user_id_users_id_fk": {
-          "name": "pieces_discipline_depose_par_user_id_users_id_fk",
-          "tableFrom": "pieces_discipline",
-          "tableTo": "users",
-          "columnsFrom": [
-            "depose_par_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "pieces_discipline_cote": {
-          "name": "pieces_discipline_cote",
-          "value": "\"pieces_discipline\".\"cote\" IN ('rapport', 'salarie')"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.envois_courrier": {
       "name": "envois_courrier",
       "schema": "",
@@ -38946,6 +38353,280 @@
       },
       "isRLSEnabled": false
     },
+    "public.cessions_immobilisation": {
+      "name": "cessions_immobilisation",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "plan_id": {
+          "name": "plan_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "motif": {
+          "name": "motif",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sortie_le": {
+          "name": "sortie_le",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "acquereur": {
+          "name": "acquereur",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "etat": {
+          "name": "etat",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "precision": {
+          "name": "precision",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "valeur": {
+          "name": "valeur",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cumul": {
+          "name": "cumul",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prix_conseille": {
+          "name": "prix_conseille",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prix_ht": {
+          "name": "prix_ht",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "taxe": {
+          "name": "taxe",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "statut_avant": {
+          "name": "statut_avant",
+          "type": "statut_actif",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ecriture_sortie": {
+          "name": "ecriture_sortie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ecriture_vente": {
+          "name": "ecriture_vente",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "encaissee_le": {
+          "name": "encaissee_le",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "compte_tresorerie_id": {
+          "name": "compte_tresorerie_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ecriture_encaissement": {
+          "name": "ecriture_encaissement",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "annulee_le": {
+          "name": "annulee_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motif_annulation": {
+          "name": "motif_annulation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "cessions_immobilisation_plan": {
+          "name": "cessions_immobilisation_plan",
+          "columns": [
+            {
+              "expression": "plan_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"cessions_immobilisation\".\"annulee_le\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cessions_immobilisation_organization_id_organizations_id_fk": {
+          "name": "cessions_immobilisation_organization_id_organizations_id_fk",
+          "tableFrom": "cessions_immobilisation",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "cessions_immobilisation_plan_id_plans_amortissement_id_fk": {
+          "name": "cessions_immobilisation_plan_id_plans_amortissement_id_fk",
+          "tableFrom": "cessions_immobilisation",
+          "tableTo": "plans_amortissement",
+          "columnsFrom": [
+            "plan_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "cessions_immobilisation_compte_tresorerie_id_comptes_tresorerie_id_fk": {
+          "name": "cessions_immobilisation_compte_tresorerie_id_comptes_tresorerie_id_fk",
+          "tableFrom": "cessions_immobilisation",
+          "tableTo": "comptes_tresorerie",
+          "columnsFrom": [
+            "compte_tresorerie_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "cessions_immobilisation_user_id_users_id_fk": {
+          "name": "cessions_immobilisation_user_id_users_id_fk",
+          "tableFrom": "cessions_immobilisation",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "cessions_immobilisation_numero": {
+          "name": "cessions_immobilisation_numero",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "numero"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "cessions_immobilisation_motif": {
+          "name": "cessions_immobilisation_motif",
+          "value": "\"cessions_immobilisation\".\"motif\" IN ('vente', 'rebut', 'perte')"
+        },
+        "cessions_immobilisation_etat": {
+          "name": "cessions_immobilisation_etat",
+          "value": "\"cessions_immobilisation\".\"etat\" IN ('bon', 'moyen', 'mauvais')"
+        },
+        "cessions_immobilisation_montants": {
+          "name": "cessions_immobilisation_montants",
+          "value": "\"cessions_immobilisation\".\"valeur\" > 0 AND \"cessions_immobilisation\".\"cumul\" BETWEEN 0 AND \"cessions_immobilisation\".\"valeur\" AND \"cessions_immobilisation\".\"taxe\" >= 0 AND (\"cessions_immobilisation\".\"motif\" = 'vente') = (\"cessions_immobilisation\".\"prix_ht\" > 0) AND (\"cessions_immobilisation\".\"motif\" = 'vente' OR \"cessions_immobilisation\".\"taxe\" = 0)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.dotations_amortissement": {
       "name": "dotations_amortissement",
       "schema": "",
@@ -44660,13 +44341,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "impose": {
-          "name": "impose",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -47632,7 +47306,8 @@
         "mouvement",
         "impot",
         "affectation",
-        "amortissement"
+        "amortissement",
+        "cession"
       ]
     },
     "public.statut_ecriture": {

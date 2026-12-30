@@ -82,24 +82,25 @@ export async function soldesAuJour(organizationId: string, date: string): Promis
 /**
  * Valeur d'origine des immobilisations sorties par cession pendant l'exercice :
  * les crédits portés sur le brut (21 à 27) par une écriture qui constate aussi
- * la valeur comptable cédée, en 81 ou en 654 (`estEcritureDeCession`).
+ * la valeur comptable cédée, en 81 ou en 654 (`estEcritureDeCession`). Une
+ * sortie passée par l'écran des immobilisations porte l'origine `cession` :
+ * un bien tout amorti n'y laisse rien en 81, et une sortie annulée se déduit.
  */
 async function sortiesDeCessions(organizationId: string, exercice: string): Promise<SoldeCompte[]> {
   const lignes = await db.execute<{ compte: string; libelle: string; credit: string }>(sql`
-    select l.compte, min(l.libelle_compte) as libelle, coalesce(sum(l.credit), 0) as credit
+    select l.compte, min(l.libelle_compte) as libelle, coalesce(sum(case when e.origine = 'cession' then l.credit - l.debit else l.credit end), 0) as credit
     from lignes_ecriture l
     join ecritures e on e.id = l.ecriture_id
     where l.organization_id = ${organizationId}
       and e.exercice = ${exercice}
       and e.origine <> 'cloture'
       and l.compte ~ '^2[1-7]'
-      and l.credit > 0
-      and exists (
+      and (e.origine = 'cession' or (l.credit > 0 and exists (
         select 1 from lignes_ecriture c
         where c.organization_id = ${organizationId}
           and c.ecriture_id = l.ecriture_id
           and (c.compte like '81%' or c.compte like '654%')
-      )
+      )))
     group by l.compte
     order by l.compte
   `);
