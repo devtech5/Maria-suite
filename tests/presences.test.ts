@@ -4,6 +4,11 @@ import {
   calculerSolde,
   chevauche,
   etatDuJour,
+  horaireDu,
+  minutesJournee,
+  minutesTravaillees,
+  refusHoraire,
+  type Horaire,
   feriesProposes,
   formatJours,
   gestesConge,
@@ -19,6 +24,7 @@ import {
   retardMinutes,
   type ContexteJour,
 } from "@/modules/presences/calcul";
+import { plagesParDefaut } from "@/modules/planning/commun-regles";
 
 const SANS_FERIE = { decompte: "ouvrables" as const, joursTravailles: [1, 2, 3, 4, 5], feries: new Set<string>() };
 
@@ -214,5 +220,42 @@ describe("pointages : correction", () => {
     expect(refusCorrectionPointage({ ...base, depart: "07:00" }, "2026-12-01")).toMatch(/précéder/);
     expect(refusCorrectionPointage({ ...base, motif: " a " }, "2026-12-01")).toMatch(/motif/);
     expect(refusCorrectionPointage({ ...base, jour: "2026-12-02" }, "2026-12-01")).toMatch(/à venir/);
+  });
+});
+
+describe("horaires datés et pause", () => {
+  const origine: Horaire = { des: null, heureArrivee: "08:00", heureDepart: "17:00", pauseDebut: null, pauseFin: null };
+  const reglement: Horaire = { des: "2027-01-01", heureArrivee: "08:30", heureDepart: "17:00", pauseDebut: "12:30", pauseFin: "13:30" };
+
+  it("juge chaque jour sur les horaires en vigueur ce jour-là", () => {
+    expect(horaireDu([origine, reglement], "2026-12-31")).toBe(origine);
+    expect(horaireDu([origine, reglement], "2027-01-01")).toBe(reglement);
+    expect(horaireDu([origine, reglement], "2027-03-15")).toBe(reglement);
+  });
+
+  it("déduit la pause du temps de travail, pour sa seule partie comprise dans la plage", () => {
+    expect(minutesJournee(reglement)).toBe(450);
+    expect(minutesJournee(origine)).toBe(540);
+    expect(minutesTravaillees("11:30", "14:30", reglement)).toBe(120);
+    expect(minutesTravaillees("13:00", "15:00", reglement)).toBe(90);
+    expect(minutesTravaillees("08:30", "12:00", reglement)).toBe(210);
+    expect(minutesTravaillees("12:30", "13:30", reglement)).toBe(0);
+  });
+
+  it("refuse des horaires incohérents", () => {
+    expect(refusHoraire(reglement)).toBeNull();
+    expect(refusHoraire(origine)).toBeNull();
+    expect(refusHoraire({ ...reglement, pauseFin: null })).toMatch(/début et la fin/);
+    expect(refusHoraire({ ...reglement, pauseFin: "12:00" })).toMatch(/suivre/);
+    expect(refusHoraire({ ...reglement, pauseDebut: "08:00" })).toMatch(/entre/);
+    expect(refusHoraire({ ...reglement, heureDepart: "08:00" })).toMatch(/départ/);
+  });
+
+  it("coupe la journée du planning en deux autour de la pause", () => {
+    expect(plagesParDefaut(reglement, [1])).toEqual([
+      { jour: 1, debutMinutes: 510, finMinutes: 750 },
+      { jour: 1, debutMinutes: 810, finMinutes: 1020 },
+    ]);
+    expect(plagesParDefaut(origine, [1])).toEqual([{ jour: 1, debutMinutes: 480, finMinutes: 1020 }]);
   });
 });

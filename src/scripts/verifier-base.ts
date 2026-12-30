@@ -79,6 +79,7 @@ const TABLES_ATTENDUES = [
   "familles_article",
   "formulaires",
   "horaires_planning",
+  "horaires_presence",
   "imports_releve",
   "interventions",
   "jours_feries",

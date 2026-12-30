@@ -2,6 +2,8 @@
  * Planning commun : qui est disponible, sorti ou absent. Sans base ni React.
  */
 
+import { minutesDe, type Horaire } from "@/modules/presences/calcul";
+
 import { DEHORS, minutesEnHeure, STATUTS, type Bloc, type EtatActuel, type Plage } from "./calcul";
 
 export type GroupeDisponibilite = "disponible" | "occupe" | "dehors" | "absent" | "hors";
@@ -59,10 +61,10 @@ export function disponibiliteDuJour(blocs: readonly Pick<Bloc, "statut" | "sansH
 }
 
 /** Les horaires de l'entreprise, pour qui n'a pas déclaré les siens. */
-export function plagesParDefaut(r: { heureArrivee: string; heureDepart: string; joursTravailles: readonly number[] }): Plage[] {
-  const minutes = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
-  const [debutMinutes, finMinutes] = [minutes(r.heureArrivee), minutes(r.heureDepart)];
-  return finMinutes > debutMinutes ? r.joursTravailles.map((jour) => ({ jour, debutMinutes, finMinutes })) : [];
+export function plagesParDefaut(h: Horaire, joursTravailles: readonly number[]): Plage[] {
+  // La pause coupe la journée en deux : pendant elle, personne n'est annoncé disponible.
+  const plages = h.pauseDebut && h.pauseFin ? [[h.heureArrivee, h.pauseDebut], [h.pauseFin, h.heureDepart]] : [[h.heureArrivee, h.heureDepart]];
+  return joursTravailles.flatMap((jour) => plages.map(([debut, fin]) => ({ jour, debutMinutes: minutesDe(debut), finMinutes: minutesDe(fin) })).filter((p) => p.finMinutes > p.debutMinutes));
 }
 
 /** Ce qui se passe dans la journée, titre d'abord : « Livraison Bouaké », sinon le statut. */

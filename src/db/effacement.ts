@@ -36,6 +36,7 @@ export const TABLES_GARDEES = [
   "services",
   // Réglages.
   "reglages_presence",
+  "horaires_presence",
   "reglages_calculs",
   "circuits_signature",
   // Le raccordement à la DGI et sa clé : un réglage, pas une donnée d'essai.

@@ -536,6 +536,16 @@ avant/après, personne prévenue. Un pointage supprimé reste supprimé : le
 pointage automatique du jour met à jour la ligne sans toucher `deleted_at` ;
 seul un pointage à la main (`pointerManuellementPour`) la rétablit.
 
+**Horaires et pause, datés** (`horaires_presence`, Réglages des présences) :
+chaque jour est jugé sur les horaires en vigueur CE jour-là (`horaireDu`), donc
+en changer ajoute une ligne et ne rejuge pas le passé. Ne jamais lire une heure
+d'arrivée sans dire de quel jour. Avant la première ligne valent les heures de
+`reglages_presence`, qui ne s'écrivent plus. La pause n'est pas du temps de
+travail (`minutesTravaillees`) : elle sort de la durée d'une permission et de la
+journée de référence, et coupe en deux les horaires par défaut du planning.
+La paie n'en dépend pas : sa référence reste 40 h par semaine (173,33 h par
+mois), choix du propriétaire, alors que les horaires du règlement en font 37 h 30.
+
 Jours de congé en CENTIÈMES entiers (2,2 j = 220), jamais en flottant. Le jour
 se calcule dans le fuseau de l'entreprise (`organizations.timezone`). La règle
 d'acquisition vient du pays (`regleConges`) et reste « à vérifier » tant que
@@ -554,7 +564,7 @@ une absence une à 31 journées entières. Numéro `PERM-AAAA-NNNNN`, mêmes dro
 que les congés (`conges.demander`, `conges.valider`). Le responsable accorde
 en fixant le TRAITEMENT — payée, à récupérer, déduite des congés, non payée —
 ou refuse avec motif. « Déduite des congés » fige `centiemes_deduits`
-(minutes rapportées à la journée arrivée → départ des réglages) et
+(minutes rapportées à la journée du jour demandé, pause déduite) et
 `soldesConges` les compte dans le pris. Aucun chevauchement avec un congé ni
 avec une autre permission en cours ; régularisation par le salarié dans les
 30 jours. Une absence accordée s'affiche « AU » au registre, pas « absent ».

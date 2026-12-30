@@ -63,6 +63,47 @@ export function retardMinutes(arrivee: string, heureArrivee: string, tolerance: 
   return ecart > tolerance ? ecart : 0;
 }
 
+// --------------------------------------------------------------- horaires
+
+export interface Horaire {
+  /** Premier jour d'application ; nul pour les heures d'origine. */
+  des: string | null;
+  heureArrivee: string;
+  heureDepart: string;
+  /** Pause non comprise dans le temps de travail ; nulles ensemble : journée continue. */
+  pauseDebut: string | null;
+  pauseFin: string | null;
+}
+
+/** Les horaires en vigueur un jour donné. `horaires` : du plus ancien au plus récent, ceux d'origine en tête. */
+export function horaireDu(horaires: readonly Horaire[], jour: string): Horaire {
+  return horaires.findLast((h) => h.des === null || h.des <= jour) ?? horaires[0];
+}
+
+/** Minutes de travail entre deux heures d'une journée, pause déduite. */
+export function minutesTravaillees(debut: string, fin: string, h: Pick<Horaire, "pauseDebut" | "pauseFin">): number {
+  const [d, f] = [minutesDe(debut), minutesDe(fin)];
+  const pause = h.pauseDebut && h.pauseFin ? Math.max(0, Math.min(f, minutesDe(h.pauseFin)) - Math.max(d, minutesDe(h.pauseDebut))) : 0;
+  return Math.max(0, f - d - pause);
+}
+
+/** Durée d'une journée complète, pause déduite. */
+export function minutesJournee(h: Horaire): number {
+  return minutesTravaillees(h.heureArrivee, h.heureDepart, h);
+}
+
+/** Contrôle des horaires saisis. Rend le motif du refus, ou `null`. */
+export function refusHoraire(h: Horaire): string | null {
+  if (!heureValide(h.heureArrivee) || !heureValide(h.heureDepart)) return "Heure au format HH:MM, par exemple 08:30.";
+  if (h.heureDepart <= h.heureArrivee) return "L'heure de départ doit suivre l'heure d'arrivée.";
+  if (h.pauseDebut === null && h.pauseFin === null) return null;
+  if (h.pauseDebut === null || h.pauseFin === null) return "Indiquez le début et la fin de la pause, ou laissez les deux vides.";
+  if (!heureValide(h.pauseDebut) || !heureValide(h.pauseFin)) return "Heure au format HH:MM, par exemple 08:30.";
+  if (h.pauseFin <= h.pauseDebut) return "La fin de la pause doit suivre son début.";
+  if (h.pauseDebut <= h.heureArrivee || h.pauseFin >= h.heureDepart) return "La pause doit tomber entre l'arrivée et le départ.";
+  return null;
+}
+
 // ------------------------------------------------------------- calendrier
 
 function versDate(jour: string): Date {

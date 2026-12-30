@@ -52,7 +52,7 @@ import { disponibilite, plagesParDefaut } from "@/modules/planning/commun-regles
 import { equipePlanning, feriesSur, horairesDe, planningSur } from "@/modules/planning/requetes";
 import { decisionsEntre, planDeSemaine } from "@/modules/planning/suivi";
 import { enRetard as suiviEnRetard } from "@/modules/planning/suivi-regles";
-import { ajouterJours, heureLocale, instantLocal, jourLocal, jourSemaine, retardMinutes } from "@/modules/presences/calcul";
+import { ajouterJours, heureLocale, horaireDu, instantLocal, jourLocal, jourSemaine, retardMinutes } from "@/modules/presences/calcul";
 import { reglagesDe, salarieDuCompte } from "@/modules/presences/creation";
 import { listerConges, listerPermissions, presencesDuJour, registre, soldesConges } from "@/modules/presences/requetes";
 import type { FicheJournal } from "@/modules/projets/journal-fiche";
@@ -709,7 +709,7 @@ export const maSemaine = cache(async () => {
   const remis = new Map(rapports.map((r) => [r.jour, r]));
   return jours.map((j) => {
     const arrivee = arrivees.get(j) ?? null;
-    return { jour: j, arrivee, retard: arrivee && !feries.has(j) ? retardMinutes(arrivee, reglages.heureArrivee, reglages.toleranceMinutes) : 0, rapport: (remis.get(j)?.statut ?? null) as StatutRapport | null, minutes: remis.get(j)?.minutes ?? 0 };
+    return { jour: j, arrivee, retard: arrivee && !feries.has(j) ? retardMinutes(arrivee, horaireDu(reglages.horaires, j).heureArrivee, reglages.toleranceMinutes) : 0, rapport: (remis.get(j)?.statut ?? null) as StatutRapport | null, minutes: remis.get(j)?.minutes ?? 0 };
   });
 });
 
@@ -758,7 +758,7 @@ export const equipeMaintenant = cache(async () => {
     feriesSur(org, jour, jour),
     suivie ? presencesDuJour(org, jour, fuseau) : Promise.resolve([]),
   ]);
-  const defaut = plagesParDefaut(reglages);
+  const defaut = plagesParDefaut(horaireDu(reglages.horaires, jour), reglages.joursTravailles);
   const parCompte = Map.groupBy(creneaux, (c) => c.userId);
   return equipe.map((m) => {
     const etat = etatActuel(maintenant, parCompte.get(m.userId) ?? [], feries.has(jour) ? [] : (horaires.get(m.userId) ?? defaut), fuseau);

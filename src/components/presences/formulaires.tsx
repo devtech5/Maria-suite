@@ -20,12 +20,15 @@ import {
   ouvrirJustificatif,
   pointerMonDepart,
   pointerSalarie,
+  poserHoraire,
   proposerFeries,
   retirerFerie,
+  retirerHoraire,
   supprimerConge,
   supprimerPointage,
 } from "@/modules/presences/actions";
-import { LIBELLES_JOURS, NATURES_CONGE, type GestesConge, type NatureConge } from "@/modules/presences/calcul";
+import { LIBELLES_JOURS, NATURES_CONGE, horaireDu, minutesJournee, type GestesConge, type Horaire, type NatureConge } from "@/modules/presences/calcul";
+import { formatDuree } from "@/modules/presences/permissions";
 import { nomApplication } from "@/lib/reglages";
 
 export interface OptionSalarie {
@@ -64,7 +67,7 @@ function ChoixSalarie({ salaries, name = "employeeId" }: { salaries: OptionSalar
   );
 }
 
-export function FormulairePointage({ salaries, aujourdhui }: { salaries: OptionSalarie[]; aujourdhui: string }) {
+export function FormulairePointage({ salaries, aujourdhui, heureArrivee }: { salaries: OptionSalarie[]; aujourdhui: string; heureArrivee: string }) {
   return (
     <FormulaireRepliable libelle="Pointer un collaborateur" titre="Pointer ou corriger une journée" action={pointerSalarie}>
       <p className="mb-3 text-sm text-[var(--encre-douce)]">
@@ -78,7 +81,7 @@ export function FormulairePointage({ salaries, aujourdhui }: { salaries: OptionS
           <input name="jour" type="date" required max={aujourdhui} defaultValue={aujourdhui} className={CLASSE_CHAMP} />
         </Champ>
         <Champ libelle="Arrivée">
-          <input name="arrivee" type="time" required defaultValue="08:00" className={CLASSE_CHAMP} />
+          <input name="arrivee" type="time" required defaultValue={heureArrivee} className={CLASSE_CHAMP} />
         </Champ>
         <Champ libelle="Départ (facultatif)">
           <input name="depart" type="time" className={CLASSE_CHAMP} />
@@ -380,8 +383,6 @@ export function ActionsConge({
 
 export interface ValeursReglages {
   pointageAuto: boolean;
-  heureArrivee: string;
-  heureDepart: string;
   toleranceMinutes: number;
   joursTravailles: number[];
   congesCentiemesParMois: number;
@@ -411,12 +412,6 @@ export function FormulaireReglages({ r }: { r: ValeursReglages }) {
           </span>
         </label>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          <Champ libelle="Heure d'arrivée attendue">
-            <input name="heureArrivee" type="time" required defaultValue={r.heureArrivee} className={CLASSE_CHAMP} />
-          </Champ>
-          <Champ libelle="Heure de départ">
-            <input name="heureDepart" type="time" required defaultValue={r.heureDepart} className={CLASSE_CHAMP} />
-          </Champ>
           <Champ libelle="Tolérance de retard (minutes)">
             <input name="toleranceMinutes" type="number" min={0} max={240} defaultValue={r.toleranceMinutes} className={`${CLASSE_CHAMP} chiffres`} />
           </Champ>
@@ -461,6 +456,82 @@ export function FormulaireReglages({ r }: { r: ValeursReglages }) {
         </button>
       </div>
     </form>
+  );
+}
+
+const jourLong = (j: string) => new Date(`${j}T00:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/** Horaires collectifs et pause, datés : en changer ne rejuge pas les journées passées. */
+export function GestionHoraires({ horaires, aujourdhui }: { horaires: Horaire[]; aujourdhui: string }) {
+  const op = useOperation();
+  const enVigueur = horaireDu(horaires, aujourdhui);
+  const dernier = horaires[horaires.length - 1];
+  return (
+    <div className="rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-5">
+      <h2 className="text-sm font-semibold">Horaires de travail</h2>
+      <p className="mt-1 text-xs text-[var(--encre-faible)]">Chaque journée est jugée sur les horaires en vigueur ce jour-là. La pause n&apos;est pas comptée dans le temps de travail.</p>
+      <ul className="mt-3 divide-y divide-[var(--filet)] text-sm">
+        {horaires.map((h) => (
+          <li key={h.des ?? "origine"} className="flex items-start justify-between gap-2 py-2">
+            <div>
+              <p className="text-xs text-[var(--encre-faible)]">
+                {h.des ? <>À partir du {jourLong(h.des)}</> : "Horaires d'origine"}
+                {h === enVigueur && <span className="ml-2 font-semibold text-valide-600">En vigueur</span>}
+              </p>
+              <p className="chiffres font-medium">{h.pauseDebut ? `${h.heureArrivee} – ${h.pauseDebut} · ${h.pauseFin} – ${h.heureDepart}` : `${h.heureArrivee} – ${h.heureDepart}`}</p>
+              <p className="text-xs text-[var(--encre-faible)]">{h.pauseDebut ? <>Pause de {h.pauseDebut} à {h.pauseFin}, {formatDuree(minutesJournee(h))} de travail par jour</> : "Sans pause déclarée"}</p>
+            </div>
+            {h.des && (
+              <button
+                type="button"
+                disabled={op.enCours}
+                onClick={async () => {
+                  const des = h.des!;
+                  if (await confirmer(`Retirer ces horaires ? Les précédents reprendront à partir du ${jourLong(des)}.`)) op.lancer(() => retirerHoraire(des));
+                }}
+                className="text-xs text-danger-600 hover:underline"
+              >
+                Retirer
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <form
+        key={JSON.stringify(dernier)}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const d = new FormData(e.currentTarget);
+          op.lancer(() => poserHoraire(d));
+        }}
+        className="mt-3 space-y-3 border-t border-[var(--filet)] pt-3"
+      >
+        <div className="grid grid-cols-2 gap-3">
+          <Champ libelle="Heure d'arrivée attendue">
+            <input name="heureArrivee" type="time" required defaultValue={dernier.heureArrivee} className={CLASSE_CHAMP} />
+          </Champ>
+          <Champ libelle="Heure de départ">
+            <input name="heureDepart" type="time" required defaultValue={dernier.heureDepart} className={CLASSE_CHAMP} />
+          </Champ>
+          <Champ libelle="Début de la pause">
+            <input name="pauseDebut" type="time" defaultValue={dernier.pauseDebut ?? ""} className={CLASSE_CHAMP} />
+          </Champ>
+          <Champ libelle="Fin de la pause">
+            <input name="pauseFin" type="time" defaultValue={dernier.pauseFin ?? ""} className={CLASSE_CHAMP} />
+          </Champ>
+        </div>
+        <Champ libelle="Applicables à partir du">
+          <input name="des" type="date" required defaultValue={dernier.des ?? aujourdhui} className={CLASSE_CHAMP} />
+        </Champ>
+        <p className="text-xs text-[var(--encre-faible)]">Une date passée fait recalculer les retards depuis ce jour. La même date remplace les horaires déjà posés.</p>
+        <div className="flex items-center justify-end gap-3">
+          <Retour resultat={op.resultat} />
+          <button type="submit" disabled={op.enCours} className={PRINCIPAL}>
+            Enregistrer les horaires
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }
 

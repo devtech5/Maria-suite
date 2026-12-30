@@ -15,17 +15,21 @@ import {
   feriesProposes,
   heureLocale,
   heureValide,
+  horaireDu,
   instantLocal,
   joursDecomptes,
   jourLocal,
+  minutesJournee,
+  minutesTravaillees,
   refusCorrectionPointage,
+  refusHoraire,
   regleConges,
+  type Horaire,
   type NatureConge,
 } from "./calcul";
 import {
   centiemesDeMinutes,
   formatNumeroPermission,
-  minutesEntre,
   permissionsSeChevauchent,
   refusPermission,
   STATUTS_EN_COURS_PERMISSION,
@@ -34,7 +38,7 @@ import {
   type TraitementPermission,
 } from "./permissions";
 import { oublierContextePresence } from "./pointage";
-import { ajustementsConge, conges, demandesPermission, joursFeries, presences, reglagesPresence } from "./schema";
+import { ajustementsConge, conges, demandesPermission, horairesPresence, joursFeries, presences, reglagesPresence } from "./schema";
 import { fuseauEntreprise } from "@/lib/reglages";
 
 async function journaliser(tx: Transaction | typeof db, organizationId: string, userId: string, action: string, entityType: string, entityId: string, apres: unknown, avant?: unknown) {
@@ -45,8 +49,8 @@ async function journaliser(tx: Transaction | typeof db, organizationId: string, 
 
 export interface Reglages {
   pointageAuto: boolean;
-  heureArrivee: string;
-  heureDepart: string;
+  /** Tous les horaires, du plus ancien au plus récent : `horaireDu` rend ceux d'un jour. */
+  horaires: Horaire[];
   toleranceMinutes: number;
   joursTravailles: number[];
   congesCentiemesParMois: number;
@@ -65,10 +69,14 @@ export async function reglagesDe(organizationId: string): Promise<Reglages> {
   const pays = org?.pays ?? "CI";
   const regle = regleConges(pays);
   const [r] = await db.select().from(reglagesPresence).where(and(eq(reglagesPresence.organizationId, organizationId), isNull(reglagesPresence.deletedAt)));
+  const dates = await db
+    .select({ des: horairesPresence.des, heureArrivee: horairesPresence.heureArrivee, heureDepart: horairesPresence.heureDepart, pauseDebut: horairesPresence.pauseDebut, pauseFin: horairesPresence.pauseFin })
+    .from(horairesPresence)
+    .where(and(eq(horairesPresence.organizationId, organizationId), isNull(horairesPresence.deletedAt)))
+    .orderBy(horairesPresence.des);
   return {
     pointageAuto: r?.pointageAuto ?? true,
-    heureArrivee: r?.heureArrivee ?? "08:00",
-    heureDepart: r?.heureDepart ?? "17:00",
+    horaires: [{ des: null, heureArrivee: r?.heureArrivee ?? "08:00", heureDepart: r?.heureDepart ?? "17:00", pauseDebut: null, pauseFin: null }, ...dates],
     toleranceMinutes: r?.toleranceMinutes ?? 15,
     joursTravailles: r?.joursTravailles ?? [1, 2, 3, 4, 5],
     congesCentiemesParMois: r?.congesCentiemesParMois ?? regle.centiemesParMois,
@@ -83,8 +91,6 @@ export async function reglagesDe(organizationId: string): Promise<Reglages> {
 
 export interface SaisieReglages {
   pointageAuto: boolean;
-  heureArrivee: string;
-  heureDepart: string;
   toleranceMinutes: number;
   joursTravailles: number[];
   congesCentiemesParMois: number;
@@ -92,14 +98,10 @@ export interface SaisieReglages {
 }
 
 export async function enregistrerReglagesPour(organizationId: string, userId: string, s: SaisieReglages, atteste: boolean): Promise<void> {
-  if (!heureValide(s.heureArrivee) || !heureValide(s.heureDepart)) throw new Error("Heure au format HH:MM, par exemple 08:00.");
-  if (s.heureDepart <= s.heureArrivee) throw new Error("L'heure de départ doit suivre l'heure d'arrivée.");
   const jours = [...new Set(s.joursTravailles)].filter((j) => j >= 1 && j <= 7).sort();
   if (jours.length === 0) throw new Error("Cochez au moins un jour travaillé.");
   const ligne = {
     pointageAuto: s.pointageAuto,
-    heureArrivee: s.heureArrivee,
-    heureDepart: s.heureDepart,
     toleranceMinutes: s.toleranceMinutes,
     joursTravailles: jours,
     congesCentiemesParMois: s.congesCentiemesParMois,
@@ -113,6 +115,30 @@ export async function enregistrerReglagesPour(organizationId: string, userId: st
     .onConflictDoUpdate({ target: reglagesPresence.organizationId, set: { ...ligne, deletedAt: null, updatedAt: new Date() } });
   oublierContextePresence(organizationId);
   await journaliser(db, organizationId, userId, "presence.reglages", "reglages_presence", organizationId, { ...ligne, verifieLe: undefined });
+}
+
+/** Pose des horaires à partir d'un jour ; une date déjà posée est remplacée. */
+export async function poserHorairePour(organizationId: string, userId: string, h: Horaire & { des: string }): Promise<void> {
+  const refus = refusHoraire(h);
+  if (refus) throw new Error(refus);
+  const heures = { heureArrivee: h.heureArrivee, heureDepart: h.heureDepart, pauseDebut: h.pauseDebut, pauseFin: h.pauseFin };
+  await db.transaction(async (tx) => {
+    const [avant] = await tx.select().from(horairesPresence).where(and(eq(horairesPresence.organizationId, organizationId), eq(horairesPresence.des, h.des)));
+    await tx
+      .insert(horairesPresence)
+      .values({ id: newId(), organizationId, des: h.des, ...heures })
+      .onConflictDoUpdate({ target: [horairesPresence.organizationId, horairesPresence.des], set: { ...heures, deletedAt: null, updatedAt: new Date() } });
+    await journaliser(tx, organizationId, userId, "presence.horaires", "horaires_presence", organizationId, { des: h.des, ...heures }, avant && { des: avant.des, heureArrivee: avant.heureArrivee, heureDepart: avant.heureDepart, pauseDebut: avant.pauseDebut, pauseFin: avant.pauseFin });
+  });
+}
+
+/** Retire des horaires datés : les précédents reprennent à partir de ce jour. */
+export async function retirerHorairePour(organizationId: string, userId: string, des: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [l] = await tx.delete(horairesPresence).where(and(eq(horairesPresence.organizationId, organizationId), eq(horairesPresence.des, des))).returning();
+    if (!l) throw new Error("Horaires introuvables.");
+    await journaliser(tx, organizationId, userId, "presence.horaires", "horaires_presence", organizationId, { retire: l.des }, { des: l.des, heureArrivee: l.heureArrivee, heureDepart: l.heureDepart, pauseDebut: l.pauseDebut, pauseFin: l.pauseFin });
+  });
 }
 
 // ------------------------------------------------------------------ fériés
@@ -632,19 +658,21 @@ export interface SaisiePermission {
   justificatif?: string | null;
 }
 
-/** Durée d'une journée de travail, d'après les horaires de l'entreprise. */
-function minutesJournee(r: Reglages): number {
-  return Math.max(0, minutesEntre(r.heureArrivee, r.heureDepart));
+/** Durée d'une permission d'heures : la pause n'est pas du temps de travail. */
+function dureePermission(r: Reglages, jour: string, debut: string, fin: string): number {
+  const minutes = minutesTravaillees(debut, fin, horaireDu(r.horaires, jour));
+  if (minutes === 0) throw new Error("Cette plage tombe dans la pause : aucune permission à demander.");
+  return minutes;
 }
 
 /** Ce que la décision retire du solde : rien, sauf « déduite des congés ». */
 function centiemesADeduire(
   traitement: TraitementPermission,
-  p: { genre: string; minutes: number; joursCentiemes: number },
+  p: { genre: string; debut: string; minutes: number; joursCentiemes: number },
   r: Reglages,
 ): number {
   if (traitement !== "deduite_conges") return 0;
-  return p.genre === "heures" ? centiemesDeMinutes(p.minutes, minutesJournee(r)) : p.joursCentiemes;
+  return p.genre === "heures" ? centiemesDeMinutes(p.minutes, minutesJournee(horaireDu(r.horaires, p.debut))) : p.joursCentiemes;
 }
 
 /**
@@ -674,7 +702,7 @@ export async function demanderPermissionPour(
   const r = await reglagesDe(organizationId);
   const jours = await decompterDans(organizationId, { debut: s.debut, fin, debutDemi: false, finDemi: false });
   if (jours === 0) throw new Error(s.genre === "heures" ? "Ce jour n'est pas travaillé : aucune permission à demander." : "Aucun jour travaillé sur cette période : jours fériés ou de repos seulement.");
-  const minutes = s.genre === "heures" ? minutesEntre(heureDebut!, heureFin!) : 0;
+  const minutes = s.genre === "heures" ? dureePermission(r, s.debut, heureDebut!, heureFin!) : 0;
   const joursCentiemes = s.genre === "journees" ? jours : 0;
   const plage = { debut: s.debut, fin, heureDebut, heureFin };
 
@@ -721,7 +749,7 @@ export async function demanderPermissionPour(
       justificatif: s.justificatif ?? null,
       statut: accorde ? "approuve" : "demande",
       traitement: accorde,
-      centiemesDeduits: accorde ? centiemesADeduire(accorde, { genre: s.genre, minutes, joursCentiemes }, r) : 0,
+      centiemesDeduits: accorde ? centiemesADeduire(accorde, { genre: s.genre, debut: s.debut, minutes, joursCentiemes }, r) : 0,
       demandeParUserId: userId,
       decideParUserId: accorde ? userId : null,
       decideLe: accorde ? new Date() : null,
@@ -873,7 +901,7 @@ export async function modifierPermissionPour(
   const r = await reglagesDe(organizationId);
   const jours = await decompterDans(organizationId, { debut: s.debut, fin, debutDemi: false, finDemi: false });
   if (jours === 0) throw new Error(s.genre === "heures" ? "Ce jour n'est pas travaillé." : "Aucun jour travaillé sur cette période : jours fériés ou de repos seulement.");
-  const minutes = s.genre === "heures" ? minutesEntre(heureDebut!, heureFin!) : 0;
+  const minutes = s.genre === "heures" ? dureePermission(r, s.debut, heureDebut!, heureFin!) : 0;
   const joursCentiemes = s.genre === "journees" ? jours : 0;
   const plage = { debut: s.debut, fin, heureDebut, heureFin };
 
@@ -932,7 +960,7 @@ export async function modifierPermissionPour(
         motif: s.motif,
         precision: s.precision,
         traitement,
-        centiemesDeduits: traitement ? centiemesADeduire(traitement, { genre: s.genre, minutes, joursCentiemes }, r) : 0,
+        centiemesDeduits: traitement ? centiemesADeduire(traitement, { genre: s.genre, debut: s.debut, minutes, joursCentiemes }, r) : 0,
         ...(remplace ? { justificatif: s.justificatif } : {}),
         updatedAt: new Date(),
         version: sql`${demandesPermission.version} + 1`,
