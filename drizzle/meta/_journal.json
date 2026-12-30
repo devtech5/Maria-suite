@@ -1219,13 +1219,6 @@
       "when": 1798629732000,
       "tag": "0177_droits_postes_direction",
       "breakpoints": true
-    },
-    {
-      "idx": 178,
-      "version": "7",
-      "when": 1798654826293,
-      "tag": "0178_salaire_convenu_net",
-      "breakpoints": true
     }
   ]
 }
