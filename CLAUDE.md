@@ -1107,6 +1107,31 @@ reçoit ce que personne d'autre ne peut traiter. `besoins.exprimer` est dans
 `DROITS_DE_TOUS`. Accepter n'engage pas d'argent : l'achat garde son circuit
 (bon de caisse, commande interne, Achats).
 
+## Ordres de mission
+
+`src/modules/ordres-mission/` (règles pures dans `regles.ts`). À ne pas
+confondre avec `missions` (travail de terrain par étapes). `OM-AAAA-NNNNN` est
+numéroté à la première soumission. Circuit : brouillon → soumis (à réviser) →
+révisé (à valider) → validé (chez la comptabilité) → réglé ; renvoi, rejet et
+annulation exigent un motif. `gestesOrdre` décide seul de qui fait quoi, et
+l'écran comme l'action passent par lui. Droits : `missions.ordre.emettre`
+(tous), `.reviser` (Assistant(e), direction), `.valider` (direction), `.regler`
+(comptabilité). Nul ne révise ni ne valide sa demande ou son propre départ,
+sauf propriétaire et PDG. Règlement intérieur, article 11 : la PDG signe, ou
+l'assistant(e) dans la limite de sa délégation. Cette délégation se donne par
+le droit `.valider` et un pouvoir de dépense, sans code.
+
+- Seuls les départements `services.ordres_mission` émettent ; la direction les
+  choisit sur `/ordres-mission/departements`.
+- `refusPlafond` est vérifié à la validation, sur le total.
+- La mise en paiement crée, dans une transaction, un perdiem à payer par
+  missionnaire (`attribuerDans`, montant figé de l'ordre, pas du barème du
+  jour) et un bon de caisse approuvé pour les frais, au chef de mission. Rien
+  n'est écrit en comptabilité avant le paiement de ces pièces.
+- L'ordre s'imprime seulement une fois validé (`/imprimer/ordre-mission/[id]`).
+- Au planning, l'ordre validé donne « En mission » ; ses perdiems en sont
+  exclus pour ne pas compter le déplacement deux fois.
+
 ## Cabinets consultants
 
 `src/modules/consultants/` (règles pures dans `regles.ts`). Un cabinet suit

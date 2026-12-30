@@ -8,6 +8,7 @@ import { ADRESSE_PROPRIETAIRE, motifAdresseRefusee, adresseAutorisee } from "../
 import { paysDe } from "../lib/pays";
 import { PRESETS_ROLES, presetEnService } from "../lib/droits/catalogue";
 import { POSTES_DE_DEPART } from "../modules/personnes/postes";
+import { SERVICES_SANS_MISSION } from "../modules/ordres-mission/regles";
 import { SERVICES_DE_DEPART } from "../modules/personnes/services";
 
 /**
@@ -203,8 +204,8 @@ export async function installerEntreprise(
   // Les services, une seule fois, comme les postes ; puis chaque poste de
   // départ rejoint le sien, sans déplacer un poste déjà rangé.
   await requete(
-    `insert into services (organization_id, code, libelle, pole, mission, ordre)
-    select $1, s.code, s.libelle, s.pole, s.mission, s.ordre
+    `insert into services (organization_id, code, libelle, pole, mission, ordre, ordres_mission)
+    select $1, s.code, s.libelle, s.pole, s.mission, s.ordre, s.code <> all($6::text[])
     from unnest($2::text[], $3::text[], $4::text[], $5::text[]) with ordinality as s(code, libelle, pole, mission, ordre)
     where not exists (select 1 from services where organization_id = $1)`,
     [
@@ -213,6 +214,7 @@ export async function installerEntreprise(
       SERVICES_DE_DEPART.map((x) => x.libelle),
       SERVICES_DE_DEPART.map((x) => x.pole),
       SERVICES_DE_DEPART.map((x) => x.mission),
+      [...SERVICES_SANS_MISSION],
     ],
   );
   const rattachements = SERVICES_DE_DEPART.flatMap((x) => x.postes.map((poste) => ({ poste, code: x.code })));

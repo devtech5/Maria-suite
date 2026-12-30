@@ -7,6 +7,7 @@ import { organizations } from "@/db/schema";
 import { commerciaux } from "@/modules/commerciaux/schema";
 import { reunionParticipants, reunions } from "@/modules/meeting/schema";
 import { missions } from "@/modules/missions/schema";
+import { missionnairesOrdre, ordresMission } from "@/modules/ordres-mission/schema";
 import { attributionsPerdiem } from "@/modules/perdiem/schema";
 import { employees } from "@/modules/personnes/schema";
 import { jourLocal } from "@/modules/presences/calcul";
@@ -26,6 +27,7 @@ import {
   periodeConge,
   periodeEvenement,
   periodeMission,
+  periodeOrdreMission,
   periodePerdiem,
   periodePermission,
   periodeProspection,
@@ -254,7 +256,7 @@ export async function periodesDeduites(organizationId: string, du: Date, au: Dat
   );
 
   async function autresPeriodes(): Promise<(Creneau | null)[]> {
-    const [permissions, perdiems, lignesTaches, lignesVisites, prospections, fiches, evenements, titulaire, departements, semaines, feries] = await Promise.all([
+    const [permissions, ordres, perdiems, lignesTaches, lignesVisites, prospections, fiches, evenements, titulaire, departements, semaines, feries] = await Promise.all([
       db
         .select({
           id: demandesPermission.id,
@@ -278,6 +280,20 @@ export async function periodesDeduites(organizationId: string, du: Date, au: Dat
           ),
         ),
       db
+        .select({ id: ordresMission.id, numero: ordresMission.numero, destination: ordresMission.destination, depart: ordresMission.depart, retour: ordresMission.retour, userId: employees.userId })
+        .from(missionnairesOrdre)
+        .innerJoin(ordresMission, eq(ordresMission.id, missionnairesOrdre.ordreId))
+        .innerJoin(employees, and(eq(employees.id, missionnairesOrdre.employeeId), salarie))
+        .where(
+          and(
+            eq(ordresMission.organizationId, organizationId),
+            isNull(ordresMission.deletedAt),
+            inArray(ordresMission.statut, ["valide", "regle"]),
+            lte(ordresMission.depart, jourAu),
+            gte(ordresMission.retour, jourDu),
+          ),
+        ),
+      db
         .select({ id: attributionsPerdiem.id, numero: attributionsPerdiem.numero, debut: attributionsPerdiem.debut, jours: attributionsPerdiem.jours, userId: employees.userId })
         .from(attributionsPerdiem)
         .innerJoin(employees, and(eq(employees.id, attributionsPerdiem.employeeId), salarie))
@@ -288,6 +304,7 @@ export async function periodesDeduites(organizationId: string, du: Date, au: Dat
             ne(attributionsPerdiem.statut, "annule"),
             // Rattaché à une mission, il double sa période : c'est elle qui parle.
             isNull(attributionsPerdiem.missionId),
+            sql`not exists (select 1 from ${missionnairesOrdre} m where m.perdiem_id = ${attributionsPerdiem.id})`,
             lte(attributionsPerdiem.debut, jourAu),
             sql`${attributionsPerdiem.debut} + ${attributionsPerdiem.jours} > ${jourDu}::date`,
           ),
@@ -391,6 +408,7 @@ export async function periodesDeduites(organizationId: string, du: Date, au: Dat
 
     return [
       ...permissions.flatMap((p) => (p.userId ? [periodePermission({ ...p, userId: p.userId }, lecteur, fuseau)] : [])),
+      ...ordres.flatMap((o) => (o.userId ? [periodeOrdreMission({ ...o, userId: o.userId }, lecteur, fuseau)] : [])),
       ...perdiems.flatMap((p) => (p.userId && p.debut ? [periodePerdiem({ ...p, userId: p.userId, debut: p.debut }, lecteur, fuseau)] : [])),
       ...lignesTaches
         .filter((t) => auPersonnel.has(t.user_id))

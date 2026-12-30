@@ -1432,6 +1432,43 @@ export const CHAPITRES_GESTION: Chapitre[] = [
     ],
   },
   {
+    cle: "ordres-mission",
+    titre: "Ordres de mission",
+    entree: "/ordres-mission",
+    resume: "Demander un déplacement : le département émet, l'assistant(e) ou la direction révise, la direction valide, la comptabilité paie.",
+    sections: [
+      {
+        ancre: "emettre",
+        titre: "Émettre un ordre de mission",
+        chemin: "/ordres-mission",
+        texte: [
+          "Tout déplacement professionnel hors de la commune du lieu de travail demande un ordre de mission. Il dit qui part, où, quand, pourquoi, par quel moyen, et ce que le déplacement coûte : perdiem par jour, départ et retour compris, et frais prévus. Le premier missionnaire est le chef de mission.",
+          "Seuls les départements ouverts par la direction émettent. Si le vôtre ne l'est pas, vous voyez seulement les ordres qui vous envoient en déplacement.",
+          "Au retour, un rapport écrit est remis au supérieur direct dans les cinq jours ouvrables.",
+        ],
+        etapes: ["« Nouvel ordre de mission ».", "Remplir la mission, les missionnaires et les frais.", "« Soumettre », puis suivre les étapes dans la cloche."],
+      },
+      {
+        ancre: "circuit",
+        titre: "Réviser, valider, mettre en paiement",
+        chemin: "/ordres-mission",
+        texte: [
+          "L'assistant(e) ou la direction révise : corriger directement, marquer « Révisé », ou renvoyer au département avec un motif. La direction valide ensuite ; elle peut aussi valider sans attendre la révision. Personne ne révise ni ne valide sa propre demande ou son propre déplacement, sauf la direction.",
+          "L'ordre validé s'imprime sur papier à en-tête et part à la comptabilité. « Mettre en paiement » ouvre un perdiem à payer par missionnaire et un bon de caisse déjà approuvé pour les frais.",
+        ],
+      },
+    ],
+    quiz: [
+      {
+        cle: "ordres-mission-circuit",
+        question: "Votre ordre de mission vient d'être révisé par l'assistant(e). Que manque-t-il avant le paiement ?",
+        choix: ["Rien, la comptabilité peut payer", "La validation de la direction", "Un nouvel envoi par le département"],
+        bonne: 1,
+        explication: "La direction valide après la révision ; la comptabilité ne paie qu'un ordre validé.",
+      },
+    ],
+  },
+  {
     cle: "dossiers-archives",
     titre: "Dossiers d'archives",
     entree: "/archives/dossiers",
