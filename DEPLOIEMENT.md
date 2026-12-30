@@ -253,7 +253,18 @@ Le journal doit montrer `"evenement":"proprietaire_cree"`.
 7. **Paie** : faire contrôler puis attester le barème par son comptable. Hors
    de Côte d'Ivoire, ne pas promettre la paie avant ce contrôle.
 
-### 5. Avant de lui remettre les clés
+### 5. Relier son support
+
+Chez MARIA GROUP, avec le compte propriétaire : **Support › Clients › Relier un
+client**. L'écran donne deux lignes, une seule fois : `SUPPORT_URL` et
+`SUPPORT_CLE`. Les ajouter aux variables du client, puis redéployer.
+Ses retours et sa version arrivent alors dans le même écran. Sans ces deux
+lignes, les retours restent chez lui.
+
+**Entreprise › Mises à jour** règle ce que voient ses utilisateurs : un bouton
+« Mettre à jour » (au départ), un simple message, ou rien.
+
+### 6. Avant de lui remettre les clés
 
 - Restaurer une sauvegarde ailleurs, une fois.
 - Ajouter son adresse à la variable GitHub `SURVEILLANCE_URLS`, à la suite des
@@ -261,7 +272,10 @@ Le journal doit montrer `"evenement":"proprietaire_cree"`.
   la variable remplace l'adresse par défaut.
 - Envoyer un e-mail de mot de passe oublié et vérifier qu'il arrive.
 
-### 6. Mettre à jour les clients
+### 7. Mettre à jour les clients
+
+**Support › Clients** montre qui a une version plus ancienne et qui demande sa
+mise à jour.
 
 Laisser une version tourner chez MARIA GROUP, puis presser **Deploy** chez
 chaque client, un par un, après une sauvegarde. Les réglages, les règles et les
