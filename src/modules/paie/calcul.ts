@@ -200,6 +200,66 @@ export function libelleParts(partsFiscales: number): string {
   return `${String(n).replace(".", ",")} part${n > 1 ? "s" : ""}`;
 }
 
+/** Ce qui se retient sur un brut : cotisations du salarié, impôt après RICF, CMU. */
+function retenuesSalariales(brut: number, partsFiscales: number, b: BaremePaie) {
+  const assietteCnps = Math.min(brut, b.cnpsPlafondMensuel);
+  const cnpsSalarie = rateOf(assietteCnps, b.cnpsRetraiteSalarieBp);
+  const baseImposable = b.impotSurBrut ? brut : brut - cnpsSalarie;
+  const impotBrut = impotProgressif(baseImposable, b.tranchesImpot);
+  const ricf = Math.min(impotBrut, reductionChargesFamille(partsFiscales, b.reductionParDemiPart ?? 0));
+  // La CMU est due pour un mois travaillé ; un bulletin à zéro n'en porte pas.
+  const cmuSalarie = brut > 0 ? (b.cmuSalarie ?? 0) : 0;
+  return { assietteCnps, cnpsSalarie, baseImposable, impotBrut, ricf, impot: impotBrut - ricf, cmuSalarie };
+}
+
+/** Au-delà, un salaire mensuel est une faute de frappe, et le calcul sortirait des entiers sûrs. */
+const BRUT_MAX = 100_000_000_000;
+
+/**
+ * Le salaire de base brut qui donne EXACTEMENT ce net, pour un mois complet
+ * sans prime ni retenue. L'inverse de `calculerBulletinPaie`.
+ *
+ * Aucun arrondi à choisir : un franc de brut en plus ajoute au plus un franc
+ * de net (cotisation et impôt ne baissent jamais quand le brut monte). Le net
+ * ne saute donc aucune valeur en montant, et la recherche s'arrête sur le net
+ * demandé, au franc près. Quand plusieurs bruts voisins donnent le même net,
+ * on garde le plus petit.
+ */
+export function brutPourNet(net: number, b: BaremePaie, partsFiscales = 10): number {
+  if (!Number.isInteger(net) || net <= 0) throw new Error("Le salaire net convenu est un montant supérieur à zéro.");
+  const netDe = (brut: number) => {
+    const r = retenuesSalariales(brut, partsFiscales, b);
+    return brut - r.cnpsSalarie - r.impot - r.cmuSalarie;
+  };
+  // `bas` donne toujours moins que le net voulu, `haut` au moins autant.
+  let bas = 0;
+  let haut = net;
+  while (netDe(haut) < net) {
+    bas = haut;
+    haut *= 2;
+    if (haut > BRUT_MAX) throw new Error("Aucun salaire brut ne donne ce net avec le barème de paie : vérifiez le montant et le barème.");
+  }
+  while (haut - bas > 1) {
+    const milieu = Math.floor((bas + haut) / 2);
+    if (netDe(milieu) < net) bas = milieu;
+    else haut = milieu;
+  }
+  // Les arrondis font osciller le net d'un franc : un brut un peu plus bas peut convenir.
+  for (let brut = Math.max(1, haut - 50); brut < haut; brut++) if (netDe(brut) === net) return brut;
+  return haut;
+}
+
+/** Salaire convenu avec le collaborateur : un brut, ou un net garanti dont le brut se déduit. */
+export type ModeSalaire = "brut" | "net";
+
+/**
+ * Salaire de base à porter sur la fiche et sur les bulletins. Un net convenu
+ * fait foi : le brut se recalcule sur le barème et les parts du moment.
+ */
+export function salaireBaseDe(s: { salaireBase: number; netConvenu: number | null }, b: BaremePaie, partsFiscales: number): number {
+  return s.netConvenu === null ? s.salaireBase : brutPourNet(s.netConvenu, b, partsFiscales);
+}
+
 /**
  * Bulletin d'un collaborateur. L'assiette retraite est plafonnée, comme celle
  * des prestations familiales et de l'accident du travail quand le barème porte
@@ -217,14 +277,7 @@ export function calculerBulletinPaie(e: ElementsVariables, b: BaremePaie): Calcu
   if (brut < 0) throw new Error("Le trop-perçu à reprendre dépasse le salaire du mois : étalez-le sur plusieurs paies.");
   const partsFiscales = e.partsFiscales ?? 10;
   if (!Number.isInteger(partsFiscales) || partsFiscales < 10 || partsFiscales % 5 !== 0) throw new Error("Les parts fiscales vont de demi-part en demi-part, à partir d'une part.");
-  const assietteCnps = Math.min(brut, b.cnpsPlafondMensuel);
-  const cnpsSalarie = rateOf(assietteCnps, b.cnpsRetraiteSalarieBp);
-  const baseImposable = b.impotSurBrut ? brut : brut - cnpsSalarie;
-  const impotBrut = impotProgressif(baseImposable, b.tranchesImpot);
-  const ricf = Math.min(impotBrut, reductionChargesFamille(partsFiscales, b.reductionParDemiPart ?? 0));
-  const impot = impotBrut - ricf;
-  // La CMU est due pour un mois travaillé ; un bulletin à zéro n'en porte pas.
-  const cmuSalarie = brut > 0 ? (b.cmuSalarie ?? 0) : 0;
+  const { assietteCnps, cnpsSalarie, baseImposable, impotBrut, ricf, impot, cmuSalarie } = retenuesSalariales(brut, partsFiscales, b);
   const cmuPatronal = brut > 0 ? (b.cmuPatronal ?? 0) : 0;
   const net = brut - cnpsSalarie - cmuSalarie - impot + e.indemnitesNonImposables - e.retenuesDiverses;
   if (net < 0) throw new Error("Les retenues dépassent ce qui revient au collaborateur : le net serait négatif.");

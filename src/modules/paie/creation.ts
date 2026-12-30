@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, gte, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { auditLogs } from "@/db/schema";
@@ -26,6 +26,7 @@ import {
   refusLignes,
   sommesLignes,
   type LigneVariable,
+  type ModeSalaire,
   dateCorrectionPaie,
   ecriturePaie,
   ecriturePaiementSalaire,
@@ -36,6 +37,7 @@ import {
   refusAnnulationBulletin,
   refusBareme,
   retenueAbsence,
+  salaireBaseDe,
   totaliser,
   totauxDuBulletin,
   type BaremePaie,
@@ -76,6 +78,62 @@ export async function enregistrerBaremeDans(tx: Transaction, organizationId: str
     await tx.insert(parametresPaie).values({ id: newId(), organizationId, bareme: triees, ...verification });
   }
   await journaliser(tx, organizationId, userId, "bareme_paie.modifier", organizationId, { bareme: triees, atteste });
+  await recalerBrutsDans(tx, organizationId, triees, userId);
+}
+
+// -------------------------------------------------------------- rémunération
+
+/**
+ * Remet le brut des fiches d'accord avec leur net convenu, après un changement
+ * de barème, ou de situation familiale pour un seul collaborateur. Les
+ * salaires convenus en brut, et ceux des sortis, ne bougent pas.
+ */
+export async function recalerBrutsDans(tx: Transaction, organizationId: string, bareme: BaremePaie, userId: string, employeId?: string): Promise<number> {
+  const fiches = await tx
+    .select()
+    .from(employees)
+    .where(
+      and(
+        eq(employees.organizationId, organizationId),
+        eq(employees.actif, true),
+        isNotNull(employees.netConvenu),
+        isNull(employees.deletedAt),
+        ...(employeId ? [eq(employees.id, employeId)] : []),
+      ),
+    )
+    .for("update");
+  let changes = 0;
+  for (const f of fiches) {
+    const salaireBase = salaireBaseDe(f, bareme, partsFiscalesDe(f.situationFamiliale, f.enfantsACharge));
+    if (salaireBase === f.salaireBase) continue;
+    await tx.update(employees).set({ salaireBase, updatedAt: new Date(), version: sql`${employees.version} + 1` }).where(eq(employees.id, f.id));
+    await journaliser(tx, organizationId, userId, "salarie.brut_recale", f.id, { salarie: f.nom, salaireBase, netConvenu: f.netConvenu }, { salaireBase: f.salaireBase });
+    changes++;
+  }
+  return changes;
+}
+
+/**
+ * Change le salaire convenu avec un collaborateur : un brut, ou un net dont le
+ * brut se déduit. Vaut pour la prochaine paie préparée ; un bulletin déjà
+ * validé ne bouge pas.
+ */
+export async function modifierRemunerationDans(
+  tx: Transaction,
+  organizationId: string,
+  employeId: string,
+  saisie: { mode: ModeSalaire; montant: number },
+  bareme: BaremePaie,
+  userId: string,
+): Promise<{ nom: string; salaireBase: number; netConvenu: number | null }> {
+  if (!Number.isInteger(saisie.montant) || saisie.montant < 0) throw new Error("Salaire illisible : des chiffres seulement.");
+  const [f] = await tx.select().from(employees).where(and(eq(employees.id, employeId), eq(employees.organizationId, organizationId), isNull(employees.deletedAt))).for("update");
+  if (!f) throw new Error("Collaborateur introuvable.");
+  const netConvenu = saisie.mode === "net" ? saisie.montant : null;
+  const salaireBase = salaireBaseDe({ salaireBase: saisie.montant, netConvenu }, bareme, partsFiscalesDe(f.situationFamiliale, f.enfantsACharge));
+  await tx.update(employees).set({ salaireBase, netConvenu, updatedAt: new Date(), version: sql`${employees.version} + 1` }).where(eq(employees.id, f.id));
+  await journaliser(tx, organizationId, userId, "salarie.remuneration", f.id, { salarie: f.nom, salaireBase, netConvenu }, { salaireBase: f.salaireBase, netConvenu: f.netConvenu });
+  return { nom: f.nom, salaireBase, netConvenu };
 }
 
 // ------------------------------------------------------------------ absences
@@ -168,14 +226,16 @@ export async function preparerPeriodeDans(
     prepares++;
     const a = absencesDuMois(mois, s, absences);
     const joursAbsenceSaisis = Math.min(deja?.joursAbsenceSaisis ?? 0, a.joursMois - a.joursHorsContrat - a.joursSansSolde);
+    const partsFiscales = deja?.partsFiscalesSaisies ? deja.partsFiscales : partsFiscalesDe(s.situationFamiliale, s.enfantsACharge);
+    const salaireBase = salaireBaseDe(s, bareme, partsFiscales);
     const elements: ElementsVariables = {
-      salaireBase: s.salaireBase,
-      retenueAbsence: retenueAbsence(s.salaireBase, a.joursHorsContrat + a.joursSansSolde + joursAbsenceSaisis, a.joursMois),
+      salaireBase,
+      retenueAbsence: retenueAbsence(salaireBase, a.joursHorsContrat + a.joursSansSolde + joursAbsenceSaisis, a.joursMois),
       primesImposables: deja?.primesImposables ?? 0,
       indemnitesNonImposables: deja?.indemnitesNonImposables ?? 0,
       retenuesDiverses: deja?.retenuesDiverses ?? 0,
       rappel: deja?.rappel ?? 0,
-      partsFiscales: deja?.partsFiscalesSaisies ? deja.partsFiscales : partsFiscalesDe(s.situationFamiliale, s.enfantsACharge),
+      partsFiscales,
     };
     const c = calculerBulletinPaie(elements, bareme);
     const valeurs = {
@@ -184,6 +244,7 @@ export async function preparerPeriodeDans(
       poste: s.poste,
       numeroCnps: s.numeroCnps,
       ...elements,
+      netConvenu: s.netConvenu,
       joursMois: a.joursMois,
       joursHorsContrat: a.joursHorsContrat,
       joursSansSolde: a.joursSansSolde,
@@ -254,8 +315,11 @@ export async function modifierElementsDans(
   if (joursAbsenceSaisis > 0 && b.joursMois === 0) throw new Error("Recalculez d'abord la paie du mois : ce bulletin ne connaît pas encore ses jours.");
   const nonPayes = b.joursHorsContrat + b.joursSansSolde + joursAbsenceSaisis;
   if (nonPayes > b.joursMois) throw new Error("Plus de jours d'absence que de jours dans le mois.");
-  const elements = { ...montants, retenueAbsence: retenueAbsence(b.salaireBase, nonPayes, b.joursMois) };
-  const c = calculerBulletinPaie({ salaireBase: b.salaireBase, partsFiscales: lu.partsFiscales ?? b.partsFiscales, ...elements }, bareme);
+  // Un net convenu tient quand les parts changent : c'est le brut qui bouge.
+  const partsFiscales = lu.partsFiscales ?? b.partsFiscales;
+  const salaireBase = salaireBaseDe(b, bareme, partsFiscales);
+  const elements = { ...montants, salaireBase, retenueAbsence: retenueAbsence(salaireBase, nonPayes, b.joursMois) };
+  const c = calculerBulletinPaie({ partsFiscales, ...elements }, bareme);
   await tx
     .update(bulletinsPaie)
     .set({
@@ -342,7 +406,15 @@ export async function validerPeriodeDans(tx: Transaction, organizationId: string
   const bulletins = await tx.select().from(bulletinsPaie).where(and(eq(bulletinsPaie.periodeId, periodeId), isNull(bulletinsPaie.deletedAt))).orderBy(asc(bulletinsPaie.matricule));
   if (bulletins.length === 0) throw new Error("Aucun bulletin dans cette paie.");
 
-  const calcules = bulletins.map((b) => ({ b, c: calculerBulletinPaie(b, bareme) }));
+  const calcules = bulletins.map((b) => {
+    // Le barème a pu changer depuis la préparation : un net convenu redonne son brut.
+    const salaireBase = salaireBaseDe(b, bareme, b.partsFiscales);
+    const base =
+      salaireBase === b.salaireBase
+        ? { salaireBase, retenueAbsence: b.retenueAbsence }
+        : { salaireBase, retenueAbsence: retenueAbsence(salaireBase, b.joursHorsContrat + b.joursSansSolde + b.joursAbsenceSaisis, b.joursMois) };
+    return { b, base, c: calculerBulletinPaie({ ...b, ...base }, bareme) };
+  });
   const totaux = totaliser(calcules.map(({ b, c }) => ({ ...c, indemnitesNonImposables: b.indemnitesNonImposables, retenuesDiverses: b.retenuesDiverses })));
   const date = finDeMois(periode.mois);
   const ecriture = await enregistrerEcritureDans(tx, ecriturePaie({ mois: periode.mois, date, totaux, salaries: bulletins.length }), {
@@ -355,12 +427,13 @@ export async function validerPeriodeDans(tx: Transaction, organizationId: string
   });
 
   const [annee, m] = periode.mois.split("-");
-  for (const { b, c } of calcules) {
+  for (const { b, base, c } of calcules) {
     const numero = await prochainNumero(tx, organizationId, { cle: "bulletin", prefix: `BUL-${annee}-${m}-`, padding: 4, periode: periode.mois });
     await tx
       .update(bulletinsPaie)
       .set({
         numero,
+        ...base,
         ...colonnesCalculees(c),
         updatedAt: new Date(),
         version: sql`${bulletinsPaie.version} + 1`,
@@ -620,7 +693,7 @@ export async function reediterBulletinDans(
   if (enVigueur) throw new Error(`${a.nom} a déjà un bulletin en vigueur ce mois-ci : ${enVigueur.numero}.`);
 
   if (!Number.isInteger(saisie.salaireBase) || saisie.salaireBase < 0) throw new Error("Salaire de base illisible.");
-  const { salaireBase, ...saisieElements } = saisie;
+  const { salaireBase: baseSaisie, ...saisieElements } = saisie;
   const lu = lireSaisieLignes(saisieElements);
   const { joursAbsenceSaisis, rappelLibelle: libelle, ...montants } = lu.reste;
   const rappelLibelle = montants.rappel ? libelle?.trim() || null : null;
@@ -628,7 +701,11 @@ export async function reediterBulletinDans(
   if (!Number.isInteger(joursAbsenceSaisis) || joursAbsenceSaisis < 0 || joursAbsenceSaisis % 50 !== 0) throw new Error("Les absences se comptent en jours ou demi-journées.");
   const nonPayes = a.joursHorsContrat + a.joursSansSolde + joursAbsenceSaisis;
   if (nonPayes > a.joursMois) throw new Error("Plus de jours d'absence que de jours dans le mois.");
-  const elements = { ...montants, salaireBase, partsFiscales: lu.partsFiscales ?? a.partsFiscales, retenueAbsence: retenueAbsence(salaireBase, nonPayes, a.joursMois) };
+  // Salaire de base laissé tel quel : le net convenu continue de le donner. Changé à la main : le brut saisi fait foi.
+  const partsFiscales = lu.partsFiscales ?? a.partsFiscales;
+  const netConvenu = baseSaisie === a.salaireBase ? a.netConvenu : null;
+  const salaireBase = salaireBaseDe({ salaireBase: baseSaisie, netConvenu }, periode.baremeApplique, partsFiscales);
+  const elements = { ...montants, salaireBase, partsFiscales, retenueAbsence: retenueAbsence(salaireBase, nonPayes, a.joursMois) };
   const c = calculerBulletinPaie(elements, periode.baremeApplique);
 
   const [annee, m] = periode.mois.split("-");
@@ -653,6 +730,7 @@ export async function reediterBulletinDans(
     poste: a.poste,
     numeroCnps: a.numeroCnps,
     ...elements,
+    netConvenu,
     joursMois: a.joursMois,
     joursHorsContrat: a.joursHorsContrat,
     joursSansSolde: a.joursSansSolde,

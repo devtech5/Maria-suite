@@ -172,6 +172,7 @@ export default async function PagePaie({ searchParams }: PageProps<"/paie">) {
                 poste: b.poste,
                 numeroCnps: b.numeroCnps,
                 salaireBase: b.salaireBase,
+                netConvenu: b.netConvenu,
                 joursMois: b.joursMois,
                 joursHorsContrat: b.joursHorsContrat,
                 joursSansSolde: b.joursSansSolde,
