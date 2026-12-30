@@ -2,6 +2,7 @@
  * Programme de travail du service comptable, repris du programme 2027 de la
  * direction, et calcul des échéances récurrentes. Sans base : se teste seul.
  */
+import { parametre } from "@/lib/parametres";
 
 const JOUR_MS = 86_400_000;
 const enDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
@@ -131,21 +132,21 @@ export function echeanceSuivante(echeance: string, periodicite: Periodicite, jou
 }
 
 /** Jours avant l'échéance où la cloche prévient. */
-export const PREAVIS_JOURS = 7;
+export const preavisJours = (): number => parametre("preavisFiscalJours");
 /** Au-delà, un retard ne se rappelle plus : il reste écrit en rouge à l'écran. */
-export const RETARD_RAPPELE_JOURS = 30;
+export const retardRappeleJours = (): number => parametre("retardFiscalJours");
 
 export type EtatEcheance = "retard" | "proche" | "a_venir";
 export function etatEcheance(echeance: string, aujourdhui: string): EtatEcheance {
   const reste = ecartJours(aujourdhui, echeance);
-  return reste < 0 ? "retard" : reste <= PREAVIS_JOURS ? "proche" : "a_venir";
+  return reste < 0 ? "retard" : reste <= preavisJours() ? "proche" : "a_venir";
 }
 
 /** Le rappel dû aujourd'hui pour une échéance, ou nul. */
 export function rappelDu(echeance: string, aujourdhui: string): "avant" | "retard" | null {
   const etat = etatEcheance(echeance, aujourdhui);
   if (etat === "proche") return "avant";
-  return etat === "retard" && ecartJours(echeance, aujourdhui) <= RETARD_RAPPELE_JOURS ? "retard" : null;
+  return etat === "retard" && ecartJours(echeance, aujourdhui) <= retardRappeleJours() ? "retard" : null;
 }
 
 export function delaiEnMots(echeance: string, aujourdhui: string): string {

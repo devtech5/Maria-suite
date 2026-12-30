@@ -4,11 +4,8 @@ import type { IdentiteEntreprise } from "@/lib/identite";
 import { LIBELLE_PRIORITE } from "@/modules/taches/calcul";
 import type { EvaluationComplete } from "@/modules/taches/evaluations";
 import {
-  CREDIT_EN_RETARD,
   LIBELLE_ISSUE,
   LIBELLE_MENTION,
-  PART_APPRECIATION,
-  PART_TACHES,
   POIDS_PRIORITE,
   formatNote,
   issueDe,
@@ -129,8 +126,8 @@ export function DocumentEvaluation({ identite, fiche, cases }: { identite: Ident
         </tbody>
       </table>
       <p className="mt-[1mm] text-[7.5pt] text-black/60">
-        Tâches pondérées par leur priorité (basse ×1, normale ×2, haute ×3, urgente ×4). Terminée à temps 100 %, en retard {CREDIT_EN_RETARD} %, non terminée 0. Note finale :{" "}
-        {PART_TACHES} % tâches, {PART_APPRECIATION} % appréciation. Tâches arrêtées au {date(e.calculeAu)}.
+        Tâches pondérées par leur priorité (basse ×1, normale ×2, haute ×3, urgente ×4). Terminée à temps 100 %, en retard {e.creditRetard} %, non terminée 0. Note finale :{" "}
+        {e.partTaches} % tâches, {100 - e.partTaches} % appréciation. Tâches arrêtées au {date(e.calculeAu)}.
       </p>
 
       <p className={titre} style={{ color: identite.couleur }}>

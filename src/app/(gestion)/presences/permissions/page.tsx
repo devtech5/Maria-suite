@@ -12,7 +12,7 @@ import { fmtEntier } from "@/lib/format";
 import { lireFiltresListe } from "@/lib/recherche";
 import { ajouterJours, formatJours, heureLocale, jourLocal, STATUTS_CONGE } from "@/modules/presences/calcul";
 import { reglagesDe, salarieDuCompte } from "@/modules/presences/creation";
-import { formatDuree, gestesPermission, REGULARISATION_JOURS, TRAITEMENTS_PERMISSION } from "@/modules/presences/permissions";
+import { formatDuree, gestesPermission, regularisationJours, TRAITEMENTS_PERMISSION } from "@/modules/presences/permissions";
 import { listerPermissions, salariesSur, type LignePermission } from "@/modules/presences/requetes";
 
 export const metadata: Metadata = { title: "Permissions et absences" };
@@ -207,9 +207,9 @@ export default async function PagePermissions({ searchParams }: PageProps<"/pres
             >
               Formulaire vierge
             </Link>
-            {moi && droits.has("conges.demander") && <FormulairePermission aujourdhui={aujourdhui} debutMin={ajouterJours(aujourdhui, -REGULARISATION_JOURS)} />}
+            {moi && droits.has("conges.demander") && <FormulairePermission aujourdhui={aujourdhui} debutMin={ajouterJours(aujourdhui, -regularisationJours())} />}
             {valideur && (
-              <FormulairePermission salaries={salaries.map((s) => ({ id: s.id, nom: s.nom }))} aujourdhui={aujourdhui} debutMin={ajouterJours(aujourdhui, -REGULARISATION_JOURS)} />
+              <FormulairePermission salaries={salaries.map((s) => ({ id: s.id, nom: s.nom }))} aujourdhui={aujourdhui} debutMin={ajouterJours(aujourdhui, -regularisationJours())} />
             )}
           </div>
         }

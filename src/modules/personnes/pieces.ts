@@ -11,6 +11,7 @@
  */
 
 import { TAILLE_MAX_FICHIER } from "@/lib/taille-fichiers";
+import { parametre } from "@/lib/parametres";
 
 export const NATURES_PIECE = [
   "cni",
@@ -113,7 +114,7 @@ export const GROUPES_PIECE: { cle: DefinitionPiece["groupe"]; libelle: string }[
   { cle: "autre", libelle: "Autres pièces" },
 ];
 /** En deçà, une pièce qui expire est signalée. */
-export const SEUIL_EXPIRATION_JOURS = 30;
+export const seuilExpirationJours = (): number => parametre("expirationPieceJours");
 
 export type EtatPiece = "valide" | "expire_bientot" | "expiree" | "remplacee" | "sans_echeance";
 
@@ -159,7 +160,7 @@ export function etatsPieces(pieces: readonly PieceDatee[], aujourdhui: string): 
     }
     const restant = jours(aujourdhui, p.expireLe);
     etats.set(p.id, {
-      etat: restant < 0 ? "expiree" : restant <= SEUIL_EXPIRATION_JOURS ? "expire_bientot" : "valide",
+      etat: restant < 0 ? "expiree" : restant <= seuilExpirationJours() ? "expire_bientot" : "valide",
       jours: restant,
     });
   }
@@ -271,7 +272,7 @@ export function suiviDocuments(pieces: readonly PieceDatee[], aujourdhui: string
     const retenue = candidates.reduce((a, b) => (plusRecente(b, a) ? b : a));
     if (!retenue.expireLe) return { nature, etat: "sans_peremption", pieceId: retenue.id, emisLe: retenue.delivreeLe, perimeLe: null, jours: null };
     const restant = jours(aujourdhui, retenue.expireLe);
-    const etat: EtatDocument = restant < 0 ? "perime" : restant <= SEUIL_EXPIRATION_JOURS ? "a_renouveler" : "fourni";
+    const etat: EtatDocument = restant < 0 ? "perime" : restant <= seuilExpirationJours() ? "a_renouveler" : "fourni";
     return { nature, etat, pieceId: retenue.id, emisLe: retenue.delivreeLe, perimeLe: retenue.expireLe, jours: restant };
   });
 }

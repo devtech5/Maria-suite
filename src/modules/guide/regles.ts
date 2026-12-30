@@ -10,6 +10,7 @@
  * marque lu, puis un quiz tiré de SES chapitres valide le parcours. Les RH
  * voient qui a terminé.
  */
+import { parametre } from "@/lib/parametres";
 
 /** Un repère numéroté posé sur une capture : position en pourcentage, et ce qu'il désigne. */
 export interface Repere {
@@ -61,10 +62,10 @@ export interface Chapitre {
 }
 
 /** Part des bonnes réponses qui valide le parcours, en pourcentage entier. */
-export const SEUIL_REUSSITE = 80;
+export const seuilReussite = (): number => parametre("reussiteQuiz");
 
 /** Questions au plus dans un quiz, pour qu'il reste un quiz et pas un examen. */
-export const QUESTIONS_MAX = 12;
+export const questionsMax = (): number => parametre("questionsQuiz");
 
 /**
  * Les chapitres d'une personne : ceux de tous, puis ceux des entrées du menu
@@ -154,12 +155,12 @@ function aleatoire(depart: number): () => number {
 }
 
 /**
- * Le quiz d'une personne : au plus `QUESTIONS_MAX` questions tirées de ses
+ * Le quiz d'une personne : au plus `questionsMax` questions tirées de ses
  * chapitres, une par chapitre d'abord pour couvrir le parcours, puis les
  * autres. Déterministe pour une même `cle` (compte + jour) : recharger la
  * page ne change pas les questions en cours de réponse.
  */
-export function tirerQuiz(chapitres: readonly Chapitre[], cle: string, max = QUESTIONS_MAX): Question[] {
+export function tirerQuiz(chapitres: readonly Chapitre[], cle: string, max = questionsMax()): Question[] {
   const hasard = aleatoire(graine(cle));
   const melanger = <T,>(liste: T[]): T[] => {
     const copie = [...liste];
@@ -197,7 +198,7 @@ export function corriger(questions: readonly Question[], reponses: Readonly<Reco
   const bonnes = details.filter((d) => d.juste).length;
   const total = questions.length;
   const pourcent = total === 0 ? 0 : Math.floor((bonnes * 100) / total);
-  return { bonnes, total, pourcent, reussi: total > 0 && pourcent >= SEUIL_REUSSITE, details };
+  return { bonnes, total, pourcent, reussi: total > 0 && pourcent >= seuilReussite(), details };
 }
 
 /** Le parcours est terminé quand tout est lu et le quiz réussi. */

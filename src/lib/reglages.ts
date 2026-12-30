@@ -47,6 +47,14 @@ export interface Reglages {
   langue: Langue;
   /** Taux proposé à la création d'un article ou d'une ligne, en points de base. */
   tauxTva: number;
+  /** Règles de gestion changées par l'entreprise (`parametres.ts`). */
+  parametres: Record<string, number>;
+  /** Intitulés remplacés par l'entreprise : texte affiché → le sien. */
+  textes: Record<string, string>;
+  /** Fin de la signature au pied des écrans ; vide, le nom de l'application reste seul. */
+  mention: string;
+  /** Ville du siège : « Fait à … », et l'exemple des formulaires. */
+  ville: string;
 }
 
 export const REGLAGES_PAR_DEFAUT: Reglages = {
@@ -66,6 +74,10 @@ export const REGLAGES_PAR_DEFAUT: Reglages = {
   fuseau: "Africa/Abidjan",
   langue: "fr",
   tauxTva: 1800,
+  parametres: {},
+  textes: {},
+  mention: "propulsé par Fiessou ERP",
+  ville: "Abidjan",
 };
 
 const porteur = globalThis as { mariaReglages?: Reglages; mariaAdresses?: string[] };
@@ -160,3 +172,6 @@ export function fuseauValide(fuseau: string): boolean {
     return false;
   }
 }
+
+/** Ville du siège ; vide tant que l'adresse de l'entreprise n'est pas saisie. */
+export const villeEntreprise = () => reglages().ville;

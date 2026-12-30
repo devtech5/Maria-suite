@@ -8,7 +8,7 @@ import { EnTetePage } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { ficheAuteur, maintenantPour, rapportDu, rapportsDe, tachesProposees } from "@/modules/taches/rapports";
-import { JOURS_RATTRAPAGE, ajouterJours, estJour, formatDuree, jourLisible, modifiable, refusJour, type LigneRapport, type StatutRapport } from "@/modules/taches/rapports-regles";
+import { joursRattrapage, ajouterJours, estJour, formatDuree, jourLisible, modifiable, refusJour, type LigneRapport, type StatutRapport } from "@/modules/taches/rapports-regles";
 
 export const metadata: Metadata = { title: "Mon rapport du jour" };
 
@@ -49,7 +49,7 @@ export default async function PageMonRapport({ searchParams }: PageProps<"/tache
         sousTitre={`${fiche.nom}${fiche.poste ? ` · ${fiche.poste}` : ""}${fiche.service ? ` · ${fiche.service}` : ""} · Responsable : ${fiche.superieurNom ?? "la direction"}`}
         actions={
           <>
-            <ChoixJourRapport jour={jour} min={ajouterJours(aujourdhui, -JOURS_RATTRAPAGE)} max={aujourdhui} chemin="/taches/rapport" />
+            <ChoixJourRapport jour={jour} min={ajouterJours(aujourdhui, -joursRattrapage())} max={aujourdhui} chemin="/taches/rapport" />
             <Link href="/imprimer/rapport-journalier" className="inline-flex h-cible items-center rounded-lg border border-[var(--filet)] px-3.5 text-sm font-semibold hover:bg-[var(--surface-creuse)]">
               Fiche vierge
             </Link>

@@ -60,7 +60,7 @@ export function NumerosCollaborateur({ employeeId, nom, numeros }: { employeeId:
             className="space-y-3 border-t border-[var(--filet)] pt-4"
           >
             <p className="text-sm font-semibold">Ajouter un numéro</p>
-            <Champ libelle="Numéro" precision="Dix chiffres pour un numéro ivoirien, ou « + » et l'indicatif.">
+            <Champ libelle="Numéro" precision="Le numéro local, ou « + » et l'indicatif.">
               <input name="numero" type="tel" required placeholder="07 07 12 34 56" className={CLASSE_CHAMP} />
             </Champ>
             <div className="grid gap-3 sm:grid-cols-2">

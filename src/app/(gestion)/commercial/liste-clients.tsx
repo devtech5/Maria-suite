@@ -9,7 +9,7 @@ import { fmt, fmtDateIso } from "@/lib/format";
 import { ContactsTiers } from "@/components/tiers/contacts";
 import { InformationsTiers } from "@/components/tiers/informations";
 import { EtiquettesFiche, SUIVI_VIDE, SuiviFiche, type ContexteCrm } from "@/components/crm/suivi-fiche";
-import { SANS_CONTACT_JOURS, cleEtiquette, joursDepuis, sansContact } from "@/modules/crm/regles";
+import { sansContactJours, cleEtiquette, joursDepuis, sansContact } from "@/modules/crm/regles";
 import type { SuiviClient } from "@/modules/crm/requetes";
 import { correspond } from "@/lib/recherche";
 import { changerNatureTiers } from "@/modules/tiers/actions";
@@ -120,7 +120,7 @@ export function ListeClients({
           <BoutonType
             actif={aReprendre}
             onClick={() => setAReprendre(!aReprendre)}
-            libelle={`Sans contact depuis ${SANS_CONTACT_JOURS} j`}
+            libelle={`Sans contact depuis ${sansContactJours()} j`}
             nombre={nombreAReprendre}
           />
         </div>

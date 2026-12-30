@@ -24,7 +24,7 @@ import {
 import {
   CLES_LOTS,
   CLES_UNITES,
-  COEFFICIENT_DEFAUT_BP,
+  coefficientDefautBp,
   LOTS,
   UNITES,
   fmtQuantite,
@@ -107,7 +107,7 @@ function ChampsOuvrage({ ouvrage }: { ouvrage?: OuvrageAffiche }) {
     materiaux: ouvrage ? montantEnSaisie(ouvrage.materiaux) : "",
     mainOeuvre: ouvrage ? montantEnSaisie(ouvrage.mainOeuvre) : "",
     materiel: ouvrage ? montantEnSaisie(ouvrage.materiel) : "",
-    coefficient: coefficientTexte(ouvrage?.coefficientBp ?? COEFFICIENT_DEFAUT_BP),
+    coefficient: coefficientTexte(ouvrage?.coefficientBp ?? coefficientDefautBp()),
   });
   const [prix, setPrix] = useState(ouvrage ? montantEnSaisie(ouvrage.prixUnitaire) : "");
   const lu = {

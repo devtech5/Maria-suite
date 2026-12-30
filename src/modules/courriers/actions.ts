@@ -30,6 +30,7 @@ import {
 import { accesCourriers, courrierLisible } from "./acces";
 import { accuserPour, consignerEnvoi, ficheDe, imputerPour, modifierPour, reorienterPour, reprendrePour, retirerPour, traiterPour, urlOriginal, voitFiche } from "./donnees";
 import { gestesCourrier, typeImporte, type CanalEnvoi } from "./regles";
+import { parametre } from "@/lib/parametres";
 
 export type Resultat = { ok: boolean; message: string };
 
@@ -37,7 +38,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FERME: Resultat = { ok: false, message: "Les courriers ne sont pas ouverts à votre compte." };
 const INTROUVABLE = "Ce courrier n'existe plus.";
 /** Durée du lien envoyé à l'extérieur. */
-const JOURS_LIEN = 60;
+const joursLien = (): number => parametre("lienCourrierJours");
 
 export interface EtatCourrier {
   erreur?: string;
@@ -53,7 +54,7 @@ const facultatif = (max: number) =>
     .nullable();
 
 const schemaCourrier = z.object({
-  lieu: z.string().trim().min(2, "Indiquez le lieu : « Abidjan, le … »").max(80),
+  lieu: z.string().trim().min(2, "Indiquez le lieu : la ville d'où part le courrier.").max(80),
   dateCourrier: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Indiquez la date du courrier.")
@@ -258,8 +259,8 @@ export async function envoyerCourrier(id: string, d: FormData): Promise<Resultat
     const c = l.fiche.courrier;
     const mot = lire(d, "message").trim().slice(0, 2000);
     const identite = await identiteEntreprise(l.org);
-    const url = urlAbsolue(`/consulter/${signerLien(["courrier", l.org, c.id], JOURS_LIEN)}`);
-    const corps = [mot || "Bonjour,\n\nVeuillez trouver notre courrier.", `Objet : ${c.objet}\nRéférence : ${c.numero}`, `Lire, imprimer ou enregistrer le courrier (lien valable ${JOURS_LIEN} jours) : ${url}`].join("\n\n");
+    const url = urlAbsolue(`/consulter/${signerLien(["courrier", l.org, c.id], joursLien())}`);
+    const corps = [mot || "Bonjour,\n\nVeuillez trouver notre courrier.", `Objet : ${c.objet}\nRéférence : ${c.numero}`, `Lire, imprimer ou enregistrer le courrier (lien valable ${joursLien()} jours) : ${url}`].join("\n\n");
     const objet = `${c.objet} (${c.numero})`;
 
     let r: { ok: boolean; message: string };

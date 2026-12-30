@@ -8,7 +8,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmtEntier } from "@/lib/format";
 import { correspond, dansPeriode, lireFiltresListe } from "@/lib/recherche";
-import { ALERTE_TERME_JOURS, ETATS_CONTRAT_SALARIE, etatContratSalarie, type EtatContratSalarie } from "@/modules/personnes/calcul";
+import { alerteTermeJours, ETATS_CONTRAT_SALARIE, etatContratSalarie, type EtatContratSalarie } from "@/modules/personnes/calcul";
 import { listerSalaries } from "@/modules/personnes/requetes";
 
 export const metadata: Metadata = { title: "Contrats des collaborateurs" };
@@ -50,7 +50,7 @@ export default async function PageContratsSalaries({ searchParams }: PageProps<"
     <>
       <EnTetePage
         titre="Contrats des collaborateurs"
-        sousTitre={`Type, entrée, terme et période d'essai. Un terme s'annonce ${ALERTE_TERME_JOURS} jours à l'avance.`}
+        sousTitre={`Type, entrée, terme et période d'essai. Un terme s'annonce ${alerteTermeJours()} jours à l'avance.`}
         actions={
           <Link href="/rh" className="h-cible flex items-center rounded-lg bg-marque-600 px-3.5 text-sm font-semibold text-white hover:bg-marque-700">
             Embaucher
@@ -60,7 +60,7 @@ export default async function PageContratsSalaries({ searchParams }: PageProps<"
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <CarteIndicateur libelle="En cours" valeur={fmtEntier(compte("en_cours"))} ton="valide" precision={`${fmtEntier(lignes.filter((l) => !l.fin).length)} CDI`} />
-        <CarteIndicateur libelle="À échéance" valeur={fmtEntier(compte("a_echeance"))} ton="alerte" precision={`Terme sous ${ALERTE_TERME_JOURS} jours`} />
+        <CarteIndicateur libelle="À échéance" valeur={fmtEntier(compte("a_echeance"))} ton="alerte" precision={`Terme sous ${alerteTermeJours()} jours`} />
         <CarteIndicateur libelle="Échus" valeur={fmtEntier(compte("echu"))} ton="danger" precision="Terme passé, collaborateur encore en poste" />
         <CarteIndicateur libelle="En période d'essai" valeur={fmtEntier(essais)} ton="marque" />
       </div>

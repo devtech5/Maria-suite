@@ -12,6 +12,7 @@
  */
 
 import { refusTailleEnvoi, TAILLE_MAX_FICHIER } from "@/lib/taille-fichiers";
+import { parametre } from "@/lib/parametres";
 
 /**
  * Délai pendant lequel l'auteur peut retirer une archive de son espace.
@@ -20,10 +21,10 @@ import { refusTailleEnvoi, TAILLE_MAX_FICHIER } from "@/lib/taille-fichiers";
  * délai, l'archive est scellée. Même retirée, elle reste conservée et visible
  * de l'administrateur légal : un retrait masque, il n'efface pas.
  */
-export const DELAI_RETRAIT_HEURES = 24;
+export const delaiRetraitHeures = (): number => parametre("retraitArchiveHeures");
 
 /** Espace d'archivage par personne. Au-delà, le dépôt refuse en le disant. */
-export const QUOTA_OCTETS = 500 * 1024 * 1024;
+export const quotaOctets = (): number => parametre("quotaArchives") * 1024 * 1024;
 
 export const FICHIERS_MAX_PAR_ENVOI = 10;
 
@@ -247,12 +248,12 @@ export function typeArchivable(typeMime: string): boolean {
 
 /** Le retrait est-il encore ouvert à l'auteur ? */
 export function retraitPossible(deposeLe: Date, maintenant: Date = new Date()): boolean {
-  return maintenant.getTime() - deposeLe.getTime() < DELAI_RETRAIT_HEURES * 3600 * 1000;
+  return maintenant.getTime() - deposeLe.getTime() < delaiRetraitHeures() * 3600 * 1000;
 }
 
 /** Heures restantes avant scellement, arrondies au-dessus ; 0 une fois scellée. */
 export function heuresAvantScellement(deposeLe: Date, maintenant: Date = new Date()): number {
-  const restant = DELAI_RETRAIT_HEURES * 3600 * 1000 - (maintenant.getTime() - deposeLe.getTime());
+  const restant = delaiRetraitHeures() * 3600 * 1000 - (maintenant.getTime() - deposeLe.getTime());
   return restant > 0 ? Math.ceil(restant / 3600 / 1000) : 0;
 }
 
@@ -275,8 +276,8 @@ export function refusEnvoi(
   const tropLourd = refusTailleEnvoi(fichiers, maxFichier);
   if (tropLourd) return tropLourd;
   const total = fichiers.reduce((s, f) => s + f.taille, 0);
-  if (dejaUtilise + total > QUOTA_OCTETS) {
-    return `Espace insuffisant : il reste ${tailleLisible(Math.max(0, QUOTA_OCTETS - dejaUtilise))} sur ${tailleLisible(QUOTA_OCTETS)}.`;
+  if (dejaUtilise + total > quotaOctets()) {
+    return `Espace insuffisant : il reste ${tailleLisible(Math.max(0, quotaOctets() - dejaUtilise))} sur ${tailleLisible(quotaOctets())}.`;
   }
   for (const f of fichiers) {
     if (f.taille <= 0) return `« ${f.nom} » est vide.`;
@@ -297,7 +298,7 @@ export function tailleLisible(octets: number): string {
 
 /** Part du quota consommée, en pour cent entier, plafonnée à 100. */
 export function partQuota(utilise: number): number {
-  return Math.min(100, Math.round((utilise * 100) / QUOTA_OCTETS));
+  return Math.min(100, Math.round((utilise * 100) / quotaOctets()));
 }
 
 // ------------------------------------------------------------ dossiers partagés

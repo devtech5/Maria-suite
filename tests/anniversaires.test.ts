@@ -8,7 +8,7 @@ import {
   jourEtMois,
   prochainAnniversaire,
   quandAnniversaire,
-  RAPPEL_JOURS,
+  rappelJours,
 } from "@/modules/personnes/anniversaires";
 
 describe("prochain anniversaire", () => {
@@ -67,8 +67,8 @@ describe("annonces", () => {
   it("annonce le jour même, rappelle dans la semaine qui précède, se tait au-delà", () => {
     expect(annonceDuJour({ jour: "2026-11-10", dans: 0, age: 30 })).toBe("jour");
     expect(annonceDuJour({ jour: "2026-11-11", dans: 1, age: 30 })).toBe("rappel");
-    expect(annonceDuJour({ jour: "2026-11-17", dans: RAPPEL_JOURS, age: 30 })).toBe("rappel");
-    expect(annonceDuJour({ jour: "2026-11-18", dans: RAPPEL_JOURS + 1, age: 30 })).toBeNull();
+    expect(annonceDuJour({ jour: "2026-11-17", dans: rappelJours(), age: 30 })).toBe("rappel");
+    expect(annonceDuJour({ jour: "2026-11-18", dans: rappelJours() + 1, age: 30 })).toBeNull();
     expect(annonceDuJour(null)).toBeNull();
   });
 

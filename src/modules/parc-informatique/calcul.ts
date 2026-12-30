@@ -2,6 +2,7 @@
  * Calculs du parc informatique. Sans dépendance : testés sans base, lus par le
  * serveur et par le navigateur.
  */
+import { parametre } from "@/lib/parametres";
 
 export const CATEGORIES_EQUIPEMENT = {
   portable: "Ordinateur portable",
@@ -20,7 +21,7 @@ export const CATEGORIES_EQUIPEMENT = {
 export type CleCategorie = keyof typeof CATEGORIES_EQUIPEMENT;
 
 /** En deçà, une licence qui expire est signalée. */
-export const SEUIL_LICENCE_JOURS = 30;
+export const seuilLicenceJours = (): number => parametre("licenceJours");
 
 export type EtatLicence = "conforme" | "depassee" | "expire_bientot" | "expiree";
 
@@ -36,7 +37,7 @@ export function etatLicence(licence: { postes: number; utilises: number; expireL
     : null;
   if (licence.utilises > licence.postes) return { etat: "depassee", jours };
   if (jours !== null && jours < 0) return { etat: "expiree", jours };
-  if (jours !== null && jours <= SEUIL_LICENCE_JOURS) return { etat: "expire_bientot", jours };
+  if (jours !== null && jours <= seuilLicenceJours()) return { etat: "expire_bientot", jours };
   return { etat: "conforme", jours };
 }
 

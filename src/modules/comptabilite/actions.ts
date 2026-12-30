@@ -6,11 +6,12 @@ import { z } from "zod";
 import { db } from "@/db";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { refusDroit } from "@/lib/droits/garde";
-import { ecritureSaisieGuidee, TVA_TAUX_NORMAL } from "@/lib/comptabilite/ecritures";
+import { ecritureSaisieGuidee, } from "@/lib/comptabilite/ecritures";
 import { prochainNumero } from "@/lib/sequences";
 import { enregistrerEcritureDans, PeriodeVerrouillee } from "./enregistrement";
 import { estDoublon } from "@/lib/erreurs-pg";
 import { montantOuZero } from "@/lib/saisie-montant";
+import { tauxTvaDefaut } from "@/lib/reglages";
 
 // ------------------------------------------------------------ saisie guidée
 
@@ -98,7 +99,7 @@ export async function saisirEcriture(
         libelleCompte: saisie.libelleCompte,
         sens: saisie.sens,
         montant: saisie.montant,
-        tauxTvaBp: saisie.avecTva ? TVA_TAUX_NORMAL * 100 : undefined,
+        tauxTvaBp: saisie.avecTva ? tauxTvaDefaut() : undefined,
       });
 
       return enregistrerEcritureDans(tx, ecriture, {

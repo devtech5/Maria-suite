@@ -18,6 +18,7 @@ import { fmt } from "@/lib/format";
 import { dateLongue, designation, estFeminin } from "./attestations";
 import { symboleDevise } from "@/lib/reglages";
 import { referentielEntreprise } from "@/lib/pays";
+import { parametre } from "@/lib/parametres";
 
 /** Les trois modèles : contrat à durée indéterminée, à durée déterminée, convention de stage. */
 export const MODELES_CONTRAT = ["cdi", "cdd", "stage"] as const;
@@ -52,10 +53,10 @@ export function essaiParDefaut(categorie: CategorieSocioprofessionnelle | null):
 }
 
 /** Durée légale hebdomadaire du travail en Côte d'Ivoire, pour les activités non agricoles. */
-export const DUREE_LEGALE_HEBDO = 40;
+export const dureeLegaleHebdo = (): number => parametre("dureeHebdo");
 /** Durée maximale d'un CDD, renouvellements compris, en mois. */
-export const DUREE_MAX_CDD_MOIS = 24;
-export const ESSAI_MAX_MOIS = 3;
+export const dureeMaxCddMois = (): number => parametre("cddMaxMois");
+export const essaiMaxMois = (): number => parametre("essaiMaxMois");
 export const LONGUEUR_MAX_CLAUSES = 3000;
 
 /** Ce que le contrat fige à sa génération : l'entreprise, le salarié, les conditions. */
@@ -219,7 +220,7 @@ export function articlesContrat(d: DonneesContrat): Article[] {
     articles.push({
       titre: "Durée du travail",
       paragraphes: [
-        `La durée du travail est fixée à ${d.dureeHebdo} heures par semaine${d.dureeHebdo === DUREE_LEGALE_HEBDO ? ", durée légale" : ""}, selon les horaires en vigueur dans l'entreprise. Les heures supplémentaires effectuées à la demande de l'Employeur sont rémunérées aux taux majorés prévus par la réglementation.`,
+        `La durée du travail est fixée à ${d.dureeHebdo} heures par semaine${d.dureeHebdo === dureeLegaleHebdo() ? ", durée légale" : ""}, selon les horaires en vigueur dans l'entreprise. Les heures supplémentaires effectuées à la demande de l'Employeur sont rémunérées aux taux majorés prévus par la réglementation.`,
       ],
     });
     articles.push({
@@ -291,10 +292,10 @@ export function refusContrat(d: {
   if (d.fin && d.fin < d.debut) return "La date de fin précède la date d'effet.";
   if (d.modele === "cdd" && d.fin) {
     const debut = new Date(`${d.debut}T00:00:00Z`);
-    const limite = new Date(Date.UTC(debut.getUTCFullYear(), debut.getUTCMonth() + DUREE_MAX_CDD_MOIS, debut.getUTCDate()));
-    if (new Date(`${d.fin}T00:00:00Z`) > limite) return "Un contrat à durée déterminée ne peut dépasser deux ans, renouvellement compris.";
+    const limite = new Date(Date.UTC(debut.getUTCFullYear(), debut.getUTCMonth() + dureeMaxCddMois(), debut.getUTCDate()));
+    if (new Date(`${d.fin}T00:00:00Z`) > limite) return `Un contrat à durée déterminée ne peut dépasser ${dureeMaxCddMois()} mois, renouvellement compris.`;
   }
-  if (!Number.isInteger(d.essaiMois) || d.essaiMois < 0 || d.essaiMois > ESSAI_MAX_MOIS) return "La période d'essai va de 0 à 3 mois (renouvelable une fois).";
+  if (!Number.isInteger(d.essaiMois) || d.essaiMois < 0 || d.essaiMois > essaiMaxMois()) return `La période d'essai va de 0 à ${essaiMaxMois()} mois (renouvelable une fois).`;
   if (!Number.isInteger(d.dureeHebdo) || d.dureeHebdo < 1 || d.dureeHebdo > 60) return "Durée hebdomadaire invalide.";
   if (!Number.isInteger(d.salaireBase) || d.salaireBase < 0) return "Salaire invalide.";
   if (d.modele !== "stage" && d.salaireBase === 0) return "Le salaire de base de la fiche est à zéro : complétez la fiche avant de générer le contrat.";

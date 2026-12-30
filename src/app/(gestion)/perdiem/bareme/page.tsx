@@ -20,7 +20,7 @@ export default async function PageBareme() {
       {lignes.length === 0 ? (
         <EtatVide
           titre="Le barème est vide"
-          message={gerer ? "Ajoutez les montants par jour — Abidjan, Intérieur du pays, International… — puis attribuez les perdiem aux collaborateurs." : "La comptable n'a pas encore fixé de montant."}
+          message={gerer ? "Ajoutez les montants par jour — Siège, Intérieur du pays, International… — puis attribuez les perdiem aux collaborateurs." : "La comptable n'a pas encore fixé de montant."}
         />
       ) : (
         <Tableau>

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   jugerEcheance,
   joursAvant,
-  SEUIL_JOURS_PROCHE,
+  seuilJoursProche,
 } from "@/modules/actifs/echeance";
 
 const AUJOURDHUI = new Date("2026-08-26T09:00:00Z");
@@ -109,7 +109,7 @@ describe("échéance à deux déclencheurs", () => {
       AUJOURDHUI,
     );
     expect(jugement.gravite).toBe("a_venir");
-    expect(jugement.joursRestants).toBeGreaterThan(SEUIL_JOURS_PROCHE);
+    expect(jugement.joursRestants).toBeGreaterThan(seuilJoursProche());
     expect(jugement.resteCompteur).toBe(4_500);
   });
 });

@@ -6,6 +6,7 @@ import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
 import { creerActif, type EtatActif } from "@/modules/actifs/actions";
 import { Fenetre } from "@/components/ui/fenetre";
 import { clavierMontant } from "@/lib/saisie-montant";
+import { villeEntreprise } from "@/lib/reglages";
 
 export interface OptionPersonne {
   id: string;
@@ -183,7 +184,7 @@ export function FormulaireActif({
             <input type="hidden" name="intervenantId" defaultValue="" />
 
             <Champ libelle="Site">
-              <input name="site" placeholder="Abidjan" className={CLASSE_CHAMP} />
+              <input name="site" placeholder={villeEntreprise()} className={CLASSE_CHAMP} />
             </Champ>
 
             <Champ libelle="Date d'acquisition">

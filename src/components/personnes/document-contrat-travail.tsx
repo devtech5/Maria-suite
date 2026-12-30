@@ -6,6 +6,7 @@ import { comparutionEmployeur, comparutionSalarie, LIBELLE_MODELE } from "@/modu
 import type { ContratTravail } from "@/modules/personnes/contrats-donnees";
 import { GrilleVisas, ZoneVisa } from "@/components/signatures/grille-visas";
 import type { CaseImprimee } from "@/modules/documents/visas/regles";
+import { villeEntreprise } from "@/lib/reglages";
 
 /**
  * Le contrat de travail sur papier à en-tête : parties, articles figés à la
@@ -60,7 +61,7 @@ export function DocumentContratTravail({ identite, contrat: c, cases = [] }: { i
       </div>
 
       <p className="mt-[8mm] break-inside-avoid text-right text-[10pt]">
-        Fait à {identite.ville ?? "Abidjan"}, le {dateLongue(c.genereLe)}, en deux exemplaires originaux.
+        Fait à {identite.ville ?? villeEntreprise()}, le {dateLongue(c.genereLe)}, en deux exemplaires originaux.
       </p>
 
       <div className="mt-[6mm] grid break-inside-avoid grid-cols-2 gap-[10mm] text-center text-[10pt]">

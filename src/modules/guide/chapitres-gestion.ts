@@ -1672,6 +1672,24 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         ],
       },
       {
+        ancre: "intitules",
+        titre: "Changer un intitulé de l'écran",
+        texte: [
+          "« Changer les intitulés », sur l'onglet « Application » : recopiez un texte tel qu'il est écrit à l'écran, majuscules comprises, puis écrivez celui qui doit le remplacer. « Clients » peut ainsi devenir « Donneurs d'ordre » partout où il figure seul.",
+          "Un mot au milieu d'une phrase ne change pas : c'est le texte entier du menu, du bouton ou du titre qui se remplace. « Retirer » la ligne rend l'intitulé d'origine. Les courriels et les tableurs exportés gardent les mots d'origine.",
+          "La mention en bas des écrans se change ou s'efface sur l'onglet « Application ».",
+        ],
+      },
+      {
+        ancre: "regles",
+        titre: "Règles de gestion",
+        texte: [
+          "Onglet « Règles » : les délais, les seuils, les taux et les horaires que suit l'application. Relance d'un devis, retenue de garantie, période d'essai, part de l'évaluation, heure du rappel journalier, durée des liens : chaque valeur se change ici, sans développeur.",
+          "Une valeur changée affiche celle de départ, et « Rétablir » y revient. Les limites de chaque règle sont vérifiées à l'enregistrement.",
+          "Une règle vaut dès qu'elle est enregistrée. Une évaluation déjà publiée, une situation établie ou un document signé gardent celles de leur date.",
+        ],
+      },
+      {
         ancre: "pays",
         titre: "Pays, monnaie et langue",
         texte: [

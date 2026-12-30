@@ -68,7 +68,7 @@ describe("contrats de travail en base", () => {
   it("refuse un CDD sans fin ou de plus de deux ans, et un collaborateur d'une autre entreprise", async () => {
     const { id: employeeId } = await creerSalariePour(org, { nom: "YAO Prince", poste: "Maçon", contrat: "cdi", debut: "2025-01-01", salaireBase: 120_000 }, user);
     await expect(genererContratPour(org, user, saisie(employeeId, { modele: "cdd" }))).rejects.toThrow(/date de fin/);
-    await expect(genererContratPour(org, user, saisie(employeeId, { modele: "cdd", fin: "2028-02-01" }))).rejects.toThrow(/deux ans/);
+    await expect(genererContratPour(org, user, saisie(employeeId, { modele: "cdd", fin: "2028-02-01" }))).rejects.toThrow(/24 mois/);
     const autre = await semerEntreprise(db, "Autre entreprise");
     const { id: etranger } = await creerSalariePour(autre.organizationId, { nom: "KONAN Michel", poste: "Livreur", contrat: "cdi", debut: "2025-01-01", salaireBase: 155_000 }, autre.userId);
     await expect(genererContratPour(org, user, saisie(etranger))).rejects.toThrow(/inconnu/);

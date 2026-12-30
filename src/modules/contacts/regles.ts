@@ -41,7 +41,7 @@ export const usageValide = (v: string): v is UsageNumero => v in USAGES_NUMERO;
 /** Numéro en chiffres au format international, ou le motif du refus. */
 export function numeroValide(saisie: string): { ok: true; numero: string } | { ok: false; message: string } {
   const numero = normaliserTelephone(saisie);
-  if (!numero) return { ok: false, message: "Ce numéro n'est pas valide : dix chiffres pour un numéro ivoirien, ou « + » et l'indicatif." };
+  if (!numero) return { ok: false, message: "Ce numéro n'est pas valide : le numéro local, ou « + » et l'indicatif." };
   return { ok: true, numero };
 }
 

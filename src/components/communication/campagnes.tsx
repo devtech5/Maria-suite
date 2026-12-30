@@ -8,6 +8,7 @@ import { Retour, useOperation, type Resultat } from "@/components/ui/operations"
 import { CLASSE_CHAMP, Champ } from "@/components/ui/primitives";
 import { apercuCampagne, creerCampagne, envoyerCampagne, supprimerBrouillon } from "@/modules/communication/actions";
 import { Fenetre } from "@/components/ui/fenetre";
+import { villeEntreprise } from "@/lib/reglages";
 
 type Public = "personnel" | "clients";
 type Apercu = Awaited<ReturnType<typeof apercuCampagne>>;
@@ -107,7 +108,7 @@ export function NouvelleCampagne() {
                   </select>
                 </Champ>
                 <Champ libelle="Ville (facultatif)">
-                  <input name="ville" value={filtre.ville} onChange={(e) => setFiltre({ ...filtre, ville: e.target.value })} placeholder="Abidjan" className={CLASSE_CHAMP} />
+                  <input name="ville" value={filtre.ville} onChange={(e) => setFiltre({ ...filtre, ville: e.target.value })} placeholder={villeEntreprise()} className={CLASSE_CHAMP} />
                 </Champ>
                 <Champ libelle="Secteur (facultatif)">
                   <input name="secteur" value={filtre.secteur} onChange={(e) => setFiltre({ ...filtre, secteur: e.target.value })} className={CLASSE_CHAMP} />

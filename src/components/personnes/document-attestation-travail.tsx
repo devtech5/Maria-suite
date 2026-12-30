@@ -5,6 +5,7 @@ import { dateLongue, texteAttestation } from "@/modules/personnes/attestations";
 import type { AttestationTravail } from "@/modules/personnes/attestations-donnees";
 import { GrilleVisas, ZoneVisa } from "@/components/signatures/grille-visas";
 import type { CaseImprimee } from "@/modules/documents/visas/regles";
+import { villeEntreprise } from "@/lib/reglages";
 
 /**
  * L'attestation de travail sur papier à en-tête : numéro, texte figé à la
@@ -37,7 +38,7 @@ export function DocumentAttestationTravail({ identite, attestation: a, cases = [
       </div>
 
       <p className="mt-[12mm] text-right text-[11pt]">
-        Fait à {identite.ville ?? "Abidjan"}, le {dateLongue(a.delivreeLe)}
+        Fait à {identite.ville ?? villeEntreprise()}, le {dateLongue(a.delivreeLe)}
       </p>
 
       <div className="mt-[8mm] ml-auto w-[80mm] text-center text-[10pt]">

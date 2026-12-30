@@ -12,6 +12,7 @@ import { listerTiers } from "@/modules/tiers/requetes";
 
 import { Bibliotheque, type DocumentAffiche } from "./bibliotheque";
 import { FormulaireDocument, type CibleDocument } from "./formulaire-document";
+import { parametre } from "@/lib/parametres";
 
 export const metadata: Metadata = { title: "Documents" };
 
@@ -23,7 +24,7 @@ const dateCourte = new Intl.DateTimeFormat("fr-FR", {
 });
 
 /** Au-delà, une échéance de document n'appelle pas encore d'action. */
-const SEUIL_EXPIRATION_JOURS = 30;
+const seuilExpirationJours = (): number => parametre("expirationPieceJours");
 
 export default async function PageDocuments({ searchParams }: PageProps<"/documents">) {
   const session = await exigerEntreprise();
@@ -44,7 +45,7 @@ export default async function PageDocuments({ searchParams }: PageProps<"/docume
   const expirants = pieces.filter(
     (doc) =>
       doc.joursAvantExpiration !== null &&
-      doc.joursAvantExpiration <= SEUIL_EXPIRATION_JOURS,
+      doc.joursAvantExpiration <= seuilExpirationJours(),
   );
   const prives = pieces.filter((doc) => doc.visibilite === "prive");
   const rattaches = new Set(

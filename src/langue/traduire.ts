@@ -20,7 +20,7 @@ interface Index {
   memoire: Map<string, string>;
 }
 
-const porteur = globalThis as { mariaTextes?: Dictionnaire; mariaIndexTextes?: { source: Dictionnaire; index: Index }; mariaManquants?: Set<string> };
+const porteur = globalThis as { mariaTextes?: Dictionnaire; mariaIntitules?: Record<string, string>; mariaIndexTextes?: { source: Dictionnaire; index: Index }; mariaManquants?: Set<string> };
 
 const PREFIXE = 4;
 const MEMOIRE_MAX = 5_000;
@@ -32,6 +32,31 @@ export function poserTextes(textes: Dictionnaire | null): void {
 
 export const langue = (): Langue => reglages().langue ?? "fr";
 export const enFrancais = (): boolean => langue() === "fr" || !porteur.mariaTextes;
+
+/** L'intitulé choisi par l'entreprise à la place de celui-ci (Entreprise › Application › Intitulés). */
+const propre = (texte: string): string | undefined => {
+  const textes = reglages().textes;
+  return textes && Object.hasOwn(textes, texte) ? textes[texte] : undefined;
+};
+const sansIntitules = (): boolean => {
+  for (const _ in reglages().textes) return false;
+  return true;
+};
+
+/** Vrai quand aucun texte ne change à l'affichage : ni traduction, ni intitulé de l'entreprise. */
+export const textesIntacts = (): boolean => enFrancais() && sansIntitules();
+
+const resserrer = (t: string) => t.trim().replace(/[\s\u00a0\u202f]+/g, " ");
+
+/**
+ * Le texte à montrer pour une phrase entière : traduite d'abord, puis remplacée
+ * si l'entreprise a choisi un autre intitulé. `null` si rien ne change.
+ */
+export function phraseAffichee(texte: string): string | null {
+  const phrase = resserrer(texte);
+  const traduite = enFrancais() ? null : chercher(phrase);
+  return propre(traduite ?? phrase) ?? traduite;
+}
 
 const echapper = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -117,14 +142,26 @@ function traduireMorceaux(texte: string): string | null {
   return null;
 }
 
+/** Le texte dans la langue de l'entreprise, sans ses intitulés à elle : ce qu'elle choisit de remplacer. */
+export const enLangue = (texte: string): string => (enFrancais() ? texte : (chercher(texte) ?? texte));
+
 /** Traduit un texte affiché. Les espaces de début et de fin sont gardées : elles séparent les morceaux d'une phrase. */
 export function traduire(texte: string): string {
-  if (enFrancais() || !LETTRE.test(texte)) return texte;
+  if (textesIntacts() || !LETTRE.test(texte)) return texte;
+  if (enFrancais()) {
+    const remplace = phraseAffichee(texte);
+    return remplace === null ? texte : texte.replace(texte.trim(), () => remplace);
+  }
   const { memoire } = lireIndex();
+  if (porteur.mariaIntitules !== reglages().textes) {
+    // Les phrases déjà rendues portent les anciens intitulés.
+    porteur.mariaIntitules = reglages().textes;
+    memoire.clear();
+  }
   const connu = memoire.get(texte);
   if (connu !== undefined) return connu;
   const coeur = texte.trim();
-  const traduit = chercher(coeur.replace(/[\s\u00a0\u202f]+/g, " "));
+  const traduit = phraseAffichee(coeur);
   if (traduit === null) porteur.mariaManquants?.add(coeur);
   const resultat = traduit === null ? texte : texte.replace(coeur, () => traduit);
   if (memoire.size >= MEMOIRE_MAX) memoire.clear();

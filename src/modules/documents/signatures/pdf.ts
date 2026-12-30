@@ -257,7 +257,7 @@ class Feuille {
 }
 
 function certificat(doc: PDFDocument, d: DossierPdf, p: Polices) {
-  const f = new Feuille(doc, p, `${d.entreprise} · Certificat de signature ${d.reference} · Heures d'Abidjan (UTC)`);
+  const f = new Feuille(doc, p, `${d.entreprise} · Certificat de signature ${d.reference} · Heures UTC`);
   f.texte("Certificat de signature", { taille: 20, gras: true });
   f.y -= 5;
   f.texte(`${d.entreprise} · ${nomApplication()}`, { taille: 9, couleur: GRIS });

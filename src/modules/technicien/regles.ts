@@ -14,6 +14,7 @@
 import { ajouterJours } from "@/modules/taches/rapports-regles";
 import { cleTravaux, effectifFiche, type FicheJournal } from "@/modules/projets/journal-fiche";
 import { afficherQuantite, type LigneMateriel } from "@/modules/projets/journal-regles";
+import { parametre } from "@/lib/parametres";
 
 const dans = <T extends string>(liste: readonly T[], v: unknown): v is T => typeof v === "string" && (liste as readonly string[]).includes(v);
 
@@ -28,8 +29,8 @@ export const LIBELLE_PHASE: Record<Phase, string> = {
   reception: "Réception des ouvrages",
 };
 /** Les deux premières phases ont une durée : quinze jours, puis sept. */
-export const JOURS_ETUDES = 15;
-export const JOURS_PLANIFICATION = 7;
+export const joursEtudes = (): number => parametre("etudeJours");
+export const joursPlanification = (): number => parametre("planificationJours");
 
 /** Les étapes du plan de travail papier. La clé est enregistrée : on peut changer le libellé, pas la clé. */
 export const ETAPES: readonly { cle: string; phase: Phase; libelle: string }[] = [
@@ -89,8 +90,8 @@ export const estEtatMateriel = (v: unknown): v is EtatMateriel => dans(["present
 
 /** Dernier jour de chaque phase datée, le premier jour comptant pour un. */
 export const echeances = (debut: string): Record<"etudes" | "planification", string> => ({
-  etudes: ajouterJours(debut, JOURS_ETUDES - 1),
-  planification: ajouterJours(debut, JOURS_ETUDES + JOURS_PLANIFICATION - 1),
+  etudes: ajouterJours(debut, joursEtudes() - 1),
+  planification: ajouterJours(debut, joursEtudes() + joursPlanification() - 1),
 });
 
 const deLaPhase = (phase: Phase) => ETAPES.filter((e) => e.phase === phase);

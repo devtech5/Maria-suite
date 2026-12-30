@@ -12,10 +12,11 @@
  * suivi, posé dans la cloche de son responsable le jour venu.
  *
  * Un DEVIS envoyé et resté sans réponse se relance au bout de
- * `DELAI_RELANCE_DEVIS_JOURS` jours ouvrés (feuille de route commerciale).
+ * `delaiRelanceDevisJours` jours ouvrés (feuille de route commerciale).
  */
 
 import { percentOf } from "@/lib/money";
+import { parametre } from "@/lib/parametres";
 
 export const ETAPES = ["decouverte", "proposition", "negociation", "gagnee", "perdue"] as const;
 export type Etape = (typeof ETAPES)[number];
@@ -211,15 +212,15 @@ export type StatutEchange = (typeof STATUTS_ECHANGE)[number];
 export const LIBELLE_STATUT_ECHANGE: Record<StatutEchange, string> = { prevue: "À faire", realisee: "Fait", annulee: "Annulé" };
 
 /** Sans contact depuis ce nombre de jours, un client est signalé « à reprendre ». */
-export const SANS_CONTACT_JOURS = 60;
+export const sansContactJours = (): number => parametre("sansContactJours");
 
 /** Jours entre deux dates `AAAA-MM-JJ` (fin - début). */
 export function joursDepuis(depuis: string, aujourdhui: string): number {
   return Math.round((Date.parse(`${aujourdhui}T00:00:00Z`) - Date.parse(`${depuis}T00:00:00Z`)) / 86_400_000);
 }
 
-/** Vrai si le client n'a eu aucun contact noté depuis `SANS_CONTACT_JOURS` jours, ou jamais. */
-export function sansContact(dernierContact: string | null, aujourdhui: string, jours = SANS_CONTACT_JOURS): boolean {
+/** Vrai si le client n'a eu aucun contact noté depuis `sansContactJours` jours, ou jamais. */
+export function sansContact(dernierContact: string | null, aujourdhui: string, jours = sansContactJours()): boolean {
   return dernierContact === null || joursDepuis(dernierContact, aujourdhui) >= jours;
 }
 
@@ -262,7 +263,7 @@ export const cleEtiquette = (e: string): string =>
 // ------------------------------------------------------------ devis
 
 /** Un devis envoyé reste sans réponse ce nombre de jours OUVRÉS (lundi à vendredi) avant d'être signalé à relancer. */
-export const DELAI_RELANCE_DEVIS_JOURS = 5;
+export const delaiRelanceDevisJours = (): number => parametre("relanceDevisJours");
 
 /** Le jour situé `n` jours ouvrés avant `jour` : 5 jours ouvrés avant un mardi, c'est le mardi d'avant. */
 export function reculerJoursOuvres(jour: string, n: number): string {
@@ -275,7 +276,7 @@ export function reculerJoursOuvres(jour: string, n: number): string {
 }
 
 /** Un devis envoyé ou relancé ce jour-là, ou avant, est à relancer aujourd'hui. */
-export const limiteRelanceDevis = (aujourdhui: string): string => reculerJoursOuvres(aujourdhui, DELAI_RELANCE_DEVIS_JOURS);
+export const limiteRelanceDevis = (aujourdhui: string): string => reculerJoursOuvres(aujourdhui, delaiRelanceDevisJours());
 
 export interface DevisRelance {
   nature: string;
@@ -288,7 +289,7 @@ export interface DevisRelance {
 
 /**
  * Un devis émis (ni accepté, ni refusé, ni facturé) depuis au moins
- * `DELAI_RELANCE_DEVIS_JOURS` jours ouvrés, et pas relancé depuis autant.
+ * `delaiRelanceDevisJours` jours ouvrés, et pas relancé depuis autant.
  */
 export function devisARelancer(d: DevisRelance, aujourdhui: string): boolean {
   if (d.nature !== "devis" || d.statut !== "emise") return false;

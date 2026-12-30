@@ -11,6 +11,7 @@ import { Champ, CLASSE_CHAMP, CLASSE_CHAMP_COMPACT } from "@/components/ui/primi
 import type { DepartementChoix } from "@/modules/besoins/requetes";
 import { accuserCourrier, envoyerCourrier, imputerCourrier, ouvrirOriginal, reorienterCourrier, reprendreImputation, retirerCourrier, traiterCourrier } from "@/modules/courriers/actions";
 import { CANAUX_ENVOI, DEPARTEMENTS_MAX, INSTRUCTIONS_MAX, PRIORITES, REPONSE_MAX, type CanalEnvoi, type StatutImputation } from "@/modules/courriers/regles";
+import { exempleTelephone } from "@/lib/pays";
 
 const BOUTON = "h-9 inline-flex items-center justify-center rounded-lg px-3 text-sm font-semibold disabled:opacity-50";
 const SECONDAIRE = `${BOUTON} border border-[var(--filet)] hover:bg-[var(--surface-creuse)]`;
@@ -113,7 +114,7 @@ function ChampsEnvoi() {
         ))}
       </div>
       <Champ libelle={canal === "email" ? "Adresse e-mail" : "Numéro WhatsApp"}>
-        <input key={canal} name="destinataire" required type={canal === "email" ? "email" : "tel"} placeholder={canal === "email" ? "contact@societe.ci" : "+225 07 00 00 00 00"} className={CLASSE_CHAMP} />
+        <input key={canal} name="destinataire" required type={canal === "email" ? "email" : "tel"} placeholder={canal === "email" ? "contact@societe.ci" : exempleTelephone()} className={CLASSE_CHAMP} />
       </Champ>
       <Champ libelle="Message" precision="Facultatif.">
         <textarea name="message" rows={3} maxLength={2000} placeholder={"Bonjour,\nVeuillez trouver notre courrier."} className={ZONE} />

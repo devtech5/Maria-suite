@@ -19,6 +19,7 @@
  * hors connexion — la caisse doit savoir qui a le droit d'annuler un ticket
  * même quand le réseau est tombé.
  */
+import { deLaDirection } from "@/lib/reglages";
 
 export interface DefinitionDroit {
   cle: string;
@@ -348,7 +349,9 @@ export const DROITS = [
   {
     cle: "planning.direction.gerer",
     moduleKey: "planning",
-    libelle: "Tenir l'agenda de la Présidente",
+    get libelle() {
+      return `Tenir l'agenda ${deLaDirection()}`;
+    },
     description:
       "Poser et déplacer ses rendez-vous, appliquer les programmes de semaine, placer un imprévu en priorité. " +
       "Donne aussi à lire l'objet des rendez-vous confidentiels.",

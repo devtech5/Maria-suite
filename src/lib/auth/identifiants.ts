@@ -1,4 +1,5 @@
 import { adressesException, domainesTexte, nomApplication, reglages } from "../reglages";
+import { parametre } from "@/lib/parametres";
 
 /**
  * Règles d'identifiants : adresse e-mail et mot de passe.
@@ -68,7 +69,7 @@ export function emailProfessionnelNormalise(saisie: string): string | null {
 
 export const motifEmailProfessionnel = () => `L'adresse professionnelle se termine par ${domainesTexte()}.`;
 
-export const LONGUEUR_MIN_MOT_DE_PASSE = 8;
+export const longueurMinMotDePasse = (): number => parametre("motDePasseMin");
 /** Au-delà, Argon2 travaille pour rien et une requête devient une arme. */
 export const LONGUEUR_MAX_MOT_DE_PASSE = 128;
 
@@ -84,8 +85,8 @@ export function motifRefusMotDePasse(
   motDePasse: string,
   contexte: { email?: string | null } = {},
 ): string | null {
-  if (motDePasse.length < LONGUEUR_MIN_MOT_DE_PASSE) {
-    return `Le mot de passe doit faire au moins ${LONGUEUR_MIN_MOT_DE_PASSE} caractères.`;
+  if (motDePasse.length < longueurMinMotDePasse()) {
+    return `Le mot de passe doit faire au moins ${longueurMinMotDePasse()} caractères.`;
   }
   if (motDePasse.length > LONGUEUR_MAX_MOT_DE_PASSE) {
     return `Le mot de passe ne peut pas dépasser ${LONGUEUR_MAX_MOT_DE_PASSE} caractères.`;
@@ -130,9 +131,9 @@ const TROP_COURANTS = new Set([
 ]);
 
 /** Échecs tolérés avant le verrou. */
-export const ECHECS_AVANT_VERROU = 5;
+export const echecsAvantVerrou = (): number => parametre("essaisConnexion");
 /** Durée du verrou, en minutes. Assez pour décourager, pas pour bloquer une journée. */
-export const DUREE_VERROU_MINUTES = 15;
+export const dureeVerrouMinutes = (): number => parametre("blocageMinutes");
 
 /** Le compte est-il verrouillé à cet instant ? */
 export function estVerrouille(lockedUntil: Date | null, maintenant = new Date()): boolean {
@@ -149,10 +150,10 @@ export function apresEchec(
   maintenant = new Date(),
 ): { failedLogins: number; lockedUntil: Date | null } {
   const total = echecs + 1;
-  if (total >= ECHECS_AVANT_VERROU) {
+  if (total >= echecsAvantVerrou()) {
     return {
       failedLogins: 0,
-      lockedUntil: new Date(maintenant.getTime() + DUREE_VERROU_MINUTES * 60 * 1000),
+      lockedUntil: new Date(maintenant.getTime() + dureeVerrouMinutes() * 60 * 1000),
     };
   }
   return { failedLogins: total, lockedUntil: null };
@@ -179,7 +180,7 @@ export function motDePasseProvisoire(aleatoire: (max: number) => number): string
 // ------------------------------------------------- mot de passe oublié
 
 /** Durée de validité d'un lien de réinitialisation. */
-export const DUREE_JETON_REINIT_MINUTES = 60;
+export const dureeJetonReinitMinutes = (): number => parametre("lienMotDePasseMinutes");
 /** Demandes tolérées par adresse et par heure : freine l'envoi en rafale. */
 export const DEMANDES_REINIT_PAR_HEURE = 3;
 

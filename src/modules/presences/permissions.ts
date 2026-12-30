@@ -10,6 +10,7 @@
  * déduit des congés, non payé — et ce choix est figé avec elle, comme les
  * jours d'un congé accordé.
  */
+import { parametre } from "@/lib/parametres";
 
 export const GENRES_PERMISSION = {
   heures: "Permission (quelques heures)",
@@ -38,9 +39,9 @@ export type TraitementPermission = keyof typeof TRAITEMENTS_PERMISSION;
 export const valide = <T extends object>(table: T, v: unknown): v is keyof T => typeof v === "string" && Object.hasOwn(table, v);
 
 /** Une permission d'heures se régularise après coup, mais pas indéfiniment. */
-export const REGULARISATION_JOURS = 30;
+export const regularisationJours = (): number => parametre("regularisationJours");
 /** Au-delà, ce n'est plus une absence : c'est un congé. */
-export const ABSENCE_MAX_JOURS = 31;
+export const absenceMaxJours = (): number => parametre("absenceMaxJours");
 
 const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -86,11 +87,11 @@ export function refusPermission(s: SaisiePermissionBrute, aujourdhui: string, po
   } else {
     if (s.fin < s.debut) return "La fin précède le début.";
     const jours = (Date.parse(`${s.fin}T00:00:00Z`) - Date.parse(`${s.debut}T00:00:00Z`)) / 86_400_000 + 1;
-    if (jours > ABSENCE_MAX_JOURS) return `Une absence couvre ${ABSENCE_MAX_JOURS} jours au plus ; au-delà, demandez un congé.`;
+    if (jours > absenceMaxJours()) return `Une absence couvre ${absenceMaxJours()} jours au plus ; au-delà, demandez un congé.`;
   }
   if (!pourAutrui) {
-    const limite = new Date(Date.parse(`${aujourdhui}T00:00:00Z`) - REGULARISATION_JOURS * 86_400_000).toISOString().slice(0, 10);
-    if (s.debut < limite) return `Une permission se régularise dans les ${REGULARISATION_JOURS} jours ; au-delà, voyez votre responsable.`;
+    const limite = new Date(Date.parse(`${aujourdhui}T00:00:00Z`) - regularisationJours() * 86_400_000).toISOString().slice(0, 10);
+    if (s.debut < limite) return `Une permission se régularise dans les ${regularisationJours()} jours ; au-delà, voyez votre responsable.`;
   }
   return null;
 }

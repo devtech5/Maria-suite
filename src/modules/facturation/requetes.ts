@@ -41,7 +41,7 @@ export interface PieceListee {
   regle: number;
   /** Facture émise, échéance passée, reste à payer : à relancer. */
   enRetard: boolean;
-  /** Devis envoyé, resté sans réponse depuis `DELAI_RELANCE_DEVIS_JOURS` jours ouvrés et pas relancé depuis : à relancer. */
+  /** Devis envoyé, resté sans réponse depuis `delaiRelanceDevisJours` jours ouvrés et pas relancé depuis : à relancer. */
   aRelancer: boolean;
   /** Devis : jour de la dernière relance envoyée, `AAAA-MM-JJ`. */
   derniereRelance: string | null;

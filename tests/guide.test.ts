@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { GROUPES_MODULES } from "@/lib/navigation";
 import { CHAPITRES, RACINES } from "@/modules/guide/chapitres";
-import { QUESTIONS_MAX, SEUIL_REUSSITE, aideDe, chapitresPour, cheminsAide, corriger, parcoursTermine, progression, tirerQuiz } from "@/modules/guide/regles";
+import { questionsMax, seuilReussite, aideDe, chapitresPour, cheminsAide, corriger, parcoursTermine, progression, tirerQuiz } from "@/modules/guide/regles";
 
 /**
  * Guide d'utilisation. Ce qui compte : ne montrer que ce que la personne
@@ -94,7 +94,7 @@ describe("parcours et quiz", () => {
     const a = tirerQuiz(siens, "u:0").map((q) => q.cle);
     expect(tirerQuiz(siens, "u:0").map((q) => q.cle)).toEqual(a);
     expect(tirerQuiz(siens, "u:1").map((q) => q.cle)).not.toEqual(a);
-    expect(a.length).toBe(QUESTIONS_MAX);
+    expect(a.length).toBe(questionsMax());
     expect(new Set(a).size).toBe(a.length);
   });
 
@@ -112,7 +112,7 @@ describe("parcours et quiz", () => {
     expect(corriger(questions, toutJuste)).toMatchObject({ bonnes: 5, total: 5, pourcent: 100, reussi: true });
 
     const quatre = { ...toutJuste, [questions[0].cle]: 99 };
-    expect(corriger(questions, quatre)).toMatchObject({ bonnes: 4, pourcent: 80, reussi: SEUIL_REUSSITE <= 80 });
+    expect(corriger(questions, quatre)).toMatchObject({ bonnes: 4, pourcent: 80, reussi: seuilReussite() <= 80 });
     const trois = { ...quatre, [questions[1].cle]: undefined };
     expect(corriger(questions, trois)).toMatchObject({ bonnes: 3, pourcent: 60, reussi: false });
   });

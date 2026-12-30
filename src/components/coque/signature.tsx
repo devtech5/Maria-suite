@@ -3,10 +3,11 @@ import { imageMarque } from "@/lib/marque";
 import { nomApplication, reglages } from "@/lib/reglages";
 
 /** Le texte de la signature : un seul endroit, pour qu'elle soit la même partout. */
-export const texteSignature = () => `${nomApplication()} — propulsé par Fiessou ERP`;
+export const texteSignature = () => [nomApplication(), reglages().mention].filter(Boolean).join(" — ");
 
 /**
- * Signature de la plateforme : « Maria Suite — propulsé par Fiessou ERP ».
+ * Signature de la plateforme : le nom de l'application, puis la mention
+ * réglée dans Entreprise › Application.
  * Volontairement effacée : l'écran appartient à l'entreprise, dont le nom est
  * en tête ; la plateforme signe en pied, comme un imprimeur au bas d'une page.
  *

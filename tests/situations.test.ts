@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ecritureDeductionsSituation } from "@/lib/comptabilite/ecritures";
 import {
-  CONDITIONS_DEFAUT,
+  conditionsDefaut,
   CUMUL_NUL,
   cumulAu,
   decompter,
@@ -15,7 +15,7 @@ import {
   type Cumul,
 } from "@/modules/projets/situations-regles";
 
-const marche = (c: Partial<ConditionsSituation> = {}): ConditionsSituation => ({ montantMarcheHt: 100_000_000, ...CONDITIONS_DEFAUT, ...c });
+const marche = (c: Partial<ConditionsSituation> = {}): ConditionsSituation => ({ montantMarcheHt: 100_000_000, ...conditionsDefaut(), ...c });
 
 describe("situations de travaux : décompte", () => {
   it("applique les décisions de la direction : retenue 5 %, TVA 18 %", () => {
@@ -114,7 +114,7 @@ describe("situations de travaux : lectures", () => {
 });
 
 describe("facture d'une situation", () => {
-  const c = { montantMarcheHt: 120_000_000, ...CONDITIONS_DEFAUT, avanceDemarrage: 12_000_000 };
+  const c = { montantMarcheHt: 120_000_000, ...conditionsDefaut(), avanceDemarrage: 12_000_000 };
   const precedent = cumulAu(30_000_000, c);
 
   it("reprend le HT, le taux et les déductions de la période", () => {

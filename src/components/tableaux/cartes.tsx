@@ -11,7 +11,7 @@ import { fmt, fmtCompact, fmtDateIso, fmtEntier } from "@/lib/format";
 import { formaterQuantite } from "@/lib/quantite";
 import { libelleMois } from "@/lib/series-mensuelles";
 import { dernieresOperations } from "@/lib/series-tableau-de-bord";
-import { avancement as versObjectif, DELAI_OFFRE_HEURES, LIBELLE_OBJECTIF, TAUX_TRANSFORMATION_VISE } from "@/modules/activite-commerciale/regles";
+import { avancement as versObjectif, delaiOffreVise, LIBELLE_OBJECTIF, tauxTransformationVise } from "@/modules/activite-commerciale/regles";
 import { LIBELLE_AVANCEMENT, avancement } from "@/modules/besoins/regles";
 import { listerCampagnes } from "@/modules/communication/campagnes";
 import { ecartJours, delaiEnMots, etatEcheance, lundiDe, SEMAINE_COMPTABLE, TACHE_MENSUELLE, TACHE_QUOTIDIENNE } from "@/modules/comptabilite/programme-regles";
@@ -35,7 +35,7 @@ import { depotsValorises, joursRestants, quantiteSuggeree } from "@/modules/stoc
 import { bilanPlans } from "@/modules/tableaux/architecture";
 import { part, type CleCarte } from "@/modules/tableaux/composition";
 import * as d from "@/modules/tableaux/donnees";
-import { ETUDE_JOURS, integration, journeeCommerciale } from "@/modules/tableaux/objectifs";
+import { etudeJours, integration, journeeCommerciale } from "@/modules/tableaux/objectifs";
 import { LIBELLE_STATUT as STATUT_TRANSMISSION } from "@/modules/transmissions/regles";
 import { NATURES_BON, type NatureBon } from "@/modules/tresorerie/calcul";
 import { CATEGORIES_VALIDATION, ordonner, recapituler } from "@/modules/validations/regles";
@@ -325,9 +325,9 @@ export const CARTES_RENDUES: Record<CleCarte, () => Promise<ReactNode>> = {
     const x = await d.semaineCommerciale();
     const tauxCa = part(x.ca, x.objectif);
     const lignes: { libelle: string; valeur: string; detail: string; taux: number; ton: Ton }[] = [
-      { libelle: "Devis transformés", valeur: x.transformation === null ? "Aucun devis" : `${x.transformation} %`, detail: `Objectif ${TAUX_TRANSFORMATION_VISE} %, sur 90 jours`, taux: x.transformation ?? 0, ton: x.transformation === null ? "neutre" : x.transformation >= TAUX_TRANSFORMATION_VISE ? "valide" : "alerte" },
+      { libelle: "Devis transformés", valeur: x.transformation === null ? "Aucun devis" : `${x.transformation} %`, detail: `Objectif ${tauxTransformationVise()} %, sur 90 jours`, taux: x.transformation ?? 0, ton: x.transformation === null ? "neutre" : x.transformation >= tauxTransformationVise() ? "valide" : "alerte" },
       { libelle: "Devis relancés sous 5 jours ouvrés", valeur: x.relances === null ? "À jour" : `${x.relances} %`, detail: x.relances === null ? "Aucun devis en attente de relance" : `Objectif 100 %, sur ${x.aRelancer} devis sans réponse`, taux: x.relances ?? 100, ton: x.relances === null || x.relances === 100 ? "valide" : "alerte" },
-      { libelle: "Délai de remise d'offre", valeur: x.delaiHeures === null ? "Non mesuré" : `${fmtEntier(x.delaiHeures)} h`, detail: `Objectif ${DELAI_OFFRE_HEURES} h au plus, sur 90 jours`, taux: x.delaiHeures === null ? 0 : x.delaiHeures <= DELAI_OFFRE_HEURES ? 100 : (part(DELAI_OFFRE_HEURES, x.delaiHeures) ?? 0), ton: x.delaiHeures === null ? "neutre" : x.delaiHeures <= DELAI_OFFRE_HEURES ? "valide" : "danger" },
+      { libelle: "Délai de remise d'offre", valeur: x.delaiHeures === null ? "Non mesuré" : `${fmtEntier(x.delaiHeures)} h`, detail: `Objectif ${delaiOffreVise()} h au plus, sur 90 jours`, taux: x.delaiHeures === null ? 0 : x.delaiHeures <= delaiOffreVise() ? 100 : (part(delaiOffreVise(), x.delaiHeures) ?? 0), ton: x.delaiHeures === null ? "neutre" : x.delaiHeures <= delaiOffreVise() ? "valide" : "danger" },
       { libelle: "Chiffre d'affaires du mois", valeur: `${fmtCompact(x.ca)} ${symboleDevise()}`, detail: tauxCa === null ? "Aucun objectif fixé" : `${tauxCa} % de l'objectif`, taux: tauxCa ?? 0, ton: tauxCa !== null && tauxCa >= 80 ? "valide" : "neutre" },
       { libelle: "Marge brute", valeur: x.tauxMarge === null ? "Aucune vente" : `${x.tauxMarge} %`, detail: "Sur les ventes du mois", taux: x.tauxMarge ?? 0, ton: "neutre" },
     ];
@@ -659,7 +659,7 @@ export const CARTES_RENDUES: Record<CleCarte, () => Promise<ReactNode>> = {
   etudes: async () => {
     const liste = await d.etudes();
     return (
-      <Contenu titre="Études et préparation" sousTitre={`Plans, métré et DQE : ${ETUDE_JOURS} jours au plus`} href="/projets" lien="Projets">
+      <Contenu titre="Études et préparation" sousTitre={`Plans, métré et DQE : ${etudeJours()} jours au plus`} href="/projets" lien="Projets">
         {liste.length === 0 ? (
           <Vide>Aucun projet en préparation.</Vide>
         ) : (
@@ -668,10 +668,10 @@ export const CARTES_RENDUES: Record<CleCarte, () => Promise<ReactNode>> = {
               <Jauge
                 key={e.id}
                 libelle={e.nom}
-                valeur={`${e.jours} j / ${ETUDE_JOURS}`}
+                valeur={`${e.jours} j / ${etudeJours()}`}
                 detail={`${e.dqe ? "DQE saisi" : "DQE à faire"} · ${e.planifie ? "dates fixées" : "dates à planifier"}`}
-                taux={part(e.jours, ETUDE_JOURS) ?? 0}
-                ton={e.jours > ETUDE_JOURS ? "danger" : e.dqe && e.planifie ? "valide" : "neutre"}
+                taux={part(e.jours, etudeJours()) ?? 0}
+                ton={e.jours > etudeJours() ? "danger" : e.dqe && e.planifie ? "valide" : "neutre"}
                 href={`/projets/${e.id}`}
               />
             ))}

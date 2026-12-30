@@ -12,7 +12,7 @@ import {
   TYPES_ARCHIVABLES,
   heuresAvantScellement,
   partQuota,
-  QUOTA_OCTETS,
+  quotaOctets,
   refusEnvoi,
   resumeDepot,
   resumeDepotCourt,
@@ -84,8 +84,8 @@ describe("contrôle d'un envoi", () => {
   });
 
   it("refuse ce qui dépasse le quota de la personne", () => {
-    expect(refusEnvoi([pdf(2_000)], QUOTA_OCTETS - 1_000)).toMatch(/Espace insuffisant/);
-    expect(refusEnvoi([pdf(1_000)], QUOTA_OCTETS - 1_000)).toBeNull();
+    expect(refusEnvoi([pdf(2_000)], quotaOctets() - 1_000)).toMatch(/Espace insuffisant/);
+    expect(refusEnvoi([pdf(1_000)], quotaOctets() - 1_000)).toBeNull();
   });
 });
 
@@ -138,9 +138,9 @@ describe("présentation", () => {
   it("donne une taille et une part de quota lisibles", () => {
     expect(tailleLisible(2_048)).toBe("2 Ko");
     expect(tailleLisible(1_572_864)).toBe("1,5 Mo");
-    expect(tailleLisible(QUOTA_OCTETS)).toBe("500 Mo");
-    expect(partQuota(QUOTA_OCTETS / 4)).toBe(25);
-    expect(partQuota(QUOTA_OCTETS * 2)).toBe(100);
+    expect(tailleLisible(quotaOctets())).toBe("500 Mo");
+    expect(partQuota(quotaOctets() / 4)).toBe(25);
+    expect(partQuota(quotaOctets() * 2)).toBe(100);
   });
 });
 

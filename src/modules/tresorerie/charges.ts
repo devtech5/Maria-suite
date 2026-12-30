@@ -1,4 +1,5 @@
 import { divideMoney } from "@/lib/money";
+import { parametre } from "@/lib/parametres";
 
 /**
  * Charges de l'entreprise : ce qu'elle dépense, regroupé pour être lu par un
@@ -184,13 +185,13 @@ export function evolutionBp(actuel: number, precedent: number): number | null {
 export type EtatBudget = "sans_budget" | "dans_le_budget" | "proche" | "depasse";
 
 /** Au-delà de 90 % de l'enveloppe, le budget est jugé proche de sa limite. */
-export const SEUIL_PROCHE_BP = 9_000;
+export const seuilProcheBp = (): number => parametre("alerteCharges") * 100;
 
 /** Consommation d'une enveloppe mensuelle, en points de base de celle-ci. */
 export function consommationBudget(reel: number, budget: number | null): { bp: number | null; etat: EtatBudget } {
   if (budget === null || budget <= 0) return { bp: null, etat: "sans_budget" };
   const bp = divideMoney(reel * 10_000, budget);
-  return { bp, etat: reel > budget ? "depasse" : bp >= SEUIL_PROCHE_BP ? "proche" : "dans_le_budget" };
+  return { bp, etat: reel > budget ? "depasse" : bp >= seuilProcheBp() ? "proche" : "dans_le_budget" };
 }
 
 // ------------------------------------------------------ charges récurrentes

@@ -46,6 +46,10 @@ export async function chargerReglages(): Promise<void> {
     fuseau: o.timezone,
     langue: o.langue,
     tauxTva: o.tauxTvaDefaut,
+    parametres: o.parametres,
+    textes: o.textes,
+    mention: o.mentionPied ?? d.mention,
+    ville: o.city ?? (maria ? d.ville : ""),
   });
 
   // Le propriétaire entre toujours, même si son adresse est hors des domaines :

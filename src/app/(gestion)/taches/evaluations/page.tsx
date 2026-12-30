@@ -7,7 +7,7 @@ import { CarteIndicateur, EnTetePage, EtatVide, Pastille } from "@/components/ui
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { droitsActifs } from "@/lib/droits/garde";
 import { classement, collaborateursEvaluables, listeEvaluations, type ResumeEvaluation } from "@/modules/taches/evaluations";
-import { CREDIT_EN_RETARD, PART_APPRECIATION, PART_TACHES, estJour, formatNote, libellePeriode, periodeDe } from "@/modules/taches/evaluations-regles";
+import { creditEnRetard, partAppreciation, partTaches, estJour, formatNote, libellePeriode, periodeDe } from "@/modules/taches/evaluations-regles";
 import { maintenantPour } from "@/modules/taches/rapports";
 
 export const metadata: Metadata = { title: "Évaluations" };
@@ -169,9 +169,9 @@ export default async function PageEvaluations({ searchParams }: PageProps<"/tach
               <li>
                 <strong>Réalisation</strong> : part du poids des tâches terminées. <strong>À temps</strong> : part des terminées avant l&apos;échéance.
               </li>
-              <li>Note des tâches sur 20 : terminée à temps = 100 %, en retard = {CREDIT_EN_RETARD} %, non terminée = 0. Une tâche pas encore échue n&apos;est pas comptée.</li>
+              <li>Note des tâches sur 20 : terminée à temps = 100 %, en retard = {creditEnRetard()} %, non terminée = 0. Une tâche pas encore échue n&apos;est pas comptée.</li>
               <li>
-                Note finale : {PART_TACHES} % la note des tâches, {PART_APPRECIATION} % l&apos;appréciation de la direction quand elle est donnée.
+                Note finale : {partTaches()} % la note des tâches, {partAppreciation()} % l&apos;appréciation de la direction quand elle est donnée.
               </li>
               <li>Mentions : Excellent dès 16, Très bien dès 14, Bien dès 12, Passable dès 10, Insuffisant en dessous.</li>
             </ul>

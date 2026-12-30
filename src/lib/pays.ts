@@ -171,6 +171,9 @@ export function nomTaxe(): string {
   return !taxe || taxe === "Aucune" ? "Taxe" : taxe;
 }
 
+/** « +225 07 00 00 00 00 » : l'exemple des champs de téléphone, sous l'indicatif du pays. */
+export const exempleTelephone = (): string => `+${paysDe(reglages().pays)?.indicatif ?? "225"} 07 00 00 00 00`;
+
 /** Les identifiants légaux du pays de l'entreprise. */
 export const referentielEntreprise = (): ReferentielPays => referentielPays(reglages().pays);
 

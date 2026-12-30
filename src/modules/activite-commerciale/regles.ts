@@ -12,6 +12,7 @@
  */
 
 import { ajouterJours, estJour, jourSemaine } from "@/modules/taches/rapports-regles";
+import { parametre } from "@/lib/parametres";
 
 const dans = <T extends string>(liste: readonly T[], v: unknown): v is T => typeof v === "string" && (liste as readonly string[]).includes(v);
 
@@ -79,9 +80,9 @@ export const LIBELLE_OBJECTIF_COURT: Record<CleObjectif, string> = { visitesChan
 /** Les objectifs de la feuille de route, valables tant que la Gérance n'en a pas fixé d'autres. */
 export const OBJECTIFS_DEPART: Objectifs = { visitesChantier: 8, rendezVous: 10, rdvPrescripteurs: 2, appels: 20, opportunites: 2, devis: 3 };
 /** Part des devis qui doit aboutir, en pourcentage. */
-export const TAUX_TRANSFORMATION_VISE = 25;
+export const tauxTransformationVise = (): number => parametre("transformationVisee");
 /** Une offre se remet en 72 heures au plus. */
-export const DELAI_OFFRE_HEURES = 72;
+export const delaiOffreVise = (): number => parametre("delaiOffreHeures");
 
 export function lireObjectifs(lire: (cle: string) => unknown): Objectifs | null {
   const o = {} as Objectifs;
@@ -108,8 +109,8 @@ export const estLundi = (v: unknown): v is string => estJour(v) && jourSemaine(v
 export const finSemaine = (lundi: string): string => ajouterJours(lundi, 6);
 export const vendrediDe = (lundi: string): string => ajouterJours(lundi, 4);
 
-/** Heure limite du rapport à la Gérance : vendredi 16 h 30. */
-export const LIMITE_RAPPORT = { heure: 16, minute: 30 } as const;
+/** Heure limite du rapport à la Gérance, le vendredi, en minutes depuis minuit (Entreprise › Règles). */
+export const limiteRapport = (): number => parametre("limiteRapportCommercial");
 
 interface Instant {
   jour: string;
@@ -121,11 +122,11 @@ interface Instant {
 export function dansLesTemps(lundi: string, { jour, heure, minute }: Instant): boolean {
   const vendredi = vendrediDe(lundi);
   if (jour !== vendredi) return jour < vendredi;
-  return heure * 60 + minute <= LIMITE_RAPPORT.heure * 60 + LIMITE_RAPPORT.minute;
+  return heure * 60 + minute <= limiteRapport();
 }
 
 /** Vendredi à partir de 15 h : le commercial qui n'a rien transmis est prévenu, tant qu'il est encore temps. */
-export const heureDuRappel = (i: Instant): boolean => jourSemaine(i.jour) === 5 && i.heure >= 15 && dansLesTemps(lundiDe(i.jour), i);
+export const heureDuRappel = (i: Instant): boolean => jourSemaine(i.jour) === 5 && i.heure * 60 + i.minute >= limiteRapport() - 90 && dansLesTemps(lundiDe(i.jour), i);
 /** Une fois l'heure passée, et jusqu'au dimanche : la Gérance sait qui manque. */
 export const heureDuRetard = (i: Instant): boolean => jourIso(i.jour) >= 5 && !dansLesTemps(lundiDe(i.jour), i);
 

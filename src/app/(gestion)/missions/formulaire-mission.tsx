@@ -85,7 +85,7 @@ export function FormulaireMission({ options }: { options: OptionsFormulaire }) {
             </Champ>
 
             <Champ libelle="Lieu">
-              <input name="lieu" placeholder="Cocody Angré, Abidjan" className={CLASSE_CHAMP} />
+              <input name="lieu" placeholder="Quartier, ville" className={CLASSE_CHAMP} />
             </Champ>
 
             <Champ

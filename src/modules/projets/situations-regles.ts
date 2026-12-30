@@ -21,6 +21,8 @@
  * produits passent par `BigInt` : un marché de plusieurs milliards multiplié
  * par 10 000 dépasse 2^53.
  */
+import { parametre } from "@/lib/parametres";
+import { tauxTvaDefaut } from "@/lib/reglages";
 
 export const PREFIXE_SITUATION = "SIT";
 
@@ -43,13 +45,14 @@ export interface ConditionsSituation {
   tauxTvaBp: number;
 }
 
-export const CONDITIONS_DEFAUT: Omit<ConditionsSituation, "montantMarcheHt"> = {
-  tauxRetenueBp: 500,
+/** Conditions proposées à un marché : retenue de garantie et taxe viennent des réglages. */
+export const conditionsDefaut = (): Omit<ConditionsSituation, "montantMarcheHt"> => ({
+  tauxRetenueBp: parametre("retenueGarantie") * 100,
   avanceDemarrage: 0,
   remboursementDebutBp: 0,
   remboursementFinBp: 10_000,
-  tauxTvaBp: 1_800,
-};
+  tauxTvaBp: tauxTvaDefaut(),
+});
 
 /** Bornes de saisie : au-delà, c'est une faute de frappe, pas une condition de marché. */
 export const RETENUE_MAX_BP = 2_000;

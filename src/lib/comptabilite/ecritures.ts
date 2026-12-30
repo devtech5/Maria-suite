@@ -1,4 +1,5 @@
 import { percentOf } from "@/lib/money";
+import { tauxTvaDefaut } from "@/lib/reglages";
 
 /**
  * Génération des écritures comptables à partir des pièces commerciales.
@@ -103,14 +104,14 @@ export const COMPTES = {
 } as const;
 
 /**
- * Taux de TVA en Côte d'Ivoire.
+ * Taux de taxe normal du pays, en pourcentage (Entreprise › Pays) : 18, 19,25.
  *
- * ⚠️ 18 % est le taux normal. Certains produits — produits alimentaires de
+ * ⚠️ Certains produits — produits alimentaires de
  * base notamment — relèvent d'un taux réduit ou d'une exonération. Le taux
  * appartient donc à l'article, pas au moteur, et doit être vérifié auprès de
- * la DGI avant toute mise en production.
+ * l'administration fiscale avant toute mise en production.
  */
-export const TVA_TAUX_NORMAL = 18;
+export const tauxTaxeNormal = (): number => tauxTvaDefaut() / 100;
 
 export interface LignePiece {
   designation: string;

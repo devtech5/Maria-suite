@@ -9,6 +9,7 @@
 import { ajouterJours, instantLocal, jourLocal, jourSemaine, LIBELLES_JOURS } from "@/modules/presences/calcul";
 
 import { chevauche, heureEnMinutes, minutesEnHeure } from "./calcul";
+import { parametre } from "@/lib/parametres";
 
 export const GENRES = {
   rendez_vous: "Rendez-vous",
@@ -59,8 +60,8 @@ export function effetUrgence<E extends Occupation>(urgence: { debut: Date; fin: 
 }
 
 /** Heures où l'on replace un rendez-vous : 8 h à 18 h, du lundi au vendredi. */
-export const OUVERTURE_MINUTES = 480;
-export const FERMETURE_MINUTES = 1080;
+export const ouvertureMinutes = (): number => parametre("ouvertureAgenda");
+export const fermetureMinutes = (): number => parametre("fermetureAgenda");
 const PAS_MS = 30 * 60_000;
 const HORIZON_JOURS = 30;
 
@@ -74,12 +75,12 @@ const demiHeure = (d: Date) => new Date(Math.ceil(d.getTime() / PAS_MS) * PAS_MS
  */
 export function prochainLibre(dureeMs: number, apres: Date, occupes: readonly { debut: Date; fin: Date }[], fuseau: string, feries: ReadonlySet<string> = new Set()): { debut: Date; fin: Date } | null {
   const premier = jourLocal(apres, fuseau);
-  const pleineJournee = dureeMs >= (FERMETURE_MINUTES - OUVERTURE_MINUTES) * 60_000;
+  const pleineJournee = dureeMs >= (fermetureMinutes() - ouvertureMinutes()) * 60_000;
   for (let i = 0; i <= HORIZON_JOURS; i++) {
     const jour = ajouterJours(premier, i);
     if (jourSemaine(jour) >= 6 || feries.has(jour)) continue;
-    const ouverture = instantLocal(jour, minutesEnHeure(OUVERTURE_MINUTES), fuseau);
-    const fermeture = instantLocal(jour, minutesEnHeure(FERMETURE_MINUTES), fuseau);
+    const ouverture = instantLocal(jour, minutesEnHeure(ouvertureMinutes()), fuseau);
+    const fermeture = instantLocal(jour, minutesEnHeure(fermetureMinutes()), fuseau);
     let debut = apres > ouverture ? demiHeure(apres) : ouverture;
     while (debut < fermeture) {
       const fin = new Date(debut.getTime() + dureeMs);

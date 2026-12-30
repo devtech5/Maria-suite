@@ -12,10 +12,10 @@ import { stockageConfigure } from "@/lib/stockage";
 import { archiver } from "@/modules/archives/actions";
 import {
   ACCEPT_ARCHIVES,
-  DELAI_RETRAIT_HEURES,
+  delaiRetraitHeures,
   depotDossierPermis,
   partQuota,
-  QUOTA_OCTETS,
+  quotaOctets,
   retraitPossible,
   tailleLisible,
 } from "@/modules/archives/calcul";
@@ -124,7 +124,7 @@ export default async function PageMesArchives({ searchParams }: PageProps<"/arch
         <strong className="font-semibold text-[var(--encre)]">visible de l&apos;administration — propriétaire et gérant</strong> — de
         l&apos;entreprise, et chacune de leurs ouvertures vous est signalée. Vous pouvez à tout moment modifier le titre, la
         rubrique ou le dossier partagé d&apos;une archive, la désactiver pour la masquer aux autres membres, puis la réactiver.
-        Vous pouvez la supprimer pendant {DELAI_RETRAIT_HEURES} h ; passé ce délai, elle est scellée et seule l&apos;administration
+        Vous pouvez la supprimer pendant {delaiRetraitHeures()} h ; passé ce délai, elle est scellée et seule l&apos;administration
         peut la supprimer. Le fichier, lui, ne change jamais : son empreinte le prouve.
       </p>
 
@@ -145,7 +145,7 @@ export default async function PageMesArchives({ searchParams }: PageProps<"/arch
           libelle="Espace utilisé"
           valeur={utilise === 0 ? "0 Ko" : tailleLisible(utilise)}
           ton={partQuota(utilise) >= 90 ? "danger" : partQuota(utilise) >= 75 ? "alerte" : "neutre"}
-          precision={`${partQuota(utilise)} % de ${tailleLisible(QUOTA_OCTETS)}`}
+          precision={`${partQuota(utilise)} % de ${tailleLisible(quotaOctets())}`}
         />
         <CarteIndicateur
           libelle="Dossiers partagés"

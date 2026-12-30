@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Quiz } from "@/components/guide/quiz";
 import { EnTetePage } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
-import { SEUIL_REUSSITE, progression, tirerQuiz } from "@/modules/guide/regles";
+import { seuilReussite, progression, tirerQuiz } from "@/modules/guide/regles";
 import { chapitresDeLaSession, chapitresLus, graineQuiz, nombreEssais, resultatQuiz } from "@/modules/guide/requetes";
 import { dateLocale } from "@/lib/reglages";
 
@@ -55,7 +55,7 @@ export default async function PageQuiz() {
         sousTitre={
           resultat?.reussi
             ? `Réussi le ${DATE.format(resultat.passeLe)} (${resultat.bonnes}/${resultat.total}). Vous pouvez le repasser pour vous entraîner.`
-            : `${questions.length} questions sur vos modules · ${SEUIL_REUSSITE} % de bonnes réponses pour valider le parcours.`
+            : `${questions.length} questions sur vos modules · ${seuilReussite()} % de bonnes réponses pour valider le parcours.`
         }
       />
       {/* La clé remonte le quiz à chaque essai : de nouvelles questions, des cases vides. */}

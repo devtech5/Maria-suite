@@ -10,9 +10,10 @@ import { moduleOuvert } from "@/lib/modules/garde";
 import { notifier } from "@/modules/communication/notifications";
 import { maintenantPour } from "@/modules/taches/rapports";
 
-import { heureDuRappel, heureDuRetard, lundiDe } from "./regles";
+import { heureDuRappel, heureDuRetard, limiteRapport, lundiDe } from "./regles";
 import { commerciauxSuivis } from "./requetes";
 import { rapportsCommerciaux } from "./schema";
+import { heureTexte } from "@/lib/parametres";
 
 /**
  * Marque un rappel sur le rapport de la semaine, créé en brouillon s'il
@@ -31,7 +32,7 @@ async function marquer(organizationId: string, commercialId: string, semaine: st
   return pris.length > 0;
 }
 
-/** Vendredi 15 h : le commercial en retard est prévenu. Passé 16 h 30 : la Gérance sait qui n'a rien transmis. */
+/** Vendredi, une heure et demie avant la limite : le commercial en retard est prévenu. Passé la limite : la Gérance sait qui n'a rien transmis. */
 export async function rappelerActivite(organizationId: string, instant = new Date()): Promise<number> {
   const i = await maintenantPour(organizationId, instant);
   const rappel = heureDuRappel(i);
@@ -43,7 +44,7 @@ export async function rappelerActivite(organizationId: string, instant = new Dat
     if (rappel && c.userId && (await marquer(organizationId, c.id, lundi, "rappele_le"))) {
       await notifier(organizationId, [c.userId], {
         categorie: "crm",
-        titre: "📊 Votre rapport de la semaine est attendu avant 16 h 30",
+        titre: `📊 Votre rapport de la semaine est attendu avant ${heureTexte(limiteRapport())}`,
         corps: "Les chiffres sont déjà remplis : ajoutez les faits marquants et transmettez-le à la Gérance.",
         lien: "/commercial/activite/rapports",
       });
@@ -54,7 +55,7 @@ export async function rappelerActivite(organizationId: string, instant = new Dat
       await notifier(organizationId, gerance, {
         categorie: "crm",
         titre: `⏰ Rapport commercial non transmis : ${c.nom}`,
-        corps: "Il était attendu vendredi avant 16 h 30.",
+        corps: `Il était attendu vendredi avant ${heureTexte(limiteRapport())}.`,
         lien: "/commercial/activite/rapports",
       });
       poses++;

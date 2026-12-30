@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { maintenirSession, sessionOuverte, signalerActivite, verrouiller } from "@/lib/auth/actions-verrou";
 import {
   CONNEXION_EXPIREE,
-  DECONNEXION_INACTIVITE_MINUTES,
+  deconnexionInactiviteMinutes,
   PAS_PRESENCE_MS,
   VERROUILLAGE_AUTOMATIQUE,
   inactiviteEcoulee,
@@ -97,7 +97,7 @@ interface Props {
  * caractères. Sous le voile, la page reste montée — formulaire à moitié saisi,
  * panier, filtre — et se retrouve intacte au déverrouillage.
  *
- * Au-delà de `DECONNEXION_INACTIVITE_MINUTES`, la session prend fin : l'écran
+ * Au-delà de `deconnexionInactiviteMinutes`, la session prend fin : l'écran
  * demande au serveur si elle vit encore et, sinon, part vers la connexion.
  */
 export function VerrouInactivite({
@@ -203,7 +203,7 @@ export function VerrouInactivite({
       // Délai de déconnexion atteint : le serveur seul juge, une caisse
       // affichée dans un autre onglet a pu maintenir la session.
       if (
-        inactiviteEcoulee(derniereConnue(), t, DECONNEXION_INACTIVITE_MINUTES) &&
+        inactiviteEcoulee(derniereConnue(), t, deconnexionInactiviteMinutes()) &&
         t - derniereQuestion.current >= PAS_PRESENCE_MS
       ) {
         derniereQuestion.current = t;

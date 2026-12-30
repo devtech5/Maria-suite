@@ -2,6 +2,7 @@
  * Personnel : règles pures, sans base ni React.
  */
 import { reglages } from "../../lib/reglages";
+import { parametre } from "@/lib/parametres";
 
 /**
  * Matricule d'un collaborateur : MG-2601-007.
@@ -37,7 +38,7 @@ export function lireMatricule(matricule: string): { annee: number; mois: number;
 }
 
 /** Durée proposée pour une période d'essai, en mois. */
-export const MOIS_ESSAI = 3;
+export const moisEssai = (): number => parametre("essaiMois");
 
 /**
  * Dernier jour d'une période d'essai de `mois` mois : la veille du même
@@ -45,7 +46,7 @@ export const MOIS_ESSAI = 3;
  * Quand ce quantième n'existe pas (entrée le 31 janvier, pas de 31 avril),
  * la période court jusqu'au dernier jour du mois : le 30 avril.
  */
-export function finEssai(debut: string, mois: number = MOIS_ESSAI): string {
+export function finEssai(debut: string, mois: number = moisEssai()): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(debut);
   if (!m) throw new Error("Date d'embauche illisible.");
   const [annee, moisDebut, jour] = [Number(m[1]), Number(m[2]), Number(m[3])];
@@ -235,7 +236,7 @@ export const ETATS_CONTRAT_SALARIE: Record<EtatContratSalarie, string> = {
 };
 
 /** Jours d'avance avec lesquels un terme de contrat s'annonce : de quoi renouveler ou préparer le départ. */
-export const ALERTE_TERME_JOURS = 30;
+export const alerteTermeJours = (): number => parametre("termeContratJours");
 
 function joursEntre(de: string, a: string): number {
   return Math.round((Date.parse(`${a}T12:00:00Z`) - Date.parse(`${de}T12:00:00Z`)) / 86_400_000);
@@ -246,7 +247,7 @@ function joursEntre(de: string, a: string): number {
  *
  * Un CDI n'a pas de terme : il est en cours tant que le collaborateur est en poste.
  * Un CDD, un stage ou un essai l'est jusqu'à son terme, annoncé
- * `ALERTE_TERME_JOURS` à l'avance ; passé ce terme sans sortie enregistrée,
+ * `alerteTermeJours` à l'avance ; passé ce terme sans sortie enregistrée,
  * il est échu — un collaborateur qui travaille sur un contrat expiré, c'est un CDI
  * de fait, et l'écran doit le montrer.
  */
@@ -259,6 +260,6 @@ export function etatContratSalarie(
   if (!c.fin) return { etat: "en_cours", jours: null };
   const restant = joursEntre(aujourdhui, c.fin);
   if (restant < 0) return { etat: "echu", jours: restant };
-  if (restant <= ALERTE_TERME_JOURS) return { etat: "a_echeance", jours: restant };
+  if (restant <= alerteTermeJours()) return { etat: "a_echeance", jours: restant };
   return { etat: "en_cours", jours: restant };
 }

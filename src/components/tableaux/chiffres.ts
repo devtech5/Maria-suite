@@ -2,7 +2,7 @@ import "server-only";
 
 import { fmt, fmtCompact, fmtEntier } from "@/lib/format";
 import { variation } from "@/lib/series-mensuelles";
-import { avancement, DELAI_OFFRE_HEURES, LIBELLE_OBJECTIF, TAUX_TRANSFORMATION_VISE, type CleObjectif } from "@/modules/activite-commerciale/regles";
+import { avancement, delaiOffreVise, LIBELLE_OBJECTIF, tauxTransformationVise, type CleObjectif } from "@/modules/activite-commerciale/regles";
 import { definition, type CleBilan } from "@/modules/bilan/regles";
 import { evolution, valeurBilan } from "@/modules/bilan/texte";
 import { atteinteObjectif } from "@/modules/commerciaux/calcul";
@@ -16,7 +16,7 @@ import { delaiEnMots } from "@/modules/comptabilite/programme-regles";
 import { bilanPlans } from "@/modules/tableaux/architecture";
 import { part, type CleIndicateur } from "@/modules/tableaux/composition";
 import * as d from "@/modules/tableaux/donnees";
-import { ETUDE_JOURS } from "@/modules/tableaux/objectifs";
+import { etudeJours } from "@/modules/tableaux/objectifs";
 
 import type { ChiffreCle, Ton } from "./socle";
 import { symboleDevise } from "@/lib/reglages";
@@ -155,11 +155,11 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
   appels_semaine: () => activite("appels"),
   transformation: async () => {
     const { transformation: t, emis } = await d.semaineCommerciale();
-    return { libelle: "Devis transformés", valeur: t === null ? "Aucun" : `${t} %`, taux: t, detail: t === null ? "Aucun devis émis en 90 jours" : `Objectif ${TAUX_TRANSFORMATION_VISE} %, ${emis} devis émis`, ton: t === null ? "neutre" : t >= TAUX_TRANSFORMATION_VISE ? "valide" : "alerte" };
+    return { libelle: "Devis transformés", valeur: t === null ? "Aucun" : `${t} %`, taux: t, detail: t === null ? "Aucun devis émis en 90 jours" : `Objectif ${tauxTransformationVise()} %, ${emis} devis émis`, ton: t === null ? "neutre" : t >= tauxTransformationVise() ? "valide" : "alerte" };
   },
   delai_offre: async () => {
     const { delaiHeures: h } = await d.semaineCommerciale();
-    return { libelle: "Délai de remise d'offre", valeur: h === null ? "Non mesuré" : fmtEntier(h), unite: h === null ? undefined : "h", detail: h === null ? "Rattachez un devis à ses affaires" : `Objectif ${DELAI_OFFRE_HEURES} h au plus`, ton: h === null ? "neutre" : h <= DELAI_OFFRE_HEURES ? "valide" : "danger" };
+    return { libelle: "Délai de remise d'offre", valeur: h === null ? "Non mesuré" : fmtEntier(h), unite: h === null ? undefined : "h", detail: h === null ? "Rattachez un devis à ses affaires" : `Objectif ${delaiOffreVise()} h au plus`, ton: h === null ? "neutre" : h <= delaiOffreVise() ? "valide" : "danger" };
   },
   marge: async () => {
     const { tauxMarge: t, ca } = await d.semaineCommerciale();
@@ -204,8 +204,8 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
   },
   etudes: async () => {
     const liste = await d.etudes();
-    const long = liste.filter((e) => e.jours > ETUDE_JOURS).length;
-    return { libelle: "Projets à l'étude", valeur: fmtEntier(liste.length), taux: part(liste.filter((e) => e.dqe).length, liste.length), detail: long > 0 ? `${long} depuis plus de ${ETUDE_JOURS} jours` : `${liste.filter((e) => e.dqe).length} avec leur DQE`, ton: alarme(long, "alerte") };
+    const long = liste.filter((e) => e.jours > etudeJours()).length;
+    return { libelle: "Projets à l'étude", valeur: fmtEntier(liste.length), taux: part(liste.filter((e) => e.dqe).length, liste.length), detail: long > 0 ? `${long} depuis plus de ${etudeJours()} jours` : `${liste.filter((e) => e.dqe).length} avec leur DQE`, ton: alarme(long, "alerte") };
   },
   plans_en_attente: async () => {
     const b = bilanPlans(await d.plans());

@@ -10,7 +10,7 @@ import { encaisserDans } from "@/modules/facturation/creation";
 import { listerPieces } from "@/modules/facturation/requetes";
 import { facturerSituationDans, facturesDesSituations } from "@/modules/facturation/situations";
 import { annulerSituationPour, enregistrerConditionsPour, etablirSituationPour } from "@/modules/projets/situations";
-import { CONDITIONS_DEFAUT } from "@/modules/projets/situations-regles";
+import { conditionsDefaut } from "@/modules/projets/situations-regles";
 import { creerTiersDans } from "@/modules/tiers/creation";
 
 import { ouvrirBaseDeTest, semerEntreprise } from "./base";
@@ -23,7 +23,7 @@ let projet: string;
 let projetSansClient: string;
 let client: string;
 
-const conditions = { montantMarcheHt: 120_000_000, ...CONDITIONS_DEFAUT, avanceDemarrage: 12_000_000 };
+const conditions = { montantMarcheHt: 120_000_000, ...conditionsDefaut(), avanceDemarrage: 12_000_000 };
 const acteur = () => ({ userId: user, annule: true, administre: true });
 
 /** Solde d'un compte (débit − crédit) sur les écritures d'une pièce. */

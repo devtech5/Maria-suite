@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { jourIso, type DefinitionRapport } from "@/lib/rapports/types";
 
-import { SEUIL_JOURS_PROCHE } from "./echeance";
+import { seuilJoursProche } from "./echeance";
 import type { NatureEcheance, TypeActif } from "./schema";
 import { FUSEAU_SQL } from "@/lib/fuseau-sql";
 
@@ -93,7 +93,9 @@ export const RAPPORTS_ACTIFS: DefinitionRapport[] = [
     module: "actifs",
     rubrique: "Actifs / Biens",
     titre: "Échéances à honorer",
-    description: `Assurances, visites techniques, vignettes, garanties : ce qui est dépassé à la date choisie ou tombe dans les ${SEUIL_JOURS_PROCHE} jours.`,
+    get description() {
+      return `Assurances, visites techniques, vignettes, garanties : ce qui est dépassé à la date choisie ou tombe dans les ${seuilJoursProche()} jours.`;
+    },
     droit: "actifs.consulter",
     periode: "situation",
     async executer(organizationId, { au }) {
@@ -111,7 +113,7 @@ export const RAPPORTS_ACTIFS: DefinitionRapport[] = [
         where e.organization_id = ${organizationId} and e.deleted_at is null and a.deleted_at is null
           and a.statut <> 'cede' and e.echeance_le is not null
           and (e.honoree_le is null or (e.honoree_le at time zone ${FUSEAU_SQL})::date > ${au}::date)
-          and e.echeance_le <= ${au}::date + ${SEUIL_JOURS_PROCHE}::int
+          and e.echeance_le <= ${au}::date + ${seuilJoursProche()}::int
         order by e.echeance_le, a.code
       `);
       return {

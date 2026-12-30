@@ -13,7 +13,7 @@ import { tiers } from "@/modules/tiers/schema";
 
 import { projets } from "./schema";
 import {
-  CONDITIONS_DEFAUT,
+  conditionsDefaut,
   CUMUL_NUL,
   PREFIXE_SITUATION,
   decompter,
@@ -71,7 +71,7 @@ export async function conditionsDe(organizationId: string, projetId: string): Pr
   const conditions = ligne ? versConditions(ligne) : null;
   return {
     conditions,
-    proposees: conditions ?? { montantMarcheHt: projet?.prixVente ?? 0, ...CONDITIONS_DEFAUT },
+    proposees: conditions ?? { montantMarcheHt: projet?.prixVente ?? 0, ...conditionsDefaut() },
     figees: Number(n) > 0,
   };
 }
@@ -285,7 +285,7 @@ export async function situationDe(organizationId: string, id: string): Promise<D
     annulee: l.annuleeLe !== null,
     motifAnnulation: l.motifAnnulation,
     decompte,
-    conditions: { ...CONDITIONS_DEFAUT, montantMarcheHt: 0, ...(l.conditions as Partial<ConditionsSituation>) },
+    conditions: { ...conditionsDefaut(), montantMarcheHt: 0, ...(l.conditions as Partial<ConditionsSituation>) },
     observations: l.observations,
     creeLe: l.createdAt,
   };

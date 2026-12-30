@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { rendreQuiz } from "@/modules/guide/actions";
-import { SEUIL_REUSSITE, type Correction } from "@/modules/guide/regles";
+import { seuilReussite, type Correction } from "@/modules/guide/regles";
 
 export interface QuestionPosee {
   cle: string;
@@ -49,7 +49,7 @@ export function Quiz({ questions }: { questions: QuestionPosee[] }) {
         {correction && (
           <div className={`rounded-2xl border p-5 ${correction.reussi ? "border-valide-600/30 bg-valide-50 text-valide-600" : "border-alerte-600/30 bg-alerte-50 text-alerte-600"}`} role="status">
             <p className="text-lg font-bold">
-              {correction.reussi ? "Quiz réussi, parcours validé !" : "Pas encore : il faut " + SEUIL_REUSSITE + " % de bonnes réponses."}
+              {correction.reussi ? "Quiz réussi, parcours validé !" : "Pas encore : il faut " + seuilReussite() + " % de bonnes réponses."}
             </p>
             <p className="mt-1 text-sm">
               {correction.bonnes} bonne{correction.bonnes > 1 ? "s" : ""} réponse{correction.bonnes > 1 ? "s" : ""} sur {correction.total} ({correction.pourcent} %). Les explications sont sous chaque question.
