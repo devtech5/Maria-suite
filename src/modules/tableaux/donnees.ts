@@ -34,6 +34,9 @@ import { listerPieces } from "@/modules/facturation/requetes";
 import { listerReunions } from "@/modules/meeting/requetes";
 import { listerMissions } from "@/modules/missions/requetes";
 import { listerFournitures } from "@/modules/moyens-generaux/creation";
+import { accesMagasin } from "@/modules/magasin/acces";
+import { pretEnRetard } from "@/modules/magasin/regles";
+import { bonsDe, compterBons, materielDehors, nomComplet, stockDe } from "@/modules/magasin/requetes";
 import { listerPeriodes } from "@/modules/paie/requetes";
 import { listerPleins, listerVehicules } from "@/modules/parc-auto/requetes";
 import { listerEquipements, listerLicences } from "@/modules/parc-informatique/requetes";
@@ -659,6 +662,22 @@ export const reunions = cache(async () => {
   return (await listerReunions(org, userId))
     .filter((r) => r.statut === "en_cours" || (r.statut === "planifiee" && r.debutPrevu.getTime() >= debut))
     .sort((x, y) => x.debutPrevu.getTime() - y.debutPrevu.getTime());
+});
+
+/** Les magasins de chantier que le compte voit : ceux qu'il tient, ceux qu'il conduit, tous pour la supervision. */
+export const magasin = cache(async () => {
+  const { org, jour } = await contexte();
+  const a = await accesMagasin();
+  const sites = a.sites.filter((s) => s.actif);
+  const ids = sites.map((s) => s.id);
+  const [attente, derniers, comptes, stockSites, prets] = await Promise.all([
+    bonsDe(org, ids, { statut: "a_accepter" }),
+    bonsDe(org, ids, { limite: 6 }),
+    compterBons(org, ids, `${jour.slice(0, 7)}-01`, jour),
+    stockDe(org, sites),
+    materielDehors(org, ids),
+  ]);
+  return { sites, noms: new Map(sites.map((s) => [s.id, nomComplet(s)])), attente, derniers, comptes, alertes: stockSites.filter((l) => l.etat !== "ok"), prets, retards: prets.filter((p) => pretEnRetard(p.retourPrevu, jour)) };
 });
 
 /** Les besoins exprimés par le compte, et ceux que son département doit traiter. */

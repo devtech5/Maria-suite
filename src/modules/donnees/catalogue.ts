@@ -34,6 +34,7 @@ import * as enquetes from "@/modules/enquetes/schema";
 import * as facturation from "@/modules/facturation/schema";
 import * as fiscalite from "@/modules/fiscalite/schema";
 import * as guide from "@/modules/guide/schema";
+import * as magasin from "@/modules/magasin/schema";
 import * as marches from "@/modules/marches/schema";
 import * as meeting from "@/modules/meeting/schema";
 import * as messagerie from "@/modules/messagerie/schema";
@@ -119,6 +120,7 @@ const GROUPES: { libelle: string; schemas: Record<string, unknown>[] }[] = [
   { libelle: "Archives", schemas: [archives] },
   { libelle: "Courrier et colis", schemas: [courrier] },
   { libelle: "Transmissions", schemas: [transmissions] },
+  { libelle: "Magasins de chantier", schemas: [magasin] },
   { libelle: "Expression de besoins", schemas: [besoins] },
   { libelle: "Courriers imputés et envoyés", schemas: [courriersImputes] },
   { libelle: "Visiteurs", schemas: [visiteurs] },

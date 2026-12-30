@@ -156,9 +156,9 @@ describe("branchements", () => {
     expect(categorieAction("commande_achat.annuler")).toBe("suppression");
   });
 
-  it("donne la réception au magasinier, la facture et le règlement au comptable", () => {
+  it("laisse les achats au comptable, pas au magasinier de chantier", () => {
     const magasinier = resoudreDroits({ cleRole: "magasinier", estProprietaire: false });
-    expect(magasinier.has("achats.reception.saisir")).toBe(true);
+    expect(magasinier.has("achats.reception.saisir")).toBe(false);
     expect(magasinier.has("achats.reglement.payer")).toBe(false);
     const comptable = resoudreDroits({ cleRole: "comptable", estProprietaire: false });
     expect(comptable.has("achats.facture.saisir")).toBe(true);

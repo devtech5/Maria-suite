@@ -187,6 +187,8 @@ export const articles = pgTable(
 
     /** Un service ne se stocke pas. Une prestation de montage non plus. */
     suiviStock: boolean("suivi_stock").notNull().default(true),
+    /** Matériel durable (échafaudage, bétonnière) : il se prête et se rend. Faux : un matériau, qui se consomme. */
+    materiel: boolean("materiel").notNull().default(false),
     /** Seuil d'alerte, en millièmes d'unité — dans l'unité de l'article. */
     seuilAlerte: quantity("seuil_alerte").notNull().default(0),
 

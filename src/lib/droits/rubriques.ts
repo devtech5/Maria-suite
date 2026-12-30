@@ -69,7 +69,15 @@ export const RUBRIQUES_RESERVEES: readonly RubriqueReservee[] = [
   },
   {
     secteur: "terrain",
+    ouvertes: ["/magasin"],
     categories: [...POLE_BTP],
+  },
+  {
+    // Les magasins de chantier : le magasinier, qui conduit les chantiers, et
+    // qui supervise (29 décembre 2026).
+    secteur: "terrain",
+    entrees: ["/magasin"],
+    categories: [...POLE_BTP, "magasinier", "logistique", "gerant", "gerant_adjoint", "direction"],
   },
   {
     secteur: "biens",

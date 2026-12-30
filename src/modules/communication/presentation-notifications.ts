@@ -30,6 +30,7 @@ const FAMILLES: Record<string, Famille> = {
   courrier: { libelle: "Courrier", icone: "courrier" },
   transmission: { libelle: "Transmissions", icone: "transmissions" },
   besoin: { libelle: "Expression de besoins", icone: "achats" },
+  magasin: { libelle: "Magasins de chantier", icone: "stock" },
   projet: { libelle: "Projets", icone: "projets" },
   reglement: { libelle: "Règlement intérieur", icone: "reglement" },
   visiteur: { libelle: "Visiteurs", icone: "visiteurs" },

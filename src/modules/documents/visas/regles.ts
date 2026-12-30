@@ -30,6 +30,7 @@ export const TYPES_FICHE = {
   plan_travail: "Plan de travail du technicien",
   hebdo_chantier: "Rapport hebdomadaire de chantier",
   controle_chantier: "Contrôle de chantier",
+  bon_magasin: "Bon de magasin",
 } as const;
 
 export type TypeFiche = keyof typeof TYPES_FICHE;
@@ -197,6 +198,12 @@ export const CIRCUITS_DEPART: Record<TypeFiche, readonly Depart[]> = {
     { place: "technicien", qualite: "Le technicien" },
     { place: "responsable_travaux", qualite: "Le responsable des travaux" },
     { place: "client", qualite: "Le client ou son représentant", mention: "Nom et qualité" },
+  ],
+  // Celui qui livre ou qui reçoit signe sur le téléphone du magasinier, au moment de la remise.
+  bon_magasin: [
+    { place: "magasinier", qualite: "Le magasinier" },
+    { place: "remise", qualite: "Le livreur ou le bénéficiaire", mention: "Nom et signature", horsOrdre: true },
+    { place: "responsable_travaux", qualite: "Le responsable du chantier" },
   ],
 };
 

@@ -85,14 +85,16 @@ describe("rôles préréglés", () => {
 
   it("tient le magasinier hors de la comptabilité", () => {
     const magasinier = resoudreDroits({ cleRole: "magasinier", estProprietaire: false });
-    expect(magasinier.has("stock.mouvement.saisir")).toBe(true);
+    expect(magasinier.has("magasin.tenir")).toBe(true);
+    // Il passe par un bon accepté, jamais par un mouvement direct.
+    expect(magasinier.has("stock.mouvement.saisir")).toBe(false);
     expect(magasinier.has("comptabilite.ecriture.enregistrer")).toBe(false);
   });
 
   it("met hors service un rôle de métier quand tous ses modules sont coupés", () => {
     const magasinier = presetRole("magasinier")!;
     expect(presetEnService(magasinier, [])).toBe(true);
-    expect(presetEnService(magasinier, new Set(["stock"]))).toBe(false);
+    expect(presetEnService(magasinier, new Set(["magasin"]))).toBe(false);
     // Un rôle transverse reste, quoi qu'on coupe.
     expect(presetEnService(presetRole("secretaire")!, ["stock", "achats", "tiers"])).toBe(true);
     // Chaque module cité existe au registre : une faute de frappe garderait le rôle en service à tort.

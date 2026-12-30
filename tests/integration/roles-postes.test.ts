@@ -56,8 +56,8 @@ describe("un rôle par poste de travail", () => {
 
     expect(await roleDe("Commercial(e)")).toMatchObject({ cle: "commercial", systeme: true });
     expect(await roleDe("Responsable des ressources humaines")).toMatchObject({ cle: "responsable_rh" });
-    // Le stock est coupé à la naissance : pas de magasinier fourni, le poste attend qu'il rouvre.
-    expect(await roleDe("Magasinier(ère)")).toMatchObject({ roleId: null, propose: null });
+    // Les magasins de chantier sont ouverts : le poste prend le rôle fourni.
+    expect(await roleDe("Magasinier(ère)")).toMatchObject({ cle: "magasinier", systeme: true });
 
     const liste = await rolesAttribuables(organizationId);
     expect(liste.find((r) => r.nom === "Architecte")).toMatchObject({ systeme: false, poste: true });

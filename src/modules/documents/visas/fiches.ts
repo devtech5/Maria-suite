@@ -4,6 +4,8 @@ import type { Droit } from "@/lib/droits/catalogue";
 import { fmt } from "@/lib/format";
 import type { RapportVu } from "@/modules/activite-commerciale/requetes";
 import { finSemaine } from "@/modules/activite-commerciale/regles";
+import { LIBELLE_SENS } from "@/modules/magasin/regles";
+import type { BonVu } from "@/modules/magasin/requetes";
 import { LIBELLE_NATURE } from "@/modules/technicien/regles";
 import type { ControleVu, HebdoVu, PlanVu } from "@/modules/technicien/requetes";
 import type { DossierMensuel } from "@/modules/comptabilite/dossier";
@@ -363,6 +365,25 @@ export function ficheControle(projet: Chantier, c: ControleVu, sessionUserId: st
     lien: `/imprimer/controle-chantier/${projet.id}?controle=${c.id}`,
     faits: [c.numero, projet.code, c.nature, c.jour, c.ouvrage, c.points, c.observations, c.presents],
     cases: casesTechnicien("controle_chantier", { nom: c.controleur, userId: c.controleParUserId }, null, sessionUserId, examine),
+  };
+}
+
+/** Un bon d'entrée ou de sortie. `tient` : la session est au magasin, elle fait signer la personne présente. */
+export function ficheBonMagasin(site: string, b: BonVu, sessionUserId: string, qui: { tient: boolean; conduit: boolean }): FicheAViser {
+  return {
+    type: "bon_magasin",
+    cle: b.id,
+    numero: b.numero,
+    titre: `${LIBELLE_SENS[b.sens]}, ${site}`,
+    lien: `/imprimer/bon-magasin/${b.id}`,
+    // Les quantités du bon, pas celles de l'acceptation : la remise se signe avant.
+    faits: [b.numero, b.sens, b.nature, site, b.jour, b.tiersNom, b.reference, b.motif, b.retourPrevu, b.lignes.map((l) => [l.articleId, l.quantite, l.etat])],
+    fermee: b.statut === "refuse" || b.statut === "annule",
+    cases: casesDe("bon_magasin", {
+      magasinier: { nom: b.etabliPar, comptes: [b.etabliParUserId] },
+      remise: { nom: b.tiersNom, recueillir: qui.tient || qui.conduit },
+      responsable_travaux: { nom: b.statut === "accepte" ? b.decidePar : null, comptes: qui.conduit && b.etabliParUserId !== sessionUserId ? [sessionUserId] : [] },
+    }),
   };
 }
 

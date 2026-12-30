@@ -34,6 +34,11 @@ describe("rubriques du menu par rôle (feuille du 17 décembre 2026)", () => {
     }
   });
 
+  it("Magasins de chantier : le magasinier, le pôle BTP, la logistique et la gérance", () => {
+    for (const cle of ["magasinier", "chef_projet", "logistique", "gerant", "gerant_adjoint", "pdg"]) expect(voit(cle, "/magasin"), cle).toBe(true);
+    for (const cle of ["comptable", "commercial", "secretaire"]) expect(voit(cle, "/magasin"), cle).toBe(false);
+  });
+
   it("Finance : comptable et admin ; le bon de caisse à tous", () => {
     expect(voit("comptable", "/tresorerie")).toBe(true);
     expect(voit("comptable", "/paie")).toBe(true);

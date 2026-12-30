@@ -13,6 +13,7 @@ import { PRESETS_ROLES, TOUS_LES_DROITS, type Droit } from "@/lib/droits/catalog
 
 const tous = new Set<Droit>(TOUS_LES_DROITS);
 const magasinier = new Set<Droit>(PRESETS_ROLES.find((p) => p.cle === "magasinier")!.droits);
+const commercial = new Set<Droit>(PRESETS_ROLES.find((p) => p.cle === "commercial")!.droits);
 const vide = { modulesCoupes: new Set<string>(), niveaux: new Map(), estProprietaire: false };
 
 describe("appliquerRestrictions", () => {
@@ -85,9 +86,10 @@ describe("appliquerRestrictions", () => {
 
 describe("niveauEffectif", () => {
   it("plafonne au rôle", () => {
-    expect(niveauEffectif(magasinier, "stock", "complet")).toBe("complet");
+    expect(niveauEffectif(magasinier, "magasin", "complet")).toBe("complet");
     expect(niveauEffectif(magasinier, "comptabilite", "complet")).toBe("aucun");
-    expect(niveauEffectif(magasinier, "tiers", "complet")).toBe("consultation");
+    expect(niveauEffectif(magasinier, "stock", "complet")).toBe("aucun");
+    expect(niveauEffectif(commercial, "stock", "complet")).toBe("consultation");
   });
 
   it("respecte la restriction demandée", () => {
