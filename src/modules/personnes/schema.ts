@@ -160,8 +160,14 @@ export const employees = pgTable(
     /** Terme du contrat. Nul, et seulement nul, pour un CDI. */
     fin: date("fin"),
 
-    /** Salaire brut mensuel de base, en francs entiers. */
+    /** Salaire brut mensuel de base, en francs entiers. Déduit de `netConvenu` quand il est porté. */
     salaireBase: money("salaire_base").notNull().default(0),
+    /**
+     * Net mensuel convenu avec le collaborateur, hors primes. Nul : l'accord
+     * porte sur le brut. Porté, il fait foi : le brut suit le barème et les
+     * parts fiscales (`salaireBaseDe`, paie/calcul.ts).
+     */
+    netConvenu: money("net_convenu"),
 
     // État professionnel : ce que le collaborateur est DANS l'entreprise, à côté de
     // ce qu'il est à l'état civil. Facultatif, complété après l'embauche.
@@ -259,6 +265,7 @@ export const employees = pgTable(
   (t) => [
     unique("employees_matricule_unique").on(t.organizationId, t.matricule),
     check("employees_salaire_positif", sql`${t.salaireBase} >= 0`),
+    check("employees_net_convenu", sql`${t.netConvenu} IS NULL OR ${t.netConvenu} > 0`),
     check("employees_photo", sql`${t.photo} IS NULL OR (length(${t.photo}) <= 131072 AND ${t.photo} LIKE 'data:image/%')`),
     check("employees_sexe", sql`${t.sexe} IS NULL OR ${t.sexe} IN ('F', 'M')`),
     check("employees_civilite", sql`${t.civilite} IS NULL OR ${t.civilite} IN ('M', 'Mme', 'Mlle')`),

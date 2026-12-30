@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
 import { RattacherDepense } from "@/components/projets/dqe";
 import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { CarteIndicateur, EnTetePage, EtatVide, Pastille, Tableau, Td, Th, type TonPastille } from "@/components/ui/primitives";
@@ -11,7 +10,6 @@ import { db } from "@/db";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt, fmtTauxBp } from "@/lib/format";
-import { identiteEntreprise } from "@/lib/identite";
 import { symboleCourt } from "@/lib/reglages";
 import { budgetChantier } from "@/modules/projets/budget";
 import { LIBELLE_ETAT_POSTE, largeurBarre, montantHt, type EtatPoste } from "@/modules/projets/budget-regles";
@@ -40,14 +38,13 @@ export default async function PageBudget({ params }: PageProps<"/projets/[id]/bu
     .from(projets)
     .where(and(eq(projets.id, id), eq(projets.organizationId, session.organizationId), isNull(projets.deletedAt)));
   if (!projet) notFound();
-  const [b, gerer, identite] = await Promise.all([budgetChantier(session.organizationId, id), peut("projet.dqe.gerer"), identiteEntreprise(session.organizationId)]);
+  const [b, gerer] = await Promise.all([budgetChantier(session.organizationId, id), peut("projet.dqe.gerer")]);
   const { suivi } = b;
   const choixPostes = b.dqe.lots.flatMap((l) => l.postes.map((p) => ({ id: p.id, libelle: `${p.numero} ${p.designation}`.slice(0, 80) })));
   const rattachable = gerer && projet.statut !== "annule" && choixPostes.length > 0;
 
   return (
     <>
-      <EnTeteImpression identite={identite} />
       <p className="mb-2 text-sm print:hidden">
         <Link href={`/projets/${id}`} className="text-marque-600 hover:underline">
           ← {projet.code} — {projet.nom}
@@ -190,7 +187,6 @@ export default async function PageBudget({ params }: PageProps<"/projets/[id]/bu
           </Tableau>
         </section>
       )}
-      <PiedImpression identite={identite} />
     </>
   );
 }

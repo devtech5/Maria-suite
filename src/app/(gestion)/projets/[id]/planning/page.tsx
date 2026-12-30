@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
 import { CourbeAvancement } from "@/components/projets/planificateur/courbe";
 import { GanttImprime } from "@/components/projets/planificateur/dessin";
 import { AjouterLigne, FigerReference, GenererPlanning, ImporterProject, ReglerCalendrier } from "@/components/projets/planificateur/formulaires";
@@ -13,7 +12,6 @@ import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { CarteIndicateur, EnTetePage, EtatVide, Tableau, Td, Th } from "@/components/ui/primitives";
 import { db } from "@/db";
 import { fmtDateIso, fmtNombre } from "@/lib/format";
-import { identiteEntreprise } from "@/lib/identite";
 import { dqeDe } from "@/modules/projets/dqe";
 import { aujourdhuiDe, planningDe, type PlanningProjet } from "@/modules/projets/planificateur";
 import { accesPlanificateur } from "@/modules/projets/planificateur-acces";
@@ -45,9 +43,8 @@ export default async function PagePlanning({ params, searchParams }: PageProps<"
   const { session, projet, planifier, avancer } = acces;
   const org = session.organizationId;
   const aujourdhui = await aujourdhuiDe(org);
-  const [planning, identite, dqe, [dates]] = await Promise.all([
+  const [planning, dqe, [dates]] = await Promise.all([
     planningDe(org, id, aujourdhui),
-    identiteEntreprise(org),
     planifier ? dqeDe(org, id) : null,
     db
       .select({ debut: projets.debut, fin: projets.fin })
@@ -70,7 +67,6 @@ export default async function PagePlanning({ params, searchParams }: PageProps<"
     <>
       {/* Le papier à en-tête et les cartes sont resserrés pour qu'un planning courant tienne sur une feuille. */}
       <style>{"@page { size: A4 landscape; margin: 8mm; } @media print { html, body, #coque-gestion { background: #fff !important; } body { zoom: 0.72; } }"}</style>
-      <EnTeteImpression identite={identite} />
       <p className="mb-2 text-sm print:hidden">
         <Link href={`/projets/${id}`} className="text-marque-600 hover:underline">
           ← {projet.code} — {projet.nom}
@@ -131,7 +127,6 @@ export default async function PagePlanning({ params, searchParams }: PageProps<"
           {vue === "charge" && <VueCharge planning={planning} />}
         </>
       )}
-      <PiedImpression identite={identite} />
     </>
   );
 }

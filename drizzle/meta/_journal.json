@@ -1219,6 +1219,27 @@
       "when": 1798629732000,
       "tag": "0177_droits_postes_direction",
       "breakpoints": true
+    },
+    {
+      "idx": 178,
+      "version": "7",
+      "when": 1798654725059,
+      "tag": "0178_journal_equipe",
+      "breakpoints": true
+    },
+    {
+      "idx": 179,
+      "version": "7",
+      "when": 1798655483165,
+      "tag": "0179_salaire_convenu_net",
+      "breakpoints": true
+    },
+    {
+      "idx": 180,
+      "version": "7",
+      "when": 1798656228588,
+      "tag": "0180_ordres_mission",
+      "breakpoints": true
     }
   ]
 }

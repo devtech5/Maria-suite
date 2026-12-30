@@ -94,6 +94,8 @@ export interface DonneesContrat {
   essaiMois: number;
   dureeHebdo: number;
   salaireBase: number;
+  /** Net mensuel convenu ; absent ou nul, l'accord porte sur le brut. */
+  netConvenu?: number | null;
   avantages: string | null;
   clausesParticulieres: string | null;
 }
@@ -171,7 +173,7 @@ export function articlesContrat(d: DonneesContrat): Article[] {
       titre: "Gratification",
       paragraphes: [
         d.salaireBase > 0
-          ? `${Lui} perçoit une gratification mensuelle de ${montantContrat(d.salaireBase, d.devise)}.`
+          ? `${Lui} perçoit une gratification mensuelle ${d.netConvenu ? `nette de ${montantContrat(d.netConvenu, d.devise)}` : `de ${montantContrat(d.salaireBase, d.devise)}`}.`
           : `Le stage n'ouvre droit à aucune gratification. Les frais engagés pour les besoins du service sont remboursés sur justificatifs.`,
         ...(d.avantages ? [`Avantages : ${d.avantages}`] : []),
       ],
@@ -226,7 +228,9 @@ export function articlesContrat(d: DonneesContrat): Article[] {
     articles.push({
       titre: "Rémunération",
       paragraphes: [
-        `En contrepartie de son travail, ${lui} perçoit un salaire mensuel brut de base de ${montantContrat(d.salaireBase, d.devise)}, payable à terme échu.`,
+        d.netConvenu
+          ? `En contrepartie de son travail, ${lui} perçoit un salaire mensuel net de ${montantContrat(d.netConvenu, d.devise)}, hors primes, payable à terme échu. Il correspond, à la date du présent contrat, à un salaire mensuel brut de base de ${montantContrat(d.salaireBase, d.devise)}, qui s'ajuste aux cotisations, à l'impôt et à la situation familiale en vigueur.`
+          : `En contrepartie de son travail, ${lui} perçoit un salaire mensuel brut de base de ${montantContrat(d.salaireBase, d.devise)}, payable à terme échu.`,
         ...(d.avantages ? [`S'y ajoutent les primes et avantages suivants : ${d.avantages}`] : []),
         "La rémunération supporte les cotisations sociales et l'impôt sur salaire prévus par la législation ivoirienne en vigueur. Un bulletin de paie est remis à chaque paiement.",
       ],

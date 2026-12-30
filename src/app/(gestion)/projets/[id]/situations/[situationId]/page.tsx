@@ -9,8 +9,6 @@ import { fmt, fmtDateIso, fmtTauxBp } from "@/lib/format";
 import { facturesDesSituations } from "@/modules/facturation/situations";
 import { situationDe } from "@/modules/projets/situations";
 import type { Cumul } from "@/modules/projets/situations-regles";
-import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
-import { identiteEntreprise } from "@/lib/identite";
 import { nomDevise, symboleCourt } from "@/lib/reglages";
 import { nomTaxe } from "@/lib/pays";
 
@@ -35,12 +33,11 @@ export default async function PageSituation({ params }: PageProps<"/projets/[id]
     { libelle: "Net à payer TTC", cle: "netAPayer", signe: 1 },
   ];
 
-  const [identite, factures] = await Promise.all([identiteEntreprise(session.organizationId), facturesDesSituations(session.organizationId, s.projetId)]);
+  const factures = await facturesDesSituations(session.organizationId, s.projetId);
   const facture = factures.get(s.id) ?? null;
 
   return (
     <>
-      <EnTeteImpression identite={identite} />
       <p className="mb-2 text-sm print:hidden">
         <Link href={`/projets/${id}`} className="text-marque-600 hover:underline">
           ← {s.projet.code} — {s.projet.nom}
@@ -127,7 +124,6 @@ export default async function PageSituation({ params }: PageProps<"/projets/[id]
         )}
       </dl>
       {s.observations && <p className="mt-5 whitespace-pre-line text-sm">{s.observations}</p>}
-      <PiedImpression identite={identite} />
     </>
   );
 }

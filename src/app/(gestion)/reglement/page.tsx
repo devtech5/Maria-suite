@@ -10,8 +10,6 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { LIBELLE_ETAT, dateLongue, etatVersion, versionAVenir, versionEnVigueur } from "@/modules/reglement/regles";
 import { acceptationDe, aujourdhuiPour, versionDe, versionsDe } from "@/modules/reglement/requetes";
-import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
-import { identiteEntreprise } from "@/lib/identite";
 
 export const metadata: Metadata = { title: "Règlement intérieur" };
 
@@ -55,11 +53,9 @@ export default async function PageReglement({ searchParams }: PageProps<"/reglem
   ]);
   if (!version) return null;
   const etat = etatVersion(choisie, publiees, aujourdhui);
-  const identite = await identiteEntreprise(session.organizationId);
 
   return (
     <>
-      <EnTeteImpression identite={identite} />
       <EnTetePage
         titre="Règlement intérieur"
         sousTitre={accepteLe ? `Vous avez accepté cette version le ${HORODATAGE.format(accepteLe)}` : "Vous n'avez pas encore accepté cette version"}
@@ -103,7 +99,6 @@ export default async function PageReglement({ searchParams }: PageProps<"/reglem
           </ul>
         </section>
       )}
-      <PiedImpression identite={identite} />
     </>
   );
 }
