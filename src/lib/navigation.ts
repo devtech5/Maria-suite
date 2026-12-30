@@ -216,6 +216,7 @@ export const GROUPES_MODULES: GroupeModules[] = [
       // La vue d'ensemble de la PDG et de ses associés ; le bilan comptable (actif, passif) reste dans Comptabilité › États financiers.
       { href: "/bilan", racine: "/bilan", icone: "bilan", libelle: "Bilan", description: "L'entreprise d'un seul regard : chantiers, finances, clients, équipe et pôles, comparés au point précédent.", droit: "bilan.consulter" },
       { href: "/entreprise", racine: "/entreprise", icone: "entreprise", libelle: "Entreprise", description: "Identité, numérotation et sécurité.", droit: "organisation.parametres.gerer" },
+      { href: "/consultants", racine: "/consultants", icone: "prestataires", libelle: "Consultants", description: "Cabinet comptable, QHSE, juridique : contrats, missions, rapports et recommandations à appliquer.", droit: "consultants.consulter" },
       { href: "/marches", racine: "/marches", icone: "marches", libelle: "Marchés et conventions", description: "Appels d'offres, consultations et conventions.", droit: "marches.consulter" },
       { href: "/contrats", racine: "/contrats", icone: "documents", libelle: "Contrats", description: "Contrats des collaborateurs et des fournisseurs, échéances en tête.", droit: "personnes.consulter" },
       { href: "/membres", racine: "/membres", icone: "utilisateurs", libelle: "Utilisateurs", description: "Comptes, rôles et accès.", droit: "organisation.membre.gerer" },

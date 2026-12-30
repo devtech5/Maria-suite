@@ -397,6 +397,20 @@ export const DROITS = [
     description: "Régler une prestation réalisée depuis la trésorerie, retenue à la source comprise.",
   },
 
+  // --------------------------------------------------------- consultants
+  {
+    cle: "consultants.consulter",
+    moduleKey: "consultants",
+    libelle: "Consulter les cabinets consultants",
+    description: "Voir les cabinets qui suivent l'entreprise, leurs missions, leurs rapports et leurs recommandations. Ni les contrats, ni les honoraires.",
+  },
+  {
+    cle: "consultants.gerer",
+    moduleKey: "consultants",
+    libelle: "Gérer les cabinets consultants",
+    description: "Inscrire un cabinet, tenir son contrat et ses honoraires, lui confier une mission, déposer ses rapports, distribuer ses recommandations.",
+  },
+
   // -------------------------------------------------------------- marchés
   {
     cle: "marches.consulter",
@@ -1606,6 +1620,9 @@ const FINANCE_COMPTABLE = [
   "perdiem.gerer",
   "budgets.comptabilite.valider",
   "missions.ordre.regler",
+  // Le cabinet comptable est son interlocuteur.
+  "consultants.consulter",
+  "consultants.gerer",
 ] as const satisfies readonly Droit[];
 
 /** Chacun tient sa liste de tâches ; attribuer aux autres reste à l'encadrement. */

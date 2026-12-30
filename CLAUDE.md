@@ -1132,6 +1132,20 @@ le droit `.valider` et un pouvoir de dépense, sans code.
 - Au planning, l'ordre validé donne « En mission » ; ses perdiems en sont
   exclus pour ne pas compter le déplacement deux fois.
 
+## Cabinets consultants
+
+`src/modules/consultants/` (règles pures dans `regles.ts`). Un cabinet suit
+l'entreprise sous contrat ; un prestataire vient pour une prestation. La fiche
+(`cabinets_consultants`) s'adosse à un tiers fournisseur : coordonnées et
+contacts y restent, ses factures passent par Achats. Missions `MC-AAAA-NNNNN`,
+rencontres, pièces et recommandations pointent vers le cabinet.
+`consultants.consulter` ne voit ni honoraires ni contrats, retirés dès
+`requetes.ts` ; `consultants.gerer` tient tout. Le responsable d'une
+recommandation la voit et y répond sans aucun droit sur le module. Les pièces
+ne vont pas dans Documents, que d'autres comptes lisent. Rappels :
+`rappelePour` garde la date annoncée, la repousser relance le rappel. Le
+cabinet n'a pas de compte dans l'application.
+
 ## Contacts : l'annuaire interne
 
 `src/modules/contacts/` (règles pures dans `regles.ts`). Tables
@@ -1397,8 +1411,19 @@ la différence de deux cumuls arrondis, la somme retombe donc sur la base.
 `passerDotationsDans` écrit une OD par exercice terminé (origine
 `amortissement`, pièce `AMO-AAAA`), refusée après l'impôt constaté ou la
 clôture ; une dotation passée fige le plan, sauf une sortie postérieure.
-Comptes et durées par catégorie dans `amortissements-regles.ts`. L'écriture de
-cession (81/82) reste manuelle.
+Comptes et durées par catégorie dans `amortissements-regles.ts`.
+
+**Vente et sortie** (`cessions-regles.ts` pur, `cessions.ts`, table
+`cessions_immobilisation`, numéro `CES-AAAA-NNNNN`, origine `cession`) : le
+plan s'arrête au jour dit, l'actif passe « Cédé », une OD solde brut et usure
+(le reste en 811/812), une autre constate le prix (485 contre 821/822, taxe en
+4431), l'encaissement solde 485 en une fois. La dotation de l'année de sortie
+passe avec les autres en fin d'exercice ; les années d'avant doivent être
+passées. Une sortie ne se modifie pas : elle s'annule (motif), ses écritures
+sont contrepassées à leur date. Le prix conseillé n'est PAS une règle fiscale
+(`prixPlancherBien`, `prixEtatMoyen`, `prixEtatMauvais` dans les règles) : ne
+pas le présenter comme telle. La taxe sur la vente se choisit à chaque fois :
+le régime ivoirien des biens d'occasion n'a pas été vérifié.
 
 ## Programme comptable et échéances
 

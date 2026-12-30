@@ -680,6 +680,34 @@ export const CHAPITRES_GESTION: Chapitre[] = [
     ],
   },
   {
+    cle: "consultants",
+    titre: "Consultants",
+    entree: "/consultants",
+    resume: "Cabinet comptable, QHSE, juridique : contrat, missions, rapports et recommandations.",
+    sections: [
+      {
+        ancre: "cabinets",
+        titre: "Suivre un cabinet",
+        chemin: "/consultants",
+        texte: [
+          "Un cabinet consultant suit l'entreprise dans la durée, sous contrat : cabinet comptable, QHSE, juridique. Le prestataire, lui, vient pour une prestation puis se fait payer. S'il est déjà fournisseur, choisissez-le dans la liste : sa fiche est reprise.",
+          "Sa fiche réunit le contrat, les missions, les rapports déposés, les visites et les recommandations. « Imprimer le suivi » sort le tout sur papier à en-tête, sans les honoraires.",
+          "La cloche prévient avant la fin du contrat, et quand une mission ou une recommandation est en retard. Ses factures se saisissent dans Achats.",
+        ],
+        etapes: ["« Ajouter un cabinet » : nom, domaine, fin du contrat.", "« Confier une mission », avec son échéance.", "« Déposer un rapport » à sa réception."],
+      },
+      {
+        ancre: "recommandations",
+        titre: "Appliquer les recommandations",
+        chemin: "/consultants/recommandations",
+        texte: [
+          "Chaque recommandation se confie à une personne, avec une date. Elle est prévenue, et déclare « Appliquée » en disant ce qui a été fait. Seul qui gère les cabinets peut l'écarter, avec un motif.",
+        ],
+      },
+    ],
+    quiz: [],
+  },
+  {
     cle: "prestataires",
     titre: "Prestataires",
     entree: "/prestataires",
@@ -816,7 +844,8 @@ export const CHAPITRES_GESTION: Chapitre[] = [
           "Un équipement qui sert plusieurs années ne se compte pas en charge d'un coup : son usure se répartit sur sa durée. Chaque actif de l'entreprise reçoit ici un plan : catégorie, valeur, date de mise en service et durée. La durée proposée suit l'usage ; le comptable la confirme. Les annuités s'affichent pendant la saisie.",
           "L'amortissement est linéaire, au prorata du temps la première année. Un bien déjà amorti dans une autre comptabilité se reprend avec le premier exercice tenu ici et les amortissements déjà pratiqués.",
           "Une fois l'exercice terminé, « Passer les dotations » écrit une seule opération diverse au 31 décembre. Elle se passe avant de constater l'impôt et de clôturer, et s'annule tant que l'exercice reste ouvert.",
-          "Un avertissement compare les plans aux comptes d'immobilisation : un achat passé en charge se corrige avant de l'amortir. La vente ou la mise au rebut arrête l'amortissement ; son écriture de sortie se passe à part.",
+          "Un avertissement compare les plans aux comptes d'immobilisation : un achat passé en charge se corrige avant de l'amortir. La vente ou la mise au rebut arrête l'amortissement.",
+          "« Vendre ou sortir » compare le prix de vente à la valeur restante : au-dessus, un gain ; en dessous, une perte. Les écritures se passent seules, encaissement compris. Le prix conseillé est une aide : la valeur restante, jamais sous 10 % du prix d'achat, réduite si le bien est en état moyen ou mauvais. Ces parts se règlent dans Entreprise › Règles, et le prix de vente reste libre.",
         ],
         etapes: ["Établir le plan de chaque équipement.", "En fin d'exercice, vérifier l'écart avec la comptabilité.", "Passer les dotations, puis constater l'impôt et clôturer."],
       },
