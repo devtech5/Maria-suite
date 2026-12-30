@@ -9,7 +9,7 @@ import { compterMontants } from "@/lib/reglages-devise";
 
 import { FormulairePays } from "./formulaire";
 
-export const metadata: Metadata = { title: "Pays et monnaie" };
+export const metadata: Metadata = { title: "Pays et langue" };
 
 /** Pays, devise, fuseau et taux proposé, avec ce que l'application y couvre. */
 export default async function PagePays() {
@@ -18,9 +18,9 @@ export default async function PagePays() {
   const r = reglages();
   return (
     <>
-      <EnTetePage titre="Pays et monnaie" sousTitre="La monnaie, la taxe, l'heure et les identifiants légaux suivent le pays de l'entreprise" />
+      <EnTetePage titre="Pays et langue" sousTitre="La langue, la monnaie, la taxe, l'heure et les identifiants légaux suivent le pays de l'entreprise" />
       <FormulairePays
-        initial={{ pays: r.pays, devise: r.devise, fuseau: r.fuseau, tauxTva: String(r.tauxTva / 100).replace(".", ",") }}
+        initial={{ pays: r.pays, devise: r.devise, fuseau: r.fuseau, langue: r.langue, tauxTva: String(r.tauxTva / 100).replace(".", ",") }}
         deviseFigee={(await compterMontants(session.organizationId)) > 0}
         fuseaux={Intl.supportedValuesOf("timeZone")}
       />

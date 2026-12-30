@@ -17,6 +17,9 @@ export const decimalesDevise = (): number => exponentOf(reglages().devise);
 
 /** Des points de milliers bien placés : « 1.250.000 ». « 10.5 » n'en est pas, et ne devient pas 105. */
 const GROUPES = /^\d{1,3}(\.\d{3})+$/;
+/** En anglais, les milliers se séparent par des virgules : « 12,500 » y vaut douze mille cinq cents. */
+const GROUPES_ANGLAIS = /^\d{1,3}(,\d{3})+$/;
+const enAnglais = () => reglages().langue === "en";
 
 /** Une unité affichée, dans l'unité gardée : 1 pour le franc CFA, 100 pour l'euro. */
 export const uniteDevise = (): number => 10 ** decimalesDevise();
@@ -30,9 +33,13 @@ export const uniteDevise = (): number => 10 ** decimalesDevise();
  * texte donne `NaN`, que le serveur refuse avec un message lisible.
  */
 export function montantSaisi(texte: string): number | null {
-  const brut = texte.replace(/\s/g, "");
+  let brut = texte.replace(/\s/g, "");
   if (brut === "") return null;
   const n = decimalesDevise();
+  if (enAnglais()) {
+    const [tete, ...reste] = brut.split(".");
+    if (reste.length <= 1 && GROUPES_ANGLAIS.test(tete)) brut = [tete.replace(/,/g, ""), ...reste].join(".");
+  }
   if (n === 0) {
     // « 12 500,00 » : des zéros après la virgule ne disent rien de plus.
     const entier = brut.replace(/,0+$/, "");
@@ -42,7 +49,8 @@ export function montantSaisi(texte: string): number | null {
   if (!m) return Number.NaN;
   const [, tete, decimales = ""] = m;
   // Ce qui reste devant : des chiffres nus, ou des milliers bien groupés.
-  if (!/^\d+$/.test(tete) && !GROUPES.test(tete) && !(decimales !== "" && /^\d{1,3}(,\d{3})+$/.test(tete)) && !(tete === "" && decimales !== "")) return Number.NaN;
+  // En anglais, « 1.250 » ne se lit ni 1 250 ni 1,25 sans deviner : il se refuse.
+  if (!/^\d+$/.test(tete) && (enAnglais() || !GROUPES.test(tete)) && !(decimales !== "" && /^\d{1,3}(,\d{3})+$/.test(tete)) && !(tete === "" && decimales !== "")) return Number.NaN;
   return borne(Number(`${tete.replace(/[.,]/g, "") || "0"}${decimales.padEnd(n, "0")}`));
 }
 
@@ -71,7 +79,7 @@ export function montantEnSaisie(montant: number | null | undefined): string {
   const chiffres = String(Math.abs(montant)).padStart(n + 1, "0");
   const entier = chiffres.slice(0, -n);
   const decimales = chiffres.slice(-n);
-  return `${montant < 0 ? "-" : ""}${entier}${/^0+$/.test(decimales) ? "" : `,${decimales}`}`;
+  return `${montant < 0 ? "-" : ""}${entier}${/^0+$/.test(decimales) ? "" : `${enAnglais() ? "." : ","}${decimales}`}`;
 }
 
 /** Clavier du téléphone : chiffres seuls en francs, avec la virgule quand la devise a des centimes. */
@@ -79,3 +87,13 @@ export const clavierMontant = (): "numeric" | "decimal" => (decimalesDevise() ==
 
 /** Montant pour un tableur : un nombre en unités de la devise, 125050 donne 1250.5. */
 export const enUnites = (montant: number): number => montant / uniteDevise();
+
+/**
+ * Une quantité tapée, avec un point pour décimale : « 12,5 » donne « 12.5 ».
+ *
+ * En anglais, « 12,500 » vaut douze mille cinq cents et non douze et demi :
+ * ses virgules de milliers s'enlèvent. À passer avant toute lecture d'une
+ * quantité, sinon la même saisie changerait de valeur d'un facteur mille.
+ */
+export const decimaleEnPoint = (texte: string): string =>
+  enAnglais() && /^[-−]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(texte.trim()) ? texte.replace(/,/g, "") : texte.replace(",", ".");

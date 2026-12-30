@@ -18,6 +18,7 @@
  * tant qu'un responsable ne les a pas attestés, comme le barème de paie. Les
  * grandeurs physiques (poids du fer, formule de Blondel) ne se règlent pas.
  */
+import { decimaleEnPoint } from "@/lib/saisie-montant";
 
 // ------------------------------------------------------------- arithmétique
 
@@ -61,7 +62,7 @@ const n = (b: bigint): number => Number(b);
  *   lireDecimal("2,5", 2)  -> 250      (pour cent en centièmes)
  */
 export function lireDecimal(texte: string, decimales: number): number | null {
-  const t = texte.trim().replace(/\s/g, "").replace(",", ".");
+  const t = decimaleEnPoint(texte.trim().replace(/\s/g, ""));
   const m = /^(\d{1,9})(?:\.(\d*))?$/.exec(t);
   if (!m) return null;
   const fraction = m[2] ?? "";

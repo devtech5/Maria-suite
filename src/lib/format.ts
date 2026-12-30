@@ -1,15 +1,19 @@
 import { exponentOf } from "./money";
-import { reglages } from "./reglages";
+import { localeNombres, reglages } from "./reglages";
 
-const nombre = new Intl.NumberFormat("fr-FR");
-const aDecimales = new Map<number, Intl.NumberFormat>();
+const formats = new Map<string, Intl.NumberFormat>();
 
-/** Le format des montants d'une devise à centimes : « 1 250,50 », zéros compris. */
-function formatADecimales(n: number): Intl.NumberFormat {
-  let f = aDecimales.get(n);
-  if (!f) aDecimales.set(n, (f = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: n, maximumFractionDigits: n })));
+/** Les formats se gardent par langue : les fabriquer à chaque montant coûterait plus que le calcul. */
+function format(min: number, max = min): Intl.NumberFormat {
+  const locale = localeNombres();
+  const cle = `${locale}${min}-${max}`;
+  let f = formats.get(cle);
+  if (!f) formats.set(cle, (f = new Intl.NumberFormat(locale, { minimumFractionDigits: min, maximumFractionDigits: max })));
   return f;
 }
+
+/** Un nombre ordinaire, écrit dans la langue de l'entreprise : « 1 250,5 » ou « 1,250.5 ». */
+export const fmtNombre = (v: number, decimales = 3): string => format(0, decimales).format(v);
 
 /**
  * Affichage compact d'un montant, sans devise : « 2 900 » en francs CFA,
@@ -23,7 +27,7 @@ function formatADecimales(n: number): Intl.NumberFormat {
  */
 export const fmt = (montant: number): string => {
   const n = exponentOf(reglages().devise);
-  return n === 0 ? nombre.format(montant) : formatADecimales(n).format(montant / 10 ** n);
+  return (n === 0 ? format(0, 3) : format(n)).format(montant / 10 ** n);
 };
 
 /**
@@ -36,15 +40,15 @@ export function fmtCompact(montant: number): string {
   if (absolu >= 1_000_000_000) return `${(unites / 1_000_000_000).toFixed(1).replace(".", ",")} Md`;
   if (absolu >= 1_000_000) return `${(unites / 1_000_000).toFixed(1).replace(".", ",")} M`;
   if (absolu >= 10_000) return `${Math.round(unites / 1000)} k`;
-  return nombre.format(Math.round(unites));
+  return format(0, 3).format(Math.round(unites));
 }
 
 /** Un nombre qui n'est pas un montant : effectif, quantité, kilomètres. */
-export const fmtEntier = (valeur: number) => nombre.format(valeur);
+export const fmtEntier = (valeur: number) => format(0, 3).format(valeur);
 
 /** Taux en écriture française : « 6,3 » et non « 6.3 ». */
 export const fmtTaux = (taux: number) =>
-  new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(taux);
+  format(0, 2).format(taux);
 
 /**
  * Taux stocké en points de base, rendu en pourcentage : 1800 → « 18 % ».

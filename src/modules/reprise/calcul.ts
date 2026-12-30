@@ -2,7 +2,7 @@ import type { Ecriture } from "@/lib/comptabilite/ecritures";
 import { ECHELLE_QUANTITE, type CodeUnite } from "@/lib/quantite";
 import { natureDepuisSaisie, type NatureTiers } from "@/modules/tiers/natures";
 import { tauxTvaDefaut } from "@/lib/reglages";
-import { montantSigneSaisi } from "@/lib/saisie-montant";
+import { decimaleEnPoint, montantSigneSaisi } from "@/lib/saisie-montant";
 
 /**
  * Reprise de l'existant : ce que l'entreprise apporte en arrivant sur Maria Suite.
@@ -97,7 +97,7 @@ export function lireMontant(saisie: string): number | null {
 
 /** « 2,5 » ou « 2.5 » → 2 500 millièmes. Trois décimales au plus. */
 export function lireQuantite(saisie: string): number | null {
-  const t = saisie.replace(/[\s  ]/g, "").replace(",", ".");
+  const t = decimaleEnPoint(saisie.replace(/[\s  ]/g, ""));
   if (!/^\d+(\.\d{1,3})?$/.test(t)) return null;
   const [entier, decimales = ""] = t.split(".");
   return Number(entier) * ECHELLE_QUANTITE + Number(decimales.padEnd(3, "0"));

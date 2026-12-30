@@ -1,4 +1,5 @@
 import { divideMoney } from "@/lib/money";
+import { decimaleEnPoint } from "@/lib/saisie-montant";
 
 /**
  * Enquêtes et satisfaction : la forme d'un questionnaire, la validation d'une
@@ -143,7 +144,7 @@ export function validerReponse(
         break;
       }
       case "nombre": {
-        const n = Number(String(brute).replace(/\s/g, "").replace(",", "."));
+        const n = Number(decimaleEnPoint(String(brute).replace(/\s/g, "")));
         if (!Number.isFinite(n) || Math.abs(n) > 1e12) return { erreur: `« ${q.libelle} » : un nombre.` };
         valeurs[q.cle] = n;
         break;

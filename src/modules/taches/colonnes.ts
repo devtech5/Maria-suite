@@ -13,6 +13,7 @@
  *   case      — « 1 » cochée, rien sinon ;
  *   lien      — une adresse http(s) complète.
  */
+import { fmtNombre } from "@/lib/format";
 
 export const TYPES_COLONNE = ["texte", "nombre", "date", "etiquette", "case", "lien"] as const;
 export type TypeColonne = (typeof TYPES_COLONNE)[number];
@@ -191,7 +192,7 @@ export function normaliserValeur(type: TypeColonne, saisie: string | null | unde
   }
 }
 
-const GROUPES = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
+const GROUPES = { format: (v: number) => fmtNombre(v, 0) };
 
 /** « 1 250 000 FCFA ». */
 export function nombreLisible(valeur: string | number, unite?: string): string {

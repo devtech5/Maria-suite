@@ -13,7 +13,7 @@ import { UNITES, versQuantite } from "@/lib/quantite";
 import { creerArticlePour } from "./creation";
 import { articles } from "./schema";
 import { estDoublon } from "@/lib/erreurs-pg";
-import { montantOuZero } from "@/lib/saisie-montant";
+import { decimaleEnPoint, montantOuZero } from "@/lib/saisie-montant";
 
 export interface EtatArticle {
   erreur?: string;
@@ -34,7 +34,7 @@ const montant = z
 const quantiteSaisie = z
   .string()
   .trim()
-  .transform((valeur) => Number(valeur.replace(/[\s ]/g, "").replace(",", ".")))
+  .transform((valeur) => Number(decimaleEnPoint(valeur.replace(/[\s ]/g, ""))))
   .pipe(z.number().min(0))
   .transform(versQuantite);
 

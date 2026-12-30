@@ -288,4 +288,7 @@ que la direction financière ne l'a pas revue.
    sur une facture de situation.
 5. Centimes (euro, dollar, dinar…) : **livrés**. Pas encore : ouvrages et prix
    de départ hors franc CFA.
-6. Langue anglaise ; plans comptables et paies des autres pays.
+6. Langue anglaise : **livrée** pour les menus, le tableau de bord, les ventes,
+   les achats, le stock, la trésorerie et les projets. Encore en français :
+   personnel, tâches, planning, documents, comptabilité, paie, guide, courriels.
+7. Plans comptables et paies des autres pays.

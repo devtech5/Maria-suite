@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { fmt } from "@/lib/format";
+import { fmt, fmtNombre } from "@/lib/format";
 import { symboleDevise } from "@/lib/reglages";
 import { enUnites, uniteDevise } from "@/lib/saisie-montant";
 
@@ -20,7 +20,7 @@ import { enUnites, uniteDevise } from "@/lib/saisie-montant";
 /** Ordre fixe des séries, validé pour les daltonismes sur fond clair. */
 export const COULEURS_SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2"] as const;
 
-const NOMBRE = new Intl.NumberFormat("fr-FR");
+const NOMBRE = { format: (v: number) => fmtNombre(v) };
 
 /**
  * Un graphique sans `unite` montre des montants, gardés dans la plus petite

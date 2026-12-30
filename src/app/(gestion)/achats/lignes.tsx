@@ -3,7 +3,7 @@
 import { CLASSE_CHAMP } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
 import { symboleCourt, tauxTvaTexte } from "@/lib/reglages";
-import { clavierMontant, montantEnSaisie, montantSaisi } from "@/lib/saisie-montant";
+import { decimaleEnPoint, clavierMontant, montantEnSaisie, montantSaisi } from "@/lib/saisie-montant";
 import { COMPTES_ACHAT, montantHt, totaux, type LigneAchat } from "@/modules/achats/calcul";
 import { nomTaxe } from "@/lib/pays";
 
@@ -31,7 +31,7 @@ export interface LigneEditee {
 }
 
 const nombre = (v: string) => {
-  const propre = v.replace(/[\s  ]/g, "").replace(",", ".");
+  const propre = decimaleEnPoint(v.replace(/[\s  ]/g, ""));
   const n = Number(propre);
   return propre !== "" && Number.isFinite(n) ? n : null;
 };

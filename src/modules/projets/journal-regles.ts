@@ -2,6 +2,8 @@
  * Règles pures du journal de chantier et du pointage arrivée/départ. Aucune
  * dépendance serveur : le navigateur les lit aussi, et les tests les couvrent.
  */
+import { fmtNombre } from "@/lib/format";
+import { decimaleEnPoint } from "@/lib/saisie-montant";
 
 export const METEOS = ["ensoleille", "nuageux", "pluie", "orage", "vent"] as const;
 export type Meteo = (typeof METEOS)[number];
@@ -80,7 +82,7 @@ export const MATERIELS_MAX = 40;
  * Rend `null` si la saisie n'est pas un nombre positif à trois décimales au plus.
  */
 export function lireQuantiteSaisie(saisie: string): number | null {
-  const brut = saisie.replace(/[\s  ]/g, "").replace(",", ".");
+  const brut = decimaleEnPoint(saisie.replace(/[\s  ]/g, ""));
   if (!/^\d+(\.\d{1,3})?$/.test(brut)) return null;
   const [entier, decimales = ""] = brut.split(".");
   const valeur = Number(entier) * 1000 + Number(decimales.padEnd(3, "0"));
@@ -89,10 +91,7 @@ export function lireQuantiteSaisie(saisie: string): number | null {
 
 /** Affiche des millièmes : 2500 → « 2,5 ». */
 export function afficherQuantite(milliemes: number): string {
-  const entier = Math.trunc(milliemes / 1000);
-  const reste = Math.abs(milliemes % 1000);
-  const dec = reste ? `,${String(reste).padStart(3, "0").replace(/0+$/, "")}` : "";
-  return `${new Intl.NumberFormat("fr-FR").format(entier)}${dec}`;
+  return fmtNombre(milliemes / 1000);
 }
 
 /**

@@ -1785,7 +1785,31 @@ ce que MARIA GROUP utilise depuis l'origine.
   départ des ouvrages sont en francs CFA et ne se proposent que là
   (`prixDepartDisponibles`).
 - **Installer un client** : `ENTREPRISE_NOM`, `ENTREPRISE_PAYS`,
-  `ENTREPRISE_DOMAINES`, `MARIA_ADMIN_EMAIL`, `MARIA_ADMIN_MOT_DE_PASSE`.
+  `ENTREPRISE_DOMAINES`, `ENTREPRISE_LANGUE` (`fr` ou `en`),
+  `MARIA_ADMIN_EMAIL`, `MARIA_ADMIN_MOT_DE_PASSE`.
+
+## Langue des écrans
+
+Une langue par installation (`organizations.langue`), français par défaut. On
+écrit toujours le code et les textes EN FRANÇAIS : le texte français est la clé
+du dictionnaire (`src/langue/en/*.json`), et rien ne s'importe dans l'écran.
+
+- **Où ça traduit** : la fabrique JSX (`jsxImportSource: "@/langue"`) passe les
+  textes au dictionnaire quand ils entrent dans une balise, un fragment ou un
+  `Link`. En français elle ne touche à rien. Un texte absent reste en français.
+- **`{}` tient une valeur.** `"Facture {} émise"` ; `{1}`, `{2}` changent
+  l'ordre ou laissent tomber le « s » d'un pluriel. `tests/langue.test.ts`
+  refuse une valeur perdue.
+- **Nouveau texte, nouvelle ligne** : `pnpm textes` compte ce qui manque par
+  dossier, `pnpm textes src/app/…` en donne la liste.
+- **Ce que les gens écrivent ne se traduit pas**, sauf si une saisie est mot
+  pour mot un texte connu (« Travaux ») : poser alors `translate="no"` sur la
+  balise.
+- **Nombres** : `fmtNombre` pour écrire, `decimaleEnPoint` avant de lire une
+  quantité, jamais `replace(",", ".")` : en anglais « 12,500 » vaut douze mille
+  cinq cents.
+- Hors des balises (courriels, notifications du téléphone, tableurs exportés),
+  rien ne traduit : appeler `traduire(...)`.
 
 ## Facture normalisée (FNE)
 

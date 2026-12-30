@@ -7,7 +7,7 @@ import { confirmer, saisir } from "@/components/ui/dialogues";
 import { Fenetre } from "@/components/ui/fenetre";
 import { FormulaireRepliable, Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP, Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
-import { fmt } from "@/lib/format";
+import { fmt, fmtNombre } from "@/lib/format";
 import { symboleCourt } from "@/lib/reglages";
 import { clavierMontant, montantEnSaisie, montantOuZero } from "@/lib/saisie-montant";
 import { annulerAvoirFournisseur, annulerFacture, enregistrerAvoirFournisseur, ouvrirJustificatifFacture, supprimerFacture } from "@/modules/achats/actions";
@@ -304,7 +304,7 @@ function SaisieAvoir({ f, aujourdhui }: { f: FactureVue; aujourdhui: string }) {
                   <span className="min-w-0 flex-1">
                     {l.designation}
                     <span className="chiffres block text-xs text-[var(--encre-faible)]">
-                      {fmt(possible)} {symboleCourt()} HT au plus · {nomTaxe()} {(l.tauxTva / 100).toLocaleString("fr-FR")} %
+                      {fmt(possible)} {symboleCourt()} HT au plus · {nomTaxe()} {fmtNombre(l.tauxTva / 100)} %
                     </span>
                   </span>
                   <span className="w-36">
@@ -375,13 +375,13 @@ function FicheFacture({ f, annulerAvoir }: { f: FactureVue; annulerAvoir?: (a: F
             <tr key={i}>
               <Td>{l.designation}</Td>
               <Td aligne="droite" chiffres>
-                {(l.quantite / 1000).toLocaleString("fr-FR")}
+                {fmtNombre(l.quantite / 1000)}
               </Td>
               <Td aligne="droite" chiffres>
                 {fmt(l.prixUnitaireHt)}
               </Td>
               <Td aligne="droite" chiffres>
-                {(l.tauxTva / 100).toLocaleString("fr-FR")} %
+                {fmtNombre(l.tauxTva / 100)} %
               </Td>
               <Td>
                 <span className="chiffres">{l.compteAchat}</span> <span className="text-xs text-[var(--encre-faible)]">{libelleCompteAchat(l.compteAchat)}</span>

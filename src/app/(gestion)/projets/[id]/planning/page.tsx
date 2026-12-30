@@ -12,7 +12,7 @@ import { versAffichage } from "@/components/projets/planificateur/modele";
 import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { CarteIndicateur, EnTetePage, EtatVide, Tableau, Td, Th } from "@/components/ui/primitives";
 import { db } from "@/db";
-import { fmtDateIso } from "@/lib/format";
+import { fmtDateIso, fmtNombre } from "@/lib/format";
 import { identiteEntreprise } from "@/lib/identite";
 import { dqeDe } from "@/modules/projets/dqe";
 import { aujourdhuiDe, planningDe, type PlanningProjet } from "@/modules/projets/planificateur";
@@ -222,7 +222,7 @@ function VueCharge({ planning }: { planning: PlanningProjet }) {
   const toutes = [...new Set(charges.flatMap((c) => [...c.semaines.keys()]))].sort();
   const aVenir = toutes.filter((s) => s >= lundi);
   const semaines = (aVenir.length ? aVenir : toutes).slice(0, SEMAINES_MAX);
-  const jours = (centiemes: number) => (centiemes / 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+  const jours = (centiemes: number) => fmtNombre(centiemes / 100, 1);
   return (
     <>
       <Tableau>
