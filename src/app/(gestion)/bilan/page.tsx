@@ -44,7 +44,7 @@ export default async function PageBilan({ searchParams }: PageProps<"/bilan">) {
   const souligne = "font-semibold underline";
 
   return (
-    <div className="-m-4 min-h-full space-y-4 bg-[var(--surface-creuse)] p-4 lg:-mx-8 lg:-my-6 lg:px-8 lg:py-6">
+    <div className="-m-4 min-h-full space-y-4 bg-[var(--surface-creuse)] p-4 lg:-mx-8 lg:-my-6 lg:px-8 lg:py-6 print:m-0 print:min-h-0 print:bg-transparent print:p-0">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Bilan général de l&apos;entreprise</h1>

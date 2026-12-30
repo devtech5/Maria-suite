@@ -2,10 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
 import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { EnTetePage, Pastille } from "@/components/ui/primitives";
-import { identiteEntreprise } from "@/lib/identite";
 import { accesPlanning } from "@/modules/planning/acces";
 import { titreJour } from "@/modules/planning/affichage";
 import { minutesEnHeure } from "@/modules/planning/calcul";
@@ -28,7 +26,7 @@ export default async function PagePlanningDepartement({ params }: PageProps<"/pl
   const { planning: p, noms } = lu;
   const statut = p.statut as StatutPlanningDepartement;
   const { modifier, gestes } = gestesDepartement({ ...p, statut }, departemental);
-  const [projets, membres, identite, attaches] = await Promise.all([projetsLances(org), modifier ? membresPlanning(org) : Promise.resolve([]), identiteEntreprise(org), nomsProjets(org, p.projetIds)]);
+  const [projets, membres, attaches] = await Promise.all([projetsLances(org), modifier ? membresPlanning(org) : Promise.resolve([]), nomsProjets(org, p.projetIds)]);
   const nomProjet = (projetId: string) => attaches.get(projetId) ?? "Projet retiré";
   const nom = (userId: string | null) => (userId ? (noms.get(userId) ?? "Compte supprimé") : null);
   const lignes = p.lignes.map((l) => ({
@@ -44,7 +42,6 @@ export default async function PagePlanningDepartement({ params }: PageProps<"/pl
 
   return (
     <>
-      <EnTeteImpression identite={identite} />
       <EnTetePage
         titre={p.titre}
         sousTitre={[p.departement, p.numero, `${titreJour(p.debut)} au ${titreJour(p.fin)}`].filter(Boolean).join(" · ")}
@@ -88,7 +85,6 @@ export default async function PagePlanningDepartement({ params }: PageProps<"/pl
       ) : (
         <LignesPlanning lignes={lignes.map((l) => ({ ...l, titreJour: titreJour(l.jour), projet: nomProjet(l.projetId), qui: nom(l.userId || null) ?? "À désigner" }))} />
       )}
-      <PiedImpression identite={identite} />
     </>
   );
 }

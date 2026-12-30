@@ -9,8 +9,6 @@ import { peut } from "@/lib/droits/garde";
 import { accesCalculs } from "@/modules/calculs/acces";
 import { articlesPourCalculs, correspondancesDe, fournisseursPourCalculs, noteDe } from "@/modules/calculs/donnees";
 import { TYPES_NOTE, lignesResultat, resumeSaisie } from "@/modules/calculs/notes";
-import { EnTeteImpression, PiedImpression } from "@/components/impression/impression-ecran";
-import { identiteEntreprise } from "@/lib/identite";
 import { fuseauEntreprise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Note de calcul" };
@@ -35,11 +33,9 @@ export default async function PageNote({ params }: PageProps<"/calculs/notes/[id
   const lignes = lignesResultat(calcul, reglages);
   const date = note.createdAt.toLocaleDateString("fr-FR", { timeZone: fuseauEntreprise(), day: "numeric", month: "long", year: "numeric" });
 
-  const identite = await identiteEntreprise(a.session.organizationId);
 
   return (
     <>
-      <EnTeteImpression identite={identite} />
       <EnTetePage
         titre={`${note.numero} — ${note.libelle}`}
         sousTitre={`${TYPES_NOTE[calcul.type]} · projet ${d.projet.code} — ${d.projet.nom} · ${date}${d.auteur ? ` · ${d.auteur}` : ""}`}
@@ -108,7 +104,6 @@ export default async function PageNote({ params }: PageProps<"/calculs/notes/[id
           )}
         </section>
       </div>
-      <PiedImpression identite={identite} />
     </>
   );
 }

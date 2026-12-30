@@ -9,7 +9,7 @@ import { droitsActifs } from "@/lib/droits/garde";
 import { fmtEntier } from "@/lib/format";
 import { correspond, lireFiltresListe } from "@/lib/recherche";
 import { NATURES_CONGE, formatJours, heureLocale, jourLocal, jourSemaine, retardMinutes } from "@/modules/presences/calcul";
-import { reglagesDe, salarieDuCompte } from "@/modules/presences/creation";
+import { feriesEntre, reglagesDe, salarieDuCompte } from "@/modules/presences/creation";
 import { absencesAVenir, maPresence, presencesDuJour, salariesSur, soldesConges } from "@/modules/presences/requetes";
 
 export const metadata: Metadata = { title: "Présences" };
@@ -30,7 +30,10 @@ export default async function PagePresences({ searchParams }: PageProps<"/presen
   const heure = heureLocale(maintenant, r.fuseau);
   const equipe = droits.has("presences.consulter");
 
-  const [moi, salarie] = await Promise.all([maPresence(session.organizationId, session.userId, aujourdhui, r.fuseau), salarieDuCompte(session.organizationId, session.userId)]);
+  const [feries, moi, salarie] = await Promise.all([feriesEntre(session.organizationId, aujourdhui, aujourdhui), maPresence(session.organizationId, session.userId, aujourdhui, r.fuseau), salarieDuCompte(session.organizationId, session.userId)]);
+  const ferie = feries.get(aujourdhui);
+  // Personne n'est attendu un jour férié : qui vient n'est pas en retard.
+  const tolerance = ferie ? 24 * 60 : r.toleranceMinutes;
   const [monSolde] = salarie ? await soldesConges(session.organizationId, r, aujourdhui, [salarie.id]) : [];
   const [presents, salaries, absences] = equipe
     ? await Promise.all([presencesDuJour(session.organizationId, aujourdhui, r.fuseau), salariesSur(session.organizationId, aujourdhui, aujourdhui), absencesAVenir(session.organizationId, aujourdhui)])
@@ -38,16 +41,16 @@ export default async function PagePresences({ searchParams }: PageProps<"/presen
 
   const presentsIds = new Set(presents.map((p) => p.employeeId).filter(Boolean));
   const enConge = new Map(absences.filter((a) => a.debut <= aujourdhui && a.fin >= aujourdhui).map((a) => [a.employeeId, a]));
-  const travaille = r.joursTravailles.includes(jourSemaine(aujourdhui));
+  const travaille = !ferie && r.joursTravailles.includes(jourSemaine(aujourdhui));
   const attendus = travaille && heure > r.heureArrivee;
   const manquants = salaries.filter((s) => !presentsIds.has(s.id) && !enConge.has(s.id));
-  const retards = presents.filter((p) => retardMinutes(p.arrivee, r.heureArrivee, r.toleranceMinutes) > 0);
+  const retards = presents.filter((p) => retardMinutes(p.arrivee, r.heureArrivee, tolerance) > 0);
   // Les compteurs restent ceux de toute l'équipe ; seul le tableau « Qui est là » suit la recherche.
   const affiches = presents.filter((p) => correspond(filtres.q, [p.nom, p.poste, p.motif]));
 
   return (
     <>
-      <EnTetePage titre="Présences" sousTitre={`${fmtJour(aujourdhui)} · horaires ${r.heureArrivee} – ${r.heureDepart}`} />
+      <EnTetePage titre="Présences" sousTitre={`${fmtJour(aujourdhui)} · ${ferie ? `jour férié : ${ferie}` : `horaires ${r.heureArrivee} – ${r.heureDepart}`}`} />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-4 sm:col-span-2">
@@ -57,9 +60,9 @@ export default async function PagePresences({ searchParams }: PageProps<"/presen
               <div>
                 <p className="chiffres text-xl font-bold">
                   Arrivé à {moi.arrivee}
-                  {retardMinutes(moi.arrivee, r.heureArrivee, r.toleranceMinutes) > 0 && (
+                  {retardMinutes(moi.arrivee, r.heureArrivee, tolerance) > 0 && (
                     <span className="ml-2 align-middle">
-                      <Pastille ton="alerte">retard {retardMinutes(moi.arrivee, r.heureArrivee, r.toleranceMinutes)} min</Pastille>
+                      <Pastille ton="alerte">retard {retardMinutes(moi.arrivee, r.heureArrivee, tolerance)} min</Pastille>
                     </span>
                   )}
                 </p>
@@ -99,7 +102,7 @@ export default async function PagePresences({ searchParams }: PageProps<"/presen
             lignes={affiches}
             fuseau={r.fuseau}
             heureArrivee={r.heureArrivee}
-            tolerance={r.toleranceMinutes}
+            tolerance={tolerance}
             administrer={droits.has("presences.pointage.administrer")}
             vide={presents.length === 0 ? "Personne n'est encore pointé aujourd'hui." : "Aucun résultat : personne de pointé ne répond à cette recherche."}
           />
@@ -107,7 +110,7 @@ export default async function PagePresences({ searchParams }: PageProps<"/presen
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
             <section className="rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-4">
               <h2 className="text-sm font-semibold">{attendus ? "Non pointés" : "Pas encore arrivés"}</h2>
-              <p className="text-xs text-[var(--encre-faible)]">Collaborateurs en poste, ni pointés ni en congé aujourd&apos;hui{travaille ? "" : " (jour non travaillé)"}.</p>
+              <p className="text-xs text-[var(--encre-faible)]">Collaborateurs en poste, ni pointés ni en congé aujourd&apos;hui{ferie ? " (jour férié)" : travaille ? "" : " (jour non travaillé)"}.</p>
               <ul className="mt-2 divide-y divide-[var(--filet)] text-sm">
                 {manquants.map((s) => (
                   <li key={s.id} className="flex justify-between py-1.5">

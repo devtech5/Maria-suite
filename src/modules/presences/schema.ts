@@ -88,7 +88,45 @@ export const presences = pgTable(
   ],
 );
 
-/** Jours fériés de l'entreprise : proposés depuis le pays, complétés à la main. */
+/**
+ * Note de service qui déclare un jour férié et payé, décidée par la direction.
+ * Publiée, elle porte un numéro (NDS-AAAA-NNNNN) et ne se modifie plus : on
+ * l'annule, avec un motif. Règles dans `notes-regles.ts`.
+ */
+export const notesService = pgTable(
+  "notes_service",
+  {
+    id: primaryId(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    numero: text("numero"),
+    statut: text("statut").notNull().default("a_valider"),
+    du: date("du").notNull(),
+    au: date("au").notNull(),
+    /** Nom du jour au calendrier des fériés. */
+    libelle: text("libelle").notNull(),
+    objet: text("objet").notNull(),
+    corps: text("corps").notNull(),
+    prepareParUserId: uuid("prepare_par_user_id").notNull(),
+    publieeParUserId: uuid("publiee_par_user_id"),
+    publieeLe: timestamp("publiee_le", { withTimezone: true }),
+    annuleeLe: timestamp("annulee_le", { withTimezone: true }),
+    motifAnnulation: text("motif_annulation"),
+    ...timestamps,
+    ...rowVersion,
+  },
+  (t) => [
+    unique("notes_service_numero").on(t.organizationId, t.numero),
+    index("notes_service_periode").on(t.organizationId, t.du),
+    check("notes_service_dates", sql`${t.au} >= ${t.du}`),
+    check("notes_service_statut", sql`${t.statut} in ('a_valider', 'publiee', 'annulee')`),
+    check("notes_service_publiee", sql`${t.statut} = 'a_valider' or (${t.numero} is not null and ${t.publieeLe} is not null)`),
+    check("notes_service_annulee", sql`${t.statut} <> 'annulee' or ${t.motifAnnulation} is not null`),
+  ],
+);
+
+/** Jours fériés de l'entreprise : proposés depuis le pays, complétés à la main ou posés par une note de service. */
 export const joursFeries = pgTable(
   "jours_feries",
   {
@@ -98,6 +136,8 @@ export const joursFeries = pgTable(
       .references(() => organizations.id, { onDelete: "cascade" }),
     jour: date("jour").notNull(),
     libelle: text("libelle").notNull(),
+    /** La note de service qui l'a posé : l'annuler le retire. */
+    noteId: uuid("note_id").references(() => notesService.id, { onDelete: "set null" }),
     ...timestamps,
     ...rowVersion,
   },

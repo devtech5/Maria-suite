@@ -296,6 +296,24 @@ production, où le dossier vit sur un volume sauvegardé ; jamais sur un disque
 Après un arrêt brutal pendant une installation, Turbopack peut servir des
 404 sur toutes les routes : supprimer `.next/dev` et relancer.
 
+## Impressions : toujours sur papier à en-tête
+
+Demande du propriétaire (30 décembre 2026) : tout ce qui s'imprime porte le
+papier à en-tête, sans exception.
+
+- **Écran de gestion** : rien à faire. `PapierImpression`, posé une fois dans
+  `(gestion)/layout.tsx`, met l'en-tête et le pied sur chaque feuille, retire
+  boutons, recherches et filtres, et montre en entier un tableau qui défile
+  (règles `.papier-*` de `globals.css`). Ne pas remettre d'en-tête dans la page.
+  Ce qui reste à cacher prend `print:hidden` ; un tableau large se couche avec
+  `<style>{"@page { size: A4 landscape; }"}</style>`.
+- **Pièce A4** (`/imprimer/...`) : `FeuilleA4` avec `PapierEnTete` et
+  `PiedDocument`. `tests/papier-entete.test.ts` refuse une page sans en-tête,
+  sauf les cartes, badges et étiquettes, trop petits pour une feuille A4.
+- L'impression est toujours en clair, même en thème sombre.
+- **Siège** : `siegeSocial` (`src/lib/pied-document.ts`). La mention « Siège
+  social : … » l'emporte sur l'adresse, qui s'imprime alors « Bureau secondaire ».
+
 ## Déploiement sur VPS
 
 `DEPLOIEMENT.md` décrit la pile : `Dockerfile` (Next `output: "standalone"`),
@@ -823,6 +841,17 @@ Bons de caisse : « Annuler le décaissement » (`annulerDecaissementDans`, qui
 tient la caisse, approuve ou administre ; motif) contrepasse l'écriture, rend
 l'argent à la caisse et remet le bon à « approuvé » ; redécaissé, sa pièce
 prend le rang suivant (`BC-…-N`).
+
+**Jour férié par note de service** (`/presences/notes`, table
+`notes_service`, règles pures dans `notes-regles.ts`, base dans `notes.ts`) :
+la direction déclare fériée et payée une journée travaillée d'ordinaire. Qui
+tient les présences ou l'agenda de la direction prépare ; seul
+`budgets.direction.valider` publie et annule. Publier attribue
+`NDS-AAAA-NNNNN`, pose les jours dans `jours_feries` avec `note_id` et prévient
+tous les comptes, dans cet ordre. Registre, planning, congés et paie lisent
+`jours_feries` : rien d'autre à brancher. Annuler retire les seuls jours que la
+note a posés ; un tel jour ne se retire pas depuis les Réglages. Un congé déjà
+accordé garde son décompte. Un jour férié, personne n'est en retard.
 
 ## Planning commun, agenda de la Présidente, plannings de département
 
