@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { AccesRefuse } from "@/components/coque/acces-refuse";
 import { EnTetePage } from "@/components/ui/primitives";
@@ -18,9 +19,15 @@ export default async function PageApplication() {
   const r = reglages();
   return (
     <>
-      <EnTetePage titre="Application et accès" sousTitre="Le nom de l'application, les adresses qui peuvent se connecter et les matricules" />
+      <EnTetePage titre="Application et accès" sousTitre="Le nom de l'application, les adresses qui peuvent se connecter et les matricules"
+        actions={
+          <Link href="/entreprise/application/textes" className="inline-flex h-cible items-center rounded-lg border border-[var(--filet)] px-4 text-sm font-semibold hover:bg-[var(--surface-creuse)]">
+            Changer les intitulés
+          </Link>
+        }
+      />
       <FormulaireApplication
-        initial={{ application: r.application, nomCourt: r.nomCourt, direction: r.direction, prefixeMatricule: r.prefixeMatricule, domaines: r.domaines.join(", ") }}
+        initial={{ application: r.application, nomCourt: r.nomCourt, direction: r.direction, prefixeMatricule: r.prefixeMatricule, domaines: r.domaines.join(", "), mention: r.mention }}
         embleme={imageMarque("clair")}
         annee={new Date().getFullYear()}
       />

@@ -9,7 +9,7 @@ import { CarteIndicateur, EnTetePage, Pastille } from "@/components/ui/primitive
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { droitsActifs } from "@/lib/droits/garde";
 import { evaluationComplete } from "@/modules/taches/evaluations";
-import { PART_APPRECIATION, PART_TACHES, formatNote, libellePeriode } from "@/modules/taches/evaluations-regles";
+import { formatNote, libellePeriode } from "@/modules/taches/evaluations-regles";
 import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Évaluation" };
@@ -73,8 +73,8 @@ export default async function PageEvaluation({ params }: PageProps<"/taches/eval
       <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-5">
         <CarteIndicateur libelle="Réalisation" valeur={`${e.tauxRealisation} %`} ton={e.tauxRealisation >= 80 ? "valide" : e.tauxRealisation >= 50 ? "alerte" : "danger"} precision={`${e.tachesTerminees} terminée(s) sur ${e.tachesComptees}`} />
         <CarteIndicateur libelle="À temps" valeur={e.tauxPonctualite === null ? "–" : `${e.tauxPonctualite} %`} precision={`${e.tachesATemps} avant l'échéance`} />
-        <CarteIndicateur libelle="Note des tâches" valeur={formatNote(e.noteTaches)} unite="/ 20" precision={`${PART_TACHES} % de la note finale`} />
-        <CarteIndicateur libelle="Appréciation" valeur={formatNote(e.noteAppreciation)} unite="/ 20" precision={`${PART_APPRECIATION} % de la note finale`} />
+        <CarteIndicateur libelle="Note des tâches" valeur={formatNote(e.noteTaches)} unite="/ 20" precision={`${e.partTaches} % de la note finale`} />
+        <CarteIndicateur libelle="Appréciation" valeur={formatNote(e.noteAppreciation)} unite="/ 20" precision={`${100 - e.partTaches} % de la note finale`} />
         <CarteIndicateur libelle="Note finale" valeur={formatNote(e.noteFinale)} unite="/ 20" ton="marque" precision={<PastilleMention note={e.noteFinale} />} />
       </section>
 

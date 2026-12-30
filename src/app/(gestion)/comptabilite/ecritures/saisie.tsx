@@ -5,14 +5,15 @@ import { useActionState, useState } from "react";
 import {
   contrepartieDe,
   JOURNAUX,
-  TVA_TAUX_NORMAL,
+  tauxTaxeNormal,
   decomposerTTC,
   type CodeJournal,
 } from "@/lib/comptabilite/ecritures";
 import { fmt } from "@/lib/format";
 import { saisirEcriture, type EtatSaisie } from "@/modules/comptabilite/actions";
-import { nomApplication, symboleDevise } from "@/lib/reglages";
+import { nomApplication, symboleDevise, tauxTvaTexte } from "@/lib/reglages";
 import { clavierMontant, montantOuZero } from "@/lib/saisie-montant";
+import { nomTaxe } from "@/lib/pays";
 
 /** Comptes de charge et de produit les plus utilisés au quotidien. */
 const COMPTES_COURANTS = [
@@ -72,7 +73,7 @@ export function SaisieEcriture() {
   // contrepartie du journal prend l'autre sens, systématiquement.
   const estCharge = compte.sens === "charge";
   const { ht, tva } = avecTva
-    ? decomposerTTC(montant, TVA_TAUX_NORMAL)
+    ? decomposerTTC(montant, tauxTaxeNormal())
     : { ht: montant, tva: 0 };
 
   const compteTaxe = estCharge
@@ -231,7 +232,7 @@ export function SaisieEcriture() {
           />
           <span>
             <span className="block font-medium">
-              Le montant comprend la TVA à {TVA_TAUX_NORMAL} %
+              Le montant comprend la {nomTaxe()} à {tauxTvaTexte()} %
             </span>
             <span className="block text-xs text-[var(--encre-faible)]">
               Elle sera isolée sur son compte, le reste ira à la charge ou au produit.

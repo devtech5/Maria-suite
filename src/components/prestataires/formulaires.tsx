@@ -20,7 +20,7 @@ import { referentielEntreprise, referentielPays } from "@/lib/pays";
 import { LIBELLE_NATURE_TIERS, NATURES_TIERS_AFFICHAGE } from "@/modules/tiers/natures";
 import type { OrigineTiers } from "@/modules/tiers/origine";
 import { COMPTES_CHARGE, METIERS_COURANTS, UNITES_TARIF, type CompteCharge, type StatutPrestation } from "@/modules/prestataires/calcul";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleDevise, villeEntreprise } from "@/lib/reglages";
 import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 
 export interface ProfilAffiche {
@@ -151,7 +151,7 @@ export function FormulaireInscription({ paysEntreprise }: { paysEntreprise: stri
                   <input name="email" type="email" className={CLASSE_CHAMP} />
                 </Champ>
                 <Champ libelle="Ville">
-                  <input name="ville" placeholder={origine === "international" ? "Paris" : "Abidjan"} className={CLASSE_CHAMP} />
+                  <input name="ville" placeholder={origine === "international" ? "Paris" : villeEntreprise()} className={CLASSE_CHAMP} />
                 </Champ>
                 <Champ libelle={fiscal.identifiantFiscal}>
                   <input name="identifiantFiscal" className={`${CLASSE_CHAMP} chiffres`} />

@@ -93,7 +93,7 @@ describe("contrat de travail ivoirien", () => {
   it("refuse ce que le droit ou la fiche ne permettent pas", () => {
     const ok = { actif: true, modele: "cdd" as const, debut: "2026-01-01", fin: "2027-12-31", essaiMois: 1, dureeHebdo: 40, salaireBase: 100_000, signataireNom: "A", signataireQualite: "B", lieuTravail: "Abidjan", clausesParticulieres: null };
     expect(refusContrat(ok)).toBeNull();
-    expect(refusContrat({ ...ok, fin: "2028-01-02" })).toMatch(/deux ans/);
+    expect(refusContrat({ ...ok, fin: "2028-01-02" })).toMatch(/24 mois/);
     expect(refusContrat({ ...ok, fin: null })).toMatch(/date de fin/);
     expect(refusContrat({ ...ok, essaiMois: 4 })).toMatch(/0 à 3/);
     expect(refusContrat({ ...ok, salaireBase: 0 })).toMatch(/zéro/);

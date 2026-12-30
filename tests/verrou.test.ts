@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  DECONNEXION_INACTIVITE_MINUTES,
+  deconnexionInactiviteMinutes,
   DELAIS_VERROUILLAGE,
   DELAI_VERROUILLAGE_DEFAUT,
   MARGE_SERVEUR_MINUTES,
@@ -55,7 +55,7 @@ describe("verrouillage d'une session inactive", () => {
   it("le verrou tombe à quinze minutes par défaut, toujours avant la déconnexion", () => {
     expect(DELAI_VERROUILLAGE_DEFAUT).toBe(15);
     expect(delaiValide(DELAI_VERROUILLAGE_DEFAUT)).toBe(true);
-    for (const d of DELAIS_VERROUILLAGE) expect(d).toBeLessThan(DECONNEXION_INACTIVITE_MINUTES);
+    for (const d of DELAIS_VERROUILLAGE) expect(d).toBeLessThan(deconnexionInactiviteMinutes());
   });
 });
 
@@ -68,7 +68,7 @@ describe("déconnexion après inactivité", () => {
     });
 
   it("la session prend fin après trente minutes sans activité, marge du serveur comprise", () => {
-    expect(DECONNEXION_INACTIVITE_MINUTES).toBe(30);
+    expect(deconnexionInactiviteMinutes()).toBe(30);
     expect(echue(29)).toBe(false);
     expect(echue(30 + MARGE_SERVEUR_MINUTES)).toBe(false);
     expect(echue(30 + MARGE_SERVEUR_MINUTES + 0.1)).toBe(true);

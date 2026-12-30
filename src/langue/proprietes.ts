@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Fragment } from "react";
 
-import { chercher, enFrancais, traduire } from "./traduire";
+import { phraseAffichee, textesIntacts, traduire } from "./traduire";
 
 type Proprietes = Record<string, unknown> & { children?: unknown };
 
@@ -20,19 +20,19 @@ function traduireEnfants(enfants: unknown): unknown {
   const pleins = enfants.filter((e) => !estVide(e));
   if (pleins.length > 1 && pleins.every(estTexte)) {
     const phrase = pleins.join("");
-    const traduite = chercher(phrase.trim().replace(/[\s\u00a0\u202f]+/g, " "));
+    const traduite = phraseAffichee(phrase);
     if (traduite !== null) return [phrase.replace(phrase.trim(), () => traduite)];
   }
   return enfants.map((e) => (typeof e === "string" ? traduire(e) : e));
 }
 
 /**
- * Les propriétés d'un élément, dans la langue de l'entreprise. Seules les
+ * Les propriétés d'un élément, dans la langue et avec les intitulés de l'entreprise. Seules les
  * balises, les fragments et les liens de Next sont touchés : un texte passé à
  * un composant finit toujours dans une balise, et s'y traduit une seule fois.
  */
 export function proprietesTraduites(type: unknown, props: Proprietes): Proprietes {
-  if (enFrancais() || INTACTES.has(type) || (typeof type !== "string" && type !== Fragment && type !== Link) || props.translate === "no") return props;
+  if (textesIntacts() || INTACTES.has(type) || (typeof type !== "string" && type !== Fragment && type !== Link) || props.translate === "no") return props;
   const sortie: Proprietes = { ...props };
   if ("children" in props) {
     sortie.children = traduireEnfants(props.children);

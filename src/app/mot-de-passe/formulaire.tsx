@@ -3,7 +3,7 @@
 import { useActionState, useEffect } from "react";
 
 import { changerMotDePasse, type EtatMotDePasse } from "@/lib/auth/actions";
-import { LONGUEUR_MIN_MOT_DE_PASSE } from "@/lib/auth/identifiants";
+import { longueurMinMotDePasse } from "@/lib/auth/identifiants";
 
 import { CLASSE_SAISIE } from "../connexion/formulaire";
 import { ChampMotDePasse } from "@/components/ui/mot-de-passe";
@@ -53,11 +53,11 @@ export function FormulaireMotDePasse({ provisoire, email }: { provisoire: boolea
           name="nouveau"
           autoComplete="new-password"
           required
-          minLength={LONGUEUR_MIN_MOT_DE_PASSE}
+          minLength={longueurMinMotDePasse()}
           className={CLASSE_SAISIE}
         />
         <span className="mt-1.5 block text-xs text-[var(--encre-faible)]">
-          Au moins {LONGUEUR_MIN_MOT_DE_PASSE} caractères.
+          Au moins {longueurMinMotDePasse()} caractères.
         </span>
       </label>
 

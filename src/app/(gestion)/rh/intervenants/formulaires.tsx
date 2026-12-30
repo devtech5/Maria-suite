@@ -16,6 +16,7 @@ import { LIBELLE_MODE, type ModeRemuneration } from "@/modules/personnes/paie";
 import { Fenetre } from "@/components/ui/fenetre";
 import { symboleCourt } from "@/lib/reglages";
 import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
+import { exempleTelephone } from "@/lib/pays";
 
 export interface OptionIntervenant {
   id: string;
@@ -141,7 +142,7 @@ export function FormulaireIntervenant({ premier = false }: { premier?: boolean }
             <Champ libelle="Téléphone">
               <input
                 name="telephone"
-                placeholder="+225 07 00 00 00 00"
+                placeholder={exempleTelephone()}
                 className={`${CLASSE_CHAMP} chiffres`}
               />
             </Champ>

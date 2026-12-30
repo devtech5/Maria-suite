@@ -8,14 +8,14 @@ import { moduleOuvert } from "@/lib/modules/garde";
 import { notifier } from "@/modules/communication/notifications";
 import { aujourdhuiPour } from "@/modules/reglement/requetes";
 
-import { DELAI_RELANCE_DEVIS_JOURS, limiteRelanceDevis } from "./regles";
+import { delaiRelanceDevisJours, limiteRelanceDevis } from "./regles";
 
 /**
  * Rappels de la relation client, posés dans la cloche :
  * - un suivi planifié sur une fiche client, le jour venu, à son responsable ;
- * - un devis envoyé resté sans réponse `DELAI_RELANCE_DEVIS_JOURS` jours ouvrés, à
+ * - un devis envoyé resté sans réponse `delaiRelanceDevisJours` jours ouvrés, à
  *   son auteur et au commercial qui le porte — de nouveau tous les
- *   `DELAI_RELANCE_DEVIS_JOURS` jours ouvrés tant qu'il n'est ni relancé, ni accepté,
+ *   `delaiRelanceDevisJours` jours ouvrés tant qu'il n'est ni relancé, ni accepté,
  *   ni refusé.
  *
  * Chaque rappel se marque dans la même requête qui le choisit : deux
@@ -65,7 +65,7 @@ export async function rappelerPour(organizationId: string): Promise<number> {
     await notifier(organizationId, qui, {
       categorie: "crm",
       titre: `📄 Devis sans réponse : ${d.numero}`,
-      corps: `${d.client_nom} n'a ni accepté ni refusé depuis ${DELAI_RELANCE_DEVIS_JOURS} jours ouvrés : relancez-le.`,
+      corps: `${d.client_nom} n'a ni accepté ni refusé depuis ${delaiRelanceDevisJours()} jours ouvrés : relancez-le.`,
       lien: `/commercial/factures?q=${encodeURIComponent(d.numero)}`,
     });
     poses++;

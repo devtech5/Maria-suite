@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
 import { annulerContrat, genererContrat, marquerContratSigne, type EtatContrat } from "@/modules/personnes/actions-contrats";
-import { DUREE_LEGALE_HEBDO, LIBELLE_MODELE, MODELES_CONTRAT, type ModeleContrat } from "@/modules/personnes/contrats";
+import { dureeLegaleHebdo, LIBELLE_MODELE, MODELES_CONTRAT, type ModeleContrat } from "@/modules/personnes/contrats";
 import { reglages, symboleDevise } from "@/lib/reglages";
 
 export interface CollaborateurFormulaire {
@@ -109,7 +109,7 @@ export function FormulaireContrat({
           <input name="lieuTravail" required maxLength={200} defaultValue={ville} className={CLASSE_CHAMP} />
         </Champ>
         <Champ libelle="Heures par semaine *">
-          <input type="number" name="dureeHebdo" required min={1} max={60} defaultValue={DUREE_LEGALE_HEBDO} className={CLASSE_CHAMP} />
+          <input type="number" name="dureeHebdo" required min={1} max={60} defaultValue={dureeLegaleHebdo()} className={CLASSE_CHAMP} />
         </Champ>
         <Champ libelle="Signataire pour l'Employeur *">
           <input name="signataireNom" required maxLength={120} defaultValue={signataireNom} className={CLASSE_CHAMP} />

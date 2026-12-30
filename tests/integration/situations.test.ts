@@ -12,7 +12,7 @@ import {
   listerSituations,
   situationDe,
 } from "@/modules/projets/situations";
-import { CONDITIONS_DEFAUT } from "@/modules/projets/situations-regles";
+import { conditionsDefaut } from "@/modules/projets/situations-regles";
 import { creerTiersDans } from "@/modules/tiers/creation";
 
 import { ouvrirBaseDeTest, semerEntreprise } from "./base";
@@ -25,7 +25,7 @@ let user: string;
 let projet: string;
 let projetAnnule: string;
 
-const conditions = { montantMarcheHt: 120_000_000, ...CONDITIONS_DEFAUT, avanceDemarrage: 12_000_000 };
+const conditions = { montantMarcheHt: 120_000_000, ...conditionsDefaut(), avanceDemarrage: 12_000_000 };
 
 beforeAll(async () => {
   ({ db, fermer } = await ouvrirBaseDeTest());
@@ -49,7 +49,7 @@ describe("situations de travaux sur une vraie base", () => {
     const etat = await conditionsDe(org, projet);
     expect(etat.conditions).toBeNull();
     expect(etat.figees).toBe(false);
-    expect(etat.proposees).toEqual({ montantMarcheHt: 120_000_000, ...CONDITIONS_DEFAUT });
+    expect(etat.proposees).toEqual({ montantMarcheHt: 120_000_000, ...conditionsDefaut() });
   });
 
   it("refuse une situation sans conditions du marché", async () => {

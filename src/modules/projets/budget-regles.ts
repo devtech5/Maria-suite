@@ -12,12 +12,13 @@
  */
 
 import type { PosteChiffre } from "./dqe-regles";
+import { parametre } from "@/lib/parametres";
 
 const DIX_MILLE = BigInt(10_000);
 const DEUX = BigInt(2);
 
 /** Seuil, en points de base de consommation, où un poste passe « à surveiller ». */
-export const SEUIL_SURVEILLANCE_BP = 8_000;
+export const seuilSurveillanceBp = (): number => parametre("surveillanceBudgetProjet") * 100;
 
 export type EtatPoste = "sous_controle" | "a_surveiller" | "depassement" | "sans_budget";
 
@@ -80,7 +81,7 @@ export function etatPoste(engage: number, budget: number): EtatPoste {
   if (budget <= 0) return engage > 0 ? "depassement" : "sans_budget";
   const c = consommation(engage, budget)!;
   if (engage > budget) return "depassement";
-  if (c >= SEUIL_SURVEILLANCE_BP) return "a_surveiller";
+  if (c >= seuilSurveillanceBp()) return "a_surveiller";
   return "sous_controle";
 }
 

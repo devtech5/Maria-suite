@@ -14,7 +14,7 @@ import {
   DUREE_CONTRAT_MAX_MOIS,
   DUREES_CDD_MOIS,
   LIENS_URGENCE,
-  MOIS_ESSAI,
+  moisEssai,
   PAIEMENTS_SALAIRE,
   finEssai,
   libelleDuree,
@@ -23,6 +23,7 @@ import {
 } from "@/modules/personnes/calcul";
 import { domainePrincipal, domainesTexte, motifAdressePro, symboleDevise } from "@/lib/reglages";
 import { clavierMontant } from "@/lib/saisie-montant";
+import { exempleTelephone } from "@/lib/pays";
 
 const CONTRATS = [
   {
@@ -37,8 +38,12 @@ const CONTRATS = [
   },
   {
     valeur: "essai",
-    libelle: `Période d'essai (${String(MOIS_ESSAI).padStart(2, "0")} mois)`,
-    precision: `${MOIS_ESSAI} mois : la fin se calcule depuis la date d'embauche. Une décision à prendre avant elle.`,
+    get libelle() {
+      return `Période d'essai (${String(moisEssai()).padStart(2, "0")} mois)`;
+    },
+    get precision() {
+      return `${moisEssai()} mois : la fin se calcule depuis la date d'embauche. Une décision à prendre avant elle.`;
+    },
   },
   {
     valeur: "stage",
@@ -527,7 +532,7 @@ export function FormulaireSalarie({
 
             <Section titre="Contact">
               <Champ libelle="Téléphone personnel">
-                <input name="telephone" type="tel" maxLength={30} placeholder="+225 07 00 00 00 00" className={`${CLASSE_CHAMP} chiffres`} />
+                <input name="telephone" type="tel" maxLength={30} placeholder={exempleTelephone()} className={`${CLASSE_CHAMP} chiffres`} />
               </Champ>
               <Champ libelle="E-mail">
                 <input name="email" type="email" maxLength={120} className={CLASSE_CHAMP} />
@@ -557,7 +562,7 @@ export function FormulaireSalarie({
               <ChoixPostes postes={postes} ajout />
               <ChampService services={services} />
               <Champ libelle="Contact professionnel" precision="Le numéro utilisé pour l'entreprise ; visible de toute l'équipe.">
-                <input name="telephoneProfessionnel" type="tel" maxLength={30} placeholder="+225 05 00 00 00 00" className={`${CLASSE_CHAMP} chiffres`} />
+                <input name="telephoneProfessionnel" type="tel" maxLength={30} placeholder={exempleTelephone()} className={`${CLASSE_CHAMP} chiffres`} />
               </Champ>
               <Champ libelle="Adresse e-mail professionnelle" precision={`Se termine par ${domainesTexte()} ; visible de toute l'équipe dans l'annuaire.`}>
                 <input

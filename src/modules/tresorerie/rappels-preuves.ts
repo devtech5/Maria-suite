@@ -8,16 +8,17 @@ import { fmt } from "@/lib/format";
 import { moduleOuvert } from "@/lib/modules/garde";
 import { symboleCourt } from "@/lib/reglages";
 import { notifier } from "@/modules/communication/notifications";
+import { parametre } from "@/lib/parametres";
 
 /** Jours laissés au demandeur après le décaissement avant la première relance. */
-export const DELAI_PREUVE_JOURS = 2;
+export const delaiPreuveJours = (): number => parametre("preuveJours");
 /** Jours entre deux relances tant que la preuve manque. */
-export const RELANCE_PREUVE_JOURS = 3;
+export const relancePreuveJours = (): number => parametre("relancePreuveJours");
 
 /**
  * Relance, dans la cloche, le demandeur d'un bon décaissé depuis
- * `DELAI_PREUVE_JOURS` jours qui n'a ni justificatif ni facture ou reçu
- * déposé dans les Archives ; de nouveau tous les `RELANCE_PREUVE_JOURS`
+ * `delaiPreuveJours` jours qui n'a ni justificatif ni facture ou reçu
+ * déposé dans les Archives ; de nouveau tous les `relancePreuveJours`
  * jours tant que la preuve manque. La relance ne bloque rien : le
  * collaborateur peut toujours demander d'autres bons (choix de la direction).
  *
@@ -30,8 +31,8 @@ export async function relancerPreuvesPour(organizationId: string): Promise<numbe
     set preuve_rappelee_le = now()
     where b.organization_id = ${organizationId} and b.deleted_at is null
       and b.statut = 'decaisse' and b.justificatif_chemin is null
-      and b.decaisse_le < now() - make_interval(days => ${DELAI_PREUVE_JOURS})
-      and (b.preuve_rappelee_le is null or b.preuve_rappelee_le < now() - make_interval(days => ${RELANCE_PREUVE_JOURS}))
+      and b.decaisse_le < now() - make_interval(days => ${delaiPreuveJours()})
+      and (b.preuve_rappelee_le is null or b.preuve_rappelee_le < now() - make_interval(days => ${relancePreuveJours()}))
       and not exists (
         select 1 from archives p
         where p.organization_id = b.organization_id and p.bon_caisse_id = b.id

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP_COMPACT, Champ } from "@/components/ui/primitives";
 import { modifierDelaiVerrouillage } from "@/lib/identite-actions";
-import { DECONNEXION_INACTIVITE_MINUTES, DELAIS_VERROUILLAGE, VERROUILLAGE_AUTOMATIQUE } from "@/lib/auth/verrou";
+import { deconnexionInactiviteMinutes, DELAIS_VERROUILLAGE, VERROUILLAGE_AUTOMATIQUE } from "@/lib/auth/verrou";
 
 /** Délai d'inactivité avant que l'écran se verrouille, pour toute l'entreprise. */
 export function FormulaireSecurite({ delai }: { delai: number }) {
@@ -19,7 +19,7 @@ export function FormulaireSecurite({ delai }: { delai: number }) {
         <p className="mt-1 text-sm text-[var(--encre-douce)]">
           Le verrouillage automatique de l&apos;écran est désactivé : l&apos;écran ne se voile plus de lui-même
           après une période sans activité. Chacun peut toujours le verrouiller à la main avant de s&apos;éloigner.
-          Après {DECONNEXION_INACTIVITE_MINUTES} minutes sans activité, la session prend fin et il faut se reconnecter.
+          Après {deconnexionInactiviteMinutes()} minutes sans activité, la session prend fin et il faut se reconnecter.
         </p>
       </div>
     );
@@ -38,7 +38,7 @@ export function FormulaireSecurite({ delai }: { delai: number }) {
         <p className="mt-1 text-sm text-[var(--encre-douce)]">
           Sans souris, clavier ni toucher pendant ce délai, l&apos;écran se verrouille et ne
           s&apos;ouvre qu&apos;avec le mot de passe. Le travail en cours est conservé. Après{" "}
-          {DECONNEXION_INACTIVITE_MINUTES} minutes sans activité, la session prend fin et il faut
+          {deconnexionInactiviteMinutes()} minutes sans activité, la session prend fin et il faut
           se reconnecter. La caisse et la salle de réunion ne sont pas concernées tant
           qu&apos;elles restent affichées.
         </p>

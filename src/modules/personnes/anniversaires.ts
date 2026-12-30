@@ -9,9 +9,10 @@
  * bissextiles — le dernier jour de février, comme le compte la plupart des
  * administrations ; il ne saute ainsi jamais une année.
  */
+import { parametre } from "@/lib/parametres";
 
 /** La direction est prévenue jusqu'à une semaine avant, une fois. */
-export const RAPPEL_JOURS = 7;
+export const rappelJours = (): number => parametre("anniversaireJours");
 
 /** Fenêtre affichée à l'équipe : ce qui arrive dans le mois qui vient. */
 export const HORIZON_JOURS = 31;
@@ -142,6 +143,6 @@ export type NatureAnnonce = "rappel" | "jour";
 export function annonceDuJour(prochain: ProchainAnniversaire | null): NatureAnnonce | null {
   if (!prochain) return null;
   if (prochain.dans === 0) return "jour";
-  if (prochain.dans <= RAPPEL_JOURS) return "rappel";
+  if (prochain.dans <= rappelJours()) return "rappel";
   return null;
 }

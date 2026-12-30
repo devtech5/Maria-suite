@@ -18,7 +18,7 @@ import {
 import {
   GENRES_PERMISSION,
   MOTIFS_PERMISSION,
-  REGULARISATION_JOURS,
+  regularisationJours,
   TRAITEMENTS_PERMISSION,
   type GenrePermission,
   type GestesPermission,
@@ -205,7 +205,7 @@ export function FormulairePermission({ salaries, aujourdhui, debutMin }: { salar
       <p className="mt-2 text-xs text-[var(--encre-faible)]">
         {salaries
           ? "Accordée d'office. « Déduite des congés » retire ce temps du solde du collaborateur."
-          : `Votre responsable décide, et dit comment ce temps est traité : payé, à récupérer, déduit des congés ou non payé. Une permission oubliée se régularise dans les ${REGULARISATION_JOURS} jours.`}
+          : `Votre responsable décide, et dit comment ce temps est traité : payé, à récupérer, déduit des congés ou non payé. Une permission oubliée se régularise dans les ${regularisationJours()} jours.`}
       </p>
     </FormulaireRepliable>
   );

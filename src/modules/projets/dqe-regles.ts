@@ -15,6 +15,7 @@
 
 import { decimaleEnPoint, montantSaisi } from "@/lib/saisie-montant";
 import { fmtNombre } from "@/lib/format";
+import { parametre } from "@/lib/parametres";
 
 const MILLE = BigInt(1_000);
 const DIX_MILLE = BigInt(10_000);
@@ -104,7 +105,7 @@ export const QUANTITE_MAX_MILLIEMES = 1_000_000_000; // un million d'unités
 export const PRIX_UNITAIRE_MAX = 10_000_000_000; // dix milliards de francs
 export const COEFFICIENT_MIN_BP = 10_000;
 export const COEFFICIENT_MAX_BP = 30_000;
-export const COEFFICIENT_DEFAUT_BP = 13_000;
+export const coefficientDefautBp = (): number => 10_000 + parametre("margeOuvrage") * 100;
 
 /**
  * Lit un nombre décimal français (« 12,5 », « 1 254.300 ») en millièmes ;

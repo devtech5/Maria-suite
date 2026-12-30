@@ -9,7 +9,7 @@ import { CLASSE_CHAMP, Champ } from "@/components/ui/primitives";
 import { creerVehicule, enregistrerPlein, modifierVehicule, retirerPlein } from "@/modules/parc-auto/actions";
 import { ENERGIES, USAGES } from "@/modules/parc-auto/calcul";
 import { Fenetre } from "@/components/ui/fenetre";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleDevise, villeEntreprise } from "@/lib/reglages";
 import { clavierMontant } from "@/lib/saisie-montant";
 
 export interface OptionConducteur {
@@ -161,7 +161,7 @@ export function FormulaireNouveauVehicule({ conducteurs }: { conducteurs: Option
               <input name="valeurAcquisition" inputMode={clavierMontant()} className={`${CLASSE_CHAMP} chiffres`} />
             </Champ>
             <Champ libelle="Site">
-              <input name="site" placeholder="Abidjan" className={CLASSE_CHAMP} />
+              <input name="site" placeholder={villeEntreprise()} className={CLASSE_CHAMP} />
             </Champ>
           </div>
           <fieldset className="border-t border-[var(--filet)] pt-4">

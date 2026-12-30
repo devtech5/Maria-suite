@@ -154,7 +154,7 @@ export function FormulaireCourrier({
             {...champ("destinataire")}
             rows={3}
             maxLength={600}
-            placeholder={"Monsieur le Directeur Général\nSociété …\nAbidjan, Plateau"}
+            placeholder={"Monsieur le Directeur Général\nSociété …\nVille"}
             className={CLASSE_ZONE}
           />
         </Champ>

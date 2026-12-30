@@ -30,6 +30,7 @@ import {
 } from "@/modules/personnes/pieces";
 import { Fenetre } from "@/components/ui/fenetre";
 import { domainePrincipal, domainesTexte, motifAdressePro } from "@/lib/reglages";
+import { exempleTelephone } from "@/lib/pays";
 
 export interface PieceAffichee {
   id: string;
@@ -459,7 +460,7 @@ export function FormulaireEtatProfessionnel({
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Champ libelle="Contact professionnel" precision="Le numéro utilisé pour l'entreprise, distinct du numéro personnel ; visible de toute l'équipe.">
-          <input name="telephoneProfessionnel" type="tel" maxLength={30} defaultValue={v("telephoneProfessionnel")} placeholder="+225 05 00 00 00 00" className={`${CLASSE_CHAMP} chiffres`} />
+          <input name="telephoneProfessionnel" type="tel" maxLength={30} defaultValue={v("telephoneProfessionnel")} placeholder={exempleTelephone()} className={`${CLASSE_CHAMP} chiffres`} />
         </Champ>
         <Champ libelle="Adresse e-mail professionnelle" precision="Celle de l'entreprise, distincte de l'adresse personnelle.">
           <input name="emailProfessionnel" type="email" maxLength={120} pattern={motifAdressePro()} title={`Une adresse se terminant par ${domainesTexte()}`} defaultValue={v("emailProfessionnel")} placeholder={`prenom.nom@${domainePrincipal()}`} className={CLASSE_CHAMP} />

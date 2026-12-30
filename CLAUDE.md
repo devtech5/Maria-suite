@@ -1788,6 +1788,25 @@ ce que MARIA GROUP utilise depuis l'origine.
   `ENTREPRISE_DOMAINES`, `ENTREPRISE_LANGUE` (`fr` ou `en`),
   `MARIA_ADMIN_EMAIL`, `MARIA_ADMIN_MOT_DE_PASSE`.
 
+## Règles et intitulés réglables
+
+Demande du propriétaire (30 décembre 2026) : rien de métier en dur.
+
+- **Règles** (`src/lib/parametres.ts`, onglet `/entreprise/regles`) : délais,
+  seuils, taux et horaires. Le code ne porte que la valeur de départ et ses
+  bornes ; on lit par `parametre("cle")`, à l'usage, jamais au chargement d'un
+  module. Une règle nouvelle s'ajoute au catalogue avec son libellé, et son
+  texte anglais : l'écran la montre de lui-même. Seules les valeurs changées
+  sont en base (`organizations.parametres`). Restent des constantes les limites
+  techniques et les barèmes légaux, qui ont leur propre écran.
+- **Ce qui est figé garde ses règles** : une pièce validée, signée ou publiée
+  recopie celles qu'elle a suivies (`evaluations_collaborateurs.part_taches`).
+- **Intitulés** (`organizations.textes`, `/entreprise/application/textes`) : un
+  texte entier de l'écran remplacé par celui de l'entreprise, après traduction,
+  par la même fabrique JSX que la langue. `translate="no"` protège une saisie.
+  `textesIntacts()` dit si l'affichage peut passer sans rien regarder.
+- **Mention** du bas d'écran : `reglages().mention`, vide pour aucune.
+
 ## Langue des écrans
 
 Une langue par installation (`organizations.langue`), français par défaut. On

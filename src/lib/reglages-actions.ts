@@ -11,7 +11,8 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { refusDroit } from "@/lib/droits/garde";
 import type { Resultat } from "@/lib/identite-actions";
 import { DEVISES, paysDe } from "@/lib/pays";
-import { fuseauValide } from "@/lib/reglages";
+import { lireParametres, lireTextesPropres, MENTION_MAX } from "@/lib/parametres";
+import { fuseauValide, reglages } from "@/lib/reglages";
 import { chargerReglages } from "@/lib/reglages-serveur";
 import { compterMontants } from "@/lib/reglages-devise";
 
@@ -24,6 +25,7 @@ const application = z.object({
   nomCourt: z.string().trim().min(2, "Le nom court est requis.").max(24, "Nom court : 24 caractères au plus."),
   direction: z.string().trim().regex(/^(?:la |le |l')\p{L}[\p{L}\s'’-]{1,40}$/u, "Titre du dirigeant : avec son article, « la Présidente », « le Directeur général »."),
   prefixeMatricule: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{1,6}$/, "Préfixe du matricule : une à six lettres ou chiffres."),
+  mention: z.string().trim().max(MENTION_MAX, `Mention : ${MENTION_MAX} caractères au plus.`),
   domaines: z.array(z.string().trim().toLowerCase().transform((d) => d.replace(/^@/, ""))).min(1, "Au moins un domaine d'adresses.").max(10),
 });
 
@@ -61,6 +63,7 @@ export async function modifierApplication(saisie: z.input<typeof application>): 
       titreDirection: v.direction,
       prefixeMatricule: v.prefixeMatricule,
       domainesEmail: v.domaines,
+      mentionPied: v.mention,
       updatedAt: new Date(),
       version: sql`${organizations.version} + 1`,
     })
@@ -105,4 +108,42 @@ export async function modifierPays(saisie: z.input<typeof pays>): Promise<Result
   await tracer({ action: "organisation.pays", entite: "organisation", entiteId: session.organizationId, avant, apres: v });
   revalidatePath("/", "layout");
   return { ok: true, message: "Pays enregistré. Les pièces déjà émises gardent leurs taux." };
+}
+
+/** Délais, seuils, taux et horaires de l'entreprise (`src/lib/parametres.ts`). */
+export async function modifierParametres(saisie: Record<string, number>): Promise<Resultat> {
+  const session = await exigerEntreprise();
+  const refus = await refusDroit("organisation.parametres.gerer");
+  if (refus) return { ok: false, message: refus.erreur };
+  if (typeof saisie !== "object" || saisie === null) return { ok: false, message: "Saisie illisible." };
+  const lu = lireParametres({ ...reglages().parametres, ...saisie });
+  if ("erreur" in lu) return { ok: false, message: lu.erreur };
+  return poser(session.organizationId, "organisation.regles", { parametres: lu.valeurs }, "Règles enregistrées. Elles valent dès maintenant pour tout le monde.");
+}
+
+const intitules = z.array(z.object({ de: z.string().max(1000), vers: z.string().max(1000) })).max(1000);
+
+/** Les intitulés de l'écran que l'entreprise écrit à sa façon. */
+export async function modifierTextes(saisie: z.input<typeof intitules>): Promise<Resultat> {
+  const session = await exigerEntreprise();
+  const refus = await refusDroit("organisation.parametres.gerer");
+  if (refus) return { ok: false, message: refus.erreur };
+  const analyse = intitules.safeParse(saisie);
+  if (!analyse.success) return { ok: false, message: "Saisie illisible." };
+  const lu = lireTextesPropres(analyse.data);
+  if ("erreur" in lu) return { ok: false, message: lu.erreur };
+  return poser(session.organizationId, "organisation.intitules", { textes: lu.textes }, "Intitulés enregistrés pour tout le monde.");
+}
+
+async function poser(organizationId: string, action: string, valeurs: { parametres: Record<string, number> } | { textes: Record<string, string> }, message: string): Promise<Resultat> {
+  const [avant] = await db.select({ parametres: organizations.parametres, textes: organizations.textes }).from(organizations).where(eq(organizations.id, organizationId));
+  if (!avant) return { ok: false, message: "Entreprise introuvable." };
+  await db
+    .update(organizations)
+    .set({ ...valeurs, updatedAt: new Date(), version: sql`${organizations.version} + 1` })
+    .where(eq(organizations.id, organizationId));
+  await chargerReglages();
+  await tracer({ action, entite: "organisation", entiteId: organizationId, avant: "textes" in valeurs ? { textes: avant.textes } : { parametres: avant.parametres }, apres: valeurs });
+  revalidatePath("/", "layout");
+  return { ok: true, message };
 }

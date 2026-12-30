@@ -7,7 +7,7 @@ import { auditLogs, employees, organizations, users } from "@/db/schema";
 import { newId } from "@/lib/ids";
 import { prochainNumero, type Transaction } from "@/lib/sequences";
 
-import { bilanDe, noteFinale, type Bilan, type TacheEvaluee } from "./evaluations-regles";
+import { bilanDe, creditEnRetard, noteFinale, partTaches, type Bilan, type TacheEvaluee } from "./evaluations-regles";
 import { evaluationsCollaborateurs } from "./schema";
 import { fuseauEntreprise } from "@/lib/reglages";
 
@@ -130,6 +130,8 @@ function chiffres(liste: TacheEvaluee[], aujourdhui: string, fin: string, apprec
     tauxPonctualite: b.tauxPonctualite,
     noteTaches: b.noteTaches,
     noteFinale: noteFinale(b.noteTaches, appreciation),
+    partTaches: partTaches(),
+    creditRetard: creditEnRetard(),
   };
 }
 

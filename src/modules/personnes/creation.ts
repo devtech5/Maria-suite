@@ -80,7 +80,7 @@ export async function creerSalarieDans(
   userId?: string,
 ): Promise<{ id: string; matricule: string }> {
   const contrat = donnees.contrat ?? "cdi";
-  // Une période d'essai sans terme saisi dure `MOIS_ESSAI` mois.
+  // Une période d'essai sans terme saisi dure `moisEssai` mois.
   const fin = contrat === "cdi" ? null : (donnees.fin ?? (contrat === "essai" ? finEssai(donnees.debut) : null));
 
   if (contrat !== "cdi" && !fin) {

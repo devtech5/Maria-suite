@@ -16,7 +16,7 @@ import {
   supprimerPostePour,
 } from "@/modules/projets/dqe";
 import { enregistrerConditionsPour } from "@/modules/projets/situations";
-import { CONDITIONS_DEFAUT } from "@/modules/projets/situations-regles";
+import { conditionsDefaut } from "@/modules/projets/situations-regles";
 import { creerTiersDans } from "@/modules/tiers/creation";
 
 import { ouvrirBaseDeTest, semerEntreprise } from "./base";
@@ -120,7 +120,7 @@ describe("bibliothèque d'ouvrages et DQE sur une vraie base", () => {
   });
 
   it("prend la TVA des conditions du marché quand elles sont fixées", async () => {
-    await enregistrerConditionsPour(org, user, projet, { montantMarcheHt: 2_000_000, ...CONDITIONS_DEFAUT, tauxTvaBp: 0 });
+    await enregistrerConditionsPour(org, user, projet, { montantMarcheHt: 2_000_000, ...conditionsDefaut(), tauxTvaBp: 0 });
     const dqe = await dqeDe(org, projet);
     expect(dqe.tauxTvaBp).toBe(0);
     expect(dqe.totalTtc).toBe(dqe.totalHt);

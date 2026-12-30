@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { sessions, users } from "@/db/schema";
 import {
-  DUREE_VERROU_MINUTES,
+  dureeVerrouMinutes,
   apresEchec,
   estVerrouille,
   motifAdresseRefusee,
@@ -83,7 +83,7 @@ export async function seConnecter(
     await tracerPartout(compte.id, { action: "connexion.refusee", entite: "compte", entiteId: compte.id, apres: { motif: "verrouillé" } });
     return {
       email,
-      erreur: `Trop d'essais infructueux. Réessayez dans ${DUREE_VERROU_MINUTES} minutes.`,
+      erreur: `Trop d'essais infructueux. Réessayez dans ${dureeVerrouMinutes()} minutes.`,
     };
   }
 
@@ -146,7 +146,7 @@ export async function validerCode(_precedent: EtatConnexion, donnees: FormData):
     return { erreur: "Recommencez avec votre mot de passe." };
   }
   if (estVerrouille(compte.lockedUntil)) {
-    return { etape: "code", erreur: `Trop d'essais infructueux. Réessayez dans ${DUREE_VERROU_MINUTES} minutes.` };
+    return { etape: "code", erreur: `Trop d'essais infructueux. Réessayez dans ${dureeVerrouMinutes()} minutes.` };
   }
   const moyen = await consommerCode(compte.id, String(donnees.get("code") ?? ""));
   if (!moyen) {
@@ -175,7 +175,7 @@ async function confirmerIdentite(donnees: FormData): Promise<{ userId: string } 
   if (active.doitChangerMotDePasse) redirect("/mot-de-passe");
   const [compte] = await db.select({ passwordHash: users.passwordHash, lockedUntil: users.lockedUntil }).from(users).where(eq(users.id, active.userId));
   if (!compte) redirect(CONNEXION_EXPIREE);
-  if (estVerrouille(compte.lockedUntil)) return { erreur: `Trop d'essais infructueux. Réessayez dans ${DUREE_VERROU_MINUTES} minutes.` };
+  if (estVerrouille(compte.lockedUntil)) return { erreur: `Trop d'essais infructueux. Réessayez dans ${dureeVerrouMinutes()} minutes.` };
   if (!(await verifierMotDePasse(compte.passwordHash, String(donnees.get("motDePasse") ?? "")))) {
     await compterEchec(active.userId);
     return { erreur: "Le mot de passe est incorrect." };
@@ -258,14 +258,14 @@ export async function changerMotDePasse(
   // veut si les échecs ne comptent pas : même compteur que la connexion et le
   // déverrouillage.
   if (estVerrouille(compte.lockedUntil)) {
-    return { erreur: `Trop d'essais infructueux. Réessayez dans ${DUREE_VERROU_MINUTES} minutes.` };
+    return { erreur: `Trop d'essais infructueux. Réessayez dans ${dureeVerrouMinutes()} minutes.` };
   }
   if (!(await verifierMotDePasse(compte.passwordHash, actuel))) {
     const suite = apresEchec(compte.failedLogins);
     await db.update(users).set({ ...suite, updatedAt: new Date() }).where(eq(users.id, active.userId));
     return {
       erreur: suite.lockedUntil
-        ? `Trop d'essais infructueux. Réessayez dans ${DUREE_VERROU_MINUTES} minutes.`
+        ? `Trop d'essais infructueux. Réessayez dans ${dureeVerrouMinutes()} minutes.`
         : "Le mot de passe actuel est incorrect.",
     };
   }

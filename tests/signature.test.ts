@@ -37,8 +37,8 @@ describe("signature de la plateforme", () => {
     expect(readFileSync("src/components/coque/signature.tsx", "utf8")).toContain("print:hidden");
   });
 
-  it("est écrite à un seul endroit : aucun écran n'en recopie le texte", () => {
-    const copies = sources("src").filter((f) => !f.endsWith("signature.tsx") && readFileSync(f, "utf8").includes("propulsé par Fiessou"));
+  it("se règle : aucun écran n'en recopie le texte", () => {
+    const copies = sources("src").filter((f) => !f.endsWith("signature.tsx") && f !== "src/lib/reglages.ts" && readFileSync(f, "utf8").includes("propulsé par Fiessou"));
     expect(copies).toEqual([]);
   });
 });

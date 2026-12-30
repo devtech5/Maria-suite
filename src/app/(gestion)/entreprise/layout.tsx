@@ -5,6 +5,7 @@ import { fneDisponible } from "@/modules/fne/service";
 const SECTIONS = [
   { href: "/entreprise", libelle: "Identité" },
   { href: "/entreprise/application", libelle: "Application" },
+  { href: "/entreprise/regles", libelle: "Règles" },
   { href: "/entreprise/pays", libelle: "Pays" },
 ];
 

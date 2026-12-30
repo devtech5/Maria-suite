@@ -15,13 +15,14 @@ import {
   modifierQuestionsPour,
 } from "./creation";
 import { cibleDuLien, enquetePublique } from "./requetes";
+import { parametre } from "@/lib/parametres";
 
 export type Resultat = { ok: true; message: string; id?: string } | { ok: false; message: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Durée de validité d'un lien public : une campagne de satisfaction tient en trois mois. */
-const JOURS_LIEN = 90;
+const joursLien = (): number => parametre("lienEnqueteJours");
 
 function texte(donnees: FormData, champ: string): string | null {
   const v = donnees.get(champ);
@@ -133,8 +134,8 @@ export async function lienPublic(enqueteId: string): Promise<Resultat & { url?: 
   if (!UUID.test(enqueteId) || !(await enquetePublique(session.organizationId, enqueteId))) {
     return { ok: false, message: "Enquête inconnue." };
   }
-  const url = urlAbsolue(`/avis/${signerLien(["enquete", session.organizationId, enqueteId], JOURS_LIEN)}`);
-  return { ok: true, message: `Lien valable ${JOURS_LIEN} jours.`, url };
+  const url = urlAbsolue(`/avis/${signerLien(["enquete", session.organizationId, enqueteId], joursLien())}`);
+  return { ok: true, message: `Lien valable ${joursLien()} jours.`, url };
 }
 
 export interface ReponseTerrain {

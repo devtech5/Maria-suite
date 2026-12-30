@@ -1,6 +1,7 @@
 import type { Droit } from "@/lib/droits/catalogue";
 import type { ResultatRapport } from "@/lib/rapports/types";
 import { totaux } from "@/lib/rapports/types";
+import { parametre } from "@/lib/parametres";
 
 /**
  * Dossier mensuel remis à la direction : les neuf pièces fixées par le
@@ -50,9 +51,9 @@ export type ContenuDossier = EtatDossier[];
 /** Premier mois couvert par le programme : aucun rappel avant lui. */
 export const PREMIER_MOIS_RAPPELE = "2027-01";
 /** Jour du mois suivant à partir duquel le comptable est relancé, puis chaque semaine. */
-export const JOUR_RAPPEL = 5;
+export const jourRappel = (): number => parametre("rappelDossierJour");
 /** Dernier jour, le mois suivant, pour transmettre sans retard. */
-export const JOUR_LIMITE = 10;
+export const jourLimite = (): number => parametre("limiteDossierJour");
 export const NOTE_MIN = 20;
 export const NOTE_MAX = 8_000;
 
@@ -70,7 +71,7 @@ export function bornesDuMois(mois: string): { du: string; au: string } {
 }
 
 /** Date limite de transmission du dossier d'un mois. */
-export const echeanceDossier = (mois: string): string => `${moisDecale(mois, 1)}-${String(JOUR_LIMITE).padStart(2, "0")}`;
+export const echeanceDossier = (mois: string): string => `${moisDecale(mois, 1)}-${String(jourLimite()).padStart(2, "0")}`;
 
 export type SituationDossier = "transmis" | "en_cours" | "a_transmettre" | "en_retard";
 
@@ -83,7 +84,7 @@ export function situationDossier(mois: string, transmis: boolean, aujourdhui: st
 /** Le mois à rappeler aujourd'hui, ou `null` : le mois précédent, à partir du 5. */
 export function moisARappeler(aujourdhui: string): string | null {
   const mois = moisDecale(aujourdhui.slice(0, 7), -1);
-  return mois >= PREMIER_MOIS_RAPPELE && Number(aujourdhui.slice(8, 10)) >= JOUR_RAPPEL ? mois : null;
+  return mois >= PREMIER_MOIS_RAPPELE && Number(aujourdhui.slice(8, 10)) >= jourRappel() ? mois : null;
 }
 
 /** Pourquoi le dossier ne peut pas encore partir ; nul s'il le peut. */

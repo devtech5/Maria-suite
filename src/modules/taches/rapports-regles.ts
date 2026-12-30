@@ -11,6 +11,7 @@
  * Le temps se compte en MINUTES entières, l'avancement en % ENTIER. Un jour
  * est un jour ISO (`AAAA-MM-JJ`) du fuseau de l'entreprise, comparé en UTC.
  */
+import { parametre } from "@/lib/parametres";
 
 export type StatutRapport = "brouillon" | "soumis" | "valide" | "a_reprendre";
 export type StatutLigne = "en_cours" | "terminee" | "bloquee";
@@ -45,7 +46,7 @@ export interface LigneRapport {
 export const LIGNES_MAX = 30;
 export const MINUTES_JOUR_MAX = 24 * 60;
 /** Un rapport se rédige pour aujourd'hui ou l'un des 7 jours passés, jamais à l'avance. */
-export const JOURS_RATTRAPAGE = 7;
+export const joursRattrapage = (): number => parametre("rattrapageRapportJours");
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const JOUR_ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -138,7 +139,7 @@ export function estJourOuvre(jour: string): boolean {
 export function refusJour(jour: string, aujourdhui: string): string | null {
   if (!estJour(jour)) return "Jour invalide.";
   if (jour > aujourdhui) return "Un rapport ne se rédige pas à l'avance.";
-  if (t(aujourdhui) - t(jour) > JOURS_RATTRAPAGE * JOUR_MS) return `Un rapport se rattrape dans les ${JOURS_RATTRAPAGE} jours, pas au-delà.`;
+  if (t(aujourdhui) - t(jour) > joursRattrapage() * JOUR_MS) return `Un rapport se rattrape dans les ${joursRattrapage()} jours, pas au-delà.`;
   return null;
 }
 
@@ -316,9 +317,9 @@ export function lignesDeStatut(rapports: readonly RapportResume[], statut: Statu
   return res.slice(0, limite);
 }
 
-/** Faut-il rappeler aujourd'hui ? Du lundi au vendredi, à partir de 17 h 30. */
+/** Faut-il rappeler aujourd'hui ? Du lundi au vendredi, à partir de l'heure réglée (Entreprise › Règles). */
 export function heureDuRappel(jour: string, heure: number, minute: number): boolean {
-  return estJourOuvre(jour) && (heure > 17 || (heure === 17 && minute >= 30));
+  return estJourOuvre(jour) && heure * 60 + minute >= parametre("rappelRapport");
 }
 
 /** Le récap de la semaine se prépare le vendredi après le travail, à partir de 18 h (et reste valable le week-end). */

@@ -11,6 +11,7 @@ import { jourLocal } from "@/modules/presences/calcul";
 
 import { bornerTaille, estPoliceCourrier, POLICE_PAR_DEFAUT, TAILLE_PAR_DEFAUT, type PoliceCourrier } from "./courriers-calcul";
 import { courriers, type Courrier } from "./schema";
+import { villeEntreprise } from "@/lib/reglages";
 
 /** Ce que la personne saisit. Le numéro, lui, ne se saisit jamais. */
 export interface SaisieCourrier {
@@ -249,7 +250,7 @@ export async function brouillonCourrier(organizationId: string, userId: string):
       .limit(1),
   ]);
   return {
-    lieu: dernier?.lieu ?? o?.ville ?? "Abidjan",
+    lieu: dernier?.lieu ?? o?.ville ?? villeEntreprise(),
     dateCourrier: jourLocal(new Date(), o?.fuseau),
     destinataire: null,
     objet: "",

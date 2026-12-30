@@ -8,6 +8,7 @@
  */
 
 import { jourSemaine } from "@/modules/presences/calcul";
+import { parametre } from "@/lib/parametres";
 
 /** La semaine type : ce que chaque jour ouvré porte en priorité. */
 export const JOURNEES_COMMERCIALES = [
@@ -37,4 +38,4 @@ export function integration(debut: string, jour: string): { rang: number; titre:
 }
 
 /** Durée d'étude d'un projet avant démarrage : plans, métré, DQE, déboursé sec. */
-export const ETUDE_JOURS = 15;
+export const etudeJours = (): number => parametre("etudeJours");

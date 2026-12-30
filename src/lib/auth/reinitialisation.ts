@@ -15,7 +15,7 @@ import { newId } from "@/lib/ids";
 
 import {
   DEMANDES_REINIT_PAR_HEURE,
-  DUREE_JETON_REINIT_MINUTES,
+  dureeJetonReinitMinutes,
   adresseAutorisee,
   formerJetonReinit,
   lireJetonReinit,
@@ -85,7 +85,7 @@ export async function demanderReinitialisation(_precedent: EtatDemande, donnees:
     purpose: "reinitialisation",
     codeHash: empreinte(secret),
     maxAttempts: 1,
-    expiresAt: new Date(Date.now() + DUREE_JETON_REINIT_MINUTES * 60 * 1000),
+    expiresAt: new Date(Date.now() + dureeJetonReinitMinutes() * 60 * 1000),
   });
 
   const lien = `${await urlPublique()}/reinitialiser?jeton=${encodeURIComponent(formerJetonReinit(id, secret))}`;

@@ -428,6 +428,9 @@ export const evaluationsCollaborateurs = pgTable(
     /** Appréciation de la direction, sur 20 en dixièmes. Facultative. */
     noteAppreciation: integer("note_appreciation"),
     noteFinale: integer("note_finale"),
+    /** Règles en vigueur au calcul : une fiche publiée garde les siennes quand elles changent. */
+    partTaches: integer("part_taches").notNull().default(70),
+    creditRetard: integer("credit_retard").notNull().default(75),
     commentaire: text("commentaire"),
     evalueParUserId: uuid("evalue_par_user_id").notNull(),
     publieeLe: timestamp("publiee_le", { withTimezone: true }),

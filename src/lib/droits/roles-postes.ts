@@ -16,6 +16,7 @@
  */
 
 import { DROITS_CAMERAS, presetRole, PRESETS_ROLES, type Droit, type PresetRole } from "./catalogue";
+import { deLaDirection } from "@/lib/reglages";
 
 /**
  * Le libellé réduit à ses mots : minuscules, sans accents, sans marque du
@@ -210,7 +211,9 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
     // se tient au niveau de son assistant(e). Un « Assistant(e) » tout court
     // reste au secrétariat : l'agenda porte des rendez-vous confidentiels.
     cle: "assistance_direction",
-    resume: "Assistance de direction : le secrétariat, plus l'agenda de la Présidente et ses imprévus.",
+    get resume() {
+      return `Assistance de direction : le secrétariat, plus l'agenda ${deLaDirection()} et ses imprévus.`;
+    },
     motif: /(assistant|secretaire)e? (de |a )?(la )?(direction|president|pdg)/,
     droits: [...droitsDe("secretaire"), "planning.direction.gerer"],
   },

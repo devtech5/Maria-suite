@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Retour, useOperation } from "@/components/ui/operations";
 import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
+import { MENTION_MAX } from "@/lib/parametres";
 import { modifierApplication } from "@/lib/reglages-actions";
 
 interface Saisie {
@@ -12,6 +13,7 @@ interface Saisie {
   direction: string;
   prefixeMatricule: string;
   domaines: string;
+  mention: string;
 }
 
 const TITRES = ["la Présidente", "le Président", "la Directrice générale", "le Directeur général", "la Gérante", "le Gérant", "la Direction"];
@@ -61,6 +63,9 @@ export function FormulaireApplication({ initial, embleme, annee }: { initial: Sa
         </div>
         <Champ libelle="Adresses qui peuvent se connecter" precision="La partie après le @. Plusieurs domaines : séparez-les par une virgule. Gmail et les autres messageries ouvertes à tous sont refusées.">
           <input required autoCapitalize="none" spellCheck={false} placeholder="entreprise.com, entreprise.ci" {...champ("domaines")} />
+        </Champ>
+        <Champ libelle="Mention en bas des écrans" precision="Vide : aucune mention.">
+          <input maxLength={MENTION_MAX} {...champ("mention")} />
         </Champ>
         <Retour resultat={op.resultat} />
         <button type="submit" disabled={op.enCours} className="h-cible w-full rounded-lg bg-marque-600 px-5 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto">

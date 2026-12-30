@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   ADRESSE_PROPRIETAIRE,
-  DUREE_VERROU_MINUTES,
-  ECHECS_AVANT_VERROU,
+  dureeVerrouMinutes,
+  echecsAvantVerrou,
   apresEchec,
   estVerrouille,
   motDePasseProvisoire,
@@ -80,19 +80,19 @@ describe("verrou après échecs", () => {
 
   it("compte les échecs sans verrouiller avant le seuil", () => {
     let echecs = 0;
-    for (let i = 1; i < ECHECS_AVANT_VERROU; i += 1) {
+    for (let i = 1; i < echecsAvantVerrou(); i += 1) {
       const etat = apresEchec(echecs, t0);
       expect(etat.lockedUntil).toBeNull();
       echecs = etat.failedLogins;
     }
-    expect(echecs).toBe(ECHECS_AVANT_VERROU - 1);
+    expect(echecs).toBe(echecsAvantVerrou() - 1);
   });
 
   it("verrouille au seuil, pour la durée prévue, et remet le compteur à zéro", () => {
-    const etat = apresEchec(ECHECS_AVANT_VERROU - 1, t0);
+    const etat = apresEchec(echecsAvantVerrou() - 1, t0);
     expect(etat.failedLogins).toBe(0);
     expect(etat.lockedUntil?.getTime()).toBe(
-      t0.getTime() + DUREE_VERROU_MINUTES * 60 * 1000,
+      t0.getTime() + dureeVerrouMinutes() * 60 * 1000,
     );
     expect(estVerrouille(etat.lockedUntil, t0)).toBe(true);
     expect(

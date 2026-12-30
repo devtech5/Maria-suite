@@ -12,7 +12,7 @@ import { TitreOnglet } from "@/langue/titre-onglet";
 import { EnregistrerServiceWorker } from "./enregistrer-sw";
 import "./globals.css";
 import { VERSION_EN } from "@/langue/en";
-import { enFrancais, langue } from "@/langue/traduire";
+import { enFrancais, langue, textesIntacts } from "@/langue/traduire";
 import { couleurPorteuse, stylesMarque } from "@/lib/marque";
 import { reglages, scriptReglages } from "@/lib/reglages";
 
@@ -74,7 +74,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {/* Progression des fichiers envoyés, quel que soit l'écran. */}
         <PanneauTeleversements />
         <EnregistrerServiceWorker />
-        {!enFrancais() && <TitreOnglet />}
+        {!textesIntacts() && <TitreOnglet />}
       </body>
     </html>
   );

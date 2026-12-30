@@ -5,6 +5,7 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -104,6 +105,12 @@ export const organizations = pgTable(
     tauxTvaDefaut: integer("taux_tva_defaut").notNull().default(1800),
     /** Langue des écrans et des documents : « fr » ou « en ». */
     langue: text("langue").$type<"fr" | "en">().notNull().default("fr"),
+    /** Règles de gestion changées par l'entreprise : clé de `src/lib/parametres.ts` → valeur. */
+    parametres: jsonb("parametres").$type<Record<string, number>>().notNull().default({}),
+    /** Intitulés d'écran remplacés par l'entreprise. */
+    textes: jsonb("textes").$type<Record<string, string>>().notNull().default({}),
+    /** Signature au pied des écrans ; nulle, celle de l'éditeur. */
+    mentionPied: text("mention_pied"),
 
     status: organizationStatus("status").notNull().default("essai"),
     trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),

@@ -291,4 +291,7 @@ que la direction financière ne l'a pas revue.
 6. Langue anglaise : **livrée** pour les menus, le tableau de bord, les ventes,
    les achats, le stock, la trésorerie et les projets. Encore en français :
    personnel, tâches, planning, documents, comptabilité, paie, guide, courriels.
-7. Plans comptables et paies des autres pays.
+7. Règles et intitulés réglables : **livrés**. Délais, seuils, taux et horaires
+   sur « Entreprise › Règles », textes de l'écran sur « Entreprise ›
+   Application ». Pas encore : les statuts et les étapes des circuits.
+8. Plans comptables et paies des autres pays.

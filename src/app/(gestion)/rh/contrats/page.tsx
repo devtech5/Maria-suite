@@ -11,6 +11,7 @@ import { collaborateursContractables, listerContrats } from "@/modules/personnes
 import { jourLocal } from "@/modules/presences/calcul";
 
 import { FormulaireContrat, GestesContrat } from "./formulaires";
+import { villeEntreprise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Contrats de travail" };
 
@@ -42,7 +43,7 @@ export default async function PageContrats() {
         sousTitre={contrats.length === 0 ? "Générés depuis un modèle conforme au droit ivoirien" : `${contrats.length} contrats · ${aSigner} en attente de signature`}
       />
 
-      {gerer && <FormulaireContrat collaborateurs={collaborateurs} signataireNom={session.nom} ville={identite.ville ?? "Abidjan"} />}
+      {gerer && <FormulaireContrat collaborateurs={collaborateurs} signataireNom={session.nom} ville={identite.ville ?? villeEntreprise()} />}
 
       {contrats.length === 0 ? (
         <EtatVide titre="Aucun contrat généré" message={gerer ? "Choisissez un collaborateur ci-dessus : le contrat reprend sa fiche, reçoit son numéro et s'imprime aussitôt." : "Les RH génèrent les contrats depuis cet écran."} />

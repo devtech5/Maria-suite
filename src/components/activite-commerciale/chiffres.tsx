@@ -1,6 +1,6 @@
 import { fmt } from "@/lib/format";
 import { symboleCourt } from "@/lib/reglages";
-import { CLES_OBJECTIF, DELAI_OFFRE_HEURES, LIBELLE_OBJECTIF, TAUX_TRANSFORMATION_VISE, avancement, type Chiffres, type Objectifs } from "@/modules/activite-commerciale/regles";
+import { CLES_OBJECTIF, delaiOffreVise, LIBELLE_OBJECTIF, tauxTransformationVise, avancement, type Chiffres, type Objectifs } from "@/modules/activite-commerciale/regles";
 
 /** Les objectifs de la semaine et ce qui est fait, une jauge chacun. */
 export function JaugesObjectifs({ chiffres, objectifs }: { chiffres: Chiffres; objectifs: Objectifs }) {
@@ -35,14 +35,14 @@ export function lignesResultats(c: Chiffres): { libelle: string; valeur: string;
     {
       libelle: "Délai de remise d'offre",
       valeur: c.delaiOffreHeures === null ? "—" : `${c.delaiOffreHeures} h`,
-      precision: c.delaiOffreHeures === null ? "Aucun devis rattaché à une affaire" : `Visé : ${DELAI_OFFRE_HEURES} h au plus`,
+      precision: c.delaiOffreHeures === null ? "Aucun devis rattaché à une affaire" : `Visé : ${delaiOffreVise()} h au plus`,
     },
     { libelle: "Affaires gagnées", valeur: `${fmt(c.montantGagne)} ${symboleCourt()}`, precision: `${c.affairesGagnees} affaire${c.affairesGagnees > 1 ? "s" : ""}` },
     { libelle: "Ventes facturées", valeur: `${fmt(c.ventesHt)} ${symboleCourt()} HT` },
     { libelle: "Encaissements", valeur: `${fmt(c.encaissements)} ${symboleCourt()}` },
     { libelle: "Pipeline en cours", valeur: `${fmt(c.pipelineMontant)} ${symboleCourt()}`, precision: `${c.pipelineAffaires} affaire${c.pipelineAffaires > 1 ? "s" : ""}` },
     { libelle: "Devis à relancer", valeur: String(c.devisARelancer), precision: "Sans réponse depuis 5 jours ouvrés" },
-    { libelle: "Transformation des devis", valeur: c.tauxTransformation === null ? "—" : `${c.tauxTransformation} %`, precision: `Sur 90 jours. Visé : ${TAUX_TRANSFORMATION_VISE} %` },
+    { libelle: "Transformation des devis", valeur: c.tauxTransformation === null ? "—" : `${c.tauxTransformation} %`, precision: `Sur 90 jours. Visé : ${tauxTransformationVise()} %` },
   ];
 }
 

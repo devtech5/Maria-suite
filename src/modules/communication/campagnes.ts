@@ -16,6 +16,7 @@ import { normaliserDestinataire, remplir } from "./calcul";
 import { envoyerMessage } from "./envoi";
 import { notifier } from "./notifications";
 import { campagnes, type Campagne } from "./schema";
+import { parametre } from "@/lib/parametres";
 
 export type CanalCampagne = "email" | "whatsapp" | "application";
 
@@ -47,7 +48,7 @@ export interface Destinataire {
 }
 
 /** Plafond par message groupé : au-delà, l'envoi tiendrait la requête trop longtemps. */
-export const PLAFOND_DESTINATAIRES = 500;
+export const plafondDestinataires = (): number => parametre("destinatairesCampagne");
 
 /**
  * Qui reçoit : le personnel en poste (collaborateurs, et comptes de l'application
@@ -150,7 +151,7 @@ export async function envoyerCampagnePour(organizationId: string, userId: string
 
   const annee = String(new Date().getFullYear());
   const numero = await db.transaction((tx) => prochainNumero(tx, organizationId, { cle: "campagne", prefix: `MSG-${annee}-`, padding: 5, periode: annee }));
-  const liste = (await destinataires(organizationId, campagne.public, campagne.filtre as FiltreCampagne)).slice(0, PLAFOND_DESTINATAIRES);
+  const liste = (await destinataires(organizationId, campagne.public, campagne.filtre as FiltreCampagne)).slice(0, plafondDestinataires());
 
   let envoyes = 0;
   let echecs = 0;

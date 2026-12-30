@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { db as Db } from "@/db";
 import { memberships, roles, users } from "@/db/schema";
 import { newId } from "@/lib/ids";
+import { poserReglages, REGLAGES_PAR_DEFAUT } from "@/lib/reglages";
 import { employees } from "@/modules/personnes/schema";
 import { appliquerGesteDans, creerTacheDans } from "@/modules/taches/creation";
 import { classement, enregistrerEvaluationDans, etablirEvaluationDans, etablirToutesDans, evaluationComplete, evaluationsDePeriode, listeEvaluations, retirerEvaluationDans, tachesFixees } from "@/modules/taches/evaluations";
@@ -87,6 +88,14 @@ describe("évaluation des collaborateurs sur leurs tâches", () => {
     // Publiée : figée, même si une tâche change ensuite.
     await expect(db.transaction((tx) => enregistrerEvaluationDans(tx, org, ev.id, { appreciation: 200, commentaire: null, publier: false }, pdg, "2026-12-18"))).rejects.toThrow(/publiée/);
     await expect(db.transaction((tx) => retirerEvaluationDans(tx, org, ev.id, pdg))).rejects.toThrow(/publiée/);
+
+    // Une règle changée ensuite vaut pour la prochaine fiche, pas pour celle-ci.
+    poserReglages({ ...REGLAGES_PAR_DEFAUT, parametres: { partTaches: 50, creditRetard: 50 } });
+    expect((await evaluationComplete(org, ev.id))!.evaluation).toMatchObject({ partTaches: 70, creditRetard: 75, noteFinale: 147 });
+    const suivante = await db.transaction((tx) => etablirEvaluationDans(tx, org, { employeeId: agent.employeeId, debut: "2026-11-05", fin: "2026-11-30" }, pdg, "2026-12-18"));
+    // En retard à 50 % : 200 + 150 sur 600.
+    expect((await evaluationComplete(org, suivante.id))!.evaluation).toMatchObject({ partTaches: 50, creditRetard: 50, noteTaches: 117 });
+    poserReglages(REGLAGES_PAR_DEFAUT);
   });
 
   it("un brouillon se retire", async () => {

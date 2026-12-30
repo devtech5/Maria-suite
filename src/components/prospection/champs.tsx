@@ -2,7 +2,8 @@ import { CLASSE_CHAMP, Champ } from "@/components/ui/primitives";
 import { clavierMontant } from "@/lib/saisie-montant";
 import { CANAUX, LIBELLE_CANAL } from "@/modules/prospection/regles";
 import { LIBELLE_NATURE_TIERS, NATURES_TIERS_AFFICHAGE } from "@/modules/tiers/natures";
-import { nomDevise } from "@/lib/reglages";
+import { nomDevise, villeEntreprise } from "@/lib/reglages";
+import { exempleTelephone } from "@/lib/pays";
 
 /** Champs d'un nouveau plan de prospection. */
 export function ChampsPlan({ commerciaux, aujourdhui }: { commerciaux: { id: string; nom: string }[] | null; aujourdhui: string }) {
@@ -77,13 +78,13 @@ export function ChampsProspect() {
         <input name="fonction" placeholder="Président, gérant, responsable achats…" className={CLASSE_CHAMP} />
       </Champ>
       <Champ libelle="Téléphone">
-        <input name="telephone" inputMode="tel" placeholder="+225 07 00 00 00 00" className={CLASSE_CHAMP} />
+        <input name="telephone" inputMode="tel" placeholder={exempleTelephone()} className={CLASSE_CHAMP} />
       </Champ>
       <Champ libelle="E-mail">
         <input name="email" type="email" className={CLASSE_CHAMP} />
       </Champ>
       <Champ libelle="Ville">
-        <input name="ville" placeholder="Abidjan" className={CLASSE_CHAMP} />
+        <input name="ville" placeholder={villeEntreprise()} className={CLASSE_CHAMP} />
       </Champ>
       <Champ libelle="Secteur">
         <input name="secteur" placeholder="Santé, éducation, agriculture…" className={CLASSE_CHAMP} />

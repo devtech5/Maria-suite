@@ -1,4 +1,5 @@
 import { FAMILLES_CHARGE, familleDuCompte } from "@/modules/tresorerie/charges";
+import { parametre } from "@/lib/parametres";
 
 /**
  * Budgets des départements : postes, circuit de validation et suivi. Règles
@@ -152,11 +153,11 @@ export interface SuiviPoste {
 export const tauxConsomme = (prevu: number, realise: number): number | null => (prevu > 0 ? Math.round((realise * 100) / prevu) : null);
 
 /** Au-delà, le poste demande de l'attention avant d'être dépassé. */
-export const SEUIL_ALERTE = 80;
+export const seuilAlerte = (): number => parametre("alerteBudget");
 export type EtatConsommation = "normal" | "alerte" | "depasse";
 export function etatConsommation(prevu: number, realise: number): EtatConsommation {
   if (realise > prevu) return "depasse";
-  return realise * 100 >= prevu * SEUIL_ALERTE && realise > 0 ? "alerte" : "normal";
+  return realise * 100 >= prevu * seuilAlerte() && realise > 0 ? "alerte" : "normal";
 }
 
 /** Prévu et réalisé, poste par poste ; une dépense sur un poste non prévu y figure aussi. */

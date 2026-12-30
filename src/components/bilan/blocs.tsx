@@ -8,7 +8,7 @@ import { libelleMois } from "@/lib/series-mensuelles";
 import type { BilanGeneral, LignePole } from "@/modules/bilan/bilan";
 import { bulletin, definition, LIBELLE_TENDANCE, plusFortes, pourCent, type Comparaison, type Sens, type Tendance as CleTendance } from "@/modules/bilan/regles";
 import { ecartBilan, evolution, valeurBilan } from "@/modules/bilan/texte";
-import { SEUIL_ALERTE } from "@/modules/budgets/regles";
+import { seuilAlerte } from "@/modules/budgets/regles";
 import { LISTE_POLES, POLES } from "@/modules/personnes/services";
 import { symboleDevise } from "@/lib/reglages";
 
@@ -214,7 +214,7 @@ export function TablePoles({ poles, exercice }: { poles: readonly LignePole[]; e
                     <td className={`${c} font-semibold`}>{fmtCompact(l.depense)}</td>
                     <td className={`${c} text-[var(--encre-faible)]`}>{l.depenseAvant === null ? "—" : fmtCompact(l.depenseAvant)}</td>
                     <td className="py-2.5 pl-4 text-right">
-                      {l.consomme === null ? <Badge ton="attente">Sans budget</Badge> : <Badge ton={l.consomme > 100 ? "mauvais" : l.consomme >= SEUIL_ALERTE ? "neutre" : "bon"}>{l.consomme} % dépensé</Badge>}
+                      {l.consomme === null ? <Badge ton="attente">Sans budget</Badge> : <Badge ton={l.consomme > 100 ? "mauvais" : l.consomme >= seuilAlerte() ? "neutre" : "bon"}>{l.consomme} % dépensé</Badge>}
                     </td>
                   </tr>
                 ))}

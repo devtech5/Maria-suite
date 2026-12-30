@@ -60,7 +60,7 @@ export interface SaisieBareme {
 
 function controlerBareme(s: SaisieBareme): { libelle: string; notes: string | null } {
   const libelle = propre(s.libelle, 120);
-  if (!libelle || libelle.length < 2) throw new Error("Donnez un libellé à la ligne du barème : « Abidjan », « Intérieur du pays »…");
+  if (!libelle || libelle.length < 2) throw new Error("Donnez un libellé à la ligne du barème : « Siège », « Intérieur du pays »…");
   const erreur = erreurMontant(s.montantJournalier);
   if (erreur) throw new Error(erreur);
   return { libelle, notes: propre(s.notes, 500) };

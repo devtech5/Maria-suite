@@ -6,12 +6,13 @@ import { ChoixOrigine } from "@/components/tiers/choix-origine";
 import { ChampsInformations } from "@/components/tiers/informations";
 import { FormulaireRepliable } from "@/components/ui/operations";
 import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
-import { referentielPays } from "@/lib/pays";
+import { referentielPays, exempleTelephone } from "@/lib/pays";
 import { clavierMontant } from "@/lib/saisie-montant";
 import { enregistrerTiers } from "@/modules/tiers/actions";
 import { libelleNom } from "@/modules/tiers/informations";
 import { LIBELLE_NATURE_TIERS, NATURES_TIERS_AFFICHAGE, estNatureTiers, type NatureTiers } from "@/modules/tiers/natures";
 import { type OrigineTiers } from "@/modules/tiers/origine";
+import { villeEntreprise } from "@/lib/reglages";
 
 /**
  * Création d'un client ou d'un fournisseur, dans une modale centrée.
@@ -74,7 +75,7 @@ function ChampsTiers({ role, paysEntreprise }: { role: "client" | "fournisseur";
         )}
 
         <Champ libelle="Téléphone">
-          <input name="telephone" inputMode="tel" placeholder={origine === "international" ? "+33 1 00 00 00 00" : "+225 07 00 00 00 00"} className={CLASSE_CHAMP} />
+          <input name="telephone" inputMode="tel" placeholder={origine === "international" ? "+33 1 00 00 00 00" : exempleTelephone()} className={CLASSE_CHAMP} />
         </Champ>
 
         <Champ libelle="E-mail">
@@ -82,7 +83,7 @@ function ChampsTiers({ role, paysEntreprise }: { role: "client" | "fournisseur";
         </Champ>
 
         <Champ libelle="Ville">
-          <input name="ville" placeholder={origine === "international" ? "Paris" : "Abidjan"} className={CLASSE_CHAMP} />
+          <input name="ville" placeholder={origine === "international" ? "Paris" : villeEntreprise()} className={CLASSE_CHAMP} />
         </Champ>
 
         <Champ libelle={fiscal.identifiantFiscalLong} precision={`Identifiant fiscal (${fiscal.identifiantFiscal})`}>

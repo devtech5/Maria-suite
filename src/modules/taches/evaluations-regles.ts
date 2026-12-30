@@ -13,6 +13,7 @@
  */
 
 import type { Priorite, Statut } from "./calcul";
+import { parametre } from "@/lib/parametres";
 
 /** Poids d'une tâche dans la note : sa priorité. Une urgente compte quatre fois une basse. */
 export const POIDS_PRIORITE: Record<Priorite, number> = { basse: 1, normale: 2, haute: 3, urgente: 4 };
@@ -24,11 +25,11 @@ export const POIDS_PRIORITE: Record<Priorite, number> = { basse: 1, normale: 2, 
  *   · non terminée alors que l'échéance est passée : 0.
  */
 export const CREDIT_A_TEMPS = 100;
-export const CREDIT_EN_RETARD = 75;
+export const creditEnRetard = (): number => parametre("creditRetard");
 
 /** Part de la note des tâches dans la note finale quand la direction donne son appréciation. */
-export const PART_TACHES = 70;
-export const PART_APPRECIATION = 30;
+export const partTaches = (): number => parametre("partTaches");
+export const partAppreciation = (): number => 100 - partTaches();
 
 export const NOTE_MAX = 200; // 20 / 20, en dixièmes
 
@@ -69,7 +70,7 @@ export function issueDe(t: TacheEvaluee, aujourdhui: string, finPeriode: string)
 
 export function creditDe(issue: IssueTache): number {
   if (issue === "a_temps") return CREDIT_A_TEMPS;
-  if (issue === "en_retard") return CREDIT_EN_RETARD;
+  if (issue === "en_retard") return creditEnRetard();
   return 0;
 }
 
@@ -137,7 +138,7 @@ export function bilanDe(liste: TacheEvaluee[], aujourdhui: string, finPeriode: s
 export function noteFinale(noteTaches: number | null, appreciation: number | null): number | null {
   if (noteTaches === null) return appreciation;
   if (appreciation === null) return noteTaches;
-  return arrondi(PART_TACHES * noteTaches + PART_APPRECIATION * appreciation, 100);
+  return arrondi(partTaches() * noteTaches + partAppreciation() * appreciation, 100);
 }
 
 export type Mention = "excellent" | "tres_bien" | "bien" | "passable" | "insuffisant";

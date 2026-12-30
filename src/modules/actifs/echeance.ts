@@ -8,11 +8,12 @@
  * qu'il n'a pas atteint son kilométrage, ce qui est exactement ce que la
  * double condition sert à empêcher.
  */
+import { parametre } from "@/lib/parametres";
 
 export type Gravite = "depassee" | "proche" | "a_venir";
 
 /** Au-delà, une échéance calendaire n'appelle pas encore d'action. */
-export const SEUIL_JOURS_PROCHE = 30;
+export const seuilJoursProche = (): number => parametre("echeanceActifJours");
 
 /**
  * Marge de compteur en deçà de laquelle il faut s'organiser.
@@ -98,7 +99,7 @@ export function jugerEcheance(
       1,
       Math.round((echeance.compteurCible * MARGE_COMPTEUR_BP) / 10_000),
     );
-    rangs.push(Math.round((resteCompteur * SEUIL_JOURS_PROCHE) / marge));
+    rangs.push(Math.round((resteCompteur * seuilJoursProche()) / marge));
   }
 
   if (rangs.length === 0) {
@@ -109,7 +110,7 @@ export function jugerEcheance(
   const rang = Math.min(...rangs);
 
   const gravite: Gravite =
-    rang < 0 ? "depassee" : rang <= SEUIL_JOURS_PROCHE ? "proche" : "a_venir";
+    rang < 0 ? "depassee" : rang <= seuilJoursProche() ? "proche" : "a_venir";
 
   return { gravite, joursRestants, resteCompteur, rang };
 }

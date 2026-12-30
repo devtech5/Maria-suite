@@ -26,9 +26,8 @@ import {
 import { ouvrages, postesDqe, type Ouvrage } from "./dqe-schema";
 import { projets } from "./schema";
 import { conditionsSituations } from "./situations-schema";
+import { tauxTvaDefaut } from "@/lib/reglages";
 
-/** TVA d'un DQE quand le marché n'a pas encore ses conditions : 18 % en Côte d'Ivoire. */
-export const TVA_DQE_DEFAUT_BP = 1_800;
 
 async function journaliser(tx: Transaction, organizationId: string, userId: string, action: string, entityType: string, entityId: string, apres: Record<string, unknown>) {
   await tx.insert(auditLogs).values({ id: newId(), organizationId, userId, action, entityType, entityId, after: apres });
@@ -145,7 +144,7 @@ async function tauxTvaDe(organizationId: string, projetId: string): Promise<numb
     .select({ taux: conditionsSituations.tauxTvaBp })
     .from(conditionsSituations)
     .where(and(eq(conditionsSituations.organizationId, organizationId), eq(conditionsSituations.projetId, projetId), isNull(conditionsSituations.deletedAt)));
-  return c?.taux ?? TVA_DQE_DEFAUT_BP;
+  return c?.taux ?? tauxTvaDefaut();
 }
 
 export interface Dqe extends DqeChiffre {

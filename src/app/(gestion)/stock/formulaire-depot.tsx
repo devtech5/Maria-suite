@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
 import { creerDepot, type EtatDepot } from "@/modules/stock/actions";
 import { Fenetre } from "@/components/ui/fenetre";
+import { villeEntreprise } from "@/lib/reglages";
 
 /**
  * Ouverture d'un lieu de stockage.
@@ -84,7 +85,7 @@ export function FormulaireDepot({ premier = false }: { premier?: boolean }) {
             </Champ>
 
             <Champ libelle="Ville">
-              <input name="ville" placeholder="Abidjan" className={CLASSE_CHAMP} />
+              <input name="ville" placeholder={villeEntreprise()} className={CLASSE_CHAMP} />
             </Champ>
 
             <Champ libelle="Adresse">

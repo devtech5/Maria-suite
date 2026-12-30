@@ -25,7 +25,7 @@ function ChampsBareme({ initial }: { initial?: BaremeAffiche }) {
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-[1fr_14rem]">
-        <Champ libelle="Libellé" precision="Abidjan, Intérieur du pays, Zone minière, International…">
+        <Champ libelle="Libellé" precision="Siège, Intérieur du pays, Zone minière, International…">
           <input name="libelle" required minLength={2} maxLength={120} defaultValue={initial?.libelle} autoFocus className={CLASSE_CHAMP} />
         </Champ>
         <Champ libelle="Montant par jour" precision={`En ${nomDevise()}.`}>

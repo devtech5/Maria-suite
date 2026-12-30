@@ -12,6 +12,7 @@
  * `key` est la valeur stockée dans `organization_modules.module_key` : ce qui y
  * est activé est ce que l'entreprise voit.
  */
+import { deLaDirection } from "@/lib/reglages";
 
 export type ModuleLayer = "socle" | "moteur" | "metier";
 
@@ -180,7 +181,9 @@ export const MODULES: ModuleDefinition[] = [
     // dans la messagerie.
     status: "en_cours",
     requires: [],
-    description: "Planning commun de l'équipe, agenda de la Présidente, semaines types et plannings des départements.",
+    get description() {
+      return `Planning commun de l'équipe, agenda ${deLaDirection()}, semaines types et plannings des départements.`;
+    },
   },
 
   {

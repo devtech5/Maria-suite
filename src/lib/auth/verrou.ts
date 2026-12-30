@@ -17,6 +17,7 @@
  *
  * Ce fichier ne dépend de rien : il est lu par le serveur et par le navigateur.
  */
+import { parametre } from "@/lib/parametres";
 
 /**
  * Où renvoyer quand le cookie est là mais ne désigne plus aucune session
@@ -30,7 +31,7 @@ export const CONNEXION_EXPIREE = "/connexion?expiree=1";
  * Verrouillage automatique après inactivité. DÉSACTIVÉ sur demande du
  * propriétaire : l'écran ne se voile plus de lui-même, nulle part. Le verrou
  * demandé à la main (« Verrouiller » du menu) reste, et la déconnexion après
- * `DECONNEXION_INACTIVITE_MINUTES` aussi. Remettre `true` le rétablit, avec
+ * `deconnexionInactiviteMinutes` aussi. Remettre `true` le rétablit, avec
  * le délai choisi sur `/entreprise`.
  */
 export const VERROUILLAGE_AUTOMATIQUE = false;
@@ -40,7 +41,7 @@ export const DELAI_VERROUILLAGE_DEFAUT = 15;
 
 /**
  * Délais que l'entreprise peut choisir, en minutes. Tous inférieurs à
- * `DECONNEXION_INACTIVITE_MINUTES` : un verrou qui tomberait après la
+ * `deconnexionInactiviteMinutes` : un verrou qui tomberait après la
  * déconnexion ne voilerait jamais rien.
  */
 export const DELAIS_VERROUILLAGE = [5, 10, 15] as const;
@@ -53,7 +54,7 @@ export const DELAIS_VERROUILLAGE = [5, 10, 15] as const;
  * La caisse et la salle Meeting en sont exemptées tant que leur écran est
  * affiché (voir `sessionEchue`).
  */
-export const DECONNEXION_INACTIVITE_MINUTES = 30;
+export const deconnexionInactiviteMinutes = (): number => parametre("deconnexionMinutes");
 
 /**
  * Intervalle minimal entre deux signaux de présence envoyés au serveur.
@@ -113,7 +114,7 @@ export function sessionEchue(etat: {
   maintenant: Date;
 }): boolean {
   const derniere = Math.max(etat.derniereActivite.getTime(), etat.maintenueLe?.getTime() ?? 0);
-  const limite = (DECONNEXION_INACTIVITE_MINUTES + MARGE_SERVEUR_MINUTES) * 60_000;
+  const limite = (deconnexionInactiviteMinutes() + MARGE_SERVEUR_MINUTES) * 60_000;
   return etat.maintenant.getTime() - derniere > limite;
 }
 

@@ -17,12 +17,13 @@ export const COOKIE_SESSION = "maria_session";
 
 // Défini avec les règles du verrou : le navigateur y renvoie aussi.
 export { CONNEXION_EXPIREE } from "./verrou";
+import { parametre } from "@/lib/parametres";
 
 /**
  * Durée maximale d'une session, activité ou pas. En pratique elle finit bien
  * avant : trente minutes sans activité la ferment (`sessionEchue`).
  */
-const DUREE_SESSION_JOURS = 30;
+const dureeSessionJours = (): number => parametre("sessionJours");
 
 /**
  * Empreinte du jeton de session.
@@ -97,7 +98,7 @@ export async function ouvrirSession(
 ): Promise<void> {
   const jeton = randomBytes(32).toString("base64url");
   const expiration = new Date(
-    Date.now() + DUREE_SESSION_JOURS * 24 * 60 * 60 * 1000,
+    Date.now() + dureeSessionJours() * 24 * 60 * 60 * 1000,
   );
 
   await db.insert(sessions).values({

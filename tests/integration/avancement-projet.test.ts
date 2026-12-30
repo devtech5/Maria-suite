@@ -8,7 +8,7 @@ import { avancementsProjets } from "@/modules/projets/avancement";
 import { avancerLignePour, enregistrerLignePour, supprimerLignePour } from "@/modules/projets/planificateur";
 import { listerProjets } from "@/modules/projets/requetes";
 import { annulerSituationPour, enregistrerConditionsPour, etablirSituationPour } from "@/modules/projets/situations";
-import { CONDITIONS_DEFAUT } from "@/modules/projets/situations-regles";
+import { conditionsDefaut } from "@/modules/projets/situations-regles";
 
 import { ouvrirBaseDeTest, semerEntreprise } from "./base";
 
@@ -38,7 +38,7 @@ describe("avancement d'un projet sur une vraie base", () => {
     ]);
     expect(await etat()).toEqual({ taux: 15, source: "journal", le: "2026-02-02" });
 
-    await enregistrerConditionsPour(org, user, projet, { montantMarcheHt: 10_000_000, ...CONDITIONS_DEFAUT, avanceDemarrage: 0 });
+    await enregistrerConditionsPour(org, user, projet, { montantMarcheHt: 10_000_000, ...conditionsDefaut(), avanceDemarrage: 0 });
     const s = await etablirSituationPour(org, user, { projetId: projet, cumulTravauxHt: 2_599_000, arreteeAu: "2026-02-10" } as Parameters<typeof etablirSituationPour>[2]);
     expect(await etat()).toEqual({ taux: 25, source: "situation", le: "2026-02-10" });
     await annulerSituationPour(org, user, s.id, "Métré à reprendre");
