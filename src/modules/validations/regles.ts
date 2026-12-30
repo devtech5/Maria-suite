@@ -240,7 +240,8 @@ export function categoriesVisibles(
   ouverte: (droit: Droit) => boolean = () => true,
 ): CategorieValidation[] {
   const accordes = new Set(droits);
-  return CATEGORIES_VALIDATION.filter((c) => accordes.has(c.droit) && ouverte(c.droit));
+  // La vérification des courriers attend l'assistant(e), pas qui les valide ensuite.
+  return CATEGORIES_VALIDATION.filter((c) => accordes.has(c.droit) && ouverte(c.droit) && !(c.cle === "courriers-verifier" && accordes.has("courrier.valider")));
 }
 
 export interface CompteCategorie {

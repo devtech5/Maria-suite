@@ -369,7 +369,9 @@ demande du propriétaire, boîte mail, demande de bon de caisse et budget de
 son département. Ajoutés à
 tout rôle, préréglé ou composé, avant les restrictions (module coupé,
 modules par rôle, niveau de la personne) ; sans case à la composition d'un
-rôle. Demander un bon n'ouvre que « Bon de caisse » : l'entrée
+rôle. La réceptionniste
+n'a ni bon de caisse, ni bon de commande interne, ni budget
+(`ENTREES_RETIREES`, 30 décembre 2026) : menu, page et actions. Demander un bon n'ouvre que « Bon de caisse » : l'entrée
 « Trésorerie » du menu suit `tresorerie.consulter`.
 
 **Responsable informatique** (rôle fourni `responsable_informatique`,
@@ -397,6 +399,12 @@ L'entrée la plus précise décide (masquer « Trésorerie » laisse « Bon de
 caisse ») ; la fiche d'un objet (`…/<uuid>`) reste ouverte si une autre entrée
 du même module est visible (« Mon courrier » ouvre `/courrier/<id>`). Une
 nouvelle entrée de menu se masque d'elle-même.
+
+**Journal d'activité.** `accesJournal` (`src/lib/journal-acces.ts`) décide pour
+la page et l'export : `organisation.journal.consulter` lit tout ;
+`organisation.journal.equipe` (assistance de direction, migration 0178) ne lit
+que les comptes de son équipe (`equipeDe`), sans le détail avant/après, ni à
+l'écran, ni à l'export, ni par la recherche : un salaire s'y lirait.
 
 **Adresses admises — règle stricte.** Seules deux sortes d'adresses ouvrent
 la plateforme : `michael.kadio05@gmail.com`, seule adresse Gmail permise, et
@@ -578,6 +586,20 @@ mois de paie (`dateCorrectionPaie`). Un bulletin numéroté ne se supprime
 jamais ; en préparation, « Supprimer » le retire (suppression logique, qui
 tient à la préparation suivante). Unicité par collaborateur et par mois :
 index partiel sur les bulletins non annulés. Règle unique : `gestesBulletin`.
+
+## Salaire convenu : en brut ou en net
+
+`employees.net_convenu` nul : l'accord porte sur `salaire_base`, le brut. Porté,
+il fait foi et `salaire_base` s'en déduit (`brutPourNet`, `paie/calcul.ts`), au
+franc près : un franc de brut ajoute au plus un franc de net, donc aucun net
+n'est sauté. Le net convenu vaut pour un mois complet, hors primes, indemnités
+et retenues ; une absence se retient sur le brut.
+
+Le brut suit : préparation et validation du mois, parts changées sur le
+bulletin, situation familiale de la fiche, barème enregistré
+(`recalerBrutsDans`). Le bulletin recopie `net_convenu` ; rééditer avec un
+autre salaire de base l'efface, le brut saisi fait foi. Proposé en Côte
+d'Ivoire seulement (`netConvenuPossible`), où la paie existe.
 
 ## Bons de paiement des intervenants : corriger
 
@@ -1010,7 +1032,9 @@ s'impute sans attendre. Renvoyer (motif) ou reprendre ramène au brouillon et
 l'examen repart au début. Décider exige la `version` lue. Personne n'examine
 son propre courrier, sauf la PDG et le propriétaire : `statutSoumis` envoie
 celui de l'assistant(e) droit à la PDG, et valide d'emblée celui de la PDG, qui
-peut aussi valider dès la vérification (`gestesExamen`). Un confidentiel soumis
+peut aussi valider dès la vérification (`gestesExamen`). Les rôles de direction
+tiennent les deux droits, pour pouvoir attribuer celui de l'assistant(e) ; qui
+valide n'est jamais compté comme vérificateur (`accesCourriers`). Un confidentiel soumis
 se lit par qui l'examine. Histoire dans `etapes_courrier`, file `/courriers/examen`.
 
 ## Transmissions

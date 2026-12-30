@@ -91,6 +91,8 @@ export const bulletinsPaie = pgTable(
     numeroCnps: text("numero_cnps"),
 
     salaireBase: money("salaire_base").notNull(),
+    /** Net garanti convenu, recopié de la fiche : le salaire de base en est déduit. Nul : salaire convenu en brut. */
+    netConvenu: money("net_convenu"),
 
     // Absences, en centièmes de jour (voir `absencesDuMois`). Les trois
     // premiers viennent du contrat et de Présences à chaque préparation ;

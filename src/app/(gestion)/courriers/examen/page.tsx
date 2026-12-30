@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Courriers à valider" };
 /** Les courriers soumis : la conformité d'abord, la validation définitive ensuite. */
 export default async function PageExamenCourriers() {
   const a = await accesCourriers();
-  if (!a.acteur.verifier && !a.acteur.valider) return <AccesRefuse droit="courrier.verifier" />;
+  if (!a.acteur.verifier && !a.acteur.valider) return <AccesRefuse droit="courrier.valider" />;
   const org = a.session.organizationId;
   const [{ aVerifier, aValider, decides }, aujourdhui] = await Promise.all([courriersAExaminer(org, a.acteur), aujourdhuiPour(org)]);
   const rubrique = (titre: string, vide: string, liste: LigneCourriers[]) => (

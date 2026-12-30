@@ -24,6 +24,8 @@ export interface BulletinAffiche {
   poste: string;
   numeroCnps: string | null;
   salaireBase: number;
+  /** Net garanti dont le salaire de base est déduit ; nul, salaire convenu en brut. */
+  netConvenu: number | null;
   /** Centièmes de jour. */
   joursMois: number;
   joursHorsContrat: number;
@@ -371,6 +373,7 @@ function FicheBulletin({ b }: { b: BulletinAffiche }) {
     ["Collaborateur", `${b.nom} · ${b.matricule}`],
     ["Poste", b.poste],
     ["N° CNPS", b.numeroCnps ?? "Non renseigné"],
+    ...(b.netConvenu !== null ? [["Net convenu, hors primes", `${fmt(b.netConvenu)} ${symboleCourt()}`] as [string, string]] : []),
     ["Salaire de base", `${fmt(b.salaireBase)} ${symboleCourt()}`],
   ];
   if (b.retenueAbsence) lignes.push(["Absences non payées", `− ${fmt(b.retenueAbsence)} ${symboleCourt()} (${detailAbsences(b)})`]);
@@ -548,7 +551,7 @@ function CorrectionBulletin({ b, fermer, lancer, enCours }: { b: BulletinAffiche
           est émis sous le numéro suivant du mois, calculé sur le barème de ce mois-là, et reste à payer. {b.nom} est prévenu.
         </p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {champ("salaireBase", "Salaire de base")}
+          {champ("salaireBase", "Salaire de base", b.netConvenu !== null ? `Déduit du net convenu de ${fmt(b.netConvenu)} ; changé ici, le brut saisi fait foi` : undefined)}
           {champ("absences", "Absences non payées (jours)", "1,5 pour un jour et demi")}
           {champ("rappel", "Rappel (négatif : trop-perçu)")}
         </div>

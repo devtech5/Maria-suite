@@ -96,14 +96,17 @@ export const DROITS_ASSISTANCE: readonly Droit[] = [
   "courrier.verifier",
   "projet.consulter",
   "commercial.piece.consulter",
+  "organisation.journal.equipe",
 ];
 
 /**
  * La direction : les droits du gérant, et la première validation des budgets
  * des départements. La seconde reste à la comptabilité : deux regards. Et la
- * validation définitive des courriers, que l'assistant(e) a vérifiés.
+ * validation définitive des courriers ; « vérifier » s'y ajoute parce qu'on
+ * n'attribue qu'un rôle dont on détient tous les droits, celui de
+ * l'assistant(e) compris.
  */
-const DROITS_DIRECTION: readonly Droit[] = [...droitsDe("gerant").filter((d) => d !== "budgets.comptabilite.valider"), "budgets.direction.valider", "courrier.valider"];
+const DROITS_DIRECTION: readonly Droit[] = [...droitsDe("gerant").filter((d) => d !== "budgets.comptabilite.valider"), "budgets.direction.valider", "courrier.verifier", "courrier.valider"];
 
 export interface FamillePoste {
   cle: string;
@@ -145,7 +148,7 @@ export const FAMILLES_POSTES: readonly FamillePoste[] = [
     resume: "Direction générale : les droits du gérant et les caméras, tout sauf les paramètres de l'entreprise.",
     motif: /\bpdg\b/,
     encadre: true,
-    droits: [...DROITS_DIRECTION, "bilan.consulter", "planning.direction.gerer", ...DROITS_CAMERAS],
+    droits: [...DROITS_DIRECTION, "bilan.consulter", "planning.direction.gerer", "organisation.journal.equipe", ...DROITS_CAMERAS],
   },
   {
     // Le responsable informatique et communication garde les caméras.

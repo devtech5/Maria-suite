@@ -24,7 +24,8 @@ export const accesCourriers = cache(async () => {
     gerer: droits.has("documents.courrier.rediger"),
     consulter: droits.has("documents.consulter"),
     imputer: droits.has("courrier.imputer"),
-    verifier: droits.has("courrier.verifier"),
+    // Qui valide n'a pas à déclarer conforme : il valide, même un courrier pas encore vérifié.
+    verifier: droits.has("courrier.verifier") && !droits.has("courrier.valider"),
     valider: droits.has("courrier.valider"),
     estPdg: estRolePdg(session.roleCle),
   };

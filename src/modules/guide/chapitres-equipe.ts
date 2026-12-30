@@ -726,6 +726,7 @@ export const CHAPITRES_EQUIPE: Chapitre[] = [
         chemin: "/paie",
         texte: [
           "La paie du mois se prépare, se valide, puis se paie depuis la trésorerie. Un bulletin validé est numéroté et figé. Le bulletin tient compte des absences et des congés saisis dans Présences.",
+          "Le salaire se convient en brut ou en net, à l'embauche puis dans « Rémunération » sur la fiche. L'application calcule l'autre montant. Un net convenu est garanti chaque mois complet, hors primes : si les parts fiscales ou le barème changent, c'est le brut qui s'ajuste.",
           "Le barème (CNPS, ITS) est celui de l'entreprise en Côte d'Ivoire, à faire attester avant la première paie.",
           "Sur chaque bulletin, « Afficher » ouvre son détail chiffré. En préparation, « Modifier » ouvre ses éléments variables et « Supprimer » le retire de la paie du mois. Une fois la paie validée, qui détient le droit « Administrer les bulletins de paie » peut « Annuler » un bulletin ou le « Modifier » — il est alors annulé puis réédité sous un nouveau numéro —, toujours avec un motif et tant que la CNPS et l'impôt du mois ne sont pas versés. Le bulletin annulé reste visible, barré ; sa part de l'écriture de paie, et son paiement s'il était payé, sont contrepassés.",
         ],
