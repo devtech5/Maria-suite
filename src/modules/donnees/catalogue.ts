@@ -28,6 +28,7 @@ import * as chantiers from "@/modules/comptabilite/chantiers-schema";
 import * as dossiers from "@/modules/comptabilite/dossier-schema";
 import * as programme from "@/modules/comptabilite/programme-schema";
 import * as comptabilite from "@/modules/comptabilite/schema";
+import * as consultants from "@/modules/consultants/schema";
 import * as contacts from "@/modules/contacts/schema";
 import * as courrier from "@/modules/courrier/schema";
 import * as documents from "@/modules/documents/schema";
@@ -98,6 +99,7 @@ const GROUPES: { libelle: string; schemas: Record<string, unknown>[] }[] = [
   { libelle: "Activité commerciale", schemas: [activiteCommerciale] },
   { libelle: "Achats", schemas: [achats] },
   { libelle: "Prestataires", schemas: [prestataires] },
+  { libelle: "Consultants", schemas: [consultants] },
   { libelle: "Marchés et conventions", schemas: [marches] },
   { libelle: "Comptabilité", schemas: [comptabilite, chantiers, dossiers, amortissements, programme] },
   { libelle: "Trésorerie", schemas: [tresorerie, plafonds] },

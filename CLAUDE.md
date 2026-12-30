@@ -1107,6 +1107,20 @@ reçoit ce que personne d'autre ne peut traiter. `besoins.exprimer` est dans
 `DROITS_DE_TOUS`. Accepter n'engage pas d'argent : l'achat garde son circuit
 (bon de caisse, commande interne, Achats).
 
+## Cabinets consultants
+
+`src/modules/consultants/` (règles pures dans `regles.ts`). Un cabinet suit
+l'entreprise sous contrat ; un prestataire vient pour une prestation. La fiche
+(`cabinets_consultants`) s'adosse à un tiers fournisseur : coordonnées et
+contacts y restent, ses factures passent par Achats. Missions `MC-AAAA-NNNNN`,
+rencontres, pièces et recommandations pointent vers le cabinet.
+`consultants.consulter` ne voit ni honoraires ni contrats, retirés dès
+`requetes.ts` ; `consultants.gerer` tient tout. Le responsable d'une
+recommandation la voit et y répond sans aucun droit sur le module. Les pièces
+ne vont pas dans Documents, que d'autres comptes lisent. Rappels :
+`rappelePour` garde la date annoncée, la repousser relance le rappel. Le
+cabinet n'a pas de compte dans l'application.
+
 ## Contacts : l'annuaire interne
 
 `src/modules/contacts/` (règles pures dans `regles.ts`). Tables
