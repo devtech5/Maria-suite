@@ -18,6 +18,7 @@ import * as besoins from "@/modules/besoins/schema";
 import * as courriersImputes from "@/modules/courriers/schema";
 import * as boiteMail from "@/modules/boite-mail/schema";
 import * as bilan from "@/modules/bilan/schema";
+import * as ordresMission from "@/modules/ordres-mission/schema";
 import * as budgets from "@/modules/budgets/schema";
 import * as calculs from "@/modules/calculs/schema";
 import * as catalogueArticles from "@/modules/catalogue/schema";
@@ -109,7 +110,7 @@ const GROUPES: { libelle: string; schemas: Record<string, unknown>[] }[] = [
   { libelle: "Présences et congés", schemas: [presences] },
   { libelle: "Planning", schemas: [planning] },
   { libelle: "Per diem", schemas: [perdiem] },
-  { libelle: "Missions", schemas: [missions] },
+  { libelle: "Missions", schemas: [missions, ordresMission] },
   { libelle: "Projets", schemas: [projets, projetsTerrain, projetsSituations, projetsDqe, projetsJournal, projetsPlanificateur, projetsVisites, technicien] },
   { libelle: "Calculs chantier", schemas: [calculs] },
   { libelle: "Actifs", schemas: [actifs] },

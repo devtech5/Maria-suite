@@ -26,6 +26,7 @@ export const SOURCES: Record<SourcePeriode, { libelle: string; statut: StatutPla
   mission: { libelle: "Mission", statut: "en_mission", ouvrir: "Voir la mission" },
   reunion: { libelle: "Réunion", statut: "en_reunion", ouvrir: "Voir la réunion" },
   permission: { libelle: "Permission", statut: "absent", ouvrir: "Voir la permission" },
+  ordre_mission: { libelle: "Ordre de mission", statut: "en_mission", ouvrir: "Voir l'ordre de mission" },
   perdiem: { libelle: "Perdiem", statut: "en_deplacement", ouvrir: "Voir le perdiem" },
   tache: { libelle: "Tâche", statut: "occupe", ouvrir: "Voir la tâche" },
   visite: { libelle: "Rendez-vous", statut: "en_reunion", ouvrir: "Voir le visiteur" },
@@ -254,6 +255,32 @@ export function periodePermission(p: PermissionSource, lecteur: Lecteur, fuseau:
     lieu: null,
     note: null,
     origine: { source: "permission", reference: p.numero, titre: null, lien: ouvre ? "/presences/permissions" : null },
+  };
+}
+
+// --------------------------------------------------- ordres de mission
+
+export interface OrdreMissionSource {
+  id: string;
+  numero: string | null;
+  destination: string;
+  userId: string;
+  depart: string;
+  retour: string;
+}
+
+/** Un ordre validé : la personne est en mission du départ au retour, à cet endroit. Jamais les montants. */
+export function periodeOrdreMission(o: OrdreMissionSource, lecteur: Lecteur, fuseau: string): Creneau {
+  const ouvre = lecteur.userId === o.userId || ["missions.ordre.reviser", "missions.ordre.valider", "missions.ordre.regler"].some((d) => lecteur.droits.has(d));
+  return {
+    id: `ordre-mission:${o.id}:${o.userId}`,
+    userId: o.userId,
+    statut: SOURCES.ordre_mission.statut,
+    debut: minuit(o.depart, fuseau),
+    fin: minuit(ajouterJours(o.retour, 1), fuseau),
+    lieu: o.destination,
+    note: null,
+    origine: { source: "ordre_mission", reference: o.numero ?? "", titre: null, lien: ouvre ? `/ordres-mission/${o.id}` : null },
   };
 }
 

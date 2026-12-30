@@ -41,7 +41,7 @@ export const LISTE_STATUTS = Object.keys(STATUTS) as StatutPlanning[];
 export const DEHORS: ReadonlySet<string> = new Set<StatutPlanning>(["en_mission", "sur_terrain", "en_course", "en_deplacement"]);
 
 /** Module d'où vient une période que personne n'a saisie dans le planning. */
-export type SourcePeriode = "conge" | "permission" | "mission" | "perdiem" | "reunion" | "tache" | "visite" | "prospection" | "chantier" | "agenda" | "departement" | "semaine";
+export type SourcePeriode = "conge" | "permission" | "mission" | "perdiem" | "reunion" | "tache" | "visite" | "prospection" | "chantier" | "agenda" | "departement" | "semaine" | "ordre_mission";
 
 /**
  * Ce qui distingue une période déduite d'un créneau saisi : sa pièce

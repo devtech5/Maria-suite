@@ -57,6 +57,8 @@ export const services = pgTable(
     mission: text("mission"),
     ordre: integer("ordre").notNull().default(0),
     actif: boolean("actif").notNull().default(true),
+    /** Ce département émet des ordres de mission. */
+    ordresMission: boolean("ordres_mission").notNull().default(true),
 
     ...timestamps,
     ...rowVersion,
