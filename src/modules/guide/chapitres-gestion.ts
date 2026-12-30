@@ -1432,6 +1432,51 @@ export const CHAPITRES_GESTION: Chapitre[] = [
     ],
   },
   {
+    cle: "discipline",
+    titre: "Discipline",
+    entree: "/discipline",
+    resume: "Avertissements et sanctions du règlement intérieur : les faits, vos explications, la décision, vos droits.",
+    sections: [
+      {
+        ancre: "sanctions",
+        titre: "Ce que prévoit le règlement",
+        chemin: "/discipline/sanctions",
+        texte: [
+          "« Fautes et sanctions » montre à tous l'échelle du règlement intérieur, de l'avertissement écrit au licenciement, les manquements qui y mènent, la procédure et les garanties de chacun.",
+          "Rien ne part tout seul : un retard au registre ne produit jamais de sanction. Un supérieur rapporte des faits, la PDG décide.",
+        ],
+      },
+      {
+        ancre: "repondre",
+        titre: "Répondre à une demande d'explications",
+        chemin: "/discipline",
+        texte: [
+          "Si des explications vous sont demandées, la cloche vous prévient. Vous lisez les faits, puis vous répondez par écrit dans l'application, ou oralement auprès de la direction. Le délai court du moment où vous recevez la demande ; un délégué du personnel ou un collègue de votre choix peut vous assister.",
+          "Une décision se lit, puis se conteste si vous n'êtes pas d'accord : la direction vous doit une réponse écrite. Confirmer votre lecture n'est pas accepter la sanction.",
+        ],
+        etapes: ["Ouvrir le dossier.", "« J'ai reçu la demande », ou répondre directement.", "« Donner mes explications », avec vos pièces."],
+      },
+      {
+        ancre: "rapporter",
+        titre: "Rapporter des faits, puis décider",
+        texte: [
+          "Un supérieur rapporte les faits de ceux qui dépendent de lui dans l'organigramme : la date, ce qui s'est passé, les pièces. Il peut proposer une sanction ; la personne ne voit ni cette proposition, ni les témoins, et n'apprend rien tant que la direction ne lui a pas écrit.",
+          "La PDG demande des explications, puis prononce une sanction motivée ou classe sans suite. L'application refuse une décision prise trop tôt, trop tard, ou deux fois pour les mêmes faits. Une mise à pied pose aussitôt une absence non rémunérée, que suivent les présences et la paie du mois.",
+          "Chaque étape s'imprime sur papier à en-tête et se signe à l'écran ou à la main : le rapport, la demande, la notification. Pensez à la copie pour l'inspection du travail.",
+        ],
+      },
+    ],
+    quiz: [
+      {
+        cle: "discipline-explications",
+        question: "Un collaborateur est souvent en retard. Que faut-il avant toute sanction ?",
+        choix: ["Rien, l'application la pose toute seule", "Une demande d'explications écrite, et le temps d'y répondre", "Une remarque orale devant l'équipe"],
+        bonne: 1,
+        explication: "Aucune sanction ne se prononce sans avoir demandé ses explications à la personne.",
+      },
+    ],
+  },
+  {
     cle: "ordres-mission",
     titre: "Ordres de mission",
     entree: "/ordres-mission",

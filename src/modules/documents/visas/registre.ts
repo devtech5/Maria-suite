@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { correspond, type FiltresListe } from "@/lib/recherche";
 import { dansPeriodeSql } from "@/lib/recherche-sql";
 
-import { TYPES_FICHE, type TypeFiche } from "./regles";
+import { FICHES_DISCIPLINE, TYPES_FICHE, type TypeFiche } from "./regles";
 
 /** Ce que range le registre : les fiches, les fichiers signés à la demande, les procès-verbaux. */
 export const TYPES_REGISTRE = { ...TYPES_FICHE, pdf: "Document déposé", pv: "Procès-verbal" } as const;
@@ -69,9 +69,11 @@ interface Ligne extends Record<string, unknown> {
  * recueilli ou fait signer ; `null` pour qui tient le registre.
  *
  * L'objet d'un PV confidentiel ne sort que pour qui l'a signé ou rédigé,
- * registre ouvert ou non : le tenir n'est pas le lire.
+ * registre ouvert ou non : le tenir n'est pas le lire. Les lettres d'un dossier
+ * disciplinaire n'y sont que pour qui les a signées, ou suit ces dossiers
+ * (`discipline`).
  */
-export async function lireRegistre(organizationId: string, moi: string, tout: boolean, filtres: FiltresListe, type: TypeRegistre | null): Promise<Registre> {
+export async function lireRegistre(organizationId: string, moi: string, tout: boolean, filtres: FiltresListe, type: TypeRegistre | null, discipline = false): Promise<Registre> {
   const mien = (c: SQL) => (tout ? sql`true` : c);
   const conditions = [
     type ? sql`r.type = ${type}` : undefined,
@@ -82,6 +84,7 @@ export async function lireRegistre(organizationId: string, moi: string, tout: bo
       select s.id, s.type, s.fiche as cle, s.numero, s.titre, s.lien, s.nom, s.qualite, s.pour_ordre, s.recueillie_par_user_id as recueilli, s.signe_le, s.retiree_le, s.motif_retrait
         from signatures_fiches s
         where s.organization_id = ${organizationId} and s.deleted_at is null and ${mien(sql`${moi}::uuid in (s.user_id, s.recueillie_par_user_id)`)}
+          and (${discipline} or s.type not in (${sql.join(FICHES_DISCIPLINE.map((f) => sql`${f}`), sql`, `)}) or ${moi}::uuid in (s.user_id, s.recueillie_par_user_id))
       union all
       select g.id, 'pdf', d.id::text, d.reference, doc.nom, '/documents/signatures/' || d.id, g.nom, g.fonction, null, null, g.signe_le, null, null
         from signataires g

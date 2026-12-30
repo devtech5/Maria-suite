@@ -15,7 +15,7 @@
  * teste sans PostgreSQL.
  */
 
-import { DROITS_CAMERAS, presetRole, PRESETS_ROLES, type Droit, type PresetRole } from "./catalogue";
+import { DROITS_CAMERAS, DROITS_DISCIPLINE, presetRole, PRESETS_ROLES, type Droit, type PresetRole } from "./catalogue";
 import { deLaDirection } from "@/lib/reglages";
 
 /**
@@ -102,9 +102,10 @@ export const DROITS_ASSISTANCE: readonly Droit[] = [
 
 /**
  * La direction : les droits du gérant, et la première validation des budgets
- * des départements. La seconde reste à la comptabilité : deux regards.
+ * des départements. La seconde reste à la comptabilité : deux regards. La
+ * direction prononce aussi les sanctions, que le gérant ne voit pas.
  */
-const DROITS_DIRECTION: readonly Droit[] = [...droitsDe("gerant").filter((d) => d !== "budgets.comptabilite.valider"), "budgets.direction.valider", "missions.ordre.reviser", "missions.ordre.valider"];
+const DROITS_DIRECTION: readonly Droit[] = [...droitsDe("gerant").filter((d) => d !== "budgets.comptabilite.valider"), "budgets.direction.valider", "missions.ordre.reviser", "missions.ordre.valider", ...DROITS_DISCIPLINE];
 
 export interface FamillePoste {
   cle: string;

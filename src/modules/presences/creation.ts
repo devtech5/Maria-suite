@@ -314,6 +314,11 @@ export async function pointerDepartPour(organizationId: string, userId: string):
 
 // ----------------------------------------------------------------- congés
 
+/** Une absence posée par une sanction suit la sanction, et elle seule. */
+const refuserImpose = (c: { impose: boolean; numero: string }) => {
+  if (c.impose) throw new Error(`${c.numero} vient d'une décision de la direction : elle ne se change pas ici.`);
+};
+
 export interface SaisieConge {
   employeeId: string;
   nature: NatureConge;
@@ -359,37 +364,68 @@ export async function demanderCongePour(
   }
 
   return db.transaction(async (tx) => {
-    const autres = await tx
-      .select({ numero: conges.numero, debut: conges.debut, fin: conges.fin })
-      .from(conges)
-      .where(and(eq(conges.organizationId, organizationId), eq(conges.employeeId, salarie.id), inArray(conges.statut, ["demande", "approuve"]), lte(conges.debut, s.fin), gte(conges.fin, s.debut), isNull(conges.deletedAt)));
-    const conflit = autres.find((a) => chevauche(a, s));
-    if (conflit) throw new Error(`Cette période chevauche le congé ${conflit.numero}.`);
-
-    const annee = s.debut.slice(0, 4);
-    const numero = await prochainNumero(tx, organizationId, { cle: "conge", prefix: `CONG-${annee}-`, padding: 5, periode: annee });
-    const id = newId();
-    await tx.insert(conges).values({
-      id,
-      organizationId,
-      employeeId: salarie.id,
-      numero,
-      nature: s.nature,
-      debut: s.debut,
-      fin: s.fin,
-      debutDemi: s.debutDemi,
-      finDemi: s.finDemi,
-      joursCentiemes: jours,
-      motif: s.motif,
-      justificatif: s.justificatif ?? null,
-      statut: options.accorder ? "approuve" : "demande",
-      demandeParUserId: userId,
-      decideParUserId: options.accorder ? userId : null,
-      decideLe: options.accorder ? new Date() : null,
-    });
+    const { id, numero } = await poserConge(tx, organizationId, userId, s, { jours, accorder: options.accorder });
     await journaliser(tx, organizationId, userId, options.accorder ? "conge.saisir" : "conge.demander", "conge", id, { numero, salarie: salarie.nom, nature: s.nature, debut: s.debut, fin: s.fin, jours });
     return { id, numero, jours, salarie: salarie.nom };
   });
+}
+
+/** Écrit un congé qui n'en chevauche aucun autre, avec son numéro. */
+async function poserConge(tx: Transaction, organizationId: string, userId: string, s: SaisieConge, o: { jours: number; accorder: boolean; impose?: boolean }): Promise<{ id: string; numero: string }> {
+  const autres = await tx
+    .select({ numero: conges.numero, debut: conges.debut, fin: conges.fin })
+    .from(conges)
+    .where(and(eq(conges.organizationId, organizationId), eq(conges.employeeId, s.employeeId), inArray(conges.statut, ["demande", "approuve"]), lte(conges.debut, s.fin), gte(conges.fin, s.debut), isNull(conges.deletedAt)));
+  const conflit = autres.find((a) => chevauche(a, s));
+  if (conflit) throw new Error(`Cette période chevauche le congé ${conflit.numero}.`);
+
+  const annee = s.debut.slice(0, 4);
+  const numero = await prochainNumero(tx, organizationId, { cle: "conge", prefix: `CONG-${annee}-`, padding: 5, periode: annee });
+  const id = newId();
+  await tx.insert(conges).values({
+    id,
+    organizationId,
+    employeeId: s.employeeId,
+    numero,
+    nature: s.nature,
+    debut: s.debut,
+    fin: s.fin,
+    debutDemi: s.debutDemi,
+    finDemi: s.finDemi,
+    joursCentiemes: o.jours,
+    motif: s.motif,
+    justificatif: s.justificatif ?? null,
+    statut: o.accorder ? "approuve" : "demande",
+    demandeParUserId: userId,
+    decideParUserId: o.accorder ? userId : null,
+    decideLe: o.accorder ? new Date() : null,
+    impose: o.impose ?? false,
+  });
+  return { id, numero };
+}
+
+/**
+ * L'absence non rémunérée d'une mise à pied : présences et paie la suivent
+ * comme un congé sans solde. Son motif reste vide, les listes de congés sont
+ * lues par toute l'équipe. À compter les jours AVANT la transaction.
+ */
+export async function joursAbsenceImposee(organizationId: string, employeeId: string, debut: string, fin: string): Promise<number> {
+  const salarie = await salarieDe(db, organizationId, employeeId);
+  if (debut < salarie.debut) throw new Error("La mise à pied commence avant l'embauche.");
+  if (salarie.fin && fin > salarie.fin) throw new Error("La mise à pied déborde la fin du contrat.");
+  const jours = await decompterDans(organizationId, { debut, fin, debutDemi: false, finDemi: false });
+  if (jours === 0) throw new Error("Cette période ne contient aucun jour de travail.");
+  return jours;
+}
+
+export const poserAbsenceImposee = (tx: Transaction, organizationId: string, userId: string, a: { employeeId: string; debut: string; fin: string; jours: number }) =>
+  poserConge(tx, organizationId, userId, { employeeId: a.employeeId, nature: "sans_solde", debut: a.debut, fin: a.fin, debutDemi: false, finDemi: false, motif: null }, { jours: a.jours, accorder: true, impose: true });
+
+export async function leverAbsenceImposee(tx: Transaction, organizationId: string, congeId: string): Promise<void> {
+  await tx
+    .update(conges)
+    .set({ statut: "annule", updatedAt: new Date(), version: sql`${conges.version} + 1` })
+    .where(and(eq(conges.organizationId, organizationId), eq(conges.id, congeId), eq(conges.impose, true)));
 }
 
 /** Accorde ou refuse une demande. Les jours sont recomptés et figés à ce moment. */
@@ -441,10 +477,11 @@ export async function annulerCongePour(
   aujourdhui: string,
 ): Promise<{ numero: string; nom: string; salarieUserId: string | null }> {
   const [c] = await db
-    .select({ id: conges.id, numero: conges.numero, statut: conges.statut, debut: conges.debut, employeeId: conges.employeeId })
+    .select({ id: conges.id, numero: conges.numero, statut: conges.statut, debut: conges.debut, employeeId: conges.employeeId, impose: conges.impose })
     .from(conges)
     .where(and(eq(conges.id, id), eq(conges.organizationId, organizationId), isNull(conges.deletedAt)));
   if (!c) throw new Error("Congé introuvable.");
+  refuserImpose(c);
   if (c.statut === "annule" || c.statut === "refuse") throw new Error("Ce congé n'est plus en cours.");
   const salarie = await salarieDe(db, organizationId, c.employeeId);
   if (!responsable) {
@@ -515,6 +552,7 @@ export async function modifierCongePour(
       .where(and(eq(conges.id, id), eq(conges.organizationId, organizationId), isNull(conges.deletedAt)))
       .for("update");
     if (!c) throw new Error("Congé introuvable.");
+    refuserImpose(c);
     if (!(STATUTS_EN_COURS_CONGE as readonly string[]).includes(c.statut)) {
       throw new Error("Un congé refusé ou annulé ne se modifie plus : supprimez-le s'il est erroné.");
     }
@@ -580,6 +618,7 @@ export async function supprimerCongePour(
       .where(and(eq(conges.id, id), eq(conges.organizationId, organizationId), isNull(conges.deletedAt)))
       .for("update");
     if (!c) throw new Error("Congé introuvable.");
+    refuserImpose(c);
     const maintenant = new Date();
     await tx
       .update(conges)

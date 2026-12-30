@@ -93,7 +93,7 @@ function TableConges({
       </thead>
       <tbody>
         {lignes.map((c) => {
-          const gestes = gestesConge({ statut: c.statut, debut: c.debut, sien: c.salarieUserId === userId }, { ...droits, valider: droits.valider || droits.equipe.has(c.employeeId) }, aujourdhui);
+          const gestes = gestesConge({ statut: c.statut, debut: c.debut, sien: c.salarieUserId === userId, impose: c.impose }, { ...droits, valider: droits.valider || droits.equipe.has(c.employeeId) }, aujourdhui);
           return (
             <tr key={c.id}>
               <Td chiffres>{c.numero}</Td>
@@ -111,9 +111,11 @@ function TableConges({
                 {c.commentaire && <span className="block text-xs text-[var(--encre-faible)]">{c.commentaire}</span>}
               </Td>
               <Td aligne="droite">
-                <Link href={`/imprimer/demande-conge/${c.id}`} className="mb-1 inline-block text-xs font-semibold text-marque-700 hover:underline">
-                  Imprimer
-                </Link>
+                {!c.impose && (
+                  <Link href={`/imprimer/demande-conge/${c.id}`} className="mb-1 inline-block text-xs font-semibold text-marque-700 hover:underline">
+                    Imprimer
+                  </Link>
+                )}
                 <ActionsConge
                   valeurs={{
                     id: c.id,

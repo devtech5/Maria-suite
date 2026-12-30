@@ -370,6 +370,20 @@ export const MODULES: ModuleDefinition[] = [
   },
 
   {
+    key: "discipline",
+    name: "Discipline",
+    layer: "socle",
+    // En base : dossiers DIS-AAAA-NNNNN tirés du règlement intérieur. Le
+    // supérieur rapporte des faits, la direction demande des explications
+    // (72 h) puis prononce une sanction motivée ou classe sans suite ; la
+    // personne répond, prend connaissance et conteste. Une mise à pied pose
+    // une absence non rémunérée. Lettres sur papier à en-tête, à signer.
+    status: "en_cours",
+    requires: ["personnes", "presences"],
+    description: "Avertissements et sanctions selon le règlement intérieur : rapport des faits, demande d'explications, décision motivée, recours.",
+  },
+
+  {
     key: "pv",
     name: "Procès-verbaux",
     layer: "socle",

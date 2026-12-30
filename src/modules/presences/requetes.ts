@@ -271,6 +271,8 @@ export interface LigneConge {
   jours: number;
   motif: string | null;
   statut: "demande" | "approuve" | "refuse" | "annule";
+  /** Posé par une décision de la direction : aucun geste ici. */
+  impose: boolean;
   commentaire: string | null;
   salarieUserId: string | null;
   aJustificatif: boolean;
@@ -323,6 +325,7 @@ export async function listerConges(
       jours: conges.joursCentiemes,
       motif: conges.motif,
       statut: conges.statut,
+      impose: conges.impose,
       commentaire: conges.commentaire,
       salarieUserId: employees.userId,
       justificatif: conges.justificatif,
@@ -523,6 +526,7 @@ export async function congeAImprimer(organizationId: string, id: string): Promis
       jours: conges.joursCentiemes,
       motif: conges.motif,
       statut: conges.statut,
+      impose: conges.impose,
       commentaire: conges.commentaire,
       salarieUserId: employees.userId,
       justificatif: conges.justificatif,

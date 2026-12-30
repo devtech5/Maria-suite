@@ -33,7 +33,13 @@ export const TYPES_FICHE = {
   bon_magasin: "Bon de magasin",
   ordre_mission: "Ordre de mission",
   note_service: "Note de service",
+  rapport_faits: "Rapport des faits",
+  demande_explications: "Demande d'explications",
+  notification_sanction: "Notification de sanction",
 } as const;
+
+/** Fiches disciplinaires : au registre des signatures, seuls ceux qui les ont signées ou qui suivent ces dossiers les voient. */
+export const FICHES_DISCIPLINE = ["rapport_faits", "demande_explications", "notification_sanction"] as const;
 
 export type TypeFiche = keyof typeof TYPES_FICHE;
 export const estTypeFiche = (v: string): v is TypeFiche => Object.hasOwn(TYPES_FICHE, v);
@@ -208,6 +214,16 @@ export const CIRCUITS_DEPART: Record<TypeFiche, readonly Depart[]> = {
     { place: "magasinier", qualite: "Le magasinier" },
     { place: "remise", qualite: "Le livreur ou le bénéficiaire", horsOrdre: true },
     { place: "responsable_travaux", qualite: "Le responsable du chantier" },
+  ],
+  rapport_faits: [{ place: "auteur", qualite: "L'auteur du rapport" }],
+  demande_explications: [
+    { place: "direction", qualite: "La direction", cachet: true },
+    { place: "salarie", qualite: "Le collaborateur", mention: "« Reçu en main propre le … »" },
+  ],
+  // Signer la décharge, c'est l'avoir reçue, pas l'accepter.
+  notification_sanction: [
+    { place: "direction", qualite: "La direction", cachet: true },
+    { place: "salarie", qualite: "Le collaborateur", mention: "« Reçu notification le … »" },
   ],
 };
 
