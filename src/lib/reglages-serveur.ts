@@ -41,6 +41,7 @@ export async function chargerReglages(): Promise<void> {
     domaines: o.domainesEmail.length > 0 || !maria ? o.domainesEmail : d.domaines,
     prefixeMatricule: o.prefixeMatricule ?? (maria ? d.prefixeMatricule : initiales(o.nomCourt ?? o.name)),
     direction: o.titreDirection ?? (maria ? d.direction : "la Direction"),
+    organe: o.organeSupreme ?? "",
     pays: o.countryCode,
     devise: o.currency,
     fuseau: o.timezone,

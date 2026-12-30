@@ -1667,7 +1667,7 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         ancre: "application",
         titre: "Application : nom et adresses admises",
         texte: [
-          "Onglet « Application » : le nom de l'application, le nom court affiché en haut du menu, le titre du dirigeant et le début des matricules. Les matricules déjà donnés ne changent pas.",
+          "Onglet « Application » : le nom de l'application, le nom court affiché en haut du menu, le titre du dirigeant, l'organe placé au-dessus de lui en tête de l'organigramme (l'Assemblée des associés, par exemple) et le début des matricules. Les matricules déjà donnés ne changent pas.",
           "Seules les adresses des domaines listés peuvent se connecter. Un domaine encore utilisé par un compte actif ne se retire pas, et les messageries ouvertes à tous (Gmail, Yahoo…) sont refusées.",
         ],
       },

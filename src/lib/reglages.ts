@@ -40,6 +40,8 @@ export interface Reglages {
   prefixeMatricule: string;
   /** Dirigeant avec son article : « la Présidente », « le Directeur général ». */
   direction: string;
+  /** Organe au-dessus du dirigeant, en tête de l'organigramme ; vide pour aucun. */
+  organe: string;
   pays: string;
   /** Code ISO 4217. */
   devise: string;
@@ -69,6 +71,7 @@ export const REGLAGES_PAR_DEFAUT: Reglages = {
   domaines: ["maria-groupe.com"],
   prefixeMatricule: "MG",
   direction: "la Présidente",
+  organe: "",
   pays: "CI",
   devise: "XOF",
   fuseau: "Africa/Abidjan",
