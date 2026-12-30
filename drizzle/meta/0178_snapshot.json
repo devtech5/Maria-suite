@@ -1393,6 +1393,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": 1
+        },
+        "organe_supreme": {
+          "name": "organe_supreme",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},

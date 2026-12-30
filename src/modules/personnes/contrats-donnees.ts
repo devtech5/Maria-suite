@@ -149,6 +149,7 @@ export async function genererContratPour(organizationId: string, userId: string,
       essaiMois: saisie.modele === "stage" ? 0 : saisie.essaiMois,
       dureeHebdo: saisie.dureeHebdo,
       salaireBase: e.salaireBase,
+      netConvenu: e.netConvenu,
       avantages: saisie.avantages?.trim() || null,
       clausesParticulieres: saisie.clausesParticulieres?.trim() || null,
     };
