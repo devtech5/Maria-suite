@@ -921,6 +921,20 @@ export const DROITS = [
     description: "Voir les besoins de tous les départements et y répondre à leur place.",
   },
 
+  // ------------------------------------------------------------- support
+  {
+    cle: "support.utiliser",
+    moduleKey: "support",
+    libelle: "Écrire au support",
+    description: "Signaler un problème, proposer une idée ou poser une question sur l'application, et suivre la réponse. Accordé à tous les comptes.",
+  },
+  {
+    cle: "support.traiter",
+    moduleKey: "support",
+    libelle: "Traiter les retours de l'entreprise",
+    description: "Lire les retours de tous les comptes de l'entreprise et y répondre.",
+  },
+
   // ------------------------------------------------------- procès-verbaux
   {
     cle: "pv.consulter",
@@ -1392,6 +1406,7 @@ export const DROITS_DE_TOUS: readonly Droit[] = [
   "courrier.rediger",
   "transmissions.recevoir",
   "besoins.exprimer",
+  "support.utiliser",
   // Sans affectation ni chantier conduit, l'écran est vide.
   "magasin.utiliser",
   "projet.terrain.collecter",

@@ -94,6 +94,8 @@ export const users = pgTable(
      * l'appliquer avant le premier rendu.
      */
     theme: text("theme"),
+    /** Dernière version de l'application ouverte par ce compte (`src/lib/version.ts`). */
+    versionVue: text("version_vue"),
     status: userStatus("status").notNull().default("actif"),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
 

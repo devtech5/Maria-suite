@@ -15,7 +15,7 @@ export const CLES_ICONE = [
   "commercial", "stock", "achats", "prestataires", "marches",
   "projets", "calculs", "missions", "actifs", "parc-auto", "parc-informatique",
   "comptabilite", "tresorerie",
-  "personnel", "presences", "planning", "anniversaires", "contacts", "reglement", "guide", "visiteurs", "courrier", "transmissions", "taches", "meeting", "messagerie", "boite-mail", "documents", "archives",
+  "personnel", "presences", "planning", "anniversaires", "contacts", "reglement", "guide", "support", "visiteurs", "courrier", "transmissions", "taches", "meeting", "messagerie", "boite-mail", "documents", "archives",
   "utilisateurs", "entreprise", "demarrage", "communication", "rapports", "journal", "bilan",
 ] as const;
 export type CleIcone = (typeof CLES_ICONE)[number];
@@ -98,6 +98,8 @@ export const GROUPES_MODULES: GroupeModules[] = [
       { href: "/ordres-mission", racine: "/ordres-mission", icone: "missions", libelle: "Ordres de mission", description: "Envoyer un collaborateur en déplacement : le département émet, l'assistant(e) révise, la direction valide, la comptabilité met en paiement.", droit: "missions.ordre.emettre" },
       // Ouvert à tous : n'apparaissent que les projets où l'on est en poste (agent, superviseur) ou chef de projet.
       { href: "/terrain", racine: "/terrain", icone: "projets", libelle: "Mon terrain", description: "Les projets qui vous sont confiés : relevez sur place, avec photo et position GPS.", droit: "projet.terrain.collecter" },
+      // Ouvert à tous (`DROITS_DE_TOUS`) : chacun signale un problème ou propose une idée.
+      { href: "/support", racine: "/support", icone: "support", libelle: "Support", description: "Signaler un problème, proposer une idée, et suivre la réponse.", droit: "support.utiliser" },
       { href: "/guide", racine: "/guide", icone: "guide", libelle: "Guide d'utilisation", description: "Apprendre l'application module par module, avec un parcours et un quiz.", droit: "guide.consulter" },
     ],
   },

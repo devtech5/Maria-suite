@@ -10,6 +10,7 @@ import { poserTextes } from "@/langue/traduire";
 
 import { initiales } from "./marque";
 import { poserAdressesException, poserReglages, REGLAGES_PAR_DEFAUT } from "./reglages";
+import { modeValide } from "./version";
 
 /** L'installation d'origine : elle garde ses images de marque et le nom « Maria Suite ». */
 const SLUG_MARIA = "maria-group";
@@ -50,6 +51,7 @@ export async function chargerReglages(): Promise<void> {
     parametres: o.parametres,
     textes: o.textes,
     mention: o.mentionPied ?? d.mention,
+    miseAJour: modeValide(o.modeMiseAJour) ? o.modeMiseAJour : maria ? d.miseAJour : "proposee",
     ville: o.city ?? (maria ? d.ville : ""),
   });
 

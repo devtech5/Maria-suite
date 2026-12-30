@@ -1396,6 +1396,33 @@ export const CHAPITRES_GESTION: Chapitre[] = [
     ],
   },
   {
+    cle: "support",
+    titre: "Support",
+    entree: "/support",
+    resume: "Signaler un problème ou proposer une idée sur l'application.",
+    sections: [
+      {
+        ancre: "ecrire",
+        titre: "Écrire au support",
+        chemin: "/support",
+        texte: [
+          "Un écran qui bloque, un calcul étonnant, une fonction qui manque : écrivez-le avec l'écran concerné. Chaque retour reçoit un numéro, et la cloche vous prévient de la réponse.",
+          "Le support ne concerne que l'application. Pour du matériel ou des fournitures, passez par « Expression de besoins ».",
+        ],
+        etapes: ["« Écrire au support ».", "Choisir problème, idée ou question, et l'écran concerné.", "« Envoyer », puis suivre la réponse au même endroit."],
+      },
+    ],
+    quiz: [
+      {
+        cle: "support-ou-besoin",
+        question: "Un écran de l'application affiche une erreur. Où le signaler ?",
+        choix: ["Dans Support", "Dans Expression de besoins", "Dans Courriers"],
+        bonne: 0,
+        explication: "Support reçoit tout ce qui touche à l'application ; Expression de besoins sert au matériel et aux services.",
+      },
+    ],
+  },
+  {
     cle: "besoins",
     titre: "Expression de besoins",
     entree: "/besoins",

@@ -7,6 +7,7 @@ const SECTIONS = [
   { href: "/entreprise/application", libelle: "Application" },
   { href: "/entreprise/regles", libelle: "Règles" },
   { href: "/entreprise/pays", libelle: "Pays" },
+  { href: "/entreprise/mises-a-jour", libelle: "Mises à jour" },
 ];
 
 export default async function LayoutEntreprise({ children }: LayoutProps<"/entreprise">) {
