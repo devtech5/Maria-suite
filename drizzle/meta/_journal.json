@@ -1233,13 +1233,6 @@
       "when": 1798655483165,
       "tag": "0179_salaire_convenu_net",
       "breakpoints": true
-    },
-    {
-      "idx": 180,
-      "version": "7",
-      "when": 1798656053495,
-      "tag": "0180_consultants",
-      "breakpoints": true
     }
   ]
 }
