@@ -21,6 +21,8 @@
  */
 
 import type { NatureTiers } from "./natures";
+import { referentielEntreprise } from "@/lib/pays";
+import { reglages } from "@/lib/reglages";
 
 export interface ChampInformation {
   cle: string;
@@ -34,7 +36,17 @@ export interface ChampInformation {
   chiffres?: boolean;
 }
 
-const RCCM: ChampInformation = { cle: "rccm", libelle: "N° RCCM", exemple: "CI-ABJ-03-2020-B12-00000", chiffres: true };
+/** Le registre porte le nom du pays de l'entreprise, lu à l'usage. */
+const RCCM: ChampInformation = {
+  cle: "rccm",
+  get libelle() {
+    return `N° ${referentielEntreprise().registre}`;
+  },
+  get exemple() {
+    return reglages().pays === "CI" ? "CI-ABJ-03-2020-B12-00000" : undefined;
+  },
+  chiffres: true,
+};
 
 const RECEPISSE: ChampInformation[] = [
   { cle: "recepisse", libelle: "N° de récépissé de déclaration", exemple: "1234/PA/SG/D1", chiffres: true },

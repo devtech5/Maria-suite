@@ -18,7 +18,9 @@ import { UNITES, fmtQuantite, tauxMargeBp, type Lot, type Unite } from "@/module
 import { projets } from "@/modules/projets/schema";
 import { tiers } from "@/modules/tiers/schema";
 import { OngletsChantier } from "../onglets";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
+import { prixDepartDisponibles } from "@/modules/projets/generateur-regles";
+import { nomTaxe } from "@/lib/pays";
 
 export const metadata: Metadata = { title: "DQE" };
 
@@ -109,9 +111,11 @@ export default async function PageDqe({ params, searchParams }: PageProps<"/proj
           <AjouterPosteOuvrage projetId={id} ouvrages={ouvragesChoix} />
           <AjouterPosteLibre projetId={id} />
           <CollerDqe projetId={id} />
-          <Link href={`/projets/generateur?projet=${id}`} className="self-center text-sm font-semibold text-marque-600 hover:underline">
-            Générer un DQE de départ →
-          </Link>
+          {prixDepartDisponibles() && (
+            <Link href={`/projets/generateur?projet=${id}`} className="self-center text-sm font-semibold text-marque-600 hover:underline">
+              Générer un DQE de départ →
+            </Link>
+          )}
           <Link href="/projets/ouvrages" className="self-center text-sm font-semibold text-marque-600 hover:underline">
             Bibliothèque d&apos;ouvrages →
           </Link>
@@ -131,9 +135,9 @@ export default async function PageDqe({ params, searchParams }: PageProps<"/proj
         <>
           {vue !== "bpu" && (
             <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
-              <CarteIndicateur libelle="Total HT" valeur={fmt(dqe.totalHt)} unite="F" precision={`${nbPostes} poste${nbPostes > 1 ? "s" : ""}, ${dqe.lots.length} lot${dqe.lots.length > 1 ? "s" : ""}`} />
-              <CarteIndicateur libelle={`TVA ${fmtTauxBp(dqe.tauxTvaBp)}`} valeur={fmt(dqe.tva)} unite="F" />
-              <CarteIndicateur libelle="Total TTC" valeur={fmt(dqe.totalTtc)} unite="F" />
+              <CarteIndicateur libelle="Total HT" valeur={fmt(dqe.totalHt)} unite={symboleCourt()} precision={`${nbPostes} poste${nbPostes > 1 ? "s" : ""}, ${dqe.lots.length} lot${dqe.lots.length > 1 ? "s" : ""}`} />
+              <CarteIndicateur libelle={`${nomTaxe()} ${fmtTauxBp(dqe.tauxTvaBp)}`} valeur={fmt(dqe.tva)} unite={symboleCourt()} />
+              <CarteIndicateur libelle="Total TTC" valeur={fmt(dqe.totalTtc)} unite={symboleCourt()} />
               {gerer && (
                 <CarteIndicateur
                   libelle="Marge sur déboursé"
@@ -142,7 +146,7 @@ export default async function PageDqe({ params, searchParams }: PageProps<"/proj
                   precision={
                     dqe.postesSansDebourse > 0
                       ? `${dqe.postesSansDebourse} poste${dqe.postesSansDebourse > 1 ? "s" : ""} sans déboursé, hors calcul`
-                      : `Déboursé sec ${fmt(dqe.debourse)} F`
+                      : `Déboursé sec ${fmt(dqe.debourse)} ${symboleCourt()}`
                   }
                 />
               )}
@@ -347,7 +351,7 @@ export default async function PageDqe({ params, searchParams }: PageProps<"/proj
                     </tr>
                     <tr>
                       <Td> </Td>
-                      <Td>TVA {fmtTauxBp(dqe.tauxTvaBp)}</Td>
+                      <Td>{nomTaxe()} {fmtTauxBp(dqe.tauxTvaBp)}</Td>
                       <Td aligne="droite" chiffres>
                         {fmt(dqe.tva)}
                       </Td>

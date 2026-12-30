@@ -13,7 +13,8 @@ import { ajouterAvenant, joindreConvention, resilierConvention } from "@/modules
 import { ETATS_CONVENTION } from "@/modules/marches/calcul";
 import { listerConventions } from "@/modules/marches/creation";
 import { suitesDe } from "@/modules/marches/suites";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
+import { clavierMontant } from "@/lib/saisie-montant";
 
 export const metadata: Metadata = { title: "Convention" };
 
@@ -65,7 +66,7 @@ export default async function PageConvention({ params }: { params: Promise<{ id:
         <CarteIndicateur libelle="Début" valeur={date(c.debut)} precision={c.reconductionTacite ? "Reconduction tacite" : "Sans reconduction"} />
         <CarteIndicateur libelle="Fin effective" valeur={c.finEffective ? date(c.finEffective) : "Indéterminée"} ton={c.etat === "a_renouveler" ? "alerte" : c.etat === "expiree" ? "danger" : undefined} precision={c.jours !== null && c.etat !== "a_venir" ? (c.jours >= 0 ? `Dans ${c.jours} jours` : `Depuis ${-c.jours} jours`) : "—"} />
         <CarteIndicateur libelle="Préavis" valeur={`${c.preavisJours} j`} precision="Pour dénoncer ou renégocier" />
-        <CarteIndicateur libelle="Montant" valeur={c.montantEffectif !== null ? fmtCompact(c.montantEffectif) : "—"} unite={symboleDevise()} precision={c.montant !== c.montantEffectif ? `Initial ${fmt(c.montant ?? 0)} F` : "Annuel ou plafond"} />
+        <CarteIndicateur libelle="Montant" valeur={c.montantEffectif !== null ? fmtCompact(c.montantEffectif) : "—"} unite={symboleDevise()} precision={c.montant !== c.montantEffectif ? `Initial ${fmt(c.montant ?? 0)} ${symboleCourt()}` : "Annuel ou plafond"} />
       </section>
 
       {(executable || suites.projet || suites.devis) && (
@@ -95,7 +96,7 @@ export default async function PageConvention({ params }: { params: Promise<{ id:
                   <input name="nouvelleFin" type="date" className={`${CLASSE_CHAMP} chiffres`} />
                 </Champ>
                 <Champ libelle="Nouveau montant (facultatif)">
-                  <input name="nouveauMontant" inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
+                  <input name="nouveauMontant" inputMode={clavierMontant()} className={`${CLASSE_CHAMP} chiffres`} />
                 </Champ>
                 <Champ libelle="Document signé">
                   <input name="fichier" type="file" data-televersement accept="application/pdf,image/*,.doc,.docx" className="block w-full text-sm" />
@@ -115,7 +116,7 @@ export default async function PageConvention({ params }: { params: Promise<{ id:
                   <span className="block text-xs text-[var(--encre-douce)]">
                     Signé le {date(a.signeLe)}
                     {a.nouvelleFin && ` · fin portée au ${date(a.nouvelleFin)}`}
-                    {a.nouveauMontant !== null && ` · montant ${fmt(a.nouveauMontant)} F`}
+                    {a.nouveauMontant !== null && ` · montant ${fmt(a.nouveauMontant)} ${symboleCourt()}`}
                   </span>
                 </span>
                 {a.nomFichier && <BoutonFichier nature="avenant" id={a.id} nom={a.nomFichier} />}

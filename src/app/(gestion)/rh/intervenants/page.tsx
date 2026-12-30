@@ -34,7 +34,7 @@ import {
 } from "./formulaires";
 
 import { chantiersOuverts } from "@/modules/projets/journal";
-import { dateLocale, symboleDevise } from "@/lib/reglages";
+import { dateLocale, symboleCourt, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Intervenants" };
 
@@ -50,7 +50,7 @@ function FicheBon({ b }: { b: BonPaiementListe }) {
     ["Intervenant", `${b.intervenant} · ${b.code}`],
     ["Qualification", b.qualification],
     ["Chantier", b.affectation ?? SANS_CHANTIER],
-    ["Montant versé", `${fmt(b.montant)} F`],
+    ["Montant versé", `${fmt(b.montant)} ${symboleCourt()}`],
     ["Moyen", libelleMoyen(b.moyen)],
   ];
   if (b.reference) lignes.push(["Référence", b.reference]);

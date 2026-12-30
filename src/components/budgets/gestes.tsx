@@ -7,7 +7,8 @@ import { confirmer, saisir } from "@/components/ui/dialogues";
 import { Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP, CLASSE_CHAMP_COMPACT } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
-import { montantSaisi } from "@/lib/saisie-montant";
+import { symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantSaisi } from "@/lib/saisie-montant";
 import { agirSurBudget, creerBudget, enregistrerBudget, rattacherDepense, supprimerBudget } from "@/modules/budgets/actions";
 import { LIGNES_MAX, MOTIF_OBLIGATOIRE, ORDRE_POSTES_BUDGET, POSTES_BUDGET, type ActionBudget, type LigneBudget } from "@/modules/budgets/regles";
 
@@ -91,7 +92,7 @@ export function EditeurBudget({ id, version, lignes, note, supprimable }: { id: 
             <input
               aria-label={`Montant annuel, ligne ${i + 1}`}
               value={l.montant}
-              inputMode="numeric"
+              inputMode={clavierMontant()}
               placeholder="Montant annuel"
               onChange={(e) => changer(l.cle, { montant: e.target.value })}
               className={`${CLASSE_CHAMP} chiffres text-right`}
@@ -124,7 +125,7 @@ export function EditeurBudget({ id, version, lignes, note, supprimable }: { id: 
             Ajouter une ligne
           </button>
           <p className="text-sm">
-            Total de l&apos;année <strong className="chiffres ml-2 text-lg">{fmt(total)} F</strong>
+            Total de l&apos;année <strong className="chiffres ml-2 text-lg">{fmt(total)} {symboleCourt()}</strong>
           </p>
         </div>
         <label className="mt-3 block">
@@ -151,7 +152,7 @@ export function EditeurBudget({ id, version, lignes, note, supprimable }: { id: 
             type="button"
             disabled={op.enCours}
             onClick={async () => {
-              if (!(await confirmer(`Soumettre ce budget de ${fmt(total)} F ?`, { detail: "La direction l'examine d'abord, puis la comptabilité. Vous ne pourrez plus le modifier, sauf s'il vous est renvoyé.", action: "Soumettre" }))) return;
+              if (!(await confirmer(`Soumettre ce budget de ${fmt(total)} ${symboleCourt()} ?`, { detail: "La direction l'examine d'abord, puis la comptabilité. Vous ne pourrez plus le modifier, sauf s'il vous est renvoyé.", action: "Soumettre" }))) return;
               op.lancer(async () => {
                 const r = await enregistrer();
                 if (!r.ok || r.version === undefined) return r;
@@ -197,7 +198,7 @@ export function DecisionsBudget({ id, version, actions, total }: { id: string; v
               const motive = MOTIF_OBLIGATOIRE.has(action);
               const mot = await saisir({
                 titre: `${LIBELLE_ACTION[action]} ?`,
-                detail: `Budget de ${fmt(total)} F.${motive ? " Le département lira votre motif." : ""}`,
+                detail: `Budget de ${fmt(total)} ${symboleCourt()}.${motive ? " Le département lira votre motif." : ""}`,
                 libelle: motive ? "Motif" : "Observation (facultatif)",
                 minimum: motive ? 3 : 0,
                 maximum: 1000,

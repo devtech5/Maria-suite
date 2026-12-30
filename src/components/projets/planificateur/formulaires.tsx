@@ -8,6 +8,8 @@ import { Fenetre } from "@/components/ui/fenetre";
 import { FormulaireRepliable, Retour, useOperation, type Resultat } from "@/components/ui/operations";
 import { CLASSE_CHAMP, Champ, Pastille } from "@/components/ui/primitives";
 import { fmt, fmtDateIso, fmtPeriode } from "@/lib/format";
+import { nomDevise, symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 import { avancerLigne, deplacerLigne, enregistrerLigne, figerReference, genererDepuisDqe, importerPlanning, reglerPlanning, supprimerLigne } from "@/modules/projets/planificateur-actions";
 import { LIBELLE_LIEN, TYPES_LIEN, type TypeLien } from "@/modules/projets/planificateur-regles";
 
@@ -75,8 +77,8 @@ function ChampsLigne({ ligne, contexte }: { ligne?: LigneAffichee; contexte: Con
               <input name="pasAvant" type="date" defaultValue={ligne?.saisie.pasAvant ?? ""} className={CLASSE_CHAMP} />
             </Champ>
             {nature === "tache" && (
-              <Champ libelle="Montant prévu" precision="Facultatif, en francs HT.">
-                <input name="cout" inputMode="numeric" defaultValue={ligne?.cout ?? ""} className={`${CLASSE_CHAMP} chiffres`} />
+              <Champ libelle="Montant prévu" precision={`Facultatif, en ${nomDevise()} HT.`}>
+                <input name="cout" inputMode={clavierMontant()} defaultValue={montantEnSaisie(ligne?.cout)} className={`${CLASSE_CHAMP} chiffres`} />
               </Champ>
             )}
           </div>
@@ -220,7 +222,7 @@ export function FicheLigne({
             </li>
           )}
           {responsables.length > 0 && <li>Réalisée par {responsables.map((a) => `${a.nom} (${a.charge} %)`).join(", ")}</li>}
-          {ligne.cout !== null && <li>Montant prévu : {fmt(ligne.cout)} F HT</li>}
+          {ligne.cout !== null && <li>Montant prévu : {fmt(ligne.cout)} {symboleCourt()} HT</li>}
           {ligne.notes && <li className="whitespace-pre-wrap">{ligne.notes}</li>}
         </ul>
 

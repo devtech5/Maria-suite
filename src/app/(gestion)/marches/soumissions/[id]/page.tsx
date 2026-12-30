@@ -13,7 +13,8 @@ import { changerStatutSoumission, modifierSoumission } from "@/modules/marches/a
 import { STATUTS_SOUMISSION, SUITES_SOUMISSION, TYPES_MARCHE, joursRestants } from "@/modules/marches/calcul";
 import { soumissionDe } from "@/modules/marches/creation";
 import { suitesDe } from "@/modules/marches/suites";
-import { dateLocale, symboleDevise } from "@/lib/reglages";
+import { dateLocale, symboleCourt, symboleDevise } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 
 export const metadata: Metadata = { title: "Appel d'offres" };
 
@@ -84,7 +85,7 @@ export default async function PageSoumission({ params }: { params: Promise<{ id:
           precision={s.dateLimite ? HEURE.format(s.dateLimite) : "Non renseignée"}
         />
         <CarteIndicateur libelle="Dossier" valeur={`${s.pieces - s.manquantes} / ${s.pieces}`} ton={s.manquantes > 0 ? "alerte" : "valide"} precision={s.manquantes > 0 ? `${s.manquantes} pièce(s) à réunir` : "Toutes les pièces sont là"} />
-        <CarteIndicateur libelle="Offre" valeur={s.montantPropose !== null ? fmtCompact(s.montantPropose) : "—"} unite={symboleDevise()} precision={s.budgetEstime ? `Budget estimé ${fmt(s.budgetEstime)} F` : "Budget inconnu"} />
+        <CarteIndicateur libelle="Offre" valeur={s.montantPropose !== null ? fmtCompact(s.montantPropose) : "—"} unite={symboleDevise()} precision={s.budgetEstime ? `Budget estimé ${fmt(s.budgetEstime)} ${symboleCourt()}` : "Budget inconnu"} />
         <CarteIndicateur libelle="Caution" valeur={s.caution ? fmtCompact(s.caution) : "—"} unite={symboleDevise()} precision={s.caution ? (s.cautionRestituee ? "Restituée" : "Immobilisée") : "Aucune"} />
       </section>
 
@@ -107,13 +108,13 @@ export default async function PageSoumission({ params }: { params: Promise<{ id:
           <FormulaireRepliable libelle="Modifier l'offre et les dates" titre="Offre et caution" action={modifierSoumission.bind(null, s.id)}>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <Champ libelle={`Montant de l'offre HT (${symboleDevise()})`}>
-                <input name="montantPropose" inputMode="numeric" defaultValue={s.montantPropose ?? ""} className={`${CLASSE_CHAMP} chiffres`} />
+                <input name="montantPropose" inputMode={clavierMontant()} defaultValue={montantEnSaisie(s.montantPropose)} className={`${CLASSE_CHAMP} chiffres`} />
               </Champ>
               <Champ libelle="Date limite de dépôt">
                 <input name="dateLimite" type="datetime-local" defaultValue={versChamp(s.dateLimite)} className={`${CLASSE_CHAMP} chiffres`} />
               </Champ>
               <Champ libelle={`Caution (${symboleDevise()})`}>
-                <input name="caution" inputMode="numeric" defaultValue={s.caution ?? ""} className={`${CLASSE_CHAMP} chiffres`} />
+                <input name="caution" inputMode={clavierMontant()} defaultValue={montantEnSaisie(s.caution)} className={`${CLASSE_CHAMP} chiffres`} />
               </Champ>
               <Champ libelle="Lots">
                 <input name="lots" defaultValue={s.lots ?? ""} className={CLASSE_CHAMP} />

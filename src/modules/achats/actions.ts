@@ -9,7 +9,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import type { Droit } from "@/lib/droits/catalogue";
 import { peut, refusDroit } from "@/lib/droits/garde";
 import { fmt } from "@/lib/format";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
 import { estDoublon } from "@/lib/erreurs-pg";
 import { stockageConfigure, urlSignee } from "@/lib/stockage";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
@@ -264,7 +264,7 @@ export async function modifierFacture(id: string, donnees: FormData): Promise<Re
     return {
       ok: true,
       message: r.correction
-        ? `${r.numero} modifiée : écriture ${r.correction.contrepassee} contrepassée, nouvelle écriture ${r.correction.nouvelle}. Reste dû ${r.reste.toLocaleString("fr-FR")} F.`
+        ? `${r.numero} modifiée : écriture ${r.correction.contrepassee} contrepassée, nouvelle écriture ${r.correction.nouvelle}. Reste dû ${fmt(r.reste)} ${symboleCourt()}.`
         : `${r.numero} modifiée, sans toucher à la comptabilité.`,
     };
   });
@@ -321,7 +321,7 @@ export async function regler(factureId: string, reglement: z.input<typeof schema
     const analyse = schemaReglement.safeParse(reglement);
     if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
     const { numero, reste } = await db.transaction((tx) => reglerDans(tx, organizationId, factureId, analyse.data, userId));
-    return { ok: true, message: reste === 0 ? `Règlement ${numero} : facture soldée et lettrée.` : `Règlement ${numero} : reste ${reste.toLocaleString("fr-FR")} F à payer.` };
+    return { ok: true, message: reste === 0 ? `Règlement ${numero} : facture soldée et lettrée.` : `Règlement ${numero} : reste ${fmt(reste)} ${symboleCourt()} à payer.` };
   });
 }
 

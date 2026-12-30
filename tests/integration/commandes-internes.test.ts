@@ -207,7 +207,7 @@ describe("remise sur un bon de commande interne", () => {
   });
 
   it("refuse une remise qui n'a pas été relue ou qui annule le bon", async () => {
-    await expect(db.transaction((tx) => demanderCommandeInterneDans(tx, org, { ...IMPRESSION, remise: { mode: "pourcentage", valeur: 10_000 } }, demandeur))).rejects.toThrow(/zéro franc/);
+    await expect(db.transaction((tx) => demanderCommandeInterneDans(tx, org, { ...IMPRESSION, remise: { mode: "pourcentage", valeur: 10_000 } }, demandeur))).rejects.toThrow(/zéro\.$/);
     await expect(db.transaction((tx) => demanderCommandeInterneDans(tx, org, { ...IMPRESSION, remise: { mode: "pourcentage", valeur: 20_000 } }, demandeur))).rejects.toThrow(/100 %/);
   });
 });

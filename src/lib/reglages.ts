@@ -116,6 +116,15 @@ const SYMBOLES: Record<string, string> = { XOF: "FCFA", XAF: "FCFA", EUR: "€",
 /** Symbole de la devise, tel qu'écrit à côté d'un montant : « FCFA », « € », « MAD ». */
 export const symboleDevise = (code: string = reglages().devise): string => SYMBOLES[code] ?? code;
 
+/** Le franc CFA, ouest ou central : même parité fixe avec l'euro, même ordre de prix. */
+export const enFrancCfa = (code: string = reglages().devise): boolean => code === "XOF" || code === "XAF";
+
+/** La devise dans une aide à la saisie : « En francs CFA. », « En €. » */
+export const nomDevise = (): string => (enFrancCfa() ? "francs CFA" : symboleDevise());
+
+/** Symbole abrégé, collé aux montants des phrases et des tableaux : « F » pour le franc CFA, sinon le symbole. */
+export const symboleCourt = (code: string = reglages().devise): string => (enFrancCfa(code) ? "F" : symboleDevise(code));
+
 /**
  * Le même format de date partout, à l'heure de l'entreprise. Le fuseau se lit
  * à l'usage et non au chargement du module : changé dans « Pays et langue »,

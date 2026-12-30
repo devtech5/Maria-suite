@@ -8,6 +8,8 @@ import { fmt } from "@/lib/format";
 import { affecterResultat, annulerImpot, cloturerExercice, constaterImpot, declarerTva, payerFractionImpot, payerTva, rouvrirExercice } from "@/modules/fiscalite/actions";
 import { reserveLegaleSuggeree } from "@/modules/fiscalite/resultat";
 import { Fenetre } from "@/components/ui/fenetre";
+import { symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie, montantOuZero } from "@/lib/saisie-montant";
 
 interface Compte {
   id: string;
@@ -71,9 +73,9 @@ export function ActionTva({
   return (
     <div className="flex flex-col items-end gap-1">
       <button type="button" onClick={() => setOuvert(true)} className="h-9 rounded-lg bg-valide-500 px-3 text-xs font-semibold text-white">
-        Payer {fmt(aPayer)} F
+        Payer {fmt(aPayer)} {symboleCourt()}
       </button>
-      <Fenetre ouverte={ouvert} titre={`Payer la TVA — ${fmt(aPayer)} F`} onFermer={() => setOuvert(false)}>
+      <Fenetre ouverte={ouvert} titre={`Payer la TVA — ${fmt(aPayer)} ${symboleCourt()}`} onFermer={() => setOuvert(false)}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -86,7 +88,7 @@ export function ActionTva({
             <select value={compte} onChange={(e) => setCompte(e.target.value)} className={CLASSE_CHAMP}>
               {comptes.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.nom} — {fmt(c.solde)} F
+                  {c.nom} — {fmt(c.solde)} {symboleCourt()}
                 </option>
               ))}
             </select>
@@ -123,7 +125,7 @@ export function CloturerExercice({ exercice, resultat }: { exercice: string; res
         </button>
       ) : (
         <span className="flex flex-wrap items-center justify-end gap-2 rounded-lg border border-alerte-500 bg-alerte-50 px-3 py-2 text-xs text-alerte-600">
-          {resultat >= 0 ? `Bénéfice de ${fmt(resultat)} F porté en 131` : `Perte de ${fmt(-resultat)} F portée en 139`}. Plus aucune écriture ne pourra être datée de {exercice}.
+          {resultat >= 0 ? `Bénéfice de ${fmt(resultat)} ${symboleCourt()} porté en 131` : `Perte de ${fmt(-resultat)} ${symboleCourt()} portée en 139`}. Plus aucune écriture ne pourra être datée de {exercice}.
           <button
             type="button"
             disabled={op.enCours}
@@ -142,10 +144,6 @@ export function CloturerExercice({ exercice, resultat }: { exercice: string; res
   );
 }
 
-const entier = (v: string) => {
-  const p = v.replace(/\s/g, "");
-  return /^\d+$/.test(p) ? Number(p) : p === "" ? 0 : Number.NaN;
-};
 const BOUTON = "h-9 rounded-lg border border-[var(--filet)] px-3 text-xs font-semibold hover:bg-[var(--surface-creuse)]";
 const CHAMP_MONTANT = `${CLASSE_CHAMP} chiffres text-right`;
 const ETIQUETTE = "mb-1 block text-xs font-semibold text-[var(--encre-faible)]";
@@ -187,8 +185,8 @@ function PiedFenetre({
 export function ConstaterImpot({ exercice, resultatAvantImpot, chiffreAffaires }: { exercice: string; resultatAvantImpot: number; chiffreAffaires: number }) {
   const op = useOperation();
   const [ouvert, setOuvert] = useState(false);
-  const [v, setV] = useState({ reintegrations: "0", deductions: "0", ca: String(chiffreAffaires) });
-  const saisie = { reintegrations: entier(v.reintegrations), deductions: entier(v.deductions), chiffreAffaires: entier(v.ca) };
+  const [v, setV] = useState({ reintegrations: "0", deductions: "0", ca: montantEnSaisie(chiffreAffaires) });
+  const saisie = { reintegrations: montantOuZero(v.reintegrations), deductions: montantOuZero(v.deductions), chiffreAffaires: montantOuZero(v.ca) };
   const invalide = Object.values(saisie).some(Number.isNaN);
   return (
     <div className="flex flex-col items-end gap-1">
@@ -198,7 +196,7 @@ export function ConstaterImpot({ exercice, resultatAvantImpot, chiffreAffaires }
       <Fenetre
         ouverte={ouvert}
         titre={`Constater l'impôt ${exercice}`}
-        sousTitre={`Résultat avant impôt d'après les écritures : ${fmt(resultatAvantImpot)} F. L'écriture sera datée du 31/12.`}
+        sousTitre={`Résultat avant impôt d'après les écritures : ${fmt(resultatAvantImpot)} ${symboleCourt()}. L'écriture sera datée du 31/12.`}
         onFermer={() => setOuvert(false)}
       >
         <form
@@ -211,15 +209,15 @@ export function ConstaterImpot({ exercice, resultatAvantImpot, chiffreAffaires }
         >
           <label className="block">
             <span className={ETIQUETTE}>Réintégrations</span>
-            <input inputMode="numeric" value={v.reintegrations} onChange={(e) => setV({ ...v, reintegrations: e.target.value })} className={CHAMP_MONTANT} />
+            <input inputMode={clavierMontant()} value={v.reintegrations} onChange={(e) => setV({ ...v, reintegrations: e.target.value })} className={CHAMP_MONTANT} />
           </label>
           <label className="block">
             <span className={ETIQUETTE}>Déductions</span>
-            <input inputMode="numeric" value={v.deductions} onChange={(e) => setV({ ...v, deductions: e.target.value })} className={CHAMP_MONTANT} />
+            <input inputMode={clavierMontant()} value={v.deductions} onChange={(e) => setV({ ...v, deductions: e.target.value })} className={CHAMP_MONTANT} />
           </label>
           <label className="block">
             <span className={ETIQUETTE}>Chiffre d&apos;affaires (base du minimum forfaitaire)</span>
-            <input inputMode="numeric" value={v.ca} onChange={(e) => setV({ ...v, ca: e.target.value })} className={CHAMP_MONTANT} />
+            <input inputMode={clavierMontant()} value={v.ca} onChange={(e) => setV({ ...v, ca: e.target.value })} className={CHAMP_MONTANT} />
           </label>
           <PiedFenetre op={op} libelle="Constater au 31/12" enCours="Calcul…" desactive={invalide} onRetour={() => setOuvert(false)} />
         </form>
@@ -293,23 +291,23 @@ export function AffecterResultat({ exercice, resultat, aujourdhui }: { exercice:
   const benefice = resultat > 0;
   const legale = reserveLegaleSuggeree(resultat);
   const [v, setV] = useState({
-    reserveLegale: String(legale),
+    reserveLegale: montantEnSaisie(legale),
     autresReserves: "0",
     dividendes: "0",
-    reportANouveau: String(benefice ? resultat - legale : -resultat),
+    reportANouveau: montantEnSaisie(benefice ? resultat - legale : -resultat),
     date: aujourdhui,
   });
   if (resultat === 0) return null;
   const parts = {
-    reserveLegale: benefice ? entier(v.reserveLegale) : 0,
-    autresReserves: entier(v.autresReserves),
-    dividendes: benefice ? entier(v.dividendes) : 0,
-    reportANouveau: entier(v.reportANouveau),
+    reserveLegale: benefice ? montantOuZero(v.reserveLegale) : 0,
+    autresReserves: montantOuZero(v.autresReserves),
+    dividendes: benefice ? montantOuZero(v.dividendes) : 0,
+    reportANouveau: montantOuZero(v.reportANouveau),
   };
   const total = Object.values(parts).reduce((t, x) => t + (Number.isNaN(x) ? 0 : x), 0);
   const attendu = Math.abs(resultat);
   const sousTitre =
-    `${benefice ? "Bénéfice" : "Perte"} de ${exercice} : ${fmt(attendu)} F à ${benefice ? "répartir" : "imputer"}.` +
+    `${benefice ? "Bénéfice" : "Perte"} de ${exercice} : ${fmt(attendu)} ${symboleCourt()} à ${benefice ? "répartir" : "imputer"}.` +
     (benefice ? " La réserve légale proposée est le dixième du bénéfice, tant qu'elle n'atteint pas le cinquième du capital." : "");
   return (
     <div className="flex flex-col items-end gap-1">
@@ -327,29 +325,29 @@ export function AffecterResultat({ exercice, resultat, aujourdhui }: { exercice:
           {benefice && (
             <label className="block">
               <span className={ETIQUETTE}>Réserve légale (111)</span>
-              <input inputMode="numeric" value={v.reserveLegale} onChange={(e) => setV({ ...v, reserveLegale: e.target.value })} className={CHAMP_MONTANT} />
+              <input inputMode={clavierMontant()} value={v.reserveLegale} onChange={(e) => setV({ ...v, reserveLegale: e.target.value })} className={CHAMP_MONTANT} />
             </label>
           )}
           <label className="block">
             <span className={ETIQUETTE}>{benefice ? "Autres réserves (118)" : "Imputé sur réserves (118)"}</span>
-            <input inputMode="numeric" value={v.autresReserves} onChange={(e) => setV({ ...v, autresReserves: e.target.value })} className={CHAMP_MONTANT} />
+            <input inputMode={clavierMontant()} value={v.autresReserves} onChange={(e) => setV({ ...v, autresReserves: e.target.value })} className={CHAMP_MONTANT} />
           </label>
           {benefice && (
             <label className="block">
               <span className={ETIQUETTE}>Dividendes (465)</span>
-              <input inputMode="numeric" value={v.dividendes} onChange={(e) => setV({ ...v, dividendes: e.target.value })} className={CHAMP_MONTANT} />
+              <input inputMode={clavierMontant()} value={v.dividendes} onChange={(e) => setV({ ...v, dividendes: e.target.value })} className={CHAMP_MONTANT} />
             </label>
           )}
           <label className="block">
             <span className={ETIQUETTE}>Report à nouveau ({benefice ? "121" : "129"})</span>
-            <input inputMode="numeric" value={v.reportANouveau} onChange={(e) => setV({ ...v, reportANouveau: e.target.value })} className={CHAMP_MONTANT} />
+            <input inputMode={clavierMontant()} value={v.reportANouveau} onChange={(e) => setV({ ...v, reportANouveau: e.target.value })} className={CHAMP_MONTANT} />
           </label>
           <label className="block">
             <span className={ETIQUETTE}>Date de la décision</span>
             <input type="date" value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} className={CLASSE_CHAMP} />
           </label>
           <p className={`chiffres text-sm ${total === attendu ? "text-valide-600" : "text-alerte-600"}`}>
-            Réparti : {fmt(total)} / {fmt(attendu)} F
+            Réparti : {fmt(total)} / {fmt(attendu)} {symboleCourt()}
           </p>
           <PiedFenetre op={op} libelle="Enregistrer l'affectation" enCours="Enregistrement…" desactive={total !== attendu} onRetour={() => setOuvert(false)} />
         </form>
@@ -369,9 +367,9 @@ export function PayerFraction({ id, montant, comptes, aujourdhui }: { id: string
   return (
     <div className="flex flex-col items-end gap-1">
       <button type="button" onClick={() => setOuvert(true)} className="h-9 rounded-lg bg-valide-500 px-3 text-xs font-semibold text-white">
-        Payer {fmt(montant)} F
+        Payer {fmt(montant)} {symboleCourt()}
       </button>
-      <Fenetre ouverte={ouvert} titre={`Payer une fraction d'impôt — ${fmt(montant)} F`} onFermer={() => setOuvert(false)}>
+      <Fenetre ouverte={ouvert} titre={`Payer une fraction d'impôt — ${fmt(montant)} ${symboleCourt()}`} onFermer={() => setOuvert(false)}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -384,7 +382,7 @@ export function PayerFraction({ id, montant, comptes, aujourdhui }: { id: string
             <select value={compte} onChange={(e) => setCompte(e.target.value)} className={CLASSE_CHAMP}>
               {comptes.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.nom} — {fmt(c.solde)} F
+                  {c.nom} — {fmt(c.solde)} {symboleCourt()}
                 </option>
               ))}
             </select>

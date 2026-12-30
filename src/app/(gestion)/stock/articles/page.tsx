@@ -24,6 +24,7 @@ import { correspond, Recherche } from "@/components/ui/recherche";
 
 import { FormulaireArticle } from "./formulaire-article";
 import { symboleDevise } from "@/lib/reglages";
+import { nomTaxe } from "@/lib/pays";
 
 export const metadata: Metadata = { title: "Articles" };
 
@@ -151,7 +152,7 @@ export default async function PageArticles({
                 <Th>Référence</Th>
                 <Th>Famille</Th>
                 <Th aligne="droite">Prix de vente</Th>
-                <Th aligne="droite">TVA</Th>
+                <Th aligne="droite">{nomTaxe()}</Th>
                 <Th aligne="droite">En stock</Th>
                 <Th aligne="droite">Seuil</Th>
                 <Th>Fournisseur</Th>

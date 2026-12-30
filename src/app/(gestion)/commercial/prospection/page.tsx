@@ -6,6 +6,7 @@ import { AccesRefuse } from "@/components/coque/acces-refuse";
 import { FormulaireRepliable } from "@/components/ui/operations";
 import { CarteIndicateur, EnTetePage, EtatVide, Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
 import { fmt, fmtDateIso, fmtPeriode } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { accesProspection } from "@/modules/prospection/acces";
 import { creerPlan } from "@/modules/prospection/actions";
 import { LIBELLE_CANAL, actionEnRetard, atteinte, bilanPlan } from "@/modules/prospection/regles";
@@ -69,7 +70,7 @@ export default async function PageProspection() {
         <>
           <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <CarteIndicateur libelle="Plans ouverts" valeur={String(ouverts.size)} />
-            <CarteIndicateur libelle="Pistes en cours" valeur={String(bilanOuvert.prospects - bilanOuvert.convertis - bilanOuvert.parStatut.perdu)} precision={`${fmt(bilanOuvert.potentielOuvert)} F de potentiel`} ton="marque" />
+            <CarteIndicateur libelle="Pistes en cours" valeur={String(bilanOuvert.prospects - bilanOuvert.convertis - bilanOuvert.parStatut.perdu)} precision={`${fmt(bilanOuvert.potentielOuvert)} ${symboleCourt()} de potentiel`} ton="marque" />
             <CarteIndicateur libelle="Actions à faire" valeur={String(aFaire.length)} ton={aFaire.length ? "alerte" : "neutre"} />
             <CarteIndicateur libelle="En retard" valeur={String(enRetard)} ton={enRetard ? "danger" : "valide"} />
           </div>

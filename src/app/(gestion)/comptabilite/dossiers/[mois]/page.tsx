@@ -8,6 +8,7 @@ import { EnTetePage } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { droitsActifs } from "@/lib/droits/garde";
 import { fmt, fmtDateIso } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { chantiersRentabilite, resteAImputer } from "@/modules/comptabilite/chantiers";
 import { dossierMensuel } from "@/modules/comptabilite/dossier";
 import { NUMERO_NOTE, SECTIONS_DOSSIER, TITRE_NOTE, bornesDuMois, chiffresCles, moisValide, sectionOuverte } from "@/modules/comptabilite/dossier-regles";
@@ -61,7 +62,7 @@ export default async function PageDossier({ params }: PageProps<"/comptabilite/d
               <Link href="/comptabilite/chantiers/imputer" className={lien}>
                 {aImputer.nombre} pièce{aImputer.nombre > 1 ? "s" : ""} sans chantier
               </Link>
-              {" "}pour {fmt(aImputer.montant)} F.{" "}
+              {" "}pour {fmt(aImputer.montant)} {symboleCourt()}.{" "}
             </>
           )}
           {sansBudget.length > 0 && (
@@ -77,7 +78,7 @@ export default async function PageDossier({ params }: PageProps<"/comptabilite/d
           <div key={c.libelle} className="rounded-2xl border border-[var(--filet)] bg-[var(--surface)] px-4 py-3">
             <dt className="text-xs text-[var(--encre-faible)]">{c.libelle}</dt>
             <dd className={`chiffres mt-0.5 text-lg font-bold sm:text-xl ${c.montant < 0 ? "text-danger-600" : ""}`}>
-              {fmt(c.montant)} <span className="text-xs font-medium text-[var(--encre-faible)]">F</span>
+              {fmt(c.montant)} <span className="text-xs font-medium text-[var(--encre-faible)]">{symboleCourt()}</span>
             </dd>
           </div>
         ))}

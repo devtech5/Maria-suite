@@ -16,7 +16,7 @@ import { enTransit, listerComptes, membresActifs } from "@/modules/tresorerie/re
 
 import { ChampsCompte } from "./champs";
 import { ReprendreComptes } from "./reprendre";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Trésorerie" };
 
@@ -120,7 +120,7 @@ export default async function PageTresorerie({ searchParams }: PageProps<"/treso
                         </Link>
                       )}
                       {!c.actif && <Pastille ton="neutre">Fermé</Pastille>}
-                      {bas && <Pastille ton="alerte">Sous le seuil de {fmt(c.seuilAlerte)} F</Pastille>}
+                      {bas && <Pastille ton="alerte">Sous le seuil de {fmt(c.seuilAlerte)} {symboleCourt()}</Pastille>}
                       {c.solde < 0 && c.nature !== "banque" && <Pastille ton="danger">Solde négatif : écriture à vérifier</Pastille>}
                       {c.nonPointees > 0 && (
                         <Link href={`/tresorerie/rapprochement?compte=${c.id}`}>

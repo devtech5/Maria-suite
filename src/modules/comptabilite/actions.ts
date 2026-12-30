@@ -10,6 +10,7 @@ import { ecritureSaisieGuidee, TVA_TAUX_NORMAL } from "@/lib/comptabilite/ecritu
 import { prochainNumero } from "@/lib/sequences";
 import { enregistrerEcritureDans, PeriodeVerrouillee } from "./enregistrement";
 import { estDoublon } from "@/lib/erreurs-pg";
+import { montantOuZero } from "@/lib/saisie-montant";
 
 // ------------------------------------------------------------ saisie guidée
 
@@ -32,9 +33,8 @@ const schemaSaisie = z.object({
     .string()
     .trim()
     // Les espaces d'un « 1 500 000 » recopié depuis un tableur sont retirés
-    // avant conversion. Les décimales, elles, restent refusées : il n'existe
-    // pas de demi-franc.
-    .transform((valeur) => Number(valeur.replace(/[\s ]/g, "")))
+    // avant conversion. Les centimes suivent la devise de l'entreprise.
+    .transform((valeur) => montantOuZero(valeur))
     .pipe(z.number().int().min(1, "Indiquez le montant de la pièce.")),
 });
 

@@ -1668,6 +1668,7 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         texte: [
           "Onglet « Pays » : choisir un pays propose sa monnaie, son taux de taxe et son heure locale. Chaque valeur reste modifiable ; faites confirmer le taux par votre comptable.",
           "La monnaie se fige dès le premier montant enregistré. La liste de droite dit ce que l'application couvre déjà dans ce pays, et ce qui reste à compléter.",
+          "Une monnaie à centimes (euro, dollar…) se saisit et s'imprime avec eux : « 12,50 » ou « 12.50 ». Le franc CFA n'en a pas, et une virgule y est refusée. Les prix de départ des ouvrages, établis en francs CFA, ne sont proposés que dans cette monnaie.",
         ],
       },
     ],

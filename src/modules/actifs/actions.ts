@@ -10,6 +10,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { exigerDroit, refusDroit } from "@/lib/droits/garde";
 import { newId } from "@/lib/ids";
 import { tracer } from "@/lib/audit";
+import { montantOuZero } from "@/lib/saisie-montant";
 
 import {
   creerActifDans,
@@ -28,6 +29,9 @@ function revaliderParcs() {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Un montant saisi au clavier, dans la devise de l'entreprise. */
+const montant = z.string().trim().transform(montantOuZero).pipe(z.number().int().min(0));
 
 /** Un entier saisi au clavier, espaces de milliers admis. */
 const entier = z
@@ -63,7 +67,7 @@ const schemaActif = z.object({
   statut: z.enum(["actif", "entretien", "immobilise", "cede"]),
   site: z.string().trim().max(80).optional(),
   dateAcquisition: z.string().regex(DATE_ISO).optional(),
-  valeurAcquisition: entier,
+  valeurAcquisition: montant,
   uniteCompteur: z.string().trim().max(10).optional(),
   compteurInitial: entier.optional(),
 });
@@ -183,7 +187,7 @@ const schemaIntervention = z.object({
   nature: z.enum(["preventif", "correctif", "controle"]),
   libelle: z.string().trim().min(2, "Décrivez ce qui a été fait."),
   prestataire: z.string().trim().max(80).optional(),
-  cout: entier,
+  cout: montant,
   compteur: entier.optional(),
   effectueeLe: z.string().regex(DATE_ISO).optional(),
 });
@@ -262,7 +266,7 @@ export async function enregistrerReleve(
   const analyse = z
     .object({
       actifId: z.string().regex(UUID, "Choisissez un actif."),
-      valeur: entier,
+      valeur: montant,
     })
     .safeParse({
       actifId: texte(donnees, "actifId") ?? "",

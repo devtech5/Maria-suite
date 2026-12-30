@@ -1,4 +1,6 @@
 import type { Droit } from "@/lib/droits/catalogue";
+import { fmt } from "@/lib/format";
+import { enUnites } from "@/lib/saisie-montant";
 
 /**
  * Rapports : un même cadre pour tous les modules.
@@ -9,13 +11,13 @@ import type { Droit } from "@/lib/droits/catalogue";
  * l'impression et l'export vers Excel. Un rapport ajouté à un module apparaît
  * partout sans écrire une ligne d'écran.
  *
- * Ce fichier ne dépend de rien : il se teste sans base.
+ * Ce fichier ne lit pas la base : il se teste seul.
  */
 
 /**
  * Nature d'une colonne : elle décide de l'alignement, du format et du total.
  *
- *   montant  francs entiers                 2 900
+ *   montant  plus petite unité de la devise  2 900, ou « 29,00 » en euros
  *   entier   un compte de choses            12
  *   quantite millièmes d'unité (voir `quantity`) 1 340 → « 1,34 »
  *   taux_bp  points de base                 1 250 → « 12,5 % »
@@ -99,6 +101,8 @@ export function formaterValeur(v: Valeur, type: TypeColonne): string {
       return decimal.format(v / 1000);
     case "taux_bp":
       return `${taux.format(v / 100)} %`;
+    case "montant":
+      return fmt(v);
     default:
       return nombre.format(v);
   }
@@ -118,7 +122,7 @@ export function versCsv(resultat: Pick<ResultatRapport, "colonnes" | "lignes">, 
     let texte: string;
     if (typeof v === "number") {
       texte =
-        type === "quantite" ? String(v / 1000).replace(".", ",") : type === "taux_bp" ? String(v / 100).replace(".", ",") : String(v);
+        type === "quantite" ? String(v / 1000).replace(".", ",") : type === "taux_bp" ? String(v / 100).replace(".", ",") : type === "montant" ? String(enUnites(v)).replace(".", ",") : String(v);
     } else {
       texte = formaterValeur(v, type);
     }

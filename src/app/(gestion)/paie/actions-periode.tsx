@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP_COMPACT } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { payerSalaires, preparerPaie, validerPaie, verser } from "@/modules/paie/actions";
 
 /** Préparer un mois : celui affiché s'il n'est pas validé, ou un autre. */
@@ -103,17 +104,17 @@ export function ActionsPeriode({
           <>
             {nonPayes > 0 && (
               <button type="button" onClick={() => setPaiement({ type: "salaires", compte: banque, date: aujourdhui })} className="h-cible rounded-lg bg-valide-500 px-4 text-sm font-semibold text-white">
-                Payer les salaires ({nonPayes} · {fmt(montantNonPaye)} F)
+                Payer les salaires ({nonPayes} · {fmt(montantNonPaye)} {symboleCourt()})
               </button>
             )}
             {!cnps.verse && cnps.montant > 0 && (
               <button type="button" onClick={() => setPaiement({ type: "cnps", compte: banque, date: aujourdhui })} className="h-cible rounded-lg border border-[var(--filet)] px-3.5 text-sm font-semibold hover:bg-[var(--surface-creuse)]">
-                Verser la CNPS ({fmt(cnps.montant)} F)
+                Verser la CNPS ({fmt(cnps.montant)} {symboleCourt()})
               </button>
             )}
             {!impot.verse && impot.montant > 0 && (
               <button type="button" onClick={() => setPaiement({ type: "impot", compte: banque, date: aujourdhui })} className="h-cible rounded-lg border border-[var(--filet)] px-3.5 text-sm font-semibold hover:bg-[var(--surface-creuse)]">
-                Verser l&apos;impôt ({fmt(impot.montant)} F)
+                Verser l&apos;impôt ({fmt(impot.montant)} {symboleCourt()})
               </button>
             )}
           </>
@@ -147,7 +148,7 @@ export function ActionsPeriode({
             <select value={paiement.compte} onChange={(e) => setPaiement({ ...paiement, compte: e.target.value })} className={`${CLASSE_CHAMP_COMPACT} h-9`}>
               {comptes.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.nom} — {fmt(c.solde)} F
+                  {c.nom} — {fmt(c.solde)} {symboleCourt()}
                 </option>
               ))}
             </select>

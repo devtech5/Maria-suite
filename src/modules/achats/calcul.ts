@@ -1,5 +1,7 @@
 import { ecritureAchat, type CodeJournal, type Ecriture } from "@/lib/comptabilite/ecritures";
+import { fmt } from "@/lib/format";
 import { montantLigne } from "@/lib/quantite";
+import { symboleCourt } from "@/lib/reglages";
 
 /**
  * Achats : règles pures, sans base ni React. Importable depuis le navigateur.
@@ -224,7 +226,7 @@ export function etatDette(reste: number, echeance: string, aujourdhui: string): 
 /** Un règlement ne dépasse jamais ce qui reste dû : un trop-payé ne s'enregistre pas en silence. */
 export function refusReglement(reste: number, montant: number): string | null {
   if (!Number.isInteger(montant) || montant <= 0) return "Montant invalide.";
-  if (montant > reste) return `Le règlement dépasse le reste dû (${reste.toLocaleString("fr-FR")} F).`;
+  if (montant > reste) return `Le règlement dépasse le reste dû (${fmt(reste)} ${symboleCourt()}).`;
   return null;
 }
 
@@ -285,7 +287,7 @@ export function lignesFactureChangent(
 /** Le nouveau total ne descend pas sous ce qui est déjà réglé : on ne rend pas d'argent en silence. */
 export function refusTotalFacture(totalTtc: number, regle: number): string | null {
   if (!Number.isInteger(totalTtc) || totalTtc <= 0) return "Une facture à zéro ne s'enregistre pas.";
-  if (totalTtc < regle) return `${regle.toLocaleString("fr-FR")} F sont déjà réglés : le total ne descend pas en dessous.`;
+  if (totalTtc < regle) return `${fmt(regle)} ${symboleCourt()} sont déjà réglés : le total ne descend pas en dessous.`;
   return null;
 }
 

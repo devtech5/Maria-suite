@@ -10,7 +10,7 @@ import { identiteEntreprise } from "@/lib/identite";
 import { chantiersRentabilite, resteAImputer } from "@/modules/comptabilite/chantiers";
 import { LIBELLE_ETAT_CHANTIER, type EtatChantier } from "@/modules/comptabilite/chantiers-regles";
 import { LIBELLE_STATUT_PROJET } from "@/modules/projets/calcul";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Rentabilité des chantiers" };
 
@@ -66,7 +66,7 @@ export default async function PageChantiers() {
               valeur={`${marge < 0 ? "− " : ""}${fmtCompact(Math.abs(marge))}`}
               unite={symboleDevise()}
               ton={marge < 0 ? "danger" : "valide"}
-              precision={`Sur ${fmtCompact(reconnu)} F de travaux, HT${deficitaires > 0 ? ` · ${deficitaires} déficitaire${deficitaires > 1 ? "s" : ""}` : ""}`}
+              precision={`Sur ${fmtCompact(reconnu)} ${symboleCourt()} de travaux, HT${deficitaires > 0 ? ` · ${deficitaires} déficitaire${deficitaires > 1 ? "s" : ""}` : ""}`}
             />
             <CarteIndicateur libelle="Reste à encaisser" valeur={fmtCompact(aEncaisser)} unite={symboleDevise()} precision="Marchés TTC moins encaissé" />
             <CarteIndicateur libelle="Travaux non facturés" valeur={fmtCompact(nonFacture)} unite={symboleDevise()} ton={nonFacture > 0 ? "alerte" : "neutre"} precision="Exécutés, à facturer, HT" />
@@ -74,7 +74,7 @@ export default async function PageChantiers() {
               libelle="Pièces sans chantier"
               valeur={String(aImputer.nombre)}
               ton={aImputer.nombre > 0 ? "alerte" : "valide"}
-              precision={aImputer.nombre > 0 ? `${fmtCompact(aImputer.montant)} F HT · chantier ou frais généraux ?` : "Toutes sont imputées"}
+              precision={aImputer.nombre > 0 ? `${fmtCompact(aImputer.montant)} ${symboleCourt()} HT · chantier ou frais généraux ?` : "Toutes sont imputées"}
               href="/comptabilite/chantiers/imputer"
             />
           </section>

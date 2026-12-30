@@ -13,6 +13,7 @@ import { UNITES, versQuantite } from "@/lib/quantite";
 import { creerArticlePour } from "./creation";
 import { articles } from "./schema";
 import { estDoublon } from "@/lib/erreurs-pg";
+import { montantOuZero } from "@/lib/saisie-montant";
 
 export interface EtatArticle {
   erreur?: string;
@@ -22,11 +23,11 @@ export interface EtatArticle {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Un entier de francs saisi au clavier, espaces de milliers admis. */
+/** Un montant saisi au clavier, espaces de milliers admis. */
 const montant = z
   .string()
   .trim()
-  .transform((valeur) => Number(valeur.replace(/[\s ]/g, "")))
+  .transform((valeur) => montantOuZero(valeur))
   .pipe(z.number().int().min(0));
 
 /** Une quantité saisie en unités humaines : « 1,5 » devient 1500 millièmes. */

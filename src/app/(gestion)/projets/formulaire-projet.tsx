@@ -1,5 +1,6 @@
 import { FormulaireRepliable } from "@/components/ui/operations";
 import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 import { creerProjet } from "@/modules/projets/actions";
 import { repriseProjet } from "@/modules/projets/annees";
 import type { ProjetVue } from "@/modules/projets/requetes";
@@ -58,10 +59,10 @@ export function FormulaireProjet({
           </select>
         </Champ>
         <Champ libelle="Budget TTC" precision="Vide : pas de plafond.">
-          <input name="budget" inputMode="numeric" defaultValue={modele?.budget ?? undefined} placeholder="2 500 000" className={`${CLASSE_CHAMP} chiffres`} />
+          <input name="budget" inputMode={clavierMontant()} defaultValue={montantEnSaisie(modele?.budget)} placeholder="2 500 000" className={`${CLASSE_CHAMP} chiffres`} />
         </Champ>
         <Champ libelle="Prix de vente HT" precision="Ce que le client paiera. Vide : projet interne.">
-          <input name="prixVente" inputMode="numeric" defaultValue={modele?.prixVente ?? undefined} placeholder="3 200 000" className={`${CLASSE_CHAMP} chiffres`} />
+          <input name="prixVente" inputMode={clavierMontant()} defaultValue={montantEnSaisie(modele?.prixVente)} placeholder="3 200 000" className={`${CLASSE_CHAMP} chiffres`} />
         </Champ>
         <Champ libelle="Début">
           <input name="debut" type="date" defaultValue={reprise?.debut} className={CLASSE_CHAMP} />

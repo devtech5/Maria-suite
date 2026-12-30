@@ -6,11 +6,13 @@ import { confirmer, saisir } from "@/components/ui/dialogues";
 import { Fenetre } from "@/components/ui/fenetre";
 import { FormulaireRepliable, Retour, useOperation } from "@/components/ui/operations";
 import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
-import { fmt } from "@/lib/format";
+import { fmt, fmtTauxBp } from "@/lib/format";
 import { modifierDepense, refuserDepense, supprimerDepense } from "@/modules/projets/actions";
 import { CATEGORIES_DEPENSE, categorieConnue } from "@/modules/projets/calcul";
 import type { DepenseVue } from "@/modules/projets/requetes";
-import { tauxTvaTexte } from "@/lib/reglages";
+import { symboleCourt, tauxTvaTexte } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
+import { nomTaxe } from "@/lib/pays";
 
 const BOUTON = "rounded-lg px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50";
 const MOMENT = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
@@ -66,7 +68,7 @@ export function GestesDepense({
                 </select>
               </Champ>
               <Champ libelle="Montant TTC">
-                <input name="montant" required inputMode="numeric" defaultValue={String(d.montant)} className={`${CLASSE_CHAMP} chiffres`} />
+                <input name="montant" required inputMode={clavierMontant()} defaultValue={montantEnSaisie(d.montant)} className={`${CLASSE_CHAMP} chiffres`} />
               </Champ>
               <Champ libelle="Projet">
                 <select name="projetId" defaultValue={d.projetId ?? ""} className={CLASSE_CHAMP}>
@@ -94,7 +96,7 @@ export function GestesDepense({
               </Champ>
               <label className="flex items-center gap-2 text-sm sm:col-span-2">
                 <input name="avecTva" type="checkbox" defaultChecked={d.tauxTva > 0} />
-                Facture normalisée avec TVA {tauxTvaTexte()} % (récupérable)
+                Facture normalisée avec {nomTaxe()} {tauxTvaTexte()} % (récupérable)
               </label>
             </div>
           </FormulaireRepliable>
@@ -153,7 +155,7 @@ export function GestesDepense({
           <dt className="text-[var(--encre-faible)]">Fournisseur</dt>
           <dd>{d.fournisseur ?? "—"}</dd>
           <dt className="text-[var(--encre-faible)]">Montant TTC</dt>
-          <dd className="chiffres font-semibold">{fmt(d.montant)} F{d.tauxTva > 0 ? " (TVA 18 % récupérable)" : ""}</dd>
+          <dd className="chiffres font-semibold">{fmt(d.montant)} {symboleCourt()}{d.tauxTva > 0 ? ` (${nomTaxe()} ${fmtTauxBp(d.tauxTva)} récupérable)` : ""}</dd>
           <dt className="text-[var(--encre-faible)]">Demandée</dt>
           <dd>
             {d.demandeur ?? "—"} · <span className="chiffres">{MOMENT.format(d.demandeeLe)}</span>

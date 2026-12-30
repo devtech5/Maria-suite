@@ -14,7 +14,7 @@ import { divideMoney } from "@/lib/money";
 
 import { calculerSIG, elementsResultat, type SoldeCompte } from "./etats";
 import { CATEGORIES_SOCIOPROFESSIONNELLES, type CategorieSocioprofessionnelle } from "./categories-socioprofessionnelles";
-import { intertitre, type ColonneNote, type LigneNote, type NoteAnnexe } from "./notes";
+import { intertitre, type ColonneNote, type Format, type LigneNote, type NoteAnnexe } from "./notes";
 
 export { CATEGORIES_SOCIOPROFESSIONNELLES, estCategorie, type CategorieSocioprofessionnelle } from "./categories-socioprofessionnelles";
 
@@ -110,7 +110,7 @@ function colonneDe(c: Collaborateur, pays: string): number {
 const COLONNES_GRILLE = ["Nationaux H", "Nationaux F", "Autres OHADA H", "Autres OHADA F", "Hors OHADA H", "Hors OHADA F", "Non renseigné", "Total"];
 
 /** Une grille catégories × (nationalité, sexe), avec sa ligne de total. */
-function grille(collaborateurs: readonly Collaborateur[], pays: string, valeur: (c: Collaborateur) => number, libelleTotal: string): LigneNote[] {
+function grille(collaborateurs: readonly Collaborateur[], pays: string, valeur: (c: Collaborateur) => number, libelleTotal: string, format: Format = "montant"): LigneNote[] {
   const rangees = [
     ...CATEGORIES_SOCIOPROFESSIONNELLES.map((cat) => ({ libelle: cat.libelle, membres: collaborateurs.filter((c) => c.categorie === cat.cle) })),
     { libelle: "Catégorie non renseignée", membres: collaborateurs.filter((c) => c.categorie === null) },
@@ -126,9 +126,9 @@ function grille(collaborateurs: readonly Collaborateur[], pays: string, valeur: 
     }
     if (v[7] === 0 && r.libelle === "Catégorie non renseignée") continue;
     v.forEach((x, i) => (total[i] += x));
-    lignes.push({ libelle: r.libelle, niveau: "detail", valeurs: v.map(propre) });
+    lignes.push({ libelle: r.libelle, niveau: "detail", format, valeurs: v.map(propre) });
   }
-  lignes.push({ libelle: libelleTotal, niveau: "total", valeurs: total.map(propre) });
+  lignes.push({ libelle: libelleTotal, niveau: "total", format, valeurs: total.map(propre) });
   return lignes;
 }
 
@@ -148,7 +148,7 @@ export function noteEffectifs(e: {
   const payes = e.collaborateurs.filter((c) => (e.masses.get(c.id) ?? 0) !== 0);
   const lignes: LigneNote[] = [
     intertitre("Effectifs au 31 décembre"),
-    ...grille(enPoste, e.paysEntreprise, () => 1, "Effectif au 31 décembre"),
+    ...grille(enPoste, e.paysEntreprise, () => 1, "Effectif au 31 décembre", "nombre"),
     intertitre("Masse salariale brute de l'exercice (bulletins validés)"),
     ...grille(payes, e.paysEntreprise, (c) => e.masses.get(c.id) ?? 0, "Masse salariale brute"),
     intertitre("Charges de personnel comptabilisées"),
@@ -194,7 +194,7 @@ export function noteCapital(c: {
     { libelle: "Dont capital souscrit non appelé (109)", niveau: "detail", valeurs: [somme(c.bilanN, ["109"]), somme(c.bilanN1, ["109"])] },
     { libelle: "Capital social déclaré (fiche Entreprise)", niveau: "detail", valeurs: [c.capitalDeclare, null] },
     { libelle: "Valeur nominale d'une part", niveau: "detail", valeurs: [c.valeurNominale, null] },
-    { libelle: "Nombre de parts", niveau: "total", valeurs: [parts, null] },
+    { libelle: "Nombre de parts", niveau: "total", format: "nombre", valeurs: [parts, null] },
   ];
 
   const remarques: string[] = [];
@@ -257,7 +257,7 @@ export function noteCinqExercices(exercices: readonly ExerciceHistorique[]): Not
     rangee("Résultat net", "net", "rubrique"),
     rangee("Résultat distribué", "distribue"),
     intertitre("Personnel et politique salariale"),
-    rangee("Effectif moyen des collaborateurs", "effectif"),
+    { ...rangee("Effectif moyen des collaborateurs", "effectif"), format: "nombre" },
     rangee("Masse salariale", "masse"),
     rangee("Avantages sociaux (charges sociales)", "sociaux"),
   ];

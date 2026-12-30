@@ -2,8 +2,10 @@ import Link from "next/link";
 
 import { CarteIndicateur } from "@/components/ui/primitives";
 import { fmt, fmtTauxBp } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { budgetChantier } from "@/modules/projets/budget";
 import { alertesChantier } from "@/modules/projets/budget-regles";
+import { prixDepartDisponibles } from "@/modules/projets/generateur-regles";
 
 /**
  * Tableau de bord du chantier, en tête de la fiche : marché et avancement,
@@ -37,9 +39,11 @@ export async function SectionTableauChantier({
           Il se remplit dès que le chantier a un DQE : budget par poste, reste à dépenser, trésorerie et alertes.
         </p>
         <p className="mt-3 flex flex-wrap gap-4 text-sm">
-          <Link href={`/projets/generateur?projet=${projetId}`} className="font-semibold text-marque-600 hover:underline">
-            Générer un DQE de départ →
-          </Link>
+          {prixDepartDisponibles() && (
+            <Link href={`/projets/generateur?projet=${projetId}`} className="font-semibold text-marque-600 hover:underline">
+              Générer un DQE de départ →
+            </Link>
+          )}
           <Link href={`/projets/${projetId}/dqe`} className="font-semibold text-marque-600 hover:underline">
             Saisir le DQE →
           </Link>
@@ -79,8 +83,8 @@ export async function SectionTableauChantier({
         <CarteIndicateur
           libelle="Marché HT"
           valeur={b.marcheHt === null ? "—" : fmt(b.marcheHt)}
-          unite={b.marcheHt === null ? undefined : "F"}
-          precision={b.situation ? `Situé ${fmt(b.situation.cumulHt)} F (${b.situation.numero})` : "Aucune situation établie"}
+          unite={b.marcheHt === null ? undefined : symboleCourt()}
+          precision={b.situation ? `Situé ${fmt(b.situation.cumulHt)} ${symboleCourt()} (${b.situation.numero})` : "Aucune situation établie"}
         />
         <CarteIndicateur
           libelle="Marché situé"
@@ -91,16 +95,16 @@ export async function SectionTableauChantier({
         <CarteIndicateur
           libelle="Trésorerie du chantier"
           valeur={`${tresorerie < 0 ? "− " : ""}${fmt(Math.abs(tresorerie))}`}
-          unite="F"
+          unite={symboleCourt()}
           ton={tresorerie < 0 ? "danger" : "valide"}
           precision={`Encaissé ${fmt(encaisseTtc)} − payé ${fmt(payeTtc)} (TTC)`}
         />
         <CarteIndicateur
           libelle="Reste à dépenser (DQE)"
           valeur={t.budget > 0 ? fmt(t.reste) : "—"}
-          unite={t.budget > 0 ? "F HT" : undefined}
+          unite={t.budget > 0 ? `${symboleCourt()} HT` : undefined}
           ton={t.reste < 0 ? "danger" : "neutre"}
-          precision={t.budget > 0 ? `sur ${fmt(t.budget)} F de déboursé` : "Saisissez le déboursé des postes"}
+          precision={t.budget > 0 ? `sur ${fmt(t.budget)} ${symboleCourt()} de déboursé` : "Saisissez le déboursé des postes"}
         />
       </div>
       {alertes.length > 0 && (

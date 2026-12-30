@@ -3,6 +3,7 @@ import "server-only";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import { auditLogs } from "@/db/schema";
+import { fmt } from "@/lib/format";
 import { newId } from "@/lib/ids";
 import type { Transaction } from "@/lib/sequences";
 import { lettrerPiecesSoldees } from "@/modules/comptabilite/lettrage-auto";
@@ -101,7 +102,7 @@ export async function creerAvoirPartielDans(
   if (montant <= 0) throw new Error("Un avoir de zéro ne s'émet pas.");
   if (montant > resteAvant + ARRONDI) {
     throw new Error(
-      `L'avoir (${montant.toLocaleString("fr-FR")}) dépasse le reste dû (${Math.max(0, resteAvant).toLocaleString("fr-FR")}) : le client a déjà payé cette part. Rectifiez la facture, ou annulez-la pour le rembourser.`,
+      `L'avoir (${fmt(montant)}) dépasse le reste dû (${fmt(Math.max(0, resteAvant))}) : le client a déjà payé cette part. Rectifiez la facture, ou annulez-la pour le rembourser.`,
     );
   }
 

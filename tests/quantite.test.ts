@@ -110,6 +110,10 @@ describe("formaterQuantite", () => {
     expect(formaterQuantite(2000, "piece")).toBe("2 u");
   });
 
+  it("n'arrondit jamais une quantité facturée", () => {
+    expect(formaterQuantite(12_500, "piece")).toBe("12,5 u");
+  });
+
   it("montre les décimales au poids", () => {
     expect(formaterQuantite(1340, "kg")).toBe("1,34 kg");
   });

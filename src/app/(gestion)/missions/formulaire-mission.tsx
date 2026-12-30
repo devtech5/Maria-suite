@@ -7,6 +7,7 @@ import { creerMission, type EtatMission } from "@/modules/missions/actions";
 import { GABARITS, LIBELLE_NATURE, LIBELLE_PREUVE } from "@/modules/missions/suivi";
 import type { NatureMission } from "@/modules/missions/schema";
 import { Fenetre } from "@/components/ui/fenetre";
+import { clavierMontant } from "@/lib/saisie-montant";
 
 export interface OptionsFormulaire {
   employes: { id: string; nom: string }[];
@@ -123,10 +124,10 @@ export function FormulaireMission({ options }: { options: OptionsFormulaire }) {
               </select>
             </Champ>
 
-            <Champ libelle="Montant facturé" precision="En francs entiers.">
+            <Champ libelle="Montant facturé">
               <input
                 name="montant"
-                inputMode="numeric"
+                inputMode={clavierMontant()}
                 defaultValue="0"
                 className={`${CLASSE_CHAMP} chiffres`}
               />

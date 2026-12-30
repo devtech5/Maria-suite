@@ -697,7 +697,7 @@ export function refusLignes(lignes: readonly LigneVariable[]): string | null {
     if (!(l.nature in NATURES_LIGNE)) return "Nature de ligne inconnue.";
     const libelle = l.libelle.trim();
     if (libelle.length < 2 || libelle.length > 80) return "Chaque ligne porte un libellé de 2 à 80 caractères.";
-    if (!Number.isInteger(l.montant) || l.montant <= 0) return `« ${libelle} » : montant en francs entiers, positif.`;
+    if (!Number.isInteger(l.montant) || l.montant <= 0) return `« ${libelle} » : montant supérieur à zéro.`;
   }
   return null;
 }

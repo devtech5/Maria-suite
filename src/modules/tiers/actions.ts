@@ -16,6 +16,7 @@ import { estOrigine, paysPourOrigine } from "./origine";
 import { paysEntreprise } from "./requetes";
 import { tiers } from "./schema";
 import { estDoublon } from "@/lib/erreurs-pg";
+import { montantOuZero } from "@/lib/saisie-montant";
 
 export interface EtatTiers {
   erreur?: string;
@@ -28,13 +29,12 @@ export interface EtatTiers {
  *
  * Les espaces d'un « 1 500 000 » recopié depuis un tableur sont retirés avant
  * conversion, sinon la saisie est refusée sans que l'exploitant comprenne
- * pourquoi. Les décimales, elles, sont bien refusées : il n'existe pas de
- * demi-franc.
+ * pourquoi. Les centimes suivent la devise de l'entreprise.
  */
 const montant = z
   .string()
   .trim()
-  .transform((valeur) => Number(valeur.replace(/[\s ]/g, "")))
+  .transform((valeur) => montantOuZero(valeur))
   .pipe(z.number().int().min(0));
 
 const schema = z

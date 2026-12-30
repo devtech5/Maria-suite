@@ -9,6 +9,7 @@ import {
   type EtatIntervention,
 } from "@/modules/actifs/actions";
 import { Fenetre } from "@/components/ui/fenetre";
+import { clavierMontant } from "@/lib/saisie-montant";
 
 export interface OptionActif {
   id: string;
@@ -148,10 +149,10 @@ export function FormulaireIntervention({ actifs }: { actifs: OptionActif[] }) {
               />
             </Champ>
 
-            <Champ libelle="Coût" precision="En francs entiers.">
+            <Champ libelle="Coût">
               <input
                 name="cout"
-                inputMode="numeric"
+                inputMode={clavierMontant()}
                 required
                 defaultValue="0"
                 className={`${CLASSE_CHAMP} chiffres`}

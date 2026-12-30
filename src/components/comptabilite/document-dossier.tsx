@@ -8,6 +8,7 @@ import type { DossierMensuel } from "@/modules/comptabilite/dossier";
 import { NUMERO_NOTE, SECTIONS_DOSSIER, TITRE_NOTE, chiffresCles, sectionOuverte } from "@/modules/comptabilite/dossier-regles";
 import { libelleMois } from "@/modules/paie/calcul";
 import { casesVierges, GrilleVisas } from "@/components/signatures/grille-visas";
+import { symboleCourt } from "@/lib/reglages";
 import { CIRCUITS_DEPART, type CaseImprimee } from "@/modules/documents/visas/regles";
 
 const A_DROITE: readonly TypeColonne[] = ["montant", "entier", "quantite", "taux_bp"];
@@ -80,7 +81,7 @@ export function DocumentDossier({ identite, dossier, droits, cases }: { identite
             {chiffresCles(dossier.contenu).map((c) => (
               <td key={c.libelle} className={CELLULE}>
                 <span className="block text-[7.5pt] text-black/60">{c.libelle}</span>
-                <span className="font-bold tabular-nums">{fmt(c.montant)} F</span>
+                <span className="font-bold tabular-nums">{fmt(c.montant)} {symboleCourt()}</span>
               </td>
             ))}
           </tr>

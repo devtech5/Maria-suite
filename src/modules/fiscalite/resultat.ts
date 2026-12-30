@@ -1,5 +1,7 @@
 import type { CodeJournal, Ecriture, LigneEcriture } from "@/lib/comptabilite/ecritures";
+import { fmt } from "@/lib/format";
 import { allocate, rateOf } from "@/lib/money";
+import { symboleCourt } from "@/lib/reglages";
 
 /**
  * Fin d'exercice : impôt sur les bénéfices, affectation du résultat,
@@ -195,10 +197,10 @@ export function refusAffectation(resultat: number, a: Affectation): string | nul
   if (resultat === 0) return "Le résultat est nul : rien à affecter.";
   if (resultat < 0) {
     if (a.reserveLegale || a.dividendes) return "Une perte ne dote aucune réserve et ne distribue rien : imputez-la sur les réserves ou en report à nouveau.";
-    if (total !== -resultat) return `La perte de ${(-resultat).toLocaleString("fr-FR")} F doit être imputée en entier.`;
+    if (total !== -resultat) return `La perte de ${fmt(-resultat)} ${symboleCourt()} doit être imputée en entier.`;
     return null;
   }
-  if (total !== resultat) return `Le bénéfice de ${resultat.toLocaleString("fr-FR")} F doit être affecté en entier : ${total.toLocaleString("fr-FR")} F répartis.`;
+  if (total !== resultat) return `Le bénéfice de ${fmt(resultat)} ${symboleCourt()} doit être affecté en entier : ${fmt(total)} ${symboleCourt()} répartis.`;
   return null;
 }
 

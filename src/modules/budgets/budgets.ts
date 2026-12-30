@@ -7,6 +7,7 @@ import { users } from "@/db/schema";
 import { tracerPour } from "@/lib/audit";
 import { fmt } from "@/lib/format";
 import { newId } from "@/lib/ids";
+import { symboleCourt } from "@/lib/reglages";
 import { prochainNumero } from "@/lib/sequences";
 import { notifier, notifierDetenteurs } from "@/modules/communication/notifications";
 import { employees, services } from "@/modules/personnes/schema";
@@ -159,7 +160,7 @@ export async function agirSurBudgetPour(organizationId: string, acteur: ActeurBu
   await tracerPour(organizationId, acteur.userId, { action: `budget.${action}`, entite: "budget", entiteId: id, avant: { statut: b.statut }, apres: { numero, statut: statutApres(action), total: b.total, commentaire: mot } });
 
   const nom = `Budget ${b.exercice} · ${b.departement}`;
-  const montant = `${numero} — ${fmt(b.total)} F`;
+  const montant = `${numero} — ${fmt(b.total)} ${symboleCourt()}`;
   const lien = `/budgets/${id}`;
   const auDepartement = (titre: string, corps: string, ...aussi: (string | null)[]) =>
     notifier(organizationId, [b.prepareParUserId, b.soumisParUserId, ...aussi].filter((u): u is string => u !== null && u !== acteur.userId), { categorie: "budget", titre, corps, lien });

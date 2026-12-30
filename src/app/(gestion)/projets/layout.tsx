@@ -4,6 +4,7 @@ import { SousNavigation } from "@/components/coque/sous-navigation";
 import { lienRapports } from "@/lib/rapports/registre";
 import { peut } from "@/lib/droits/garde";
 import { moduleOuvert } from "@/lib/modules/garde";
+import { prixDepartDisponibles } from "@/modules/projets/generateur-regles";
 
 const SECTIONS = [
   { href: "/projets", libelle: "Projets" },
@@ -24,7 +25,7 @@ export default async function LayoutProjets({ children }: LayoutProps<"/projets"
 
   return (
     <>
-      <SousNavigation entrees={SECTIONS} rapports={await lienRapports("projet")} />
+      <SousNavigation entrees={prixDepartDisponibles() ? SECTIONS : SECTIONS.filter((s) => s.href !== "/projets/generateur")} rapports={await lienRapports("projet")} />
       {children}
     </>
   );

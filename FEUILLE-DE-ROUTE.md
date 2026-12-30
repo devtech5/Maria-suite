@@ -286,4 +286,6 @@ que la direction financière ne l'a pas revue.
 4. Avoirs partiels, avoirs fournisseurs, tâches répétées : **livrés**. Pas
    encore : remboursement d'une part déjà payée par avoir partiel, avoir partiel
    sur une facture de situation.
-5. Centimes, puis langue anglaise ; plans comptables et paies des autres pays.
+5. Centimes (euro, dollar, dinar…) : **livrés**. Pas encore : ouvrages et prix
+   de départ hors franc CFA.
+6. Langue anglaise ; plans comptables et paies des autres pays.

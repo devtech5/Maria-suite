@@ -8,6 +8,7 @@ import { CLASSE_CHAMP_COMPACT } from "@/components/ui/primitives";
 import { creerModele } from "@/modules/catalogue/actions-modeles";
 import { combinaisons, nettoyerAxes, nombreDeVariantes, referenceVariante, refusAxes } from "@/modules/catalogue/variantes";
 import { Fenetre } from "@/components/ui/fenetre";
+import { clavierMontant, montantOuZero } from "@/lib/saisie-montant";
 
 const valeursDe = (texte: string) => texte.split(/[,;\n]/).map((v) => v.trim()).filter(Boolean);
 
@@ -48,8 +49,8 @@ export function FormulaireModele({ familles }: { familles: { id: string; nom: st
               reference: reference || undefined,
               designation,
               familleId: familleId || null,
-              prixVente: Number(prixVente || 0),
-              prixAchat: Number(prixAchat || 0),
+              prixVente: montantOuZero(prixVente),
+              prixAchat: montantOuZero(prixAchat),
               axes,
             }),
           (r) => r.ok && "id" in r && r.id && routeur.push(`/stock/modeles/${r.id}`),
@@ -68,11 +69,11 @@ export function FormulaireModele({ familles }: { familles: { id: string; nom: st
         </label>
         <label className="text-sm">
           <span className="mb-1 block font-medium">Prix de vente</span>
-          <input required inputMode="numeric" value={prixVente} onChange={(e) => setPrixVente(e.target.value.replace(/\D/g, ""))} className={`${CLASSE_CHAMP_COMPACT} h-10 w-full`} />
+          <input required inputMode={clavierMontant()} value={prixVente} onChange={(e) => setPrixVente(e.target.value)} className={`${CLASSE_CHAMP_COMPACT} h-10 w-full`} />
         </label>
         <label className="text-sm">
           <span className="mb-1 block font-medium">Prix d&apos;achat</span>
-          <input inputMode="numeric" value={prixAchat} onChange={(e) => setPrixAchat(e.target.value.replace(/\D/g, ""))} className={`${CLASSE_CHAMP_COMPACT} h-10 w-full`} />
+          <input inputMode={clavierMontant()} value={prixAchat} onChange={(e) => setPrixAchat(e.target.value)} className={`${CLASSE_CHAMP_COMPACT} h-10 w-full`} />
         </label>
         <label className="text-sm">
           <span className="mb-1 block font-medium">Famille</span>

@@ -6,6 +6,7 @@ import { RattacherDepense } from "@/components/budgets/gestes";
 import { AccesRefuse } from "@/components/coque/acces-refuse";
 import { EnTetePage, EtatVide, Pastille } from "@/components/ui/primitives";
 import { fmt, fmtDateIso } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { accesBudgets } from "@/modules/budgets/acces";
 import { departements } from "@/modules/budgets/budgets";
 import { depensesDepartements } from "@/modules/budgets/depenses";
@@ -61,7 +62,7 @@ export default async function PageDepensesDepartements({ searchParams }: PagePro
                 </p>
                 <p className="mt-0.5 text-sm text-[var(--encre-douce)]">{d.libelle}</p>
                 <p className="chiffres mt-1 text-sm">
-                  <strong>{fmt(d.montant)} F</strong> <span className="text-[var(--encre-faible)]">· {fmtDateIso(d.jour)}</span>
+                  <strong>{fmt(d.montant)} {symboleCourt()}</strong> <span className="text-[var(--encre-faible)]">· {fmtDateIso(d.jour)}</span>
                 </p>
               </div>
               <div className="w-full sm:w-auto">

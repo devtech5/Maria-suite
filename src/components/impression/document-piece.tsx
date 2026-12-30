@@ -10,6 +10,7 @@ import { certificationImprimee } from "@/modules/fne/service";
 import { Qr } from "@/components/visiteurs/qr";
 import { detailsPieces, listerPieces } from "@/modules/facturation/requetes";
 import { dateLocale, symboleDevise } from "@/lib/reglages";
+import { nomTaxe } from "@/lib/pays";
 
 const TITRE = { devis: "Devis", facture: "Facture", avoir: "Avoir" } as const;
 
@@ -94,7 +95,7 @@ export async function DocumentPiece({ organizationId, pieceId: id, interne = fal
           <th className="py-1.5 text-right">Qté</th>
           <th className="py-1.5 text-right">PU HT</th>
           <th className="py-1.5 text-right">Remise</th>
-          <th className="py-1.5 text-right">TVA</th>
+          <th className="py-1.5 text-right">{nomTaxe()}</th>
           <th className="py-1.5 text-right">Montant HT</th>
         </tr>
       </thead>
@@ -122,7 +123,7 @@ export async function DocumentPiece({ organizationId, pieceId: id, interne = fal
       {parTaux.map((t) => (
         <div key={t.tauxTva} className="flex justify-between">
           <dt>
-            TVA {fmtTauxBp(t.tauxTva)} sur {fmt(t.base)}
+            {nomTaxe()} {fmtTauxBp(t.tauxTva)} sur {fmt(t.base)}
           </dt>
           <dd>{fmt(t.tva)}</dd>
         </div>

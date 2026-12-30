@@ -7,6 +7,7 @@ import { Pipeline, type CarteAffaire } from "@/components/crm/pipeline";
 import { FormulaireRepliable } from "@/components/ui/operations";
 import { CarteIndicateur, EnTetePage, EtatVide, Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
 import { fmt, fmtDateIso } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { creerAffaire } from "@/modules/crm/actions";
 import { accesCrm } from "@/modules/crm/acces";
 import {
@@ -90,9 +91,9 @@ export default async function PageAffaires({ searchParams }: PageProps<"/commerc
       />
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <CarteIndicateur libelle="Pipeline en cours" valeur={fmt(bilan.ouvert.montant)} unite="F" precision={`${bilan.ouvert.nombre} affaire${bilan.ouvert.nombre > 1 ? "s" : ""}`} ton="marque" />
-        <CarteIndicateur libelle="Prévision pondérée" valeur={fmt(bilan.ouvert.pondere)} unite="F" precision="Montant × probabilité de chaque affaire" />
-        <CarteIndicateur libelle={`Gagné en ${aujourdhui.slice(0, 4)}`} valeur={fmt(bilan.gagneAnnee.montant)} unite="F" precision={`${bilan.gagneAnnee.nombre} affaire${bilan.gagneAnnee.nombre > 1 ? "s" : ""}`} ton="valide" />
+        <CarteIndicateur libelle="Pipeline en cours" valeur={fmt(bilan.ouvert.montant)} unite={symboleCourt()} precision={`${bilan.ouvert.nombre} affaire${bilan.ouvert.nombre > 1 ? "s" : ""}`} ton="marque" />
+        <CarteIndicateur libelle="Prévision pondérée" valeur={fmt(bilan.ouvert.pondere)} unite={symboleCourt()} precision="Montant × probabilité de chaque affaire" />
+        <CarteIndicateur libelle={`Gagné en ${aujourdhui.slice(0, 4)}`} valeur={fmt(bilan.gagneAnnee.montant)} unite={symboleCourt()} precision={`${bilan.gagneAnnee.nombre} affaire${bilan.gagneAnnee.nombre > 1 ? "s" : ""}`} ton="valide" />
         <CarteIndicateur
           libelle="Taux de réussite"
           valeur={bilan.tauxReussite === null ? "—" : `${bilan.tauxReussite} %`}
@@ -443,7 +444,7 @@ async function VueRelances({
                 </Link>
                 <span className="text-[var(--encre-douce)]">{x.client ?? x.prospect}</span>
                 <Pastille ton="marque">{LIBELLE_ETAPE[x.etape as Etape]}</Pastille>
-                <span className="chiffres ml-auto font-semibold">{fmt(x.montant)} F</span>
+                <span className="chiffres ml-auto font-semibold">{fmt(x.montant)} {symboleCourt()}</span>
               </li>
             ))}
           </ul>

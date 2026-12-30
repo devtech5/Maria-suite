@@ -38,7 +38,7 @@ describe("commission du mois", () => {
     const r = { base: "ca_ht" as const, tauxBp: 500, paliers: null, fixeMensuel: 0 };
     expect(refusRegle(r)).toBeNull();
     expect(refusRegle({ ...r, tauxBp: 12_000 })).toMatch(/100 %/);
-    expect(refusRegle({ ...r, paliers: [{ seuil: 1000, tauxBp: 300 }] })).toMatch(/part de 0/);
+    expect(refusRegle({ ...r, paliers: [{ seuil: 1000, tauxBp: 300 }] })).toMatch(/part de zéro/);
     expect(refusRegle({ ...r, paliers: [{ seuil: 0, tauxBp: 300 }, { seuil: 0, tauxBp: 500 }] })).toMatch(/Deux paliers/);
   });
 

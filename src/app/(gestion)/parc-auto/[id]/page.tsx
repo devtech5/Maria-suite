@@ -17,7 +17,7 @@ import { listerEcheances, listerInterventions } from "@/modules/actifs/requetes"
 import { ENERGIES, formaterConsommation, formaterLitres, prixAuLitre } from "@/modules/parc-auto/calcul";
 import { listerPleins, vehiculeDe } from "@/modules/parc-auto/requetes";
 import { salariesEnPoste } from "@/modules/personnes/requetes";
-import { dateLocale, symboleDevise } from "@/lib/reglages";
+import { dateLocale, symboleCourt, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Véhicule" };
 
@@ -163,7 +163,7 @@ export default async function PageVehicule({ params }: { params: Promise<{ id: s
                     {fmt(p.montant)}
                   </Td>
                   <Td aligne="droite" chiffres>
-                    {fmt(prixAuLitre(p.montant, p.volume))} F
+                    {fmt(prixAuLitre(p.montant, p.volume))} {symboleCourt()}
                   </Td>
                   <Td aligne="droite" chiffres>
                     {p.kilometrage !== null ? `${fmtEntier(p.kilometrage)} km` : "—"}

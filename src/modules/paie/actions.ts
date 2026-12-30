@@ -8,6 +8,8 @@ import { db } from "@/db";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import type { Droit } from "@/lib/droits/catalogue";
 import { peut, refusDroit } from "@/lib/droits/garde";
+import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { notifier } from "@/modules/communication/notifications";
 import { employees } from "@/modules/personnes/schema";
 
@@ -55,7 +57,7 @@ async function operer(droit: Droit | readonly Droit[], travail: (organizationId:
   }
 }
 
-const fr = (n: number) => n.toLocaleString("fr-FR");
+const fr = (n: number) => fmt(n);
 
 const schemaBareme = z.object({
   cnpsRetraiteSalarieBp: z.number().int(),
@@ -120,10 +122,10 @@ export async function modifierElements(bulletinId: string, elements: z.input<typ
   return operer(PREPARATION, async (organizationId, userId) => {
     if (!UUID.test(bulletinId)) return { ok: false, message: "Bulletin introuvable." };
     const analyse = schemaElements.safeParse(elements);
-    if (!analyse.success) return { ok: false, message: "Montants en francs entiers, positifs ; absences en jours ou demi-journées." };
+    if (!analyse.success) return { ok: false, message: "Montants illisibles ou négatifs ; absences en jours ou demi-journées." };
     const { bareme } = await baremeDe(organizationId);
     const r = await db.transaction((tx) => modifierElementsDans(tx, organizationId, bulletinId, analyse.data, bareme, userId));
-    return { ok: true, message: `${r.nom} : net à payer ${fr(r.net)} F.` };
+    return { ok: true, message: `${r.nom} : net à payer ${fr(r.net)} ${symboleCourt()}.` };
   });
 }
 
@@ -135,11 +137,11 @@ export async function calculerRappel(bulletinId: string, depuis: string, nouveau
   const refus = await refusDroit("personnes.paie.preparer");
   if (refus) return { ok: false, message: refus.erreur };
   if (!UUID.test(bulletinId) || !moisValide(depuis)) return { ok: false, message: "Choisissez le mois d'effet de l'augmentation." };
-  if (!Number.isInteger(nouveauSalaire) || nouveauSalaire < 0) return { ok: false, message: "Nouveau salaire en francs entiers." };
+  if (!Number.isInteger(nouveauSalaire) || nouveauSalaire < 0) return { ok: false, message: "Nouveau salaire illisible : des chiffres seulement." };
   try {
     const r = await proposerRappel(session.organizationId, bulletinId, depuis, nouveauSalaire);
     if (r.mois.length === 0) return { ok: false, message: "Aucun mois validé à rattraper depuis cette date : rien à rappeler." };
-    return { ok: true, ...r, message: `${r.mois.length} mois rattrapé${r.mois.length > 1 ? "s" : ""} : ${r.montant >= 0 ? "" : "trop-perçu de "}${fr(Math.abs(r.montant))} F.` };
+    return { ok: true, ...r, message: `${r.mois.length} mois rattrapé${r.mois.length > 1 ? "s" : ""} : ${r.montant >= 0 ? "" : "trop-perçu de "}${fr(Math.abs(r.montant))} ${symboleCourt()}.` };
   } catch (erreur) {
     return { ok: false, message: erreur instanceof Error && erreur.message.length < 240 ? erreur.message : "Le calcul n'a pas abouti." };
   }
@@ -177,7 +179,7 @@ export async function payerSalaires(periodeId: string, paiement: z.input<typeof 
     const analyse = schemaPaiement.safeParse(paiement);
     if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
     const r = await db.transaction((tx) => payerSalairesDans(tx, organizationId, periodeId, analyse.data, userId));
-    return { ok: true, message: `${r.payes} salaire${r.payes > 1 ? "s" : ""} payé${r.payes > 1 ? "s" : ""} : ${fr(r.montant)} F.` };
+    return { ok: true, message: `${r.payes} salaire${r.payes > 1 ? "s" : ""} payé${r.payes > 1 ? "s" : ""} : ${fr(r.montant)} ${symboleCourt()}.` };
   });
 }
 
@@ -186,7 +188,7 @@ export async function verser(periodeId: string, organisme: "cnps" | "impot", ver
     if (!UUID.test(periodeId) || !UUID.test(versement.compteTresorerieId) || !DATE_ISO.test(versement.date)) return { ok: false, message: "Versement invalide." };
     if (organisme !== "cnps" && organisme !== "impot") return { ok: false, message: "Organisme inconnu." };
     const r = await db.transaction((tx) => verserDans(tx, organizationId, periodeId, organisme, versement, userId));
-    return { ok: true, message: `${organisme === "cnps" ? "Cotisations CNPS versées" : "Impôt sur salaires versé"} : ${fr(r.montant)} F, écriture ${r.ecriture}.` };
+    return { ok: true, message: `${organisme === "cnps" ? "Cotisations CNPS versées" : "Impôt sur salaires versé"} : ${fr(r.montant)} ${symboleCourt()}, écriture ${r.ecriture}.` };
   });
 }
 
@@ -231,7 +233,7 @@ export async function corrigerBulletin(bulletinId: string, saisie: z.input<typeo
   return operer("personnes.paie.administrer", async (organizationId, userId) => {
     if (!UUID.test(bulletinId)) return { ok: false, message: "Bulletin introuvable." };
     const analyse = schemaReedition.safeParse(saisie);
-    if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message.startsWith("Indiquez") ? analyse.error.issues[0].message : "Montants en francs entiers, positifs ; absences en jours ou demi-journées." };
+    if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message.startsWith("Indiquez") ? analyse.error.issues[0].message : "Montants illisibles ou négatifs ; absences en jours ou demi-journées." };
     const { motif, ...elements } = analyse.data;
     const jour = aujourdhuiIso();
     const r = await db.transaction(async (tx) => {
@@ -239,7 +241,7 @@ export async function corrigerBulletin(bulletinId: string, saisie: z.input<typeo
       const nouveau = await reediterBulletinDans(tx, organizationId, bulletinId, elements, userId, jour);
       return { annule, nouveau };
     });
-    await prevenir(organizationId, userId, r.annule.employeId, `Bulletin ${r.annule.numero} corrigé`, `Remplacé par ${r.nouveau.numero} : net ${fr(r.nouveau.net)} F. ${motif}`, r.annule.mois);
-    return { ok: true, message: `${r.annule.numero} annulé et remplacé par ${r.nouveau.numero} : net ${fr(r.nouveau.net)} F, à payer.` };
+    await prevenir(organizationId, userId, r.annule.employeId, `Bulletin ${r.annule.numero} corrigé`, `Remplacé par ${r.nouveau.numero} : net ${fr(r.nouveau.net)} ${symboleCourt()}. ${motif}`, r.annule.mois);
+    return { ok: true, message: `${r.annule.numero} annulé et remplacé par ${r.nouveau.numero} : net ${fr(r.nouveau.net)} ${symboleCourt()}, à payer.` };
   });
 }

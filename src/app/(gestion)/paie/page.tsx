@@ -14,7 +14,7 @@ import { listerComptes } from "@/modules/tresorerie/requetes";
 
 import { ActionsPeriode, PreparerMois } from "./actions-periode";
 import { TableBulletins } from "./bulletins";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Paie" };
 
@@ -119,7 +119,7 @@ export default async function PagePaie({ searchParams }: PageProps<"/paie">) {
         <>
           <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-5 max-xl:[&>*:last-child:nth-child(odd)]:col-span-2">
             <CarteIndicateur libelle="Masse brute" valeur={fmt(somme((b) => b.brut))} unite={symboleDevise()} precision={`${bulletins.length} bulletin${bulletins.length > 1 ? "s" : ""}`} />
-            <CarteIndicateur libelle="Net à payer" valeur={fmt(somme((b) => b.net))} unite={symboleDevise()} ton="valide" precision={validee ? `${fmt(nonPayes.reduce((s, b) => s + b.net, 0))} F restent à verser` : "Après validation"} />
+            <CarteIndicateur libelle="Net à payer" valeur={fmt(somme((b) => b.net))} unite={symboleDevise()} ton="valide" precision={validee ? `${fmt(nonPayes.reduce((s, b) => s + b.net, 0))} ${symboleCourt()} restent à verser` : "Après validation"} />
             <CarteIndicateur
               libelle="CNPS"
               valeur={fmt(somme((b) => b.cnpsSalarie + b.cmuSalarie + chargesPatronalesDe(b)))}

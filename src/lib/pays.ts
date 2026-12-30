@@ -13,6 +13,8 @@
  * et son comptable le confirme. `null` : pas de taux national unique (États-
  * Unis, Brésil…), ou non relevé ; l'entreprise le saisit.
  */
+import { reglages } from "./reglages";
+
 export interface ReferentielPays {
   /** Sigle de l'identifiant fiscal. */
   identifiantFiscal: string;
@@ -163,6 +165,15 @@ export function referentielPays(code: string | null | undefined): ReferentielPay
   return paysDe(code) ?? PAR_DEFAUT;
 }
 
+/** Nom de la taxe sur les ventes dans le pays de l'entreprise : « TVA », « VAT », « IVA »… */
+export function nomTaxe(): string {
+  const taxe = paysDe(reglages().pays)?.taxe;
+  return !taxe || taxe === "Aucune" ? "Taxe" : taxe;
+}
+
+/** Les identifiants légaux du pays de l'entreprise. */
+export const referentielEntreprise = (): ReferentielPays => referentielPays(reglages().pays);
+
 /** Les devises du référentiel, sans doublon, en ordre alphabétique. */
 export const DEVISES: readonly string[] = [...new Set(PAYS.map((p) => p.devise))].sort();
 
@@ -181,7 +192,7 @@ export function couverturePays(p: Pays, sansCentimes: boolean): { sujet: string;
       : { sujet: "Taxe sur les ventes", etat: "pret", detail: p.tauxBp === 0 ? "Pas de taxe générale sur les ventes." : `${p.taxe} au taux normal de ${String(p.tauxBp / 100).replace(".", ",")} %, modifiable.` },
     sansCentimes
       ? { sujet: "Montants", etat: "pret", detail: `${p.devise}, sans centimes, comme l'usage du pays.` }
-      : { sujet: "Montants", etat: "a_construire", detail: `${p.devise} en unités entières : les centimes ne sont pas encore gérés.` },
+      : { sujet: "Montants", etat: "pret", detail: `${p.devise}, avec ses centimes, à la saisie comme sur les documents.` },
     p.ohada
       ? { sujet: "Comptabilité", etat: "pret", detail: "SYSCOHADA, le plan comptable du pays." }
       : { sujet: "Comptabilité", etat: "a_construire", detail: "Tenue en SYSCOHADA : le plan comptable du pays reste à ajouter." },

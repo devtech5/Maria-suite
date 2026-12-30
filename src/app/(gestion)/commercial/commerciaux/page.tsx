@@ -16,7 +16,7 @@ import { listerSalaries } from "@/modules/personnes/requetes";
 import { listerComptes } from "@/modules/tresorerie/requetes";
 
 import { ActionsCommission, ChoixMois, FicheCommercial, type Personnel } from "./edition";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Commercial" };
 
@@ -152,7 +152,7 @@ export default async function PageCommerciaux({ searchParams }: PageProps<"/comm
                       <Td>
                         <span className="text-xs">
                           {regle} {c.base === "marge" ? "de la marge" : "du CA"}
-                          {c.fixeMensuel > 0 && ` + ${fmt(c.fixeMensuel)} F fixe`}
+                          {c.fixeMensuel > 0 && ` + ${fmt(c.fixeMensuel)} ${symboleCourt()} fixe`}
                         </span>
                       </Td>
                       <Td aligne="droite" chiffres>

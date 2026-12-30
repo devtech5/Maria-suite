@@ -1,3 +1,6 @@
+import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
+
 /**
  * Budget d'une mission et intervenants : les règles, sans base ni React.
  *
@@ -56,7 +59,7 @@ export function bilanBudget(budget: number | null, lignes: readonly LigneBudget[
 
 /** Erreur lisible si le montant ne tient pas, sinon nul. */
 export function erreurMontant(montant: number): string | null {
-  if (!Number.isInteger(montant) || montant < 1) return "Le montant est un nombre entier de francs, supérieur à zéro.";
+  if (!Number.isInteger(montant) || montant < 1) return "Le montant doit être supérieur à zéro.";
   if (montant > MONTANT_MAX) return "Ce montant est sans doute une erreur de saisie.";
   return null;
 }
@@ -66,15 +69,15 @@ export function erreurEngagement(budget: number | null, engage: number, nouveau:
   const montant = erreurMontant(nouveau);
   if (montant) return montant;
   if (budget === null) return "Fixez d'abord le budget de la mission : un intervenant se paie sur ce budget.";
-  if (engage + nouveau > budget) return `Le budget est dépassé de ${(engage + nouveau - budget).toLocaleString("fr-FR")} F : il reste ${Math.max(0, budget - engage).toLocaleString("fr-FR")} F.`;
+  if (engage + nouveau > budget) return `Le budget est dépassé de ${fmt(engage + nouveau - budget)} ${symboleCourt()} : il reste ${fmt(Math.max(0, budget - engage))} ${symboleCourt()}.`;
   return null;
 }
 
 /** Le budget se fixe, se relève, ou se réduit — jamais en dessous de ce qui est déjà engagé. */
 export function erreurBudget(budget: number, engage: number): string | null {
-  if (!Number.isInteger(budget) || budget < 0) return "Le budget est un nombre entier de francs.";
+  if (!Number.isInteger(budget) || budget < 0) return "Le budget est illisible.";
   if (budget > MONTANT_MAX) return "Ce budget est sans doute une erreur de saisie.";
-  if (budget < engage) return `Le budget ne peut pas être inférieur à ce qui est déjà confié : ${engage.toLocaleString("fr-FR")} F.`;
+  if (budget < engage) return `Le budget ne peut pas être inférieur à ce qui est déjà confié : ${fmt(engage)} ${symboleCourt()}.`;
   return null;
 }
 

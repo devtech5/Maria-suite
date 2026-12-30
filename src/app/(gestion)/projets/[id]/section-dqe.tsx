@@ -1,7 +1,9 @@
 import Link from "next/link";
 
 import { fmt, fmtTauxBp } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { dqeDe } from "@/modules/projets/dqe";
+import { nomTaxe } from "@/lib/pays";
 
 /** Le DQE sur la fiche du projet : totaux par lot et lien vers l'écran complet. */
 export async function SectionDqe({ organizationId, projetId, gerer }: { organizationId: string; projetId: string; gerer: boolean }) {
@@ -23,14 +25,14 @@ export async function SectionDqe({ organizationId, projetId, gerer }: { organiza
             <li key={l.lot} className="flex items-center gap-3 px-4 py-2 text-sm">
               <span className="chiffres w-6 shrink-0 text-[var(--encre-faible)]">{l.numero}</span>
               <span className="min-w-0 flex-1">{l.libelle}</span>
-              <span className="chiffres font-medium">{fmt(l.montant)} F</span>
+              <span className="chiffres font-medium">{fmt(l.montant)} {symboleCourt()}</span>
             </li>
           ))}
           <li className="flex items-center gap-3 bg-[var(--surface-creuse)] px-4 py-2 text-sm font-semibold">
             <span className="min-w-0 flex-1">
-              Total HT · TVA {fmtTauxBp(dqe.tauxTvaBp)} · TTC {fmt(dqe.totalTtc)} F
+              Total HT · {nomTaxe()} {fmtTauxBp(dqe.tauxTvaBp)} · TTC {fmt(dqe.totalTtc)} {symboleCourt()}
             </span>
-            <span className="chiffres">{fmt(dqe.totalHt)} F</span>
+            <span className="chiffres">{fmt(dqe.totalHt)} {symboleCourt()}</span>
           </li>
         </ul>
       )}

@@ -1773,8 +1773,17 @@ ce que MARIA GROUP utilise depuis l'origine.
   toujours. L'adresse du propriétaire de MARIA GROUP ne vaut que chez elle.
 - **Pays** : `src/lib/pays.ts`. Les taux sont des propositions, modifiables.
   `couverturePays` dit ce qui manque dans un pays : à tenir à jour avec le code.
-- **Devise** : figée au premier montant (`compterMontants`). Les montants
-  restent des unités ENTIÈRES : les centimes ne sont pas encore gérés.
+  La taxe se nomme par `nomTaxe()`, les identifiants légaux par
+  `referentielEntreprise()` : ni « TVA », ni « RCCM », ni « NCC » en dur sur un
+  écran ou un document commun à tous les pays.
+- **Devise** : figée au premier montant (`compterMontants`). Un montant
+  reste un ENTIER, dans la plus petite unité de la devise : 1250 vaut 1 250 F
+  en XOF et 12,50 € en EUR. On affiche par `fmt` et `symboleCourt()`, on lit et
+  on préremplit par `src/lib/saisie-montant.ts`, jamais par `Number`, `parseInt`
+  ni `toLocaleString` : l'erreur vaut ×100. `tests/montants-passage.test.ts` le
+  garde. Un nombre qui n'est pas un montant passe par `fmtEntier`. Les prix de
+  départ des ouvrages sont en francs CFA et ne se proposent que là
+  (`prixDepartDisponibles`).
 - **Installer un client** : `ENTREPRISE_NOM`, `ENTREPRISE_PAYS`,
   `ENTREPRISE_DOMAINES`, `MARIA_ADMIN_EMAIL`, `MARIA_ADMIN_MOT_DE_PASSE`.
 

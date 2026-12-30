@@ -17,6 +17,7 @@ import {
 import { CATEGORIES_EQUIPEMENT, masquerCle } from "@/modules/parc-informatique/calcul";
 import { Fenetre } from "@/components/ui/fenetre";
 import { symboleDevise } from "@/lib/reglages";
+import { clavierMontant } from "@/lib/saisie-montant";
 
 export interface OptionUtilisateur {
   id: string;
@@ -154,7 +155,7 @@ export function FormulaireNouvelEquipement({ utilisateurs }: { utilisateurs: Opt
               <input name="dateAcquisition" type="date" className={`${CLASSE_CHAMP} chiffres`} />
             </Champ>
             <Champ libelle={`Valeur d'achat (${symboleDevise()})`}>
-              <input name="valeurAcquisition" inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
+              <input name="valeurAcquisition" inputMode={clavierMontant()} className={`${CLASSE_CHAMP} chiffres`} />
             </Champ>
             <Champ libelle="Fin de garantie" precision="Une alerte prévient avant d'en sortir.">
               <input name="garantieFin" type="date" className={`${CLASSE_CHAMP} chiffres`} />
@@ -252,7 +253,7 @@ export function FormulaireLicence({ fournisseurs }: { fournisseurs: { id: string
               <input name="expireLe" type="date" required={type === "abonnement"} className={`${CLASSE_CHAMP} chiffres`} />
             </Champ>
             <Champ libelle={`Coût (${symboleDevise()})`}>
-              <input name="cout" inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
+              <input name="cout" inputMode={clavierMontant()} className={`${CLASSE_CHAMP} chiffres`} />
             </Champ>
             <Champ libelle="Fournisseur">
               <select name="fournisseurId" value={fournisseurId} onChange={(e) => setFournisseurId(e.target.value)} className={CLASSE_CHAMP}>

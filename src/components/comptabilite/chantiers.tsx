@@ -5,7 +5,8 @@ import { useState } from "react";
 import { FormulaireRepliable, Retour, useOperation } from "@/components/ui/operations";
 import { Champ, CLASSE_CHAMP, Pastille } from "@/components/ui/primitives";
 import { fmt, fmtDateIso } from "@/lib/format";
-import { montantSaisi } from "@/lib/saisie-montant";
+import { symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantSaisi } from "@/lib/saisie-montant";
 import { enregistrerBudget, imputer } from "@/modules/comptabilite/chantiers-actions";
 import type { PieceImputable } from "@/modules/comptabilite/chantiers";
 import { ORDRE_POSTES, POSTES_COUT, SOURCES_IMPUTABLES, type PosteCout } from "@/modules/comptabilite/chantiers-regles";
@@ -93,7 +94,7 @@ export function ListePieces({ pieces, chantiers, gerer }: { pieces: PieceImputab
             </p>
             <p className="mt-0.5 text-sm text-[var(--encre-douce)]">{p.libelle}</p>
             <p className="chiffres mt-1 text-sm">
-              <strong>{fmt(p.montant)} F</strong>
+              <strong>{fmt(p.montant)} {symboleCourt()}</strong>
               <span className="text-[var(--encre-faible)]">
                 {p.source === "encaissement" ? "" : " HT"} · {fmtDateIso(p.jour)}
               </span>
@@ -143,7 +144,7 @@ function ChampsBudget({ budgets }: { budgets: Partial<Record<PosteCout, number>>
           <Champ key={p} libelle={POSTES_COUT[p]}>
             <input
               name={p}
-              inputMode="numeric"
+              inputMode={clavierMontant()}
               placeholder="0"
               value={saisie[p]}
               onChange={(e) => setSaisie((s) => ({ ...s, [p]: e.target.value }))}
@@ -154,7 +155,7 @@ function ChampsBudget({ budgets }: { budgets: Partial<Record<PosteCout, number>>
       </div>
       <p className="mt-4 flex items-baseline justify-between rounded-lg bg-[var(--surface-creuse)] px-3 py-2 text-sm">
         <span>Coût prévu du chantier, hors taxes</span>
-        <strong className="chiffres">{fmt(total)} F</strong>
+        <strong className="chiffres">{fmt(total)} {symboleCourt()}</strong>
       </p>
     </>
   );

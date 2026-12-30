@@ -4,16 +4,16 @@ import { useState } from "react";
 
 import { Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP } from "@/components/ui/primitives";
-import { fmt } from "@/lib/format";
 import { enregistrerReference } from "@/modules/bilan/actions";
 import { CLES_BILAN, definition, ORDRE_SECTEURS, SECTEURS, type Saisies } from "@/modules/bilan/regles";
 import { symboleDevise } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 
 const unites = () => ({ montant: symboleDevise(), nombre: "", taux: "%" }) as const;
 
 export function SaisieReference({ exercice, valeurs, source }: { exercice: number; valeurs: Saisies; source: string }) {
   const op = useOperation();
-  const [champs, setChamps] = useState<Record<string, string>>(() => Object.fromEntries(CLES_BILAN.map((c) => [c, valeurs[c] === undefined ? "" : fmt(valeurs[c])])));
+  const [champs, setChamps] = useState<Record<string, string>>(() => Object.fromEntries(CLES_BILAN.map((c) => [c, valeurs[c] === undefined ? "" : definition(c).unite === "montant" ? montantEnSaisie(valeurs[c]) : String(valeurs[c])])));
   const [origine, setOrigine] = useState(source);
   return (
     <form
@@ -37,7 +37,7 @@ export function SaisieReference({ exercice, valeurs, source }: { exercice: numbe
                       {d.nature === "photo" && <span className="block text-xs text-[var(--encre-faible)]">au 31/12/{exercice}</span>}
                     </label>
                     <span className="flex w-full items-center gap-2 sm:w-56">
-                      <input id={`ref-${c}`} inputMode="numeric" value={champs[c]} onChange={(e) => setChamps((v) => ({ ...v, [c]: e.target.value }))} className={`${CLASSE_CHAMP} chiffres text-right`} />
+                      <input id={`ref-${c}`} inputMode={clavierMontant()} value={champs[c]} onChange={(e) => setChamps((v) => ({ ...v, [c]: e.target.value }))} className={`${CLASSE_CHAMP} chiffres text-right`} />
                       <span className="w-10 text-xs text-[var(--encre-faible)]">{unites()[d.unite]}</span>
                     </span>
                   </li>

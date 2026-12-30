@@ -5,6 +5,8 @@ import {
   type Ecriture,
   type LigneEcriture,
 } from "@/lib/comptabilite/ecritures";
+import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 
 import type { MoyenDepense, StatutDepense, StatutProjet } from "./schema";
 
@@ -227,7 +229,7 @@ function joursEntre(debutIso: string, finIso: string): number {
   return Math.round((Date.parse(`${finIso}T12:00:00Z`) - Date.parse(`${debutIso}T12:00:00Z`)) / JOUR_MS);
 }
 
-const f = (n: number) => n.toLocaleString("fr-FR");
+const f = (n: number) => fmt(n);
 
 export function bilanProjet(d: DonneesBilan, aujourdHui: string): Bilan {
   const resultat = d.facture - d.coutEngage;
@@ -248,7 +250,7 @@ export function bilanProjet(d: DonneesBilan, aujourdHui: string): Bilan {
       cle: "budget",
       libelle: "Budget tenu",
       atteint: ecartBudget >= 0,
-      detail: ecartBudget >= 0 ? `${f(ecartBudget)} F de marge sur l'enveloppe` : `${f(-ecartBudget)} F de dépassement`,
+      detail: ecartBudget >= 0 ? `${f(ecartBudget)} ${symboleCourt()} de marge sur l'enveloppe` : `${f(-ecartBudget)} ${symboleCourt()} de dépassement`,
     });
   }
   // Un projet en cours se juge sur ce qu'il RAPPORTERA (prix convenu moins
@@ -262,7 +264,7 @@ export function bilanProjet(d: DonneesBilan, aujourdHui: string): Bilan {
       cle: "rentabilite",
       libelle: realise ? "Projet rentable" : "Rentable au prix convenu",
       atteint: base >= 0,
-      detail: base >= 0 ? `${f(base)} F de bénéfice${realise ? "" : " prévu"}` : `${f(-base)} F de perte${realise ? "" : " prévue"}`,
+      detail: base >= 0 ? `${f(base)} ${symboleCourt()} de bénéfice${realise ? "" : " prévu"}` : `${f(-base)} ${symboleCourt()} de perte${realise ? "" : " prévue"}`,
     });
   }
   // Facturer le prix convenu ne se juge qu'à la fin : avant, il reste à facturer, c'est normal.
@@ -271,7 +273,7 @@ export function bilanProjet(d: DonneesBilan, aujourdHui: string): Bilan {
       cle: "chiffre",
       libelle: "Prix convenu facturé",
       atteint: ecartChiffre >= 0,
-      detail: ecartChiffre >= 0 ? "Tout est facturé" : `${f(-ecartChiffre)} F HT jamais facturés`,
+      detail: ecartChiffre >= 0 ? "Tout est facturé" : `${f(-ecartChiffre)} ${symboleCourt()} HT jamais facturés`,
     });
   }
   if (d.finPrevue !== null && (d.termineLe !== null || aujourdHui > d.finPrevue)) {

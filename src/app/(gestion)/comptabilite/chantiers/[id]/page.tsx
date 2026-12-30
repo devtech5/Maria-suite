@@ -11,6 +11,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt, fmtTauxBp } from "@/lib/format";
 import { identiteEntreprise } from "@/lib/identite";
+import { symboleCourt } from "@/lib/reglages";
 import { chantiersImputables, chantiersRentabilite, piecesDuChantier } from "@/modules/comptabilite/chantiers";
 import { LIBELLE_ORIGINE, POSTES_COUT, type OrigineBudget } from "@/modules/comptabilite/chantiers-regles";
 import { LIBELLE_STATUT_PROJET } from "@/modules/projets/calcul";
@@ -56,7 +57,7 @@ export default async function PageChantier({ params }: PageProps<"/comptabilite/
   const lignesMarche: { libelle: string; montant: number | null; note?: string }[] = [
     { libelle: "Montant du marché HT", montant: m.marcheHt },
     { libelle: "Montant du marché TTC", montant: m.marcheTtc },
-    { libelle: "Avance de démarrage prévue au contrat", montant: m.avanceDemarrage, note: m.avanceImputee > 0 ? `${fmt(m.avanceImputee)} F déjà imputés sur les factures` : undefined },
+    { libelle: "Avance de démarrage prévue au contrat", montant: m.avanceDemarrage, note: m.avanceImputee > 0 ? `${fmt(m.avanceImputee)} ${symboleCourt()} déjà imputés sur les factures` : undefined },
     { libelle: "Travaux exécutés HT", montant: r.chiffreReconnu },
     { libelle: "Travaux facturés HT", montant: m.factureHt },
     { libelle: "Travaux exécutés non encore facturés HT", montant: m.nonFacture },
@@ -101,28 +102,28 @@ export default async function PageChantier({ params }: PageProps<"/comptabilite/
         <CarteIndicateur
           libelle="Marge prévue"
           valeur={r.margePrevue === null ? "—" : signe(r.margePrevue)}
-          unite={r.margePrevue === null ? undefined : "F HT"}
+          unite={r.margePrevue === null ? undefined : `${symboleCourt()} HT`}
           ton={r.margePrevue !== null && r.margePrevue < 0 ? "danger" : "neutre"}
           precision={r.margePrevueBp === null ? "Il manque le marché ou le budget" : `${fmtTauxBp(r.margePrevueBp)} du marché`}
         />
         <CarteIndicateur
           libelle="Marge réelle"
           valeur={signe(r.margeReelle)}
-          unite="F HT"
+          unite={`${symboleCourt()} HT`}
           ton={r.margeReelle < 0 ? "danger" : "valide"}
           precision={r.margeReelleBp === null ? "Aucuns travaux situés ni facturés" : `${fmtTauxBp(r.margeReelleBp)} des travaux exécutés`}
         />
         <CarteIndicateur
           libelle="Coût réel"
           valeur={signe(r.coutReel)}
-          unite="F HT"
+          unite={`${symboleCourt()} HT`}
           ton={r.budget !== null && r.coutReel > r.budget ? "danger" : "neutre"}
-          precision={r.budget === null ? "Sans budget" : `${r.consommationBp === null ? "" : `${fmtTauxBp(r.consommationBp)} de `}${fmt(r.budget)} F prévus`}
+          precision={r.budget === null ? "Sans budget" : `${r.consommationBp === null ? "" : `${fmtTauxBp(r.consommationBp)} de `}${fmt(r.budget)} ${symboleCourt()} prévus`}
         />
         <CarteIndicateur
           libelle="Trésorerie du chantier"
           valeur={signe(r.tresorerie)}
-          unite="F"
+          unite={symboleCourt()}
           ton={r.tresorerie < 0 ? "danger" : "valide"}
           precision="Encaissé moins payé, TTC"
         />

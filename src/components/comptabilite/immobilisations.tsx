@@ -6,7 +6,8 @@ import { confirmer } from "@/components/ui/dialogues";
 import { FormulaireRepliable, Retour, useOperation } from "@/components/ui/operations";
 import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
-import { montantSaisi } from "@/lib/saisie-montant";
+import { symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantSaisi } from "@/lib/saisie-montant";
 import { annulerDotations, enregistrerPlan, passerDotations } from "@/modules/comptabilite/amortissements-actions";
 import { CATEGORIES_IMMOBILISATION, ORDRE_CATEGORIES, refusPlan, tableauAmortissement, type CategorieImmobilisation, type PlanAmortissement } from "@/modules/comptabilite/amortissements-regles";
 
@@ -83,7 +84,7 @@ function Champs({ initial }: { initial: PlanInitial }) {
           <input {...champ("dureeAnnees")} inputMode="decimal" required className={`${CLASSE_CHAMP} chiffres`} />
         </Champ>
         <Champ libelle="Valeur d'acquisition HT, F">
-          <input {...champ("valeur")} inputMode="numeric" required className={`${CLASSE_CHAMP} chiffres`} />
+          <input {...champ("valeur")} inputMode={clavierMontant()} required className={`${CLASSE_CHAMP} chiffres`} />
         </Champ>
         <Champ libelle="Mise en service le">
           <input {...champ("miseEnService")} type="date" required className={CLASSE_CHAMP} />
@@ -96,10 +97,10 @@ function Champs({ initial }: { initial: PlanInitial }) {
             <input {...champ("repriseExercice")} inputMode="numeric" maxLength={4} placeholder="2027" className={`${CLASSE_CHAMP} chiffres`} />
           </Champ>
           <Champ libelle="Amortissements déjà pratiqués, F">
-            <input {...champ("cumulAnterieur")} inputMode="numeric" placeholder="0" className={`${CLASSE_CHAMP} chiffres`} />
+            <input {...champ("cumulAnterieur")} inputMode={clavierMontant()} placeholder="0" className={`${CLASSE_CHAMP} chiffres`} />
           </Champ>
           <Champ libelle="Valeur résiduelle, F">
-            <input {...champ("valeurResiduelle")} inputMode="numeric" placeholder="0" className={`${CLASSE_CHAMP} chiffres`} />
+            <input {...champ("valeurResiduelle")} inputMode={clavierMontant()} placeholder="0" className={`${CLASSE_CHAMP} chiffres`} />
           </Champ>
           <Champ libelle="Cédé ou mis au rebut le" precision="L'écriture de sortie se passe à part, en opérations diverses.">
             <input {...champ("sortieLe")} type="date" className={CLASSE_CHAMP} />
@@ -145,7 +146,7 @@ export function GesteDotations({ exercice, passees, montant }: { exercice: strin
         onClick={async () => {
           const question = passees
             ? `Annuler les dotations de ${exercice} ? Leur écriture sera contrepassée.`
-            : `Passer les dotations de ${exercice} ? Une écriture de ${fmt(montant)} F sera datée du 31 décembre ${exercice}.`;
+            : `Passer les dotations de ${exercice} ? Une écriture de ${fmt(montant)} ${symboleCourt()} sera datée du 31 décembre ${exercice}.`;
           if (await confirmer(question, { action: passees ? "Annuler les dotations" : "Passer les dotations" })) op.lancer(() => (passees ? annulerDotations(exercice) : passerDotations(exercice)));
         }}
         className={

@@ -20,6 +20,7 @@ import { attenduSur, visasDeFiche } from "@/modules/documents/visas/ecran";
 import { ficheCommandeAchat } from "@/modules/documents/visas/fiches";
 import { titulairesVisas } from "@/modules/documents/visas/postes";
 import { symboleDevise } from "@/lib/reglages";
+import { nomTaxe } from "@/lib/pays";
 
 export const metadata: Metadata = { title: "Bon de commande" };
 
@@ -76,7 +77,7 @@ export default async function ImpressionCommande({ params }: { params: Promise<{
               <th className="py-1.5">Désignation</th>
               <th className="py-1.5 text-right">Qté</th>
               <th className="py-1.5 text-right">PU HT</th>
-              <th className="py-1.5 text-right">TVA</th>
+              <th className="py-1.5 text-right">{nomTaxe()}</th>
               <th className="py-1.5 text-right">Montant HT</th>
             </tr>
           </thead>
@@ -99,7 +100,7 @@ export default async function ImpressionCommande({ params }: { params: Promise<{
             <dd>{fmt(c.totalHt)}</dd>
           </div>
           <div className="flex justify-between">
-            <dt>TVA</dt>
+            <dt>{nomTaxe()}</dt>
             <dd>{fmt(c.totalTva)}</dd>
           </div>
           <div className="flex justify-between border-t border-black/40 pt-1 text-base font-bold">

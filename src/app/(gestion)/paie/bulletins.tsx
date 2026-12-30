@@ -11,6 +11,8 @@ import { CLASSE_CHAMP, CLASSE_CHAMP_COMPACT, Champ, Pastille, Tableau, Td, Th } 
 import { fmt } from "@/lib/format";
 import { annulerBulletin, calculerRappel, corrigerBulletin, modifierElements, retirerBulletin } from "@/modules/paie/actions";
 import { EditeurLignes, lireSaisie, partsEnTexte, versSaisie, type LigneSaisie } from "@/components/paie/editeur-lignes";
+import { symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie, montantOuZero, montantSigneSaisi } from "@/lib/saisie-montant";
 import { gestesBulletin, libelleParts, lignesDuBulletin, NATURES_LIGNE, type LigneVariable } from "@/modules/paie/calcul";
 import { formatJours } from "@/modules/presences/calcul";
 
@@ -55,10 +57,6 @@ export interface BulletinAffiche {
 }
 
 const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
-const entier = (v: string) => {
-  const p = v.replace(/[\s  ]/g, "");
-  return /^\d+$/.test(p) ? Number(p) : p === "" ? 0 : Number.NaN;
-};
 /** « 1,5 » → 150 centièmes ; NaN hors des jours et demi-journées. */
 const centiemes = (v: string) => {
   const p = v.replace(/\s/g, "").replace(",", ".");
@@ -68,10 +66,7 @@ const centiemes = (v: string) => {
   return c % 50 === 0 ? c : Number.NaN;
 };
 /** Montant signé : « -15 000 » ou « − 15 000 » pour un trop-perçu. */
-const signe = (v: string) => {
-  const p = v.replace(/\s/g, "").replace("−", "-");
-  return /^-?\d+$/.test(p) ? Number(p) : p === "" ? 0 : Number.NaN;
-};
+const signe = (v: string) => montantSigneSaisi(v) ?? 0;
 const saisieJours = (c: number) => (c ? String(c / 100).replace(".", ",") : "");
 
 /** Détail des jours non payés : hors contrat, sans solde, absences saisies. */
@@ -99,13 +94,13 @@ const editionDe = (b: BulletinAffiche): Edition => ({
   absences: saisieJours(b.joursAbsenceSaisis),
   lignes: versSaisie(lignesDuBulletin(b)),
   parts: partsEnTexte(b.partsFiscales),
-  rappel: b.rappel ? String(b.rappel) : "",
+  rappel: b.rappel ? montantEnSaisie(b.rappel) : "",
   rappelLibelle: b.rappelLibelle ?? "",
 });
 
 /** Somme provisoire d'une nature, pour les colonnes pendant la saisie. */
 const sommeSaisie = (lignes: LigneSaisie[], nature: LigneVariable["nature"]) =>
-  lignes.filter((l) => l.nature === nature).reduce((t, l) => t + (Number(l.montant.replace(/\s/g, "")) || 0), 0);
+  lignes.filter((l) => l.nature === nature).reduce((t, l) => t + (montantOuZero(l.montant) || 0), 0);
 
 /**
  * Rappel de salaire du bulletin en cours d'édition : saisi à la main, ou
@@ -113,18 +108,18 @@ const sommeSaisie = (lignes: LigneSaisie[], nature: LigneVariable["nature"]) =>
  */
 function LigneRappel({ b, edition, changer, colonnes }: { b: BulletinAffiche; edition: Edition; changer: (e: Edition) => void; colonnes: number }) {
   const [depuis, setDepuis] = useState("");
-  const [salaire, setSalaire] = useState(String(b.salaireBase));
+  const [salaire, setSalaire] = useState(montantEnSaisie(b.salaireBase));
   const [calcul, setCalcul] = useState<Resultat | null>(null);
   const [enCours, demarrer] = useTransition();
 
   function chiffrer() {
-    const nouveau = entier(salaire);
-    if (!depuis || Number.isNaN(nouveau)) return setCalcul({ ok: false, message: "Mois d'effet et nouveau salaire en francs entiers." });
+    const nouveau = montantOuZero(salaire);
+    if (!depuis || Number.isNaN(nouveau)) return setCalcul({ ok: false, message: "Indiquez le mois d'effet et le nouveau salaire." });
     setCalcul(null);
     demarrer(async () => {
       const r = await calculerRappel(b.id, depuis, nouveau);
       setCalcul({ ok: r.ok, message: r.message });
-      if (r.ok) changer({ ...edition, rappel: String(r.montant), rappelLibelle: r.libelle });
+      if (r.ok) changer({ ...edition, rappel: montantEnSaisie(r.montant), rappelLibelle: r.libelle });
     });
   }
 
@@ -134,7 +129,7 @@ function LigneRappel({ b, edition, changer, colonnes }: { b: BulletinAffiche; ed
         <div className="flex flex-wrap items-end gap-2 text-xs">
           <label>
             <span className="mb-1 block font-semibold text-[var(--encre-faible)]">Rappel de salaire (négatif : trop-perçu)</span>
-            <input aria-label="Rappel de salaire" inputMode="numeric" value={edition.rappel} onChange={(e) => changer({ ...edition, rappel: e.target.value })} className={`${CLASSE_CHAMP_COMPACT} chiffres h-8 w-28 text-right`} />
+            <input aria-label="Rappel de salaire" inputMode={clavierMontant()} value={edition.rappel} onChange={(e) => changer({ ...edition, rappel: e.target.value })} className={`${CLASSE_CHAMP_COMPACT} chiffres h-8 w-28 text-right`} />
           </label>
           <label className="min-w-56 flex-1">
             <span className="mb-1 block font-semibold text-[var(--encre-faible)]">Ce qu&apos;il rattrape</span>
@@ -153,7 +148,7 @@ function LigneRappel({ b, edition, changer, colonnes }: { b: BulletinAffiche; ed
             </label>
             <label>
               <span className="mb-1 block font-semibold text-[var(--encre-faible)]">Nouveau salaire de base</span>
-              <input aria-label="Nouveau salaire de base" inputMode="numeric" value={salaire} onChange={(e) => setSalaire(e.target.value)} className={`${CLASSE_CHAMP_COMPACT} chiffres h-8 w-28 text-right`} />
+              <input aria-label="Nouveau salaire de base" inputMode={clavierMontant()} value={salaire} onChange={(e) => setSalaire(e.target.value)} className={`${CLASSE_CHAMP_COMPACT} chiffres h-8 w-28 text-right`} />
             </label>
             <button type="button" disabled={enCours} onClick={chiffrer} className="h-8 rounded-lg border border-[var(--filet)] px-2.5 font-semibold hover:bg-[var(--surface)] disabled:opacity-50">
               {enCours ? "Calcul…" : "Chiffrer le rappel"}
@@ -262,7 +257,7 @@ export function TableBulletins({
                         const absences = centiemes(edition.absences);
                         const rappel = signe(edition.rappel);
                         if ("erreur" in lu) return setResultat({ ok: false, message: lu.erreur });
-                        if (Number.isNaN(rappel)) return setResultat({ ok: false, message: "Rappel en francs entiers." });
+                        if (Number.isNaN(rappel)) return setResultat({ ok: false, message: "Rappel illisible : des chiffres seulement." });
                         if (Number.isNaN(absences)) return setResultat({ ok: false, message: "Absences en jours ou demi-journées : 1, 1,5, 2…" });
                         lancer(() =>
                           modifierElements(b.id, {
@@ -376,18 +371,18 @@ function FicheBulletin({ b }: { b: BulletinAffiche }) {
     ["Collaborateur", `${b.nom} · ${b.matricule}`],
     ["Poste", b.poste],
     ["N° CNPS", b.numeroCnps ?? "Non renseigné"],
-    ["Salaire de base", `${fmt(b.salaireBase)} F`],
+    ["Salaire de base", `${fmt(b.salaireBase)} ${symboleCourt()}`],
   ];
-  if (b.retenueAbsence) lignes.push(["Absences non payées", `− ${fmt(b.retenueAbsence)} F (${detailAbsences(b)})`]);
-  for (const l of lignesDuBulletin(b).filter((x) => x.nature === "imposable")) lignes.push([l.libelle, `${fmt(l.montant)} F`]);
-  if (b.rappel) lignes.push(["Rappel", `${b.rappel > 0 ? "+" : "−"} ${fmt(Math.abs(b.rappel))} F${b.rappelLibelle ? ` — ${b.rappelLibelle}` : ""}`]);
-  lignes.push(["Salaire brut", `${fmt(b.brut)} F`], ["CNPS salarié", `− ${fmt(b.cnpsSalarie)} F`], ["Impôt sur salaire", `− ${fmt(b.impot)} F`]);
-  if (b.cmuSalarie) lignes.push(["CMU", `− ${fmt(b.cmuSalarie)} F`]);
+  if (b.retenueAbsence) lignes.push(["Absences non payées", `− ${fmt(b.retenueAbsence)} ${symboleCourt()} (${detailAbsences(b)})`]);
+  for (const l of lignesDuBulletin(b).filter((x) => x.nature === "imposable")) lignes.push([l.libelle, `${fmt(l.montant)} ${symboleCourt()}`]);
+  if (b.rappel) lignes.push(["Rappel", `${b.rappel > 0 ? "+" : "−"} ${fmt(Math.abs(b.rappel))} ${symboleCourt()}${b.rappelLibelle ? ` — ${b.rappelLibelle}` : ""}`]);
+  lignes.push(["Salaire brut", `${fmt(b.brut)} ${symboleCourt()}`], ["CNPS salarié", `− ${fmt(b.cnpsSalarie)} ${symboleCourt()}`], ["Impôt sur salaire", `− ${fmt(b.impot)} ${symboleCourt()}`]);
+  if (b.cmuSalarie) lignes.push(["CMU", `− ${fmt(b.cmuSalarie)} ${symboleCourt()}`]);
   for (const l of lignesDuBulletin(b).filter((x) => x.nature !== "imposable")) {
-    lignes.push([`${l.libelle} (${NATURES_LIGNE[l.nature].toLowerCase()})`, `${l.nature === "retenue" ? "−" : "+"} ${fmt(l.montant)} F`]);
+    lignes.push([`${l.libelle} (${NATURES_LIGNE[l.nature].toLowerCase()})`, `${l.nature === "retenue" ? "−" : "+"} ${fmt(l.montant)} ${symboleCourt()}`]);
   }
   lignes.push(["Parts fiscales", libelleParts(b.partsFiscales)]);
-  lignes.push(["Net à payer", `${fmt(b.net)} F`], ["Charges patronales", `${fmt(b.chargesPatronales)} F`], ["Coût employeur", `${fmt(b.coutTotal)} F`]);
+  lignes.push(["Net à payer", `${fmt(b.net)} ${symboleCourt()}`], ["Charges patronales", `${fmt(b.chargesPatronales)} ${symboleCourt()}`], ["Coût employeur", `${fmt(b.coutTotal)} ${symboleCourt()}`]);
   if (b.numero) lignes.push(["Numéro", b.numero]);
   if (b.remplace) lignes.push(["Remplace", b.remplace]);
   if (b.payeLe) lignes.push(["Payé le", JOUR.format(new Date(`${b.payeLe}T00:00:00Z`))]);
@@ -502,9 +497,9 @@ function GestesBulletin({
 /** Formulaire de correction d'un bulletin validé : éléments corrigés et motif. */
 function CorrectionBulletin({ b, fermer, lancer, enCours }: { b: BulletinAffiche; fermer: () => void; lancer: (action: () => Promise<Resultat>) => void; enCours: boolean }) {
   const [v, setV] = useState({
-    salaireBase: String(b.salaireBase),
+    salaireBase: montantEnSaisie(b.salaireBase),
     absences: saisieJours(b.joursAbsenceSaisis),
-    rappel: b.rappel ? String(b.rappel) : "",
+    rappel: b.rappel ? montantEnSaisie(b.rappel) : "",
     rappelLibelle: b.rappelLibelle ?? "",
     motif: "",
   });
@@ -521,11 +516,11 @@ function CorrectionBulletin({ b, fermer, lancer, enCours }: { b: BulletinAffiche
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        const montants = [entier(v.salaireBase), signe(v.rappel)];
+        const montants = [montantOuZero(v.salaireBase), signe(v.rappel)];
         const absences = centiemes(v.absences);
         const lu = lireSaisie(lignesSaisies, parts);
         if ("erreur" in lu) return setErreur(lu.erreur);
-        if (montants.some(Number.isNaN)) return setErreur("Montants en francs entiers.");
+        if (montants.some(Number.isNaN)) return setErreur("Montants illisibles : des chiffres seulement.");
         if (Number.isNaN(absences)) return setErreur("Absences en jours ou demi-journées : 1, 1,5, 2…");
         if (v.motif.trim().length < 3) return setErreur("Indiquez le motif de la correction.");
         setErreur(null);

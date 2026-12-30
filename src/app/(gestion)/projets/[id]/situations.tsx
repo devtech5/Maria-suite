@@ -3,9 +3,11 @@ import Link from "next/link";
 import { AnnulerSituation, ConditionsMarche, FacturerSituation, NouvelleSituation } from "@/components/projets/situations";
 import { Pastille } from "@/components/ui/primitives";
 import { fmt, fmtDateIso, fmtTauxBp } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { facturesDesSituations } from "@/modules/facturation/situations";
 import { conditionsDe, listerSituations, situationDe } from "@/modules/projets/situations";
 import { CUMUL_NUL } from "@/modules/projets/situations-regles";
+import { nomTaxe } from "@/lib/pays";
 
 /**
  * Situations de travaux d'un projet : les conditions du marché, puis la
@@ -61,9 +63,9 @@ export async function SectionSituations({
 
       {c ? (
         <p className="mb-2 text-xs text-[var(--encre-faible)]">
-          Marché {fmt(c.montantMarcheHt)} F HT · retenue de garantie {fmtTauxBp(c.tauxRetenueBp)} · TVA {fmtTauxBp(c.tauxTvaBp)}
+          Marché {fmt(c.montantMarcheHt)} {symboleCourt()} HT · retenue de garantie {fmtTauxBp(c.tauxRetenueBp)} · {nomTaxe()} {fmtTauxBp(c.tauxTvaBp)}
           {c.avanceDemarrage > 0 &&
-            ` · avance de démarrage ${fmt(c.avanceDemarrage)} F HT, remboursée de ${fmtTauxBp(c.remboursementDebutBp)} à ${fmtTauxBp(c.remboursementFinBp)} du marché`}
+            ` · avance de démarrage ${fmt(c.avanceDemarrage)} ${symboleCourt()} HT, remboursée de ${fmtTauxBp(c.remboursementDebutBp)} à ${fmtTauxBp(c.remboursementFinBp)} du marché`}
           {etat.figees && " · conditions figées"}
         </p>
       ) : (
@@ -82,9 +84,9 @@ export async function SectionSituations({
               <span className="w-28 shrink-0">n° {s.rang}</span>
               <span className="w-28 shrink-0 text-[var(--encre-douce)]">au {fmtDateIso(s.arreteeAu)}</span>
               <span className="chiffres min-w-0 flex-1 text-[var(--encre-douce)]">
-                cumul {fmt(s.cumulTravauxHt)} F HT · {fmtTauxBp(s.avancementBp)}
+                cumul {fmt(s.cumulTravauxHt)} {symboleCourt()} HT · {fmtTauxBp(s.avancementBp)}
               </span>
-              <span className="chiffres font-semibold">{fmt(s.netAPayer)} F</span>
+              <span className="chiffres font-semibold">{fmt(s.netAPayer)} {symboleCourt()}</span>
               {!s.annulee && <EtatFacture facture={factures.get(s.id) ?? null} />}
               {!s.annulee && !factures.has(s.id) && facturer && (
                 <FacturerSituation situationId={s.id} numero={s.numero} netAPayer={s.netAPayer} aujourdhui={aujourdhui} />
@@ -117,7 +119,7 @@ function EtatFacture({ facture }: { facture: { numero: string | null; netAPayer:
       {reste === 0 ? (
         <Pastille ton="valide">Soldée</Pastille>
       ) : facture.regle > 0 ? (
-        <Pastille ton="alerte">Reste {fmt(reste)} F</Pastille>
+        <Pastille ton="alerte">Reste {fmt(reste)} {symboleCourt()}</Pastille>
       ) : (
         <Pastille ton="marque">À encaisser</Pastille>
       )}

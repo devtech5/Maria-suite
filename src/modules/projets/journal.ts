@@ -679,7 +679,7 @@ export async function verserPourChantier(
 ): Promise<{ numero: string; ecriture: string }> {
   const projet = await projetDuTerrain(organizationId, projetId);
   if (!projet) throw new Error("Projet introuvable.");
-  if (!Number.isSafeInteger(v.montant) || v.montant <= 0) throw new Error("Indiquez le montant versé, en francs entiers.");
+  if (!Number.isSafeInteger(v.montant) || v.montant <= 0) throw new Error("Indiquez le montant versé.");
   const r = await db.transaction((tx) =>
     enregistrerBonPaiementDans(
       tx,

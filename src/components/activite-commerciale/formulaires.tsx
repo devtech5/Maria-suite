@@ -7,6 +7,7 @@ import { confirmer } from "@/components/ui/dialogues";
 import { FormulaireRepliable, Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP, Champ } from "@/components/ui/primitives";
 import { fmtDateIso } from "@/lib/format";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 import {
   accepterPassation,
   cloreParcours,
@@ -41,6 +42,7 @@ import {
 import type { ChantierRepere } from "@/modules/activite-commerciale/schema";
 import { LIBELLE_CANAL, type Canal } from "@/modules/prospection/regles";
 import { METIERS_BTP } from "@/modules/tiers/informations";
+import { nomDevise } from "@/lib/reglages";
 
 const ZONE = `${CLASSE_CHAMP} h-auto! py-2`;
 const LIEN = "text-xs font-semibold text-marque-600 hover:underline disabled:opacity-50";
@@ -203,8 +205,8 @@ function ChampsRepere({ aujourdhui, commerciaux, valeurs }: { aujourdhui: string
       <Champ libelle="Architecte ou bureau d'études">
         <input name="prescripteur" maxLength={160} defaultValue={valeurs?.prescripteur ?? ""} className={CLASSE_CHAMP} />
       </Champ>
-      <Champ libelle="Montant estimé" precision="En francs CFA. Facultatif.">
-        <input name="montantEstime" inputMode="numeric" defaultValue={valeurs?.montantEstime ? String(valeurs.montantEstime) : ""} className={`${CLASSE_CHAMP} chiffres`} />
+      <Champ libelle="Montant estimé" precision={`En ${nomDevise()}. Facultatif.`}>
+        <input name="montantEstime" inputMode={clavierMontant()} defaultValue={valeurs?.montantEstime ? montantEnSaisie(valeurs.montantEstime) : ""} className={`${CLASSE_CHAMP} chiffres`} />
       </Champ>
       <Champ libelle="Repéré le">
         <input name="repereLe" type="date" required max={aujourdhui} defaultValue={valeurs?.repereLe ?? aujourdhui} className={CLASSE_CHAMP} />

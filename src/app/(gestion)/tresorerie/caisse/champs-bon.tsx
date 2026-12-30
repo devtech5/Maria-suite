@@ -1,6 +1,8 @@
 "use client";
 
 import { CLASSE_CHAMP } from "@/components/ui/primitives";
+import { symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 import { NATURES_BON, type NatureBon } from "@/modules/tresorerie/calcul";
 import type { FicheProposee } from "@/modules/tresorerie/requetes";
 
@@ -46,8 +48,8 @@ export function ChampsBon({ choix, valeurs }: { choix: ChoixBon; valeurs?: Valeu
         </select>
       </label>
       <label className="block">
-        <span className={libelleChamp}>Montant (F)</span>
-        <input name="montant" required inputMode="numeric" defaultValue={valeurs?.montant} className={`${CLASSE_CHAMP} chiffres`} />
+        <span className={libelleChamp}>Montant ({symboleCourt()})</span>
+        <input name="montant" required inputMode={clavierMontant()} defaultValue={montantEnSaisie(valeurs?.montant)} className={`${CLASSE_CHAMP} chiffres`} />
       </label>
       <ChoixBeneficiaire
         libelle="Bénéficiaire"

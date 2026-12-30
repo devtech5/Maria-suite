@@ -619,7 +619,7 @@ export async function reediterBulletinDans(
     .where(and(eq(bulletinsPaie.periodeId, a.periodeId), eq(bulletinsPaie.employeId, a.employeId), isNull(bulletinsPaie.annuleLe), isNull(bulletinsPaie.deletedAt)));
   if (enVigueur) throw new Error(`${a.nom} a déjà un bulletin en vigueur ce mois-ci : ${enVigueur.numero}.`);
 
-  if (!Number.isInteger(saisie.salaireBase) || saisie.salaireBase < 0) throw new Error("Salaire de base en francs entiers.");
+  if (!Number.isInteger(saisie.salaireBase) || saisie.salaireBase < 0) throw new Error("Salaire de base illisible.");
   const { salaireBase, ...saisieElements } = saisie;
   const lu = lireSaisieLignes(saisieElements);
   const { joursAbsenceSaisis, rappelLibelle: libelle, ...montants } = lu.reste;

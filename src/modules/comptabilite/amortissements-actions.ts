@@ -7,6 +7,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import type { Droit } from "@/lib/droits/catalogue";
 import { refusDroit } from "@/lib/droits/garde";
 import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { montantSaisi } from "@/lib/saisie-montant";
 
 import { annulerDotationsDans, enregistrerPlanDans, passerDotationsDans } from "./amortissements";
@@ -61,7 +62,7 @@ export async function enregistrerPlan(actifId: string, donnees: FormData): Promi
 export async function passerDotations(exercice: string): Promise<Resultat> {
   return operer("comptabilite.exercice.cloturer", async ({ organizationId, userId }) => {
     const r = await db.transaction((tx) => passerDotationsDans(tx, organizationId, exercice, new Date().toISOString().slice(0, 10), userId));
-    return `Dotations de ${exercice} passées : ${fmt(r.montant)} F, écriture ${r.ecriture}.`;
+    return `Dotations de ${exercice} passées : ${fmt(r.montant)} ${symboleCourt()}, écriture ${r.ecriture}.`;
   });
 }
 

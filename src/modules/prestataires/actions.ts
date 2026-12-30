@@ -6,6 +6,7 @@ import { z } from "zod";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { refusDroit } from "@/lib/droits/garde";
 import { estDoublon } from "@/lib/erreurs-pg";
+import { montantSaisi } from "@/lib/saisie-montant";
 import { estNatureTiers } from "@/modules/tiers/natures";
 import { estOrigine, paysPourOrigine } from "@/modules/tiers/origine";
 import { paysEntreprise } from "@/modules/tiers/requetes";
@@ -30,11 +31,9 @@ function texte(donnees: FormData, champ: string): string | null {
   return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
 }
 
-function entier(donnees: FormData, champ: string): number | null {
-  const v = texte(donnees, champ);
-  if (v === null) return null;
-  const n = Number(v.replace(/\s/g, ""));
-  return Number.isInteger(n) ? n : NaN;
+/** Montant saisi, dans la devise de l'entreprise. Nul si vide, NaN si illisible. */
+function argent(donnees: FormData, champ: string): number | null {
+  return montantSaisi(texte(donnees, champ) ?? "");
 }
 
 function lisible(erreur: unknown): string {
@@ -58,7 +57,7 @@ const schemaProfil = z.object({
   metiers: z.array(z.string().trim().min(2).max(60)).min(1, "Indiquez au moins un métier."),
   specialites: z.string().max(300).nullable(),
   zone: z.string().max(200).nullable(),
-  tarif: z.number().int("Tarif en francs entiers.").min(0).nullable(),
+  tarif: z.number().int("Tarif illisible : des chiffres seulement.").min(0).nullable(),
   uniteTarif: z.enum(UNITES).nullable(),
   formel: z.boolean(),
   mobileMoney: z.string().max(30).nullable(),
@@ -72,7 +71,7 @@ function lireProfil(donnees: FormData) {
     metiers,
     specialites: texte(donnees, "specialites"),
     zone: texte(donnees, "zone"),
-    tarif: entier(donnees, "tarif"),
+    tarif: argent(donnees, "tarif"),
     uniteTarif: texte(donnees, "uniteTarif"),
     formel: donnees.get("formel") === "on",
     mobileMoney: texte(donnees, "mobileMoney"),
@@ -142,7 +141,7 @@ export async function confierPrestation(donnees: FormData): Promise<Resultat> {
       description: z.string().max(2000).nullable(),
       lieu: z.string().max(200).nullable(),
       prevueLe: z.string().regex(DATE_ISO).nullable(),
-      montantConvenu: z.number().int("Montant en francs entiers.").min(0).nullable(),
+      montantConvenu: z.number().int("Montant illisible : des chiffres seulement.").min(0).nullable(),
     })
     .safeParse({
       prestataireId: texte(donnees, "prestataireId") ?? "",
@@ -150,7 +149,7 @@ export async function confierPrestation(donnees: FormData): Promise<Resultat> {
       description: texte(donnees, "description"),
       lieu: texte(donnees, "lieu"),
       prevueLe: texte(donnees, "prevueLe"),
-      montantConvenu: entier(donnees, "montantConvenu"),
+      montantConvenu: argent(donnees, "montantConvenu"),
     });
   if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
   try {
@@ -199,14 +198,14 @@ export async function payerPrestation(id: string, donnees: FormData): Promise<Re
   const tauxSaisi = texte(donnees, "retenue");
   const analyse = z
     .object({
-      montant: z.number().int("Montant en francs entiers.").positive("Indiquez le montant payé."),
+      montant: z.number().int("Montant illisible : des chiffres seulement.").positive("Indiquez le montant payé."),
       retenueBp: z.number().int().min(0).max(5000, "Retenue invraisemblable."),
       compteCharge: z.enum(COMPTES),
       compteTresorerieId: z.string().regex(UUID, "Choisissez le compte qui paie."),
       date: z.string().regex(DATE_ISO, "Date invalide."),
     })
     .safeParse({
-      montant: entier(donnees, "montant") ?? NaN,
+      montant: argent(donnees, "montant") ?? NaN,
       // Saisi en pourcentage (« 7,5 »), stocké en points de base.
       retenueBp: tauxSaisi === null ? 0 : Math.round(Number(tauxSaisi.replace(",", ".")) * 100),
       compteCharge: texte(donnees, "compteCharge"),

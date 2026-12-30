@@ -209,7 +209,7 @@ export async function imputerPour(
 export async function enregistrerBudgetPour(organizationId: string, userId: string, projetId: string, montants: Partial<Record<PosteCout, number>>): Promise<number> {
   for (const poste of ORDRE_POSTES) {
     const m = montants[poste] ?? 0;
-    if (!Number.isSafeInteger(m) || m < 0) throw new Error(`${POSTES_COUT[poste]} : un montant en francs entiers.`);
+    if (!Number.isSafeInteger(m) || m < 0) throw new Error(`${POSTES_COUT[poste]} : un montant en chiffres.`);
   }
   const total = ORDRE_POSTES.reduce((s, p) => s + (montants[p] ?? 0), 0);
   await db.transaction(async (tx) => {

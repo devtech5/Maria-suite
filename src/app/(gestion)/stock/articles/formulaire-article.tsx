@@ -6,6 +6,7 @@ import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
 import { UNITES } from "@/lib/quantite";
 import { creerArticle, type EtatArticle } from "@/modules/catalogue/actions";
 import { Fenetre } from "@/components/ui/fenetre";
+import { clavierMontant } from "@/lib/saisie-montant";
 
 export interface OptionListe {
   id: string;
@@ -113,10 +114,10 @@ export function FormulaireArticle({
               </select>
             </Champ>
 
-            <Champ libelle="Prix de vente" precision="En francs entiers, par unité.">
+            <Champ libelle="Prix de vente" precision="Par unité.">
               <input
                 name="prixVente"
-                inputMode="numeric"
+                inputMode={clavierMontant()}
                 defaultValue="0"
                 required
                 className={`${CLASSE_CHAMP} chiffres`}
@@ -126,7 +127,7 @@ export function FormulaireArticle({
             <Champ libelle="Prix d'achat">
               <input
                 name="prixAchat"
-                inputMode="numeric"
+                inputMode={clavierMontant()}
                 defaultValue="0"
                 className={`${CLASSE_CHAMP} chiffres`}
               />

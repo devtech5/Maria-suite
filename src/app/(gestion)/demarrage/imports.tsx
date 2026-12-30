@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 
 import { CLASSE_CHAMP_COMPACT } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantSigneSaisi } from "@/lib/saisie-montant";
 import { lireArticles, lireStock, lireTiers, MODELES, type Anomalie } from "@/modules/reprise/calcul";
 import { importerArticles, importerStock, importerTiers, reprendreTresorerie, type ResultatImport } from "@/modules/reprise/actions";
 
@@ -22,7 +24,7 @@ function apercu(nature: Nature, texte: string): { lignes: number; anomalies: Ano
     const r = lireTiers(texte);
     const creances = r.tiers.filter((t) => t.estClient && t.solde > 0).reduce((s, t) => s + t.solde, 0);
     const dettes = r.tiers.filter((t) => t.estFournisseur && t.solde > 0).reduce((s, t) => s + t.solde, 0);
-    return { lignes: r.tiers.length, anomalies: r.anomalies, resume: `${r.tiers.length} fiche(s) · créances ${fmt(creances)} F · dettes ${fmt(dettes)} F` };
+    return { lignes: r.tiers.length, anomalies: r.anomalies, resume: `${r.tiers.length} fiche(s) · créances ${fmt(creances)} ${symboleCourt()} · dettes ${fmt(dettes)} ${symboleCourt()}` };
   }
   const r = lireStock(texte);
   return { lignes: r.stock.length, anomalies: r.anomalies, resume: `${r.stock.length} ligne(s) de stock` };
@@ -123,7 +125,7 @@ export function SoldesTresorerie({ comptes, date }: { comptes: { id: string; nom
           ) : (
             <>
               <input
-                inputMode="numeric"
+                inputMode={clavierMontant()}
                 placeholder={c.nature === "banque" ? "Solde (négatif si découvert)" : "Solde en caisse"}
                 value={soldes[c.id] ?? ""}
                 onChange={(e) => setSoldes({ ...soldes, [c.id]: e.target.value })}
@@ -134,7 +136,7 @@ export function SoldesTresorerie({ comptes, date }: { comptes: { id: string; nom
                 disabled={enCours || !soldes[c.id]}
                 onClick={() =>
                   demarrer(async () => {
-                    const r = await reprendreTresorerie(c.id, Number((soldes[c.id] ?? "").replace(/[\s ]/g, "")), date);
+                    const r = await reprendreTresorerie(c.id, montantSigneSaisi(soldes[c.id] ?? "") ?? Number.NaN, date);
                     setResultats({ ...resultats, [c.id]: r });
                     if (r.ok) routeur.refresh();
                   })

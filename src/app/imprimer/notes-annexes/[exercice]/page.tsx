@@ -8,7 +8,7 @@ import { BoutonRetour } from "@/components/ui/bouton-retour";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { calculerNotesAnnexes, dansLOrdre, type Format, type NoteAnnexe } from "@/lib/comptabilite/notes";
 import { peut } from "@/lib/droits/garde";
-import { fmt, fmtTauxBp } from "@/lib/format";
+import { fmt, fmtEntier, fmtTauxBp } from "@/lib/format";
 import { identiteEntreprise } from "@/lib/identite";
 import { notesComplementaires } from "@/modules/comptabilite/notes-donnees";
 import { notesRedigeesPourLiasse } from "@/modules/comptabilite/notes-redigees";
@@ -19,6 +19,7 @@ export const metadata: Metadata = { title: "Notes annexes" };
 function cellule(v: number | null, format: Format): string {
   if (v === null) return "—";
   if (format === "taux") return fmtTauxBp(v);
+  if (format === "nombre") return v === 0 ? "—" : fmtEntier(v);
   return v === 0 ? "—" : v < 0 ? `(${fmt(-v)})` : fmt(v);
 }
 

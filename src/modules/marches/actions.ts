@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { refusDroit } from "@/lib/droits/garde";
 import { identiteEntreprise } from "@/lib/identite";
+import { montantSaisi } from "@/lib/saisie-montant";
 import { urlSignee } from "@/lib/stockage";
 import { resoudreTeleversements } from "@/lib/televersements";
 
@@ -40,6 +41,11 @@ const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
 function texte(d: FormData, champ: string): string | null {
   const v = d.get(champ);
   return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
+}
+
+/** Montant saisi, dans la devise de l'entreprise. Nul si vide, NaN si illisible. */
+function argent(d: FormData, champ: string): number | null {
+  return montantSaisi(texte(d, champ) ?? "");
 }
 
 function entier(d: FormData, champ: string): number | null {
@@ -99,8 +105,8 @@ export async function creerSoumission(d: FormData): Promise<Resultat> {
       autorite: texte(d, "autorite") ?? "",
       type: type === "prive" || type === "bailleur" ? type : "public",
       lots: texte(d, "lots"),
-      budgetEstime: entier(d, "budgetEstime"),
-      caution: entier(d, "caution"),
+      budgetEstime: argent(d, "budgetEstime"),
+      caution: argent(d, "caution"),
       dateLimite: dateHeure(texte(d, "dateLimite")),
       notes: texte(d, "notes"),
     });
@@ -111,9 +117,9 @@ export async function creerSoumission(d: FormData): Promise<Resultat> {
 export async function modifierSoumission(id: string, d: FormData): Promise<Resultat> {
   return operer("marches.soumission.gerer", async ({ organizationId, userId }) => {
     if (!UUID.test(id)) return { ok: false, message: "Soumission inconnue." };
-    const montant = entier(d, "montantPropose");
-    const caution = entier(d, "caution");
-    if (Number.isNaN(montant) || Number.isNaN(caution)) return { ok: false, message: "Montants en francs entiers." };
+    const montant = argent(d, "montantPropose");
+    const caution = argent(d, "caution");
+    if (Number.isNaN(montant) || Number.isNaN(caution)) return { ok: false, message: "Montants illisibles : des chiffres seulement." };
     await modifierSoumissionPour(organizationId, userId, id, {
       montantPropose: montant,
       caution,
@@ -180,7 +186,7 @@ export async function creerConsultation(d: FormData): Promise<Resultat> {
       objet: texte(d, "objet") ?? "",
       description: texte(d, "description"),
       criteres: texte(d, "criteres"),
-      budget: entier(d, "budget"),
+      budget: argent(d, "budget"),
       dateLimite,
       poidsPrixBp: poids * 100,
     });
@@ -203,7 +209,7 @@ export async function inviter(consultationId: string, tiersIds: string[], canal:
 export async function enregistrerOffre(offreId: string, d: FormData): Promise<Resultat> {
   return operer("marches.consultation.gerer", async ({ organizationId, userId }) => {
     if (!UUID.test(offreId)) return { ok: false, message: "Offre inconnue." };
-    const montant = entier(d, "montant");
+    const montant = argent(d, "montant");
     const note = entier(d, "noteTechnique");
     if (!montant || Number.isNaN(montant)) return { ok: false, message: "Indiquez le montant de l'offre." };
     if (note !== null && (Number.isNaN(note) || note < 0 || note > 100)) return { ok: false, message: "La note technique va de 0 à 100." };
@@ -255,7 +261,7 @@ export async function creerConvention(d: FormData): Promise<Resultat> {
         partenaire: texte(d, "partenaire") ?? "",
         tiersId: tiersId && UUID.test(tiersId) ? tiersId : null,
         objet: texte(d, "objet"),
-        montant: entier(d, "montant"),
+        montant: argent(d, "montant"),
         debut,
         fin,
         reconductionTacite: d.get("reconductionTacite") === "on",
@@ -285,7 +291,7 @@ export async function ajouterAvenant(conventionId: string, d: FormData): Promise
     const nouvelleFin = texte(d, "nouvelleFin");
     if (!signeLe || !DATE_ISO.test(signeLe)) return { ok: false, message: "Indiquez la date de signature." };
     if (nouvelleFin && !DATE_ISO.test(nouvelleFin)) return { ok: false, message: "Nouvelle fin invalide." };
-    const rang = await ajouterAvenantPour(organizationId, userId, conventionId, { objet: texte(d, "objet") ?? "", signeLe, nouvelleFin, nouveauMontant: entier(d, "nouveauMontant") }, await fichier(d));
+    const rang = await ajouterAvenantPour(organizationId, userId, conventionId, { objet: texte(d, "objet") ?? "", signeLe, nouvelleFin, nouveauMontant: argent(d, "nouveauMontant") }, await fichier(d));
     return { ok: true, message: `Avenant n° ${rang} enregistré.` };
   });
 }

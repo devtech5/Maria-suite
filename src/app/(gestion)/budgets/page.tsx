@@ -5,6 +5,7 @@ import { ChoixExercice, Consommation, StatutDuBudget } from "@/components/budget
 import { PreparerBudget } from "@/components/budgets/gestes";
 import { CarteIndicateur, EnTetePage, EtatVide, Tableau, Td, Th } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { accesBudgets } from "@/modules/budgets/acces";
 import { budgetsDe, departements } from "@/modules/budgets/budgets";
 import { depensesDepartements } from "@/modules/budgets/depenses";
@@ -47,15 +48,15 @@ export default async function PageBudgets({ searchParams }: PageProps<"/budgets"
         <>
           {tous && (
             <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
-              <CarteIndicateur libelle="Budgets validés" valeur={fmt(totalValide)} unite="F" precision={`${valides.length} département${valides.length > 1 ? "s" : ""} sur ${services.length}`} />
+              <CarteIndicateur libelle="Budgets validés" valeur={fmt(totalValide)} unite={symboleCourt()} precision={`${valides.length} département${valides.length > 1 ? "s" : ""} sur ${services.length}`} />
               <CarteIndicateur
                 libelle="En cours de validation"
                 valeur={fmt(enAttente.reduce((s, b) => s + b.total, 0))}
-                unite="F"
+                unite={symboleCourt()}
                 ton={enAttente.length > 0 ? "alerte" : "neutre"}
                 precision={`${enAttente.length} budget${enAttente.length > 1 ? "s" : ""}`}
               />
-              <CarteIndicateur libelle="Dépensé" valeur={fmt(realiseValide)} unite="F" ton={realiseValide > totalValide ? "danger" : "neutre"} precision={taux === null ? "Sur les budgets validés" : `${taux} % des budgets validés`} />
+              <CarteIndicateur libelle="Dépensé" valeur={fmt(realiseValide)} unite={symboleCourt()} ton={realiseValide > totalValide ? "danger" : "neutre"} precision={taux === null ? "Sur les budgets validés" : `${taux} % des budgets validés`} />
               <CarteIndicateur libelle="Sans budget" valeur={fmt(sansBudget.length)} ton={sansBudget.length > 0 ? "alerte" : "valide"} precision={`département${sansBudget.length > 1 ? "s" : ""}`} />
             </section>
           )}
@@ -86,10 +87,10 @@ export default async function PageBudgets({ searchParams }: PageProps<"/budgets"
                       <StatutDuBudget statut={b.statut} />
                     </Td>
                     <Td aligne="droite" chiffres>
-                      {fmt(b.total)} F
+                      {fmt(b.total)} {symboleCourt()}
                     </Td>
                     <Td aligne="droite" chiffres>
-                      {b.statut === "rejete" ? "—" : `${fmt(realiseDe(b.serviceId))} F`}
+                      {b.statut === "rejete" ? "—" : `${fmt(realiseDe(b.serviceId))} ${symboleCourt()}`}
                     </Td>
                     <Td>{b.statut === "rejete" ? "—" : <Consommation prevu={b.total} realise={realiseDe(b.serviceId)} />}</Td>
                   </tr>

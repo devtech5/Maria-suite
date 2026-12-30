@@ -19,7 +19,13 @@
  * de base, quantités en millièmes, prix en francs.
  */
 
+import { enFrancCfa } from "@/lib/reglages";
+
 import { montantPoste, type Lot, type Unite } from "./dqe-regles";
+
+/** Les prix de départ sont ceux du marché, en francs CFA : dans une autre devise ils seraient faux, donc ni chargés ni proposés. */
+export const prixDepartDisponibles = (): boolean => enFrancCfa();
+export const REFUS_PRIX_DEPART = "Les prix de départ sont en francs CFA. Dans votre monnaie, saisissez vos ouvrages dans la bibliothèque.";
 
 const DIX_MILLE = BigInt(10_000);
 const DEUX = BigInt(2);

@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { estCompteDeBilan } from "@/lib/comptabilite/etats";
 import { fmt } from "@/lib/format";
 import { jourIso, type DefinitionRapport } from "@/lib/rapports/types";
+import { symboleCourt } from "@/lib/reglages";
 import type { StatutTva } from "@/modules/fiscalite/calcul";
 import { calendrierTva } from "@/modules/fiscalite/creation";
 import { echeanceDeclarations, libelleMois } from "@/modules/paie/calcul";
@@ -240,7 +241,7 @@ export const RAPPORTS_COMPTABILITE: DefinitionRapport[] = [
         ],
         lignes: [...recettes, ...[...depenses].sort((a, b) => b[1] - a[1]).map(([nature, montant]) => ({ nature, recettes: null, depenses: montant }))],
         note:
-          `Résultat de la période : ${resultat === 0 ? "nul" : `${resultat < 0 ? "perte" : "bénéfice"} de ${fmt(Math.abs(resultat))} F`}. ` +
+          `Résultat de la période : ${resultat === 0 ? "nul" : `${resultat < 0 ? "perte" : "bénéfice"} de ${fmt(Math.abs(resultat))} ${symboleCourt()}`}. ` +
           "Produits et charges enregistrés en comptabilité, hors taxes, payés ou non. L'argent entré et sorti se lit dans la trésorerie.",
       };
     },

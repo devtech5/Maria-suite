@@ -4,7 +4,9 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { auditLogs, memberships } from "@/db/schema";
+import { fmt } from "@/lib/format";
 import { newId } from "@/lib/ids";
+import { symboleCourt } from "@/lib/reglages";
 import { prochainNumero, type Transaction } from "@/lib/sequences";
 import { cheminDe, deposer, supprimer } from "@/lib/stockage";
 import { enregistrerEcritureDans } from "@/modules/comptabilite/enregistrement";
@@ -249,7 +251,7 @@ export async function approuverDepenseDans(
     const { engage } = suiviBudget(budget, autres);
     if (depasseBudget(budget, engage, depense.montant)) {
       throw new Error(
-        `Budget dépassé : ${(engage + depense.montant - budget).toLocaleString("fr-FR")} F au-delà de l'enveloppe. Confirmez le dépassement pour approuver.`,
+        `Budget dépassé : ${fmt(engage + depense.montant - budget)} ${symboleCourt()} au-delà de l'enveloppe. Confirmez le dépassement pour approuver.`,
       );
     }
   }

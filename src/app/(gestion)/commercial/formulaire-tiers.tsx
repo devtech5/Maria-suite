@@ -7,6 +7,7 @@ import { ChampsInformations } from "@/components/tiers/informations";
 import { FormulaireRepliable } from "@/components/ui/operations";
 import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
 import { referentielPays } from "@/lib/pays";
+import { clavierMontant } from "@/lib/saisie-montant";
 import { enregistrerTiers } from "@/modules/tiers/actions";
 import { libelleNom } from "@/modules/tiers/informations";
 import { LIBELLE_NATURE_TIERS, NATURES_TIERS_AFFICHAGE, estNatureTiers, type NatureTiers } from "@/modules/tiers/natures";
@@ -97,7 +98,7 @@ function ChampsTiers({ role, paysEntreprise }: { role: "client" | "fournisseur";
         {role === "client" ? (
           <>
             <Champ libelle="Encours autorisé" precision="Zéro = paiement comptant, le cas par défaut.">
-              <input name="plafondEncours" inputMode="numeric" defaultValue="0" className={`${CLASSE_CHAMP} chiffres`} />
+              <input name="plafondEncours" inputMode={clavierMontant()} defaultValue="0" className={`${CLASSE_CHAMP} chiffres`} />
             </Champ>
             <Champ libelle="Délai de règlement" precision="En jours.">
               <input name="delaiReglementJours" inputMode="numeric" defaultValue="0" className={`${CLASSE_CHAMP} chiffres`} />

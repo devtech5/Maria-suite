@@ -8,6 +8,7 @@ import { Fenetre } from "@/components/ui/fenetre";
 import { Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP, Champ, Pastille } from "@/components/ui/primitives";
 import { fmt, fmtDateIso } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { changerEtape, modifierAffaire, supprimerAffaire } from "@/modules/crm/actions";
 import { ETAPES, LIBELLE_ETAPE, passageEtapePermis, pondere, type Etape } from "@/modules/crm/regles";
 
@@ -84,7 +85,7 @@ export function Pipeline({ affaires, options, aujourdhui }: { affaires: CarteAff
                   <span className="chiffres rounded-full bg-[var(--surface)] px-2 text-xs font-semibold">{cartes.length}</span>
                 </div>
                 <p className="chiffres mt-0.5 text-xs text-[var(--encre-faible)]">
-                  {fmt(total)} F{etape !== "gagnee" && etape !== "perdue" && total > 0 ? ` · pondéré ${fmt(pond)} F` : ""}
+                  {fmt(total)} {symboleCourt()}{etape !== "gagnee" && etape !== "perdue" && total > 0 ? ` · pondéré ${fmt(pond)} ${symboleCourt()}` : ""}
                 </p>
               </header>
               <ul className="flex min-h-24 flex-1 flex-col gap-2 px-2 pb-2">
@@ -171,7 +172,7 @@ function Carte({
         {a.commercial ? ` · ${a.commercial}` : ""}
       </p>
       <div className="mt-2 flex items-center justify-between gap-2">
-        <span className="chiffres text-sm font-bold">{fmt(a.montant)} F</span>
+        <span className="chiffres text-sm font-bold">{fmt(a.montant)} {symboleCourt()}</span>
         {ouverte && <span className="chiffres text-xs text-[var(--encre-faible)]">{a.probabilite} %</span>}
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-1">

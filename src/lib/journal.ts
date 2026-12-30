@@ -8,6 +8,8 @@
  * l'export CSV disent la même chose.
  */
 
+import { fmt, fmtEntier } from "@/lib/format";
+
 export type Categorie =
   | "connexion"
   | "creation"
@@ -573,6 +575,9 @@ export function libelleAction(action: string): string {
   return verbe ? `${verbe.replace(/_/g, " ")} — ${objet.replace(/_/g, " ")}` : action.replace(/_/g, " ");
 }
 
+/** Clés dont le nombre est un montant, gardé dans la plus petite unité de la devise. */
+const CLES_MONTANT = /montant|prix|salaire|budget|cout(?!eur)|ttc$|ht$|netAPayer|^net$|^brut$|^total$|engage|encaisse|rembourse|plafond/i;
+
 /** Clés techniques qu'on ne montre pas dans le détail : des identifiants, illisibles. */
 const CLES_MASQUEES = /^(id|.*Id|.*_id|empreinte|tokenHash)$/;
 
@@ -597,7 +602,9 @@ export function resumeDetail(detail: unknown, noms?: ReadonlyMap<string, string>
         : typeof valeur === "object"
           ? JSON.stringify(valeur)
           : typeof valeur === "number"
-            ? new Intl.NumberFormat("fr-FR").format(valeur)
+            ? CLES_MONTANT.test(cle)
+              ? fmt(valeur)
+              : fmtEntier(valeur)
             : typeof valeur === "boolean"
               ? valeur
                 ? "oui"

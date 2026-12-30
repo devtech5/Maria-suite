@@ -1,6 +1,8 @@
 import { CLASSE_CHAMP, Champ } from "@/components/ui/primitives";
+import { clavierMontant } from "@/lib/saisie-montant";
 import { CANAUX, LIBELLE_CANAL } from "@/modules/prospection/regles";
 import { LIBELLE_NATURE_TIERS, NATURES_TIERS_AFFICHAGE } from "@/modules/tiers/natures";
+import { nomDevise } from "@/lib/reglages";
 
 /** Champs d'un nouveau plan de prospection. */
 export function ChampsPlan({ commerciaux, aujourdhui }: { commerciaux: { id: string; nom: string }[] | null; aujourdhui: string }) {
@@ -40,8 +42,8 @@ export function ChampsPlan({ commerciaux, aujourdhui }: { commerciaux: { id: str
       <Champ libelle="Nouveaux clients visés">
         <input name="objectifClients" inputMode="numeric" defaultValue="0" className={`${CLASSE_CHAMP} chiffres`} />
       </Champ>
-      <Champ libelle="Chiffre d'affaires visé" precision="En francs CFA ; indicatif.">
-        <input name="objectifCa" inputMode="numeric" defaultValue="0" className={`${CLASSE_CHAMP} chiffres`} />
+      <Champ libelle="Chiffre d'affaires visé" precision={`En ${nomDevise()} ; indicatif.`}>
+        <input name="objectifCa" inputMode={clavierMontant()} defaultValue="0" className={`${CLASSE_CHAMP} chiffres`} />
       </Champ>
       <div className="sm:col-span-2">
         <Champ libelle="Notes">
@@ -86,8 +88,8 @@ export function ChampsProspect() {
       <Champ libelle="Secteur">
         <input name="secteur" placeholder="Santé, éducation, agriculture…" className={CLASSE_CHAMP} />
       </Champ>
-      <Champ libelle="Potentiel" precision="Affaires estimées, en francs CFA.">
-        <input name="potentiel" inputMode="numeric" defaultValue="0" className={`${CLASSE_CHAMP} chiffres`} />
+      <Champ libelle="Potentiel" precision={`Affaires estimées, en ${nomDevise()}.`}>
+        <input name="potentiel" inputMode={clavierMontant()} defaultValue="0" className={`${CLASSE_CHAMP} chiffres`} />
       </Champ>
       <div className="sm:col-span-2">
         <Champ libelle="Besoin repéré">

@@ -13,6 +13,7 @@ import { calculerFluxTresorerie, type FluxTresorerie } from "@/lib/comptabilite/
 import { peut } from "@/lib/droits/garde";
 import { fmt, fmtTauxBp } from "@/lib/format";
 import { identiteEntreprise } from "@/lib/identite";
+import { symboleCourt } from "@/lib/reglages";
 import { donneesFlux, soldesAuJour, soldesParCompte } from "@/modules/comptabilite/requetes";
 import { affectationsResultat, exercicesClotures, impotsBenefices } from "@/modules/fiscalite/schema";
 
@@ -176,7 +177,7 @@ export default async function ImpressionDsf({ params }: { params: Promise<{ exer
                       ["Déductions", -impot.deductions],
                       ["Résultat fiscal", impot.resultatFiscal],
                       [`Impôt au taux de ${fmtTauxBp(impot.regleAppliquee.tauxBp)}`, impot.impotTheorique],
-                      [`Minimum forfaitaire (${fmtTauxBp(impot.regleAppliquee.imfTauxBp)} de ${fmt(impot.chiffreAffaires)} F)`, impot.imf],
+                      [`Minimum forfaitaire (${fmtTauxBp(impot.regleAppliquee.imfTauxBp)} de ${fmt(impot.chiffreAffaires)} ${symboleCourt()})`, impot.imf],
                       ["Impôt dû", impot.impotDu],
                     ] as [string, number][]
                   ).map(([libelle, v]) => (

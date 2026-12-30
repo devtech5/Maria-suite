@@ -2,6 +2,8 @@
 
 import { CLASSE_CHAMP_COMPACT } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie, montantSaisi } from "@/lib/saisie-montant";
 import { LIGNES_MAX, NATURES_LIGNE, lireParts, type LigneVariable, type NatureLigne } from "@/modules/paie/calcul";
 
 /** Une ligne en cours de saisie : le montant reste du texte jusqu'à l'envoi. */
@@ -11,13 +13,10 @@ export interface LigneSaisie {
   nature: NatureLigne;
 }
 
-export const versSaisie = (lignes: readonly LigneVariable[]): LigneSaisie[] => lignes.map((l) => ({ libelle: l.libelle, montant: String(l.montant), nature: l.nature }));
+export const versSaisie = (lignes: readonly LigneVariable[]): LigneSaisie[] => lignes.map((l) => ({ libelle: l.libelle, montant: montantEnSaisie(l.montant), nature: l.nature }));
 export const partsEnTexte = (dixiemes: number) => String(dixiemes / 10).replace(".", ",");
 
-const montantLu = (v: string) => {
-  const p = v.replace(/[\s  ]/g, "");
-  return /^\d+$/.test(p) ? Number(p) : Number.NaN;
-};
+const montantLu = (v: string) => montantSaisi(v) ?? Number.NaN;
 
 /**
  * Lit la saisie : les lignes vides sont ignorées, une ligne à moitié remplie
@@ -31,7 +30,7 @@ export function lireSaisie(lignes: readonly LigneSaisie[], parts: string): { err
   for (const l of remplies) {
     const montant = montantLu(l.montant);
     if (l.libelle.trim().length < 2) return { erreur: "Chaque ligne porte un libellé." };
-    if (Number.isNaN(montant) || montant <= 0) return { erreur: `« ${l.libelle.trim()} » : montant en francs entiers.` };
+    if (Number.isNaN(montant) || montant <= 0) return { erreur: `« ${l.libelle.trim()} » : montant en chiffres.` };
     lues.push({ libelle: l.libelle.trim(), montant, nature: l.nature });
   }
   return { lignes: lues, partsFiscales };
@@ -97,7 +96,7 @@ export function EditeurLignes({
               onChange={(e) => maj(i, { libelle: e.target.value })}
               className={`${CLASSE_CHAMP_COMPACT} h-8 min-w-48 flex-1`}
             />
-            <input aria-label="Montant de la ligne" inputMode="numeric" placeholder="F" value={l.montant} onChange={(e) => maj(i, { montant: e.target.value })} className={`${CLASSE_CHAMP_COMPACT} chiffres h-8 w-28 text-right`} />
+            <input aria-label="Montant de la ligne" inputMode={clavierMontant()} placeholder={symboleCourt()} value={l.montant} onChange={(e) => maj(i, { montant: e.target.value })} className={`${CLASSE_CHAMP_COMPACT} chiffres h-8 w-28 text-right`} />
             <button type="button" onClick={() => changer(lignes.filter((_, j) => j !== i))} className="h-8 px-1.5 text-danger-600 hover:underline">
               Retirer
             </button>
