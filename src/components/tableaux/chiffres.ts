@@ -11,7 +11,8 @@ import { enRetard as pliEnRetard } from "@/modules/courrier/regles";
 import { listerCampagnes } from "@/modules/communication/campagnes";
 import { listerConventions, listerSoumissions } from "@/modules/marches/creation";
 import { etatDossiers } from "@/modules/personnes/dossier";
-import { formatJours, heureLocale } from "@/modules/presences/calcul";
+import { dureeLisible, indicateursRh } from "@/modules/personnes/tableau-rh";
+import { formatJours, heureLocale, jourLocal } from "@/modules/presences/calcul";
 import { delaiEnMots } from "@/modules/comptabilite/programme-regles";
 import { bilanPlans } from "@/modules/tableaux/architecture";
 import { part, type CleIndicateur } from "@/modules/tableaux/composition";
@@ -100,6 +101,28 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
       taux,
       detail: j.sans > 0 ? `${j.sans} pièce${s(j.sans)} attendue${s(j.sans)}, ${fmtCompact(j.montantSans)} ${symboleDevise()}` : "Toutes les pièces sont là",
       ton: j.sans > 0 ? "alerte" : "valide",
+    };
+  },
+  creances: async () => {
+    const { clients } = await d.anciennete();
+    const total = clients.reduce((a, b) => a + b, 0);
+    const retard = total - clients[0];
+    return { libelle: "Dû par les clients", valeur: fmtCompact(total), unite: symboleDevise(), detail: retard > 0 ? `${fmtCompact(retard)} en retard, soit ${part(retard, total)} %` : "Rien en retard", ton: alarme(retard) };
+  },
+  dettes: async () => {
+    const { fournisseurs } = await d.anciennete();
+    const total = fournisseurs.reduce((a, b) => a + b, 0);
+    const retard = total - fournisseurs[0];
+    return { libelle: "Dû aux fournisseurs", valeur: fmtCompact(total), unite: symboleDevise(), detail: retard > 0 ? `${fmtCompact(retard)} en retard, soit ${part(retard, total)} %` : "Rien en retard", ton: alarme(retard) };
+  },
+  marge_chantiers: async () => {
+    const m = await d.margesChantiers();
+    const taux = m.tauxBp === null ? null : Math.trunc(m.tauxBp / 100);
+    return {
+      libelle: "Marge des chantiers",
+      valeur: taux === null ? "Aucune" : `${taux} %`,
+      detail: m.alertes > 0 ? `${m.alertes} chantier${s(m.alertes)} à surveiller sur ${m.liste.length}` : taux === null ? "Aucune facture, aucune situation" : `${fmtCompact(m.marge)} ${symboleDevise()} sur les chantiers ouverts`,
+      ton: m.marge < 0 ? "danger" : m.alertes > 0 ? "alerte" : taux === null ? "neutre" : "valide",
     };
   },
   bons_a_traiter: async () => {
@@ -217,6 +240,21 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
     const taux = part(b.favorables, rendus);
     return { libelle: "Avis favorables sur plans", valeur: taux === null ? "Aucun avis" : `${taux} %`, taux, detail: `${b.favorables} sur ${rendus} avis rendu${s(rendus)}`, ton: taux === null ? "neutre" : b.refuses > 0 ? "alerte" : "valide" };
   },
+  visites_chantier: async () => {
+    const v = await d.visitesChantier();
+    return {
+      libelle: "Visites ce mois",
+      valeur: fmtEntier(v.duMois),
+      detail: v.aRelire > 0 ? (v.relecteur ? `${v.aRelire} rapport${s(v.aRelire)} à relire` : `${v.aRelire} rapport${s(v.aRelire)} en relecture`) : v.aCorriger > 0 ? `${v.aCorriger} rapport${s(v.aCorriger)} à corriger` : "Aucun rapport en attente",
+      ton: v.aRelire + v.aCorriger > 0 ? "alerte" : "neutre",
+    };
+  },
+  notes_calcul: async () => {
+    const [{ jour }, notes] = [await d.contexte(), await d.notesCalcul()];
+    const duMois = notes.filter((n) => jourLocal(n.creeLe).slice(0, 7) === jour.slice(0, 7)).length;
+    const projets = new Set(notes.map((n) => n.projetId)).size;
+    return { libelle: "Notes de calcul", valeur: fmtEntier(notes.length), detail: notes.length === 0 ? "Aucune note enregistrée" : `${duMois} ce mois, sur ${projets} projet${s(projets)}` };
+  },
   finitions: async () => {
     const lots = await d.finitions();
     const taux = lots.length > 0 ? Math.floor(lots.reduce((n, l) => n + l.taux, 0) / lots.length) : null;
@@ -250,6 +288,11 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
     const [{ jour }, liste] = [await d.contexte(), await d.salaries()];
     const n = liste.filter((e) => e.debut.slice(0, 4) === jour.slice(0, 4)).length;
     return { libelle: "Effectif", valeur: fmtEntier(liste.length), detail: `${n} arrivée${s(n)} cette année` };
+  },
+  anciennete_equipe: async () => {
+    const [{ jour }, liste] = [await d.contexte(), await d.salaries()];
+    const r = indicateursRh(liste, jour);
+    return { libelle: "Ancienneté moyenne", valeur: r.effectif === 0 ? "Aucune" : dureeLisible(r.ancienneteMoyenneMois), detail: r.ageMoyen === null ? "Âge moyen non connu" : `Âge moyen : ${r.ageMoyen} ans` };
   },
   contrats_echeance: async () => {
     const [{ jour }, liste] = [await d.contexte(), await d.salaries()];
@@ -375,6 +418,36 @@ export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
   },
 
   // ----------------------------------------------------- travail de chacun
+  agenda_jour: async () => {
+    const x = await d.agendaDirection();
+    const suivant = x.aVenir[0];
+    return {
+      libelle: "Rendez-vous du jour",
+      valeur: fmtEntier(x.duJour.length),
+      detail: x.replacer.length > 0 ? `${x.replacer.length} à replacer` : suivant && suivant.jour === x.jour ? `Le prochain à ${suivant.heure}` : "Plus rien aujourd'hui",
+      ton: x.replacer.length > 0 ? "danger" : "neutre",
+    };
+  },
+  suivi_direction: async () => {
+    const x = await d.suiviDirection();
+    const taux = part(x.faites, x.actions.length);
+    return {
+      libelle: "Plan d'action de la semaine",
+      valeur: taux === null ? "Vide" : `${taux} %`,
+      taux,
+      detail: x.enRetard > 0 ? `${x.enRetard} action${s(x.enRetard)} en retard` : taux === null ? "Aucune action inscrite" : `${x.faites} action${s(x.faites)} réalisée${s(x.faites)} sur ${x.actions.length}`,
+      ton: x.enRetard > 0 ? "danger" : taux === 100 ? "valide" : "neutre",
+    };
+  },
+  disponibles: async () => {
+    const equipe = await d.equipeMaintenant();
+    const n = (g: string) => equipe.filter((m) => m.groupe === g).length;
+    return { libelle: "Disponibles maintenant", valeur: fmtEntier(n("disponible")), unite: `/ ${equipe.length}`, detail: `${n("occupe")} occupé${s(n("occupe"))}, ${n("dehors")} sorti${s(n("dehors"))}, ${n("absent")} absent${s(n("absent"))}`, taux: part(n("disponible"), equipe.length) };
+  },
+  comptes: async () => {
+    const c = await d.comptes();
+    return { libelle: "Comptes utilisés", valeur: fmtEntier(c.vus), unite: `/ ${c.actifs}`, taux: part(c.vus, c.actifs), detail: `Depuis sept jours · ${c.proteges} avec double vérification` };
+  },
   mes_taches: async () => {
     const t = await d.mesTaches();
     return { libelle: "Mes tâches à faire", valeur: fmtEntier(t.ouvertes.length), detail: t.enRetard > 0 ? `${t.enRetard} en retard` : "Aucune en retard", ton: alarme(t.enRetard) };

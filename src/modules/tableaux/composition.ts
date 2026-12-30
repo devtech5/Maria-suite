@@ -120,6 +120,16 @@ export const INDICATEURS = {
   plans_en_attente: { href: "/transmissions", droits: ["transmissions.emettre"] },
   plans_favorables: { href: "/transmissions", droits: ["transmissions.emettre"] },
   finitions: { href: "/projets", droits: ["projet.consulter"] },
+  creances: { href: "/comptabilite", droits: ["comptabilite.ecriture.consulter"] },
+  dettes: { href: "/comptabilite", droits: ["comptabilite.ecriture.consulter"] },
+  marge_chantiers: { href: "/comptabilite/chantiers", droits: ["comptabilite.ecriture.consulter"] },
+  visites_chantier: { href: "/projets/visites", droits: ["projet.consulter"] },
+  notes_calcul: { href: "/calculs", droits: ["calculs.utiliser"] },
+  anciennete_equipe: { href: "/rh", droits: ["personnes.consulter"] },
+  agenda_jour: { href: "/planning/agenda", droits: ["planning.direction.gerer"] },
+  suivi_direction: { href: "/planning/agenda/suivi", droits: ["planning.direction.gerer"] },
+  disponibles: { href: "/planning", droits: ["planning.equipe.consulter"] },
+  comptes: { href: "/membres", droits: ["organisation.membre.gerer"] },
 } as const satisfies Record<string, DefinitionBloc>;
 
 export type CleIndicateur = keyof typeof INDICATEURS;
@@ -203,6 +213,15 @@ export const CARTES = {
   bilan_projets: { taille: 2, href: "/bilan", droits: ["bilan.consulter"] },
   finitions: { taille: 3, href: "/projets", droits: ["projet.consulter"] },
   plans: { taille: 3, href: "/transmissions", droits: ["transmissions.emettre"] },
+  chantiers_marge: { taille: 3, href: "/comptabilite/chantiers", droits: ["comptabilite.ecriture.consulter"] },
+  equipe_commerciale: { taille: 3, href: "/commercial/activite", droits: ["commercial.prospection.superviser"] },
+  visites_chantier: { taille: 2, href: "/projets/visites", droits: ["projet.consulter"] },
+  notes_calcul: { taille: 2, href: "/calculs", droits: ["calculs.utiliser"] },
+  profil_effectif: { taille: 2, href: "/rh", droits: ["personnes.consulter"] },
+  agenda_jour: { taille: 3, href: "/planning/agenda", droits: ["planning.direction.gerer"] },
+  suivi_direction: { taille: 3, href: "/planning/agenda/suivi", droits: ["planning.direction.gerer"] },
+  equipe_maintenant: { taille: 2, href: "/planning", droits: ["planning.equipe.consulter"] },
+  comptes: { taille: 2, href: "/membres", droits: ["organisation.membre.gerer"] },
 } as const satisfies Record<string, DefinitionCarte>;
 
 export type CleCarte = keyof typeof CARTES;
@@ -257,6 +276,11 @@ const RACCOURCIS = {
   bilan: { href: "/bilan", libelle: "Bilan", droit: "bilan.consulter" },
   marche: { href: "/marches", libelle: "Appels d'offres", droit: "marches.consulter" },
   convention: { href: "/marches/conventions", libelle: "Conventions", droit: "marches.consulter" },
+  marges: { href: "/comptabilite/chantiers", libelle: "Marge des chantiers", droit: "comptabilite.ecriture.consulter" },
+  visite: { href: "/projets/visites", libelle: "Rapports de visite", droit: "projet.consulter" },
+  suivi_direction: { href: "/planning/agenda/suivi", libelle: "Plan d'action", droit: "planning.direction.gerer" },
+  planning: { href: "/planning", libelle: "Planning", droit: "planning.equipe.consulter" },
+  organigramme: { href: "/rh/organigramme", libelle: "Organigramme", droit: "personnes.consulter" },
   budget: { href: "/budgets", libelle: "Budgets", droit: "budgets.consulter" },
   tache: { href: "/taches", libelle: "Mes tâches", droit: "taches.consulter" },
   mon_rapport: { href: "/taches/rapport", libelle: "Mon rapport du jour", droit: "taches.consulter" },
@@ -292,10 +316,19 @@ export const PROFILS = {
   },
   comptable: {
     titre: "Comptabilité",
-    categories: ["comptable", "finance", "analyse"],
+    categories: ["comptable", "analyse"],
     raccourcis: ["ecriture", "tva", "paie", "bon", "fournisseur", "dossier"],
     indicateurs: ["tresorerie", "a_declarer", "masse_salariale", "justificatifs", "fournisseurs_echus", "budget"],
     cartes: ["flux", "echeances_fiscales", "paie", "pieces_justificatives", "budgets", "anciennete", "depenses_nature", "programme", "validations", "operations", "encaissements", "mes_taches"],
+  },
+  // DAF, directeur financier, trésorier : ce que tient la comptable, vu de
+  // plus haut. Créances, dettes, marge des chantiers et décisions en tête.
+  direction_financiere: {
+    titre: "Direction financière",
+    categories: ["finance"],
+    raccourcis: ["marges", "budget", "dossier", "fournisseur", "paie", "tva", "rapports"],
+    indicateurs: ["tresorerie", "creances", "dettes", "marge_chantiers", "a_declarer", "masse_salariale", "budget", "justificatifs", "bons_a_traiter", "disponibles", "mes_taches", "reunions"],
+    cartes: ["flux", "validations", "chantiers_marge", "anciennete", "budgets", "echeances_fiscales", "depenses_nature", "paie", "pieces_justificatives", "operations", "programme", "mes_taches"],
   },
   caisse: {
     titre: "Caisse",
@@ -306,17 +339,33 @@ export const PROFILS = {
   },
   commercial: {
     titre: "Commercial",
-    categories: ["commercial", "direction_commerciale"],
+    categories: ["commercial"],
     raccourcis: ["affaire", "devis", "prospect", "client", "tache"],
     indicateurs: ["pipeline", "prevision", "objectif", "transformation", "reussite", "marge", "visites_semaine", "rdv_semaine", "appels_semaine", "delai_offre", "devis_relance", "impayes"],
     cartes: ["semaine_commerciale", "performance_commerciale", "affaires", "relances", "facture_encaisse", "devis", "projets_clients", "prospection", "meilleurs_clients", "encaissements", "mes_taches", "reunions"],
   },
+  direction_commerciale: {
+    titre: "Direction commerciale",
+    categories: ["direction_commerciale"],
+    raccourcis: ["affaire", "devis", "prospect", "client", "rapports_equipe", "tache"],
+    indicateurs: ["pipeline", "prevision", "objectif", "facture_mois", "transformation", "marge", "impayes", "devis_relance", "visites_semaine", "rdv_semaine", "delai_offre", "reussite"],
+    cartes: ["semaine_commerciale", "performance_commerciale", "equipe_commerciale", "affaires", "relances", "facture_encaisse", "devis", "meilleurs_clients", "encaissements", "prospection", "projets_clients", "mes_taches"],
+  },
+  // Qui assiste la direction : l'agenda et le plan d'action d'abord, puis le
+  // courrier, les visiteurs et qui est joignable.
+  assistanat: {
+    titre: "Assistanat",
+    categories: ["assistance_direction", "secretariat", "secretaire"],
+    raccourcis: ["agenda", "suivi_direction", "courrier", "visiteur", "planning", "tache", "conge"],
+    indicateurs: ["agenda_jour", "suivi_direction", "courrier", "visiteurs", "rendez_vous", "disponibles"],
+    cartes: ["agenda_jour", "suivi_direction", "equipe_maintenant", "courrier", "visites", "a_signer", "reunions", "mes_taches", "plans", "visiteurs_jours", "anniversaires", "mes_rapports"],
+  },
   accueil: {
     titre: "Accueil",
-    categories: ["reception", "secretaire", "secretariat", "assistance_direction", "accueil_securite", "securite", "protocole"],
+    categories: ["reception", "accueil_securite", "securite", "protocole"],
     raccourcis: ["agenda", "visiteur", "courrier", "journee", "permission", "conge", "registre"],
     indicateurs: ["presents", "retards", "visiteurs", "rendez_vous", "demandes", "courrier"],
-    cartes: ["equipe_jour", "presence_jours", "visiteurs_jours", "visites", "demandes", "courrier", "absences", "retards_mois", "a_signer", "mes_taches", "reunions"],
+    cartes: ["equipe_jour", "presence_jours", "visiteurs_jours", "visites", "demandes", "courrier", "absences", "retards_mois", "a_signer", "mes_taches", "reunions", "equipe_maintenant"],
   },
   rh: {
     titre: "Ressources humaines",
@@ -325,9 +374,16 @@ export const PROFILS = {
     indicateurs: ["effectif", "presents", "retards", "demandes", "contrats_echeance", "pieces_personnel"],
     cartes: ["equipe_jour", "demandes", "echeances_rh", "effectif_service", "contrats", "presence_jours", "paie", "rapports", "absences", "retards_mois", "mes_taches"],
   },
+  direction_rh: {
+    titre: "Direction des ressources humaines",
+    categories: ["direction_rh"],
+    raccourcis: ["collaborateurs", "organigramme", "contrat", "conge", "permission", "rapports_equipe", "registre"],
+    indicateurs: ["effectif", "anciennete_equipe", "presents", "retards", "demandes", "contrats_echeance", "pieces_personnel", "rapports", "disponibles", "mes_taches", "reunions", "besoins"],
+    cartes: ["equipe_jour", "demandes", "echeances_rh", "effectif_service", "profil_effectif", "contrats", "presence_jours", "retards_mois", "absences", "rapports", "equipe_maintenant", "mes_taches"],
+  },
   terrain: {
     titre: "Projets et chantiers",
-    categories: ["chef_projet", "projet", "financement"],
+    categories: ["chef_projet", "projet"],
     raccourcis: ["projet", "suivi", "journal", "calcul", "mission", "bon"],
     indicateurs: ["projets", "budget_projets", "fiches_chantier", "effectif_chantier", "depenses_projet", "missions"],
     cartes: ["projets", "suivi_chantiers", "statut_projets", "etudes", "rapports_chantier", "missions", "securite_chantier", "receptions", "taches_equipe", "mes_taches", "reunions", "affaires", "relances"],
@@ -341,6 +397,34 @@ export const PROFILS = {
     raccourcis: ["projet", "plan", "suivi", "journal", "calcul", "bon"],
     indicateurs: ["projets", "budget_projets", "depenses_projet", "etudes", "receptions", "missions", "plans_en_attente", "plans_favorables", "finitions", "rapports_chantier", "effectif_chantier", "securite_chantier"],
     cartes: ["projets", "suivi_chantiers", "plans", "finitions", "etudes", "rapports_chantier", "statut_projets", "receptions", "securite_chantier", "missions", "mes_taches", "reunions"],
+  },
+  direction_technique: {
+    titre: "Direction technique",
+    categories: ["direction_technique"],
+    raccourcis: ["projet", "suivi", "journal", "visite", "mission", "calcul", "plan"],
+    indicateurs: ["projets", "budget_projets", "depenses_projet", "etudes", "rapports_chantier", "effectif_chantier", "securite_chantier", "receptions", "visites_chantier", "notes_calcul", "missions", "plans_en_attente"],
+    cartes: ["projets", "suivi_chantiers", "etudes", "rapports_chantier", "taches_equipe", "visites_chantier", "securite_chantier", "receptions", "statut_projets", "notes_calcul", "plans", "missions"],
+  },
+  architecture: {
+    titre: "Architecture et bureau d'études",
+    categories: ["architecture"],
+    raccourcis: ["projet", "plan", "calcul", "visite", "suivi", "mission"],
+    indicateurs: ["etudes", "projets", "plans_en_attente", "plans_favorables", "notes_calcul", "visites_chantier", "finitions", "receptions", "rapports_chantier", "missions", "mes_taches", "reunions"],
+    cartes: ["plans", "etudes", "notes_calcul", "visites_chantier", "statut_projets", "projets", "suivi_chantiers", "finitions", "receptions", "missions", "mes_taches", "reunions"],
+  },
+  qhse: {
+    titre: "Qualité, hygiène, sécurité et environnement",
+    categories: ["qhse"],
+    raccourcis: ["journal", "suivi", "visite", "projet", "mission", "besoin"],
+    indicateurs: ["securite_chantier", "effectif_chantier", "rapports_chantier", "visites_chantier", "receptions", "projets"],
+    cartes: ["securite_chantier", "receptions", "visites_chantier", "rapports_chantier", "suivi_chantiers", "statut_projets", "missions", "besoins", "mes_taches", "reunions", "mes_rapports", "plans"],
+  },
+  mines: {
+    titre: "Mines et géologie",
+    categories: ["mines"],
+    raccourcis: ["projet", "visite", "mission", "plan", "calcul", "besoin"],
+    indicateurs: ["projets", "visites_chantier", "missions", "etudes", "plans_en_attente", "effectif_chantier"],
+    cartes: ["projets", "etudes", "visites_chantier", "missions", "statut_projets", "plans", "rapports_chantier", "besoins", "mes_taches", "reunions", "mes_rapports"],
   },
   technicien: {
     titre: "Technique et chantiers",
@@ -363,19 +447,49 @@ export const PROFILS = {
     indicateurs: ["stock_valeur", "stock_ruptures", "stock_seuil", "livraisons", "mes_taches", "mes_bons"],
     cartes: ["reapprovisionnement", "mouvements_stock", "depots", "commandes", "mes_taches", "besoins", "mes_demandes"],
   },
+  conduite: {
+    titre: "Véhicules et livraisons",
+    categories: ["conduite"],
+    raccourcis: ["plein", "vehicule", "mission", "bon", "besoin"],
+    indicateurs: ["vehicules", "carburant", "missions", "mes_taches", "mes_bons", "besoins"],
+    cartes: ["carburant", "echeances_vehicules", "missions", "mes_taches", "mes_bons", "ma_presence", "mes_rapports", "besoins", "mes_demandes"],
+  },
+  maintenance: {
+    titre: "Maintenance",
+    categories: ["maintenance"],
+    raccourcis: ["materiel", "mission", "besoin", "bon", "mon_rapport"],
+    indicateurs: ["echeances_parc", "fournitures", "missions", "mes_taches", "besoins", "mes_bons"],
+    cartes: ["echeances_parc", "missions", "fournitures", "besoins", "mes_taches", "mes_rapports", "ma_presence", "mes_bons", "mes_demandes"],
+  },
   logistique: {
     titre: "Logistique et moyens généraux",
-    categories: ["logistique", "conduite", "maintenance"],
+    categories: ["logistique"],
     raccourcis: ["vehicule", "plein", "materiel", "bon", "besoin"],
     indicateurs: ["vehicules", "carburant", "echeances_parc", "fournitures", "equipements", "besoins"],
     cartes: ["carburant", "echeances_vehicules", "echeances_parc", "fournitures", "equipements", "besoins", "missions", "mes_taches"],
   },
+  // DSI, RSI et responsable informatique : le parc et ses coûts, puis les
+  // comptes de l'application pour qui les administre.
+  direction_informatique: {
+    titre: "Systèmes d'information",
+    categories: ["responsable_informatique", "informatique_communication", "direction_informatique"],
+    raccourcis: ["equipement", "licence", "utilisateur", "message", "besoin", "tache"],
+    indicateurs: ["equipements", "parc_attribue", "parc_disponible", "parc_garantie", "licences", "abonnements", "comptes", "besoins", "disponibles", "mes_taches", "mes_taches_faites", "reunions"],
+    cartes: ["equipements", "parc_etat", "garanties", "licences", "abonnements", "comptes", "besoins", "taches_equipe", "mes_taches", "campagnes", "validations", "fournitures", "a_signer", "reunions"],
+  },
   informatique: {
     titre: "Informatique",
-    categories: ["responsable_informatique", "informatique_communication", "informatique"],
+    categories: ["informatique"],
     raccourcis: ["equipement", "licence", "utilisateur", "message", "besoin"],
     indicateurs: ["equipements", "parc_attribue", "parc_disponible", "parc_garantie", "licences", "abonnements"],
     cartes: ["equipements", "parc_etat", "garanties", "licences", "abonnements", "besoins", "taches_equipe", "mes_taches", "campagnes", "validations", "fournitures", "a_signer", "reunions"],
+  },
+  financement: {
+    titre: "Recherche de financement",
+    categories: ["financement"],
+    raccourcis: ["marche", "convention", "projet", "rapports", "tache", "mon_rapport"],
+    indicateurs: ["marches", "conventions", "projets", "mes_taches", "mes_taches_faites", "reunions"],
+    cartes: ["marches", "conventions", "projets", "statut_projets", "mes_taches", "reunions", "a_signer", "mes_rapports", "besoins", "mes_demandes"],
   },
   communication: {
     titre: "Communication",

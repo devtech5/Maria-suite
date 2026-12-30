@@ -24,6 +24,9 @@ import { budgetsDe } from "@/modules/budgets/budgets";
 import { depensesDepartements } from "@/modules/budgets/depenses";
 import { tauxConsomme, totalLignes } from "@/modules/budgets/regles";
 import { tableauCommissions } from "@/modules/commerciaux/requetes";
+import { chantiersRentabilite } from "@/modules/comptabilite/chantiers";
+import { partBp } from "@/modules/comptabilite/chantiers-regles";
+import { listerNotes } from "@/modules/calculs/donnees";
 import { echeancesFiscales } from "@/modules/comptabilite/programme";
 import { soldesParCompte } from "@/modules/comptabilite/requetes";
 import { accesCourrier, masquer } from "@/modules/courrier/acces";
@@ -42,13 +45,20 @@ import { listerPeriodes } from "@/modules/paie/requetes";
 import { listerPleins, listerVehicules } from "@/modules/parc-auto/requetes";
 import { listerEquipements, listerLicences } from "@/modules/parc-informatique/requetes";
 import { listerSalaries } from "@/modules/personnes/requetes";
-import { ajouterJours, heureLocale, jourLocal, jourSemaine, retardMinutes } from "@/modules/presences/calcul";
+import { aReplacer, evenementsEntre } from "@/modules/planning/agenda";
+import { etatActuel } from "@/modules/planning/calcul";
+import { disponibilite, plagesParDefaut } from "@/modules/planning/commun-regles";
+import { equipePlanning, feriesSur, horairesDe, planningSur } from "@/modules/planning/requetes";
+import { decisionsEntre, planDeSemaine } from "@/modules/planning/suivi";
+import { enRetard as suiviEnRetard } from "@/modules/planning/suivi-regles";
+import { ajouterJours, heureLocale, instantLocal, jourLocal, jourSemaine, retardMinutes } from "@/modules/presences/calcul";
 import { reglagesDe, salarieDuCompte } from "@/modules/presences/creation";
-import { listerConges, listerPermissions, registre, soldesConges } from "@/modules/presences/requetes";
+import { listerConges, listerPermissions, presencesDuJour, registre, soldesConges } from "@/modules/presences/requetes";
 import type { FicheJournal } from "@/modules/projets/journal-fiche";
 import { effectifFiche } from "@/modules/projets/journal-fiche";
 import { avancementsProjets } from "@/modules/projets/avancement";
 import { listerProjets } from "@/modules/projets/requetes";
+import { listerVisites } from "@/modules/projets/visites";
 import { accesProspection } from "@/modules/prospection/acces";
 import { bilanPlan } from "@/modules/prospection/regles";
 import { plansDe, prospectsDes } from "@/modules/prospection/requetes";
@@ -230,6 +240,15 @@ export const anciennete = cache(async () => {
   return { clients, fournisseurs };
 });
 
+/** La marge des chantiers ouverts, celle de l'écran « Rentabilité des chantiers ». */
+export const margesChantiers = cache(async () => {
+  const { org } = await contexte();
+  const liste = (await chantiersRentabilite(org)).filter((c) => c.statut === "en_cours" || c.statut === "suspendu");
+  const chiffre = liste.reduce((s, c) => s + c.rentabilite.chiffreReconnu, 0);
+  const marge = liste.reduce((s, c) => s + c.rentabilite.margeReelle, 0);
+  return { liste, chiffre, marge, tauxBp: partBp(marge, chiffre), alertes: liste.filter((c) => c.rentabilite.etat === "deficitaire" || c.rentabilite.etat === "a_surveiller").length };
+});
+
 /** Ventes et caisse des six derniers mois ; chaque série suit son droit. */
 export const series = cache(async () => {
   const { org, jour, a } = await contexte();
@@ -334,6 +353,23 @@ export const semaineCommerciale = cache(async () => {
     tauxMarge: ca > 0 ? Math.round((marge * 100) / ca) : null,
     debutIntegration: ouvert ? jourDe(ouvert.debut) : parcours.length === 0 && fiche ? jourDe(fiche.debut) : null,
   };
+});
+
+/** La semaine de chaque commercial, pour qui supervise l'équipe. */
+export const semaineParCommercial = cache(async () => {
+  const { org, jour } = await contexte();
+  const debut = lundiDe(jour);
+  const suivis = await commerciauxSuivis(org);
+  const lignes = await Promise.all(
+    suivis.map(async (c) => {
+      const [chiffres, { objectifs }] = await Promise.all([chiffresSemaine(org, c, debut), objectifsDe(org, c.id, debut)]);
+      // Chaque objectif compte pour autant ; le dépasser ne compense pas un autre.
+      const vises = CLES_OBJECTIF.filter((cle) => objectifs[cle] > 0);
+      const atteint = vises.reduce((s, cle) => s + Math.min(100, Math.floor((chiffres[cle] * 100) / objectifs[cle])), 0);
+      return { id: c.id, nom: c.nom, chiffres, taux: vises.length > 0 ? Math.floor(atteint / vises.length) : null };
+    }),
+  );
+  return { debut, lignes: lignes.sort((x, y) => (y.taux ?? -1) - (x.taux ?? -1) || x.nom.localeCompare(y.nom, "fr")) };
 });
 
 const avancements = cache(async () => avancementsProjets((await contexte()).org));
@@ -544,6 +580,16 @@ export const qualiteChantiers = cache(async () => {
   };
 });
 
+/** Les rapports de visite que le compte peut lire ; un brouillon ne se voit que par son auteur. */
+export const visitesChantier = cache(async () => {
+  const { org, userId, jour, a } = await contexte();
+  const relecteur = a("projet.gerer");
+  const liste = await listerVisites(org, { userId, relecteur });
+  return { relecteur, liste, duMois: liste.filter((v) => v.jour.slice(0, 7) === jour.slice(0, 7)).length, aRelire: liste.filter((v) => v.statut === "transmis").length, aCorriger: liste.filter((v) => v.statut === "a_corriger").length };
+});
+
+export const notesCalcul = cache(async () => (await listerNotes((await contexte()).org)).filter((n) => !n.annulee));
+
 export const missions = cache(async () => listerMissions((await contexte()).org));
 
 // ----------------------------------------------- stock, parcs et matériel
@@ -669,6 +715,67 @@ export const reunions = cache(async () => {
   return (await listerReunions(org, userId))
     .filter((r) => r.statut === "en_cours" || (r.statut === "planifiee" && r.debutPrevu.getTime() >= debut))
     .sort((x, y) => x.debutPrevu.getTime() - y.debutPrevu.getTime());
+});
+
+// ------------------------------------------------- direction et équipe
+
+/** L'agenda de la direction : ce qui reste aujourd'hui et demain, et ce qu'un imprévu a délogé. */
+export const agendaDirection = cache(async () => {
+  const { org } = await contexte();
+  const { fuseau } = await reglagesDe(org);
+  const maintenant = new Date();
+  const jour = jourLocal(maintenant, fuseau);
+  const [evenements, replacer] = await Promise.all([evenementsEntre(org, instantLocal(jour, "00:00", fuseau), instantLocal(ajouterJours(jour, 7), "00:00", fuseau)), aReplacer(org)]);
+  const dates = evenements.map((e) => ({ ...e, jour: jourLocal(e.debut, fuseau), heure: heureLocale(e.debut, fuseau), heureFin: heureLocale(e.fin, fuseau) }));
+  return { jour, duJour: dates.filter((e) => e.jour <= jour), aVenir: dates.filter((e) => e.fin > maintenant), replacer };
+});
+
+/** Le plan d'action de la semaine et les décisions qui attendent encore. */
+export const suiviDirection = cache(async () => {
+  const { org, jour } = await contexte();
+  const lundi = lundiDe(jour);
+  const [plan, decisions] = await Promise.all([planDeSemaine(org, lundi), decisionsEntre(org, lundi, ajouterJours(lundi, 6))]);
+  const actions = plan.map((l) => ({ id: l.ligne.id, libelle: l.ligne.libelle, responsable: l.responsable, echeance: l.ligne.echeance, statut: l.statut, retard: suiviEnRetard({ echeance: l.ligne.echeance, statut: l.statut }, jour) }));
+  return { actions, faites: actions.filter((x) => x.statut === "realisee").length, enRetard: actions.filter((x) => x.retard).length, decisionsEnAttente: decisions.filter((x) => x.statut !== "realisee").length };
+});
+
+/** Qui est disponible, pris, sorti ou absent à cet instant, comme au planning commun. */
+export const equipeMaintenant = cache(async () => {
+  const { org, userId, droits } = await contexte();
+  const [reglages, equipe] = await Promise.all([reglagesDe(org), equipePlanning(org)]);
+  const { fuseau } = reglages;
+  const maintenant = new Date();
+  const jour = jourLocal(maintenant, fuseau);
+  const suivie = moduleOuvert("presences") && reglages.pointageAuto;
+  const ids = equipe.map((m) => m.userId);
+  const [creneaux, horaires, feries, pointages] = await Promise.all([
+    planningSur(org, instantLocal(jour, "00:00", fuseau), instantLocal(ajouterJours(jour, 1), "00:00", fuseau), ids, { userId, droits }, fuseau, maintenant),
+    horairesDe(org, ids),
+    feriesSur(org, jour, jour),
+    suivie ? presencesDuJour(org, jour, fuseau) : Promise.resolve([]),
+  ]);
+  const defaut = plagesParDefaut(reglages);
+  const parCompte = Map.groupBy(creneaux, (c) => c.userId);
+  return equipe.map((m) => {
+    const etat = etatActuel(maintenant, parCompte.get(m.userId) ?? [], feries.has(jour) ? [] : (horaires.get(m.userId) ?? defaut), fuseau);
+    const pointage = pointages.find((p) => p.userId === m.userId || (m.employeeId !== null && p.employeeId === m.employeeId)) ?? null;
+    return { id: m.userId, nom: m.nom, poste: m.poste, ...disponibilite(etat, pointage, suivie) };
+  });
+});
+
+/** Les comptes de l'application : actifs, vus depuis sept jours, protégés par un code. */
+export const comptes = cache(async () => {
+  const { org } = await contexte();
+  const lignes = await db.execute<{ id: string; nom: string; statut: string; role: string | null; protege: boolean; vu: string | Date | null }>(sql`
+    select m.user_id as id, u.full_name as nom, m.status::text as statut, r.name as role, u.totp_actif_le is not null as protege,
+      (select max(s.last_seen_at) from sessions s where s.user_id = m.user_id) as vu
+    from memberships m join users u on u.id = m.user_id left join roles r on r.id = m.role_id
+    where m.organization_id = ${org} and m.deleted_at is null order by vu asc nulls first, u.full_name`);
+  const limite = Date.now() - 7 * 86_400_000;
+  const liste = lignes.map((l) => ({ id: l.id, nom: l.nom, role: l.role, actif: l.statut === "actif", protege: l.protege, vu: l.vu ? new Date(l.vu) : null }));
+  const actifs = liste.filter((l) => l.actif);
+  const recent = (l: (typeof liste)[number]) => l.vu !== null && l.vu.getTime() >= limite;
+  return { actifs: actifs.length, fermes: liste.length - actifs.length, vus: actifs.filter(recent).length, proteges: actifs.filter((l) => l.protege).length, dormants: actifs.filter((l) => !recent(l)) };
 });
 
 /** Les magasins de chantier que le compte voit : ceux qu'il tient, ceux qu'il conduit, tous pour la supervision. */

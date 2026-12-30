@@ -13,11 +13,17 @@ describe("rubriques du menu par rôle (feuille du 17 décembre 2026)", () => {
     expect(categorieDuRole("pdg")).toBe("pdg");
     expect(categorieDuRole("responsable-informatique-et-communication")).toBe("informatique_communication");
     expect(categorieDuRole("receptionniste")).toBe("reception");
-    expect(categorieDuRole("architecte")).toBe("etudes");
+    expect(categorieDuRole("architecte")).toBe("architecture");
+    expect(categorieDuRole("technicien-btp")).toBe("etudes");
     expect(categorieDuRole("architecte-d-interieur")).toBe("architecture_interieure");
     // Un métier à part pour son tableau de bord seulement : même menu, mêmes droits.
     expect(entreesMasqueesDuRole("architecte-d-interieur")).toEqual(entreesMasqueesDuRole("architecte"));
     expect(droitsDuPoste("Architecte d'intérieur")).toEqual(droitsDuPoste("Architecte"));
+    for (const cle of ["architecte", "responsable-qhse", "geologue", "directeur-technique"]) expect(entreesMasqueesDuRole(cle), cle).toEqual(entreesMasqueesDuRole("technicien-btp"));
+    expect(entreesMasqueesDuRole("drh")).toEqual(entreesMasqueesDuRole("responsable_rh"));
+    expect(entreesMasqueesDuRole("dsi")).toEqual(entreesMasqueesDuRole("informaticien"));
+    // L'assistante de la PDG n'a pas le menu de la PDG.
+    expect(voit("assistante-de-la-pdg", "/tresorerie")).toBe(false);
     expect(categorieDuRole(null)).toBeNull();
   });
 

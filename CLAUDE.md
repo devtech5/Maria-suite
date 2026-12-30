@@ -1691,6 +1691,13 @@ compte ne peut pas ouvrir : droit absent, module fermé ou rubrique masquée. Un
 rôle créé demain reçoit donc un tableau sans une ligne de code, et cocher un
 droit y fait apparaître le bloc. Un métier inconnu reçoit `collaborateur`.
 
+**Chaque direction a le sien** : DAF, DRH, directeur technique, DSI ou RSI,
+direction commerciale, architecte, assistanat, QHSE, mines. Leurs postes ont
+leur famille dans `FAMILLES_POSTES` ; `encadre` réserve une famille à qui
+dirige, si bien que l'assistant du DRH n'en reçoit pas les droits. Une famille
+nouvelle demande son profil ici et sa place dans les rubriques du menu
+(`rubriques.ts`), sinon le tableau reste presque vide.
+
 **Ajouter un bloc** : une entrée dans `INDICATEURS` ou `CARTES` (avec ses
 droits), son rendu sous la même clé dans `chiffres.ts` ou `cartes.tsx`, puis la
 clé dans les profils concernés. Les lectures vont dans `donnees.ts`, derrière

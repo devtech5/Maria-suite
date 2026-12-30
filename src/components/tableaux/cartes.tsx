@@ -13,6 +13,8 @@ import { libelleMois } from "@/lib/series-mensuelles";
 import { dernieresOperations } from "@/lib/series-tableau-de-bord";
 import { avancement as versObjectif, delaiOffreVise, LIBELLE_OBJECTIF, tauxTransformationVise } from "@/modules/activite-commerciale/regles";
 import { LIBELLE_AVANCEMENT, avancement } from "@/modules/besoins/regles";
+import { TYPES_NOTE } from "@/modules/calculs/notes";
+import { LIBELLE_ETAT_CHANTIER } from "@/modules/comptabilite/chantiers-regles";
 import { listerCampagnes } from "@/modules/communication/campagnes";
 import { ecartJours, delaiEnMots, etatEcheance, lundiDe, SEMAINE_COMPTABLE, TACHE_MENSUELLE, TACHE_QUOTIDIENNE } from "@/modules/comptabilite/programme-regles";
 import { programmeDu } from "@/modules/comptabilite/programme";
@@ -29,8 +31,11 @@ import { CATEGORIES_EQUIPEMENT } from "@/modules/parc-informatique/calcul";
 import { ajouterJours, heureLocale, jourLocal, jourSemaine } from "@/modules/presences/calcul";
 import { absencesAVenir } from "@/modules/presences/requetes";
 import { anniversairesPour } from "@/modules/personnes/anniversaires-annonces";
-import { indicateursRh } from "@/modules/personnes/tableau-rh";
+import { GENRES, type GenreEvenement } from "@/modules/planning/agenda-regles";
+import { GROUPES, type GroupeDisponibilite } from "@/modules/planning/commun-regles";
+import { dureeLisible, indicateursRh } from "@/modules/personnes/tableau-rh";
 import { LIBELLE_STATUT_PROJET } from "@/modules/projets/calcul";
+import { LIBELLE_STATUT_VISITE } from "@/modules/projets/visites-regles";
 import { depotsValorises, joursRestants, quantiteSuggeree } from "@/modules/stock/requetes";
 import { bilanPlans } from "@/modules/tableaux/architecture";
 import { part, type CleCarte } from "@/modules/tableaux/composition";
@@ -41,7 +46,7 @@ import { NATURES_BON, type NatureBon } from "@/modules/tresorerie/calcul";
 import { CATEGORIES_VALIDATION, ordonner, recapituler } from "@/modules/validations/regles";
 
 import { Chiffres, Contenu, Jauge, Lignes, Vide, type Ton } from "./socle";
-import { symboleDevise } from "@/lib/reglages";
+import { deLaDirection, symboleDevise } from "@/lib/reglages";
 
 /**
  * Les cartes des tableaux de bord, une par clé de `CARTES`. Chacune lit ses
@@ -868,6 +873,140 @@ export const CARTES_RENDUES: Record<CleCarte, () => Promise<ReactNode>> = {
             pastille: c.livraisonPrevue ? { ton: tonDate(c.livraisonPrevue, jour), texte: quand(c.livraisonPrevue, jour) } : undefined,
           }))}
         />
+      </Contenu>
+    );
+  },
+
+  // ------------------------------------------- directions et bureau d'études
+  chantiers_marge: async () => {
+    const m = await d.margesChantiers();
+    const TON = { deficitaire: "danger", a_surveiller: "alerte", rentable: "valide", sans_chiffre: "neutre" } as const;
+    return (
+      <Contenu titre="Marge des chantiers ouverts" sousTitre="Travaux exécutés moins coût réel, hors taxes" href="/comptabilite/chantiers" lien="Rentabilité">
+        <Chiffres liste={[{ libelle: "Exécuté", valeur: `${fmtCompact(m.chiffre)} ${symboleDevise()}` }, { libelle: "Marge", valeur: `${fmtCompact(m.marge)} ${symboleDevise()}`, ton: m.marge < 0 ? "danger" : "neutre" }, { libelle: "Taux", valeur: m.tauxBp === null ? "Aucun" : `${Math.trunc(m.tauxBp / 100)} %` }]} />
+        <Lignes
+          vide="Aucun chantier ouvert."
+          lignes={[...m.liste]
+            .sort((x, y) => x.rentabilite.margeReelle - y.rentabilite.margeReelle)
+            .slice(0, 5)
+            .map((c) => ({
+              id: c.id,
+              titre: c.nom,
+              detail: c.rentabilite.consommationBp === null ? "Aucun budget fixé" : `${Math.trunc(c.rentabilite.consommationBp / 100)} % du coût prévu dépensé`,
+              valeur: fmtCompact(c.rentabilite.margeReelle),
+              pastille: { ton: TON[c.rentabilite.etat], texte: LIBELLE_ETAT_CHANTIER[c.rentabilite.etat] },
+              href: `/comptabilite/chantiers/${c.id}`,
+            }))}
+        />
+      </Contenu>
+    );
+  },
+  equipe_commerciale: async () => {
+    const { debut, lignes } = await d.semaineParCommercial();
+    return (
+      <Contenu titre="Chaque commercial cette semaine" sousTitre={`Objectifs atteints depuis le ${fmtDateIso(debut)}`} href="/commercial/activite" lien="Activité">
+        {lignes.length === 0 ? (
+          <Vide>Aucun commercial n&apos;a de compte.</Vide>
+        ) : (
+          <ul className="space-y-4">
+            {lignes.slice(0, 6).map((l) => (
+              <Jauge key={l.id} libelle={l.nom} valeur={l.taux === null ? "Sans objectif" : `${l.taux} %`} detail={`${l.chiffres.visitesChantier} visite${s(l.chiffres.visitesChantier)}, ${l.chiffres.rendezVous} rendez-vous, ${l.chiffres.appels} appel${s(l.chiffres.appels)}`} taux={l.taux ?? 0} ton={l.taux === null ? "neutre" : l.taux >= 80 ? "valide" : "alerte"} />
+            ))}
+          </ul>
+        )}
+      </Contenu>
+    );
+  },
+  visites_chantier: async () => {
+    const v = await d.visitesChantier();
+    const TON = { brouillon: "neutre", transmis: "alerte", a_corriger: "danger", valide: "valide" } as const;
+    return (
+      <Contenu titre="Rapports de visite" sousTitre={v.aRelire > 0 ? `${v.aRelire} ${v.relecteur ? "à relire" : "en relecture"}` : undefined} href="/projets/visites" lien="Visites">
+        <Lignes vide="Aucune visite enregistrée." lignes={v.liste.slice(0, 5).map((x) => ({ id: x.id, titre: x.site, detail: [x.numero, fmtDateIso(x.jour), x.redacteur].filter(Boolean).join(" · "), pastille: { ton: TON[x.statut], texte: LIBELLE_STATUT_VISITE[x.statut] }, href: `/projets/visites/${x.id}` }))} />
+      </Contenu>
+    );
+  },
+  notes_calcul: async () => {
+    const notes = await d.notesCalcul();
+    return (
+      <Contenu titre="Dernières notes de calcul" href="/calculs" lien="Calculer">
+        <Lignes vide="Aucune note enregistrée sur un projet." lignes={notes.slice(0, 5).map((n) => ({ id: n.id, titre: n.libelle, detail: `${n.numero} · ${TYPES_NOTE[n.type]} · ${n.projetNom}`, href: `/calculs/notes/${n.id}` }))} />
+      </Contenu>
+    );
+  },
+  profil_effectif: async () => {
+    const [{ jour }, liste] = [await d.contexte(), await d.salaries()];
+    const r = indicateursRh(liste, jour);
+    return (
+      <Contenu titre="Ancienneté de l'équipe" sousTitre={r.effectif > 0 ? `En moyenne ${dureeLisible(r.ancienneteMoyenneMois)}` : undefined} href="/rh/tableau-de-bord" lien="Tableau RH">
+        <ul className="space-y-3.5">
+          {r.anciennete.map((t) => (
+            <Jauge key={t.libelle} libelle={t.libelle} valeur={fmtEntier(t.valeur)} taux={part(t.valeur, r.effectif) ?? 0} />
+          ))}
+        </ul>
+      </Contenu>
+    );
+  },
+  agenda_jour: async () => {
+    const x = await d.agendaDirection();
+    return (
+      <Contenu titre={`Agenda ${deLaDirection()}`} sousTitre={x.replacer.length > 0 ? `${x.replacer.length} rendez-vous à replacer` : "Aujourd'hui et les sept jours qui viennent"} href="/planning/agenda" lien="Agenda">
+        <Lignes
+          vide="Aucun rendez-vous dans les sept jours."
+          lignes={x.aVenir.slice(0, 6).map((e) => ({
+            id: e.id,
+            titre: e.titre,
+            detail: [GENRES[e.genre as GenreEvenement], e.lieu].filter(Boolean).join(" · "),
+            valeur: `${e.heure} à ${e.heureFin}`,
+            pastille: e.urgent ? { ton: "danger" as const, texte: "Imprévu" } : { ton: e.jour <= x.jour ? ("marque" as const) : ("neutre" as const), texte: e.jour <= x.jour ? "Aujourd'hui" : jourCourt(e.jour) },
+          }))}
+        />
+      </Contenu>
+    );
+  },
+  suivi_direction: async () => {
+    const [{ jour }, x] = [await d.contexte(), await d.suiviDirection()];
+    const ouvertes = x.actions.filter((l) => l.statut !== "realisee").sort((a, b) => (a.echeance ?? "9999").localeCompare(b.echeance ?? "9999"));
+    return (
+      <Contenu titre="Plan d'action de la semaine" href="/planning/agenda/suivi" lien="Suivi">
+        <Chiffres liste={[{ libelle: "Actions ouvertes", valeur: fmtEntier(ouvertes.length) }, { libelle: "En retard", valeur: fmtEntier(x.enRetard), ton: x.enRetard > 0 ? "danger" : "valide" }, { libelle: "Décisions à appliquer", valeur: fmtEntier(x.decisionsEnAttente) }]} />
+        <Lignes vide="Aucune action en cours." lignes={ouvertes.slice(0, 5).map((l) => ({ id: l.id, titre: l.libelle, detail: l.responsable ?? "Sans responsable", pastille: l.echeance ? { ton: tonDate(l.echeance, jour), texte: quand(l.echeance, jour) } : undefined }))} />
+      </Contenu>
+    );
+  },
+  equipe_maintenant: async () => {
+    const equipe = await d.equipeMaintenant();
+    const n = (g: GroupeDisponibilite) => equipe.filter((m) => m.groupe === g).length;
+    const parts = [
+      { libelle: GROUPES.disponible, valeur: n("disponible"), couleur: VERT },
+      { libelle: GROUPES.occupe, valeur: n("occupe"), couleur: ORANGE },
+      { libelle: GROUPES.dehors, valeur: n("dehors"), couleur: BLEU },
+      { libelle: GROUPES.absent, valeur: n("absent"), couleur: ROUGE },
+      { libelle: GROUPES.hors, valeur: n("hors"), couleur: GRIS },
+    ].filter((p) => p.valeur > 0);
+    const ailleurs = equipe.filter((m) => m.groupe === "dehors" || m.groupe === "absent" || m.groupe === "occupe");
+    return (
+      <Contenu titre="L'équipe en ce moment" href="/planning" lien="Planning">
+        <Anneau titre="Collaborateurs par disponibilité" unite="personnes" couleurs={parts.map((p) => p.couleur)} parts={parts} />
+        {ailleurs.length > 0 && (
+          <div className="mt-3">
+            <Lignes vide="" lignes={ailleurs.slice(0, 4).map((m) => ({ id: m.id, titre: m.nom, detail: m.poste ?? undefined, pastille: { ton: m.groupe === "absent" ? "danger" : m.groupe === "dehors" ? "marque" : "alerte", texte: m.libelle } }))} />
+          </div>
+        )}
+      </Contenu>
+    );
+  },
+  comptes: async () => {
+    const c = await d.comptes();
+    return (
+      <Contenu titre="Comptes de l'application" sousTitre={c.fermes > 0 ? `${c.fermes} compte${s(c.fermes)} fermé${s(c.fermes)}` : undefined} href="/membres" lien="Utilisateurs">
+        <ul className="space-y-4">
+          <Jauge libelle="Utilisés depuis sept jours" valeur={`${c.vus} / ${c.actifs}`} taux={part(c.vus, c.actifs) ?? 0} ton={c.vus === c.actifs ? "valide" : "neutre"} />
+          <Jauge libelle="Avec double vérification" valeur={`${c.proteges} / ${c.actifs}`} taux={part(c.proteges, c.actifs) ?? 0} ton={c.proteges === c.actifs ? "valide" : "alerte"} />
+        </ul>
+        <div className="mt-3">
+          <Lignes vide="Tous les comptes ont servi cette semaine." lignes={c.dormants.slice(0, 4).map((x) => ({ id: x.id, titre: x.nom, detail: x.role ?? undefined, pastille: { ton: "neutre", texte: x.vu ? `Vu le ${fmtDateIso(jourLocal(x.vu))}` : "Jamais connecté" } }))} />
+        </div>
       </Contenu>
     );
   },
