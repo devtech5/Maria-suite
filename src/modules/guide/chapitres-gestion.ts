@@ -680,6 +680,34 @@ export const CHAPITRES_GESTION: Chapitre[] = [
     ],
   },
   {
+    cle: "consultants",
+    titre: "Consultants",
+    entree: "/consultants",
+    resume: "Cabinet comptable, QHSE, juridique : contrat, missions, rapports et recommandations.",
+    sections: [
+      {
+        ancre: "cabinets",
+        titre: "Suivre un cabinet",
+        chemin: "/consultants",
+        texte: [
+          "Un cabinet consultant suit l'entreprise dans la durée, sous contrat : cabinet comptable, QHSE, juridique. Le prestataire, lui, vient pour une prestation puis se fait payer. S'il est déjà fournisseur, choisissez-le dans la liste : sa fiche est reprise.",
+          "Sa fiche réunit le contrat, les missions, les rapports déposés, les visites et les recommandations. « Imprimer le suivi » sort le tout sur papier à en-tête, sans les honoraires.",
+          "La cloche prévient avant la fin du contrat, et quand une mission ou une recommandation est en retard. Ses factures se saisissent dans Achats.",
+        ],
+        etapes: ["« Ajouter un cabinet » : nom, domaine, fin du contrat.", "« Confier une mission », avec son échéance.", "« Déposer un rapport » à sa réception."],
+      },
+      {
+        ancre: "recommandations",
+        titre: "Appliquer les recommandations",
+        chemin: "/consultants/recommandations",
+        texte: [
+          "Chaque recommandation se confie à une personne, avec une date. Elle est prévenue, et déclare « Appliquée » en disant ce qui a été fait. Seul qui gère les cabinets peut l'écarter, avec un motif.",
+        ],
+      },
+    ],
+    quiz: [],
+  },
+  {
     cle: "prestataires",
     titre: "Prestataires",
     entree: "/prestataires",

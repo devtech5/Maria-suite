@@ -3,6 +3,7 @@ import type { Dictionnaire } from "../traduire";
 import achatsStock from "./achats-stock.json";
 import commercial from "./commercial.json";
 import commun from "./commun.json";
+import consultants from "./consultants.json";
 import finance from "./finance.json";
 import messagesGestion from "./messages-gestion.json";
 import pays from "./pays.json";
@@ -14,7 +15,7 @@ import support from "./support.json";
  * exact du code, `{}` y tient la place d'une valeur. Serveur seulement : le
  * navigateur reçoit le tout par `/api/langue/en`, et seulement en anglais.
  */
-export const TEXTES_EN: Dictionnaire = { ...achatsStock, ...commercial, ...finance, ...messagesGestion, ...pays, ...projets, ...support, ...commun };
+export const TEXTES_EN: Dictionnaire = { ...achatsStock, ...commercial, ...consultants, ...finance, ...messagesGestion, ...pays, ...projets, ...support, ...commun };
 
 /** Change avec le contenu : le navigateur garde le fichier sans jamais servir l'ancien. */
 export const VERSION_EN: string = (() => {
