@@ -78,7 +78,7 @@
 
 /* Le thème CLAIR est celui par défaut, quel que soit le réglage du téléphone :
    « Auto » le suit seulement si on le choisit. */
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root[data-theme="auto"] {
     --fond: #0b1520;
     --surface: #122031;
@@ -115,39 +115,41 @@
   }
 }
 
-:root[data-theme="dark"] {
-  --fond: #0b1520;
-  --surface: #122031;
-  --surface-creuse: #1a2b40;
-  --encre: #e8eef5;
-  --encre-douce: #afbdcd;
-  --encre-faible: #8394a8;
-  --filet: #24374f;
-  /* Couleurs de sens en thème sombre : les fonds « -50 » deviennent des
-     teintes profondes, les textes « -600 » s'éclaircissent. Sans cela, une
-     alerte s'affiche en pavé pastel éblouissant et un montant en rouge
-     sombre disparaît sur la surface. */
-  --color-valide-50: #12301f;
-  --color-valide-500: #2fae76;
-  --color-valide-600: #52c890;
-  --color-alerte-50: #362710;
-  --color-alerte-500: #d4962c;
-  --color-alerte-600: #eeb04f;
-  --color-danger-50: #3a1916;
-  --color-danger-500: #e0604f;
-  --color-danger-600: #f2826f;
-  /* La marque sert de fond aux boutons (texte blanc) ET de couleur aux liens :
-     un ton intermédiaire tient les deux contrastes. */
-  --color-marque-50: #15263a;
-  --color-marque-400: #8fb0d6;
-  --color-marque-500: #5d86b8;
-  --color-marque-600: #4a78ad;
-  --color-marque-700: #3f6a9c;
-  --color-or-700: #d6bd8c;
-  --color-or-50: #2b2617;
-  /* Barres de défilement, champs de date, cases : les contrôles natifs du
-     navigateur passent en sombre eux aussi. */
-  color-scheme: dark;
+@media screen {
+  :root[data-theme="dark"] {
+    --fond: #0b1520;
+    --surface: #122031;
+    --surface-creuse: #1a2b40;
+    --encre: #e8eef5;
+    --encre-douce: #afbdcd;
+    --encre-faible: #8394a8;
+    --filet: #24374f;
+    /* Couleurs de sens en thème sombre : les fonds « -50 » deviennent des
+       teintes profondes, les textes « -600 » s'éclaircissent. Sans cela, une
+       alerte s'affiche en pavé pastel éblouissant et un montant en rouge
+       sombre disparaît sur la surface. */
+    --color-valide-50: #12301f;
+    --color-valide-500: #2fae76;
+    --color-valide-600: #52c890;
+    --color-alerte-50: #362710;
+    --color-alerte-500: #d4962c;
+    --color-alerte-600: #eeb04f;
+    --color-danger-50: #3a1916;
+    --color-danger-500: #e0604f;
+    --color-danger-600: #f2826f;
+    /* La marque sert de fond aux boutons (texte blanc) ET de couleur aux liens :
+       un ton intermédiaire tient les deux contrastes. */
+    --color-marque-50: #15263a;
+    --color-marque-400: #8fb0d6;
+    --color-marque-500: #5d86b8;
+    --color-marque-600: #4a78ad;
+    --color-marque-700: #3f6a9c;
+    --color-or-700: #d6bd8c;
+    --color-or-50: #2b2617;
+    /* Barres de défilement, champs de date, cases : les contrôles natifs du
+       navigateur passent en sombre eux aussi. */
+    color-scheme: dark;
+  }
 }
 
 /**
@@ -171,11 +173,13 @@
 .pastille-module {
   background: var(--teinte-fond);
 }
-:root[data-theme="dark"] .pastille-module {
-  background: color-mix(in srgb, var(--teinte-trait) 24%, var(--surface));
-  --teinte-trait-affichee: color-mix(in srgb, var(--teinte-trait) 55%, #ffffff);
+@media screen {
+  :root[data-theme="dark"] .pastille-module {
+    background: color-mix(in srgb, var(--teinte-trait) 24%, var(--surface));
+    --teinte-trait-affichee: color-mix(in srgb, var(--teinte-trait) 55%, #ffffff);
+  }
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root[data-theme="auto"] .pastille-module {
     background: color-mix(in srgb, var(--teinte-trait) 24%, var(--surface));
     --teinte-trait-affichee: color-mix(in srgb, var(--teinte-trait) 55%, #ffffff);
@@ -363,13 +367,17 @@
 .seulement-sombre {
   display: none;
 }
-:root[data-theme="dark"] .seulement-clair {
-  display: none;
+@media screen {
+  :root[data-theme="dark"] .seulement-clair {
+    display: none;
+  }
 }
-:root[data-theme="dark"] .seulement-sombre {
-  display: block;
+@media screen {
+  :root[data-theme="dark"] .seulement-sombre {
+    display: block;
+  }
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root[data-theme="auto"] .seulement-clair {
     display: none;
   }
@@ -422,6 +430,81 @@
   }
 }
 
+/**
+ * Impression d'un écran de gestion : le papier à en-tête, et le contenu seul.
+ *
+ * `PapierImpression` enveloppe chaque page. Il devient un tableau à
+ * l'impression, seule façon de répéter l'en-tête et le pied sur chaque
+ * feuille. La largeur est fixe : un tableau large ne pousse pas le papier.
+ * Une page qui montre déjà une pièce A4 (`#document-imprimable`) garde le
+ * papier de cette pièce.
+ *
+ * Ce qui sert à agir (boutons, recherches, filtres) ne s'imprime jamais, et
+ * rien ne reste caché derrière une barre de défilement.
+ */
+@media print {
+  @page {
+    margin: 10mm;
+  }
+  html,
+  body,
+  #coque-gestion {
+    background: #fff;
+  }
+  .papier-feuille:not(:has(#document-imprimable)) {
+    display: table;
+    table-layout: fixed;
+    width: 100%;
+  }
+  .papier-feuille:not(:has(#document-imprimable)) > .papier-tete {
+    display: table-header-group;
+    /* Sans cela le navigateur ne le répète pas sur les feuilles suivantes. */
+    break-inside: avoid;
+  }
+  .papier-feuille:not(:has(#document-imprimable)) > .papier-corps {
+    display: table-row-group;
+  }
+  .papier-feuille:not(:has(#document-imprimable)) > .papier-pied {
+    display: table-footer-group;
+    /* Sans cela le navigateur ne le répète pas sur les feuilles suivantes. */
+    break-inside: avoid;
+  }
+  .papier-feuille:not(:has(#document-imprimable)) > * > .papier-rang {
+    display: table-row;
+  }
+  .papier-feuille:not(:has(#document-imprimable)) > * > * > .papier-case {
+    display: table-cell;
+  }
+  .papier-corps :is(button, a).h-cible,
+  .papier-corps :is(.actions-ligne, form[method="get"], form[action^="/"], form[role="search"]),
+  .papier-corps td.text-right:last-child button {
+    display: none;
+  }
+  .papier-corps .overflow-x-auto {
+    overflow: visible;
+  }
+  .papier-corps table {
+    min-width: 0;
+  }
+  /* Les listes se resserrent pour que toutes leurs colonnes tiennent sur la feuille. */
+  .papier-corps .tableau-liste {
+    font-size: 8.5pt;
+  }
+  .papier-corps .tableau-liste :is(th, td) {
+    padding: 1.2mm 1.6mm;
+    white-space: normal;
+  }
+  .papier-corps .tableau-liste td.chiffres {
+    white-space: nowrap;
+  }
+  .papier-corps :is(th, td).sticky {
+    position: static;
+  }
+  .papier-corps tr {
+    break-inside: avoid;
+  }
+}
+
 /* Meeting : une réaction monte et s'efface au-dessus de la tuile de son auteur. */
 @keyframes reaction-flottante {
   0% { opacity: 0; transform: translate(-50%, 1rem) scale(0.6); }
@@ -450,7 +533,7 @@
   --discussion-or: #9c7f45;
   --discussion-barre: #e6ecf3;
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root[data-theme="auto"] {
     --discussion-fond: #07121d;
     --discussion-trame: rgb(191 161 105 / 0.05);
@@ -463,16 +546,18 @@
     --discussion-barre: #0f2236;
   }
 }
-:root[data-theme="dark"] {
-  --discussion-fond: #07121d;
-  --discussion-trame: rgb(191 161 105 / 0.05);
-  --bulle-moi: #3a3122;
-  --bulle-autre: #13253a;
-  --bulle-encre: #eef2f7;
-  --bulle-faible: #9fb0c3;
-  --discussion-accent: #2c4d74;
-  --discussion-or: #d6bd8c;
-  --discussion-barre: #0f2236;
+@media screen {
+  :root[data-theme="dark"] {
+    --discussion-fond: #07121d;
+    --discussion-trame: rgb(191 161 105 / 0.05);
+    --bulle-moi: #3a3122;
+    --bulle-autre: #13253a;
+    --bulle-encre: #eef2f7;
+    --bulle-faible: #9fb0c3;
+    --discussion-accent: #2c4d74;
+    --discussion-or: #d6bd8c;
+    --discussion-barre: #0f2236;
+  }
 }
 .fond-discussion {
   background-color: var(--discussion-fond);

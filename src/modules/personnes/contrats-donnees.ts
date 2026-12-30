@@ -7,6 +7,7 @@ import { auditLogs, organizations } from "@/db/schema";
 import { CATEGORIES_SOCIOPROFESSIONNELLES, estCategorie } from "@/lib/comptabilite/categories-socioprofessionnelles";
 import { identiteEntreprise } from "@/lib/identite";
 import { newId } from "@/lib/ids";
+import { siegeSocial } from "@/lib/pied-document";
 import { prochainNumero } from "@/lib/sequences";
 import { jourLocal } from "@/modules/presences/calcul";
 
@@ -124,7 +125,7 @@ export async function genererContratPour(organizationId: string, userId: string,
       formeJuridique: identite.formeJuridique,
       capitalSocial: identite.capitalSocial,
       devise: identite.devise,
-      siege: [identite.adresse, identite.ville].filter(Boolean).join(", ") || null,
+      siege: siegeSocial({ mentions: identite.piedDePage, adresse: identite.adresse, ville: identite.ville }),
       rccm: identite.rccm,
       identifiantFiscal: identite.identifiantFiscal,
       numeroEmployeurSocial: identite.numeroEmployeurSocial,
@@ -149,6 +150,7 @@ export async function genererContratPour(organizationId: string, userId: string,
       essaiMois: saisie.modele === "stage" ? 0 : saisie.essaiMois,
       dureeHebdo: saisie.dureeHebdo,
       salaireBase: e.salaireBase,
+      netConvenu: e.netConvenu,
       avantages: saisie.avantages?.trim() || null,
       clausesParticulieres: saisie.clausesParticulieres?.trim() || null,
     };

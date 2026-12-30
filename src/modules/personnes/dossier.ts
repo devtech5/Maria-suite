@@ -7,6 +7,7 @@ import { tracerPour } from "@/lib/audit";
 import { newId } from "@/lib/ids";
 import { cheminDe, deposer, supprimer } from "@/lib/stockage";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
+import { baremeDe, recalerBrutsDans } from "@/modules/paie/creation";
 
 import {
   DOCUMENTS_ADMINISTRATIFS,
@@ -277,11 +278,17 @@ export async function modifierEtatCivilPour(
   employeeId: string,
   etat: EtatCivil,
 ): Promise<void> {
-  const [modifie] = await db
-    .update(employees)
-    .set({ ...etat, updatedAt: new Date() })
-    .where(and(isNull(employees.deletedAt), eq(employees.organizationId, organizationId), eq(employees.id, employeeId)))
-    .returning({ nom: employees.nom });
+  const { bareme } = await baremeDe(organizationId);
+  const modifie = await db.transaction(async (tx) => {
+    const [ligne] = await tx
+      .update(employees)
+      .set({ ...etat, updatedAt: new Date() })
+      .where(and(isNull(employees.deletedAt), eq(employees.organizationId, organizationId), eq(employees.id, employeeId)))
+      .returning({ nom: employees.nom });
+    // Mariage ou naissance changent les parts : un net convenu garde son montant, son brut suit.
+    if (ligne) await recalerBrutsDans(tx, organizationId, bareme, userId, employeeId);
+    return ligne;
+  });
   if (!modifie) throw new Error("Collaborateur introuvable.");
   await tracerPour(organizationId, userId, {
     action: "salarie.etat_civil",

@@ -32,7 +32,7 @@ function decaler(mois: string, n: number): string {
 
 /** Une case : une lettre et une couleur, la précision en infobulle. */
 function Case({ e }: { e: EtatJour }) {
-  const base = "flex size-6 items-center justify-center rounded text-[10px] font-bold";
+  const base = "flex size-6 print:mx-auto print:size-[4.6mm] items-center justify-center rounded text-[10px] font-bold";
   switch (e.etat) {
     case "present":
       return (
@@ -90,9 +90,11 @@ export default async function PageRegistre({ searchParams }: PageProps<"/presenc
 
   return (
     <>
+      {/* Trente et un jours et cinq totaux : la feuille se couche, et le mois tient en entier. */}
+      <style>{"@page { size: A4 landscape; } @media print { #registre-presences { width: 100%; font-size: 7.5pt; } #registre-presences th, #registre-presences td { padding: 0.8mm 0.4mm; } }"}</style>
       <EnTetePage
         titre={`Registre — ${libelle}`}
-        sousTitre="P présent · R en retard · C congé · F férié · A absent, ni pointé ni en congé"
+        sousTitre="P présent · R en retard · C congé · AU absence autorisée · F férié · A absent, ni pointé ni en congé"
         actions={
           <div className="flex gap-1 print:hidden">
             <BoutonImprimer />
@@ -133,7 +135,7 @@ export default async function PageRegistre({ searchParams }: PageProps<"/presenc
             <EtatVide titre="Aucun résultat" message="Aucun collaborateur en poste sur ce mois ne répond à cette recherche." />
           ) : (
             <div className="overflow-x-auto rounded-xl border border-[var(--filet)] bg-[var(--surface)]">
-              <table className="border-collapse text-xs">
+              <table id="registre-presences" className="border-collapse text-xs">
                 <thead>
                   <tr>
                     <th className="sticky left-0 z-10 bg-[var(--surface-creuse)] px-3 py-2 text-left font-semibold">Collaborateur</th>

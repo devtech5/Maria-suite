@@ -10,10 +10,12 @@ import { SynchroHorsLigne } from "@/components/coque/synchro-hors-ligne";
 import { FilAriane } from "@/components/coque/fil-ariane";
 import type { OptionSelecteur } from "@/components/coque/selecteur";
 import { VerrouInactivite } from "@/components/coque/verrou-inactivite";
+import { PapierImpression } from "@/components/impression/impression-ecran";
 import { AideContextuelle } from "@/components/guide/aide-contextuelle";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { definitionDroit } from "@/lib/droits/catalogue";
 import { droitsActifs } from "@/lib/droits/garde";
+import { identiteEntreprise } from "@/lib/identite";
 import { moduleOuvert, modulesOuverts } from "@/lib/modules/garde";
 import { lancerRappels } from "@/lib/rappels";
 import { reglages } from "@/lib/reglages";
@@ -48,7 +50,8 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
   pointerApresReponse(session.organizationId, session.userId);
   // Tous les rappels, après la réponse. La minuterie du serveur les lance aussi (`src/lib/rappels.ts`).
   lancerRappels(session.organizationId);
-  const droits = [...(await droitsActifs())];
+  const [actifs, identite] = await Promise.all([droitsActifs(), identiteEntreprise(session.organizationId)]);
+  const droits = [...actifs];
   const ouverts = modulesOuverts();
   // Le « ? » de chaque écran : les sections du guide que cette session peut lire.
   const visibles = groupesVisibles(droits, ouverts, session.entreesMasquees);
@@ -122,7 +125,7 @@ export default async function LayoutGestion({ children }: LayoutProps<"/">) {
             à faire déborder — la page recommencerait à défiler d'un bloc.
           */}
           <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 lg:px-8 lg:py-6 print:overflow-visible print:p-0">
-            {children}
+            <PapierImpression identite={identite}>{children}</PapierImpression>
           </main>
 
           {/* Pied de page de la plateforme : sa signature. Hors impression, et jamais sur un document de l'entreprise. Sur téléphone, elle passe sous la barre d'onglets. */}

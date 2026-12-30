@@ -36,6 +36,8 @@ export interface NouveauSalarie {
   debut: string;
   fin?: string | null;
   salaireBase: number;
+  /** Net mensuel convenu ; `salaireBase` en est alors le brut, déjà calculé par l'appelant. */
+  netConvenu?: number | null;
   numeroCnps?: string | null;
   telephone?: string | null;
   /** Numéro utilisé pour l'entreprise, distinct du personnel. */
@@ -104,6 +106,7 @@ export async function creerSalarieDans(
     debut: donnees.debut,
     fin,
     salaireBase: donnees.salaireBase,
+    netConvenu: donnees.netConvenu ?? null,
     numeroCnps: donnees.numeroCnps ?? null,
     telephone: donnees.telephone ?? null,
     telephoneProfessionnel: donnees.telephoneProfessionnel ?? null,
@@ -139,7 +142,7 @@ export async function creerSalarieDans(
       action: "salarie.embaucher",
       entityType: "employe",
       entityId: id,
-      after: { matricule, nom: donnees.nom, contrat, salaireBase: donnees.salaireBase },
+      after: { matricule, nom: donnees.nom, contrat, salaireBase: donnees.salaireBase, netConvenu: donnees.netConvenu ?? null },
     });
   }
 
