@@ -1156,13 +1156,6 @@
       "when": 1798591115358,
       "tag": "0168_identite_installation",
       "breakpoints": true
-    },
-    {
-      "idx": 169,
-      "version": "7",
-      "when": 1798591200000,
-      "tag": "0169_acces_bilan",
-      "breakpoints": true
     }
   ]
 }
