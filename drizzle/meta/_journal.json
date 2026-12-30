@@ -1247,13 +1247,6 @@
       "when": 1798668654452,
       "tag": "0181_consultants",
       "breakpoints": true
-    },
-    {
-      "idx": 182,
-      "version": "7",
-      "when": 1798669457165,
-      "tag": "0182_horaires_presence",
-      "breakpoints": true
     }
   ]
 }
