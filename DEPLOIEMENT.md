@@ -192,6 +192,81 @@ qu'elle ne traîne pas dans Dokploy.
 Pousser sur `main`, puis **Deploy** dans Dokploy — ou activer l'Auto Deploy.
 Les migrations s'appliquent au démarrage du nouveau conteneur.
 
+## Installer un nouveau client
+
+Une installation par entreprise : même code, mais une adresse, une base, un
+dossier de fichiers et une clé à elle. Deux clients ne partagent jamais l'un
+de ces quatre éléments.
+
+### 1. À demander au client
+
+- Raison sociale, pays, langue des écrans (français ou anglais).
+- Domaine de ses adresses e-mail (`exemple.sn`) et adresse du propriétaire.
+- Adresse web voulue (`gestion.exemple.sn`), à faire pointer vers le serveur.
+- Logo, coordonnées légales, liste de ses services et de ses postes.
+
+### 2. Dans Dokploy
+
+Créer un **projet neuf** à son nom, puis suivre « Avec Dokploy » ci-dessus,
+avec quatre différences :
+
+| Réglage | Pour un client |
+|---|---|
+| Volume | Un nom à lui (`exemple-fichiers`). Le même nom sur le même serveur donnerait un seul dossier pour deux clients |
+| `AUTH_SECRET` | Une clé neuve, jamais celle d'un autre client |
+| Auto Deploy | **Coupé** : sinon chaque version part chez tous les clients à la fois |
+| Sauvegardes | Un dossier à lui dans la destination, base et fichiers |
+
+Variables à ajouter aux variables minimales :
+
+```
+ENTREPRISE_NOM=Exemple Travaux SA
+ENTREPRISE_PAYS=SN
+ENTREPRISE_LANGUE=fr
+ENTREPRISE_DOMAINES=exemple.sn
+MARIA_ADMIN_EMAIL=direction@exemple.sn
+MARIA_ADMIN_NOM=Prénom Nom
+MARIA_ADMIN_MOT_DE_PASSE=<mot de passe provisoire>
+```
+
+`DEFAULT_COUNTRY` prend le même pays. **`ENTREPRISE_NOM` doit être là avant le
+premier démarrage** : sans elle, c'est MARIA GROUP SARL qui s'installe. Devise,
+fuseau et taux de taxe viennent du pays.
+
+### 3. Au premier démarrage
+
+Le journal doit montrer `"evenement":"proprietaire_cree"`.
+`"installation_refusee"` donne le motif. Retirer ensuite
+`MARIA_ADMIN_MOT_DE_PASSE` et redéployer ; garder les autres variables.
+
+### 4. Avec le client, une fois connecté
+
+1. **Entreprise** : coordonnées légales, logo, couleurs.
+2. **Entreprise › Application** : nom de l'application, titre du dirigeant,
+   mention du bas d'écran.
+3. **Entreprise › Pays** : devise et taxe. La devise se fige au premier
+   montant saisi. Le tableau y dit ce qui n'est pas couvert dans ce pays.
+4. **Entreprise › Règles** : délais, seuils, horaires.
+5. **Services et postes** : la liste de départ est celle d'un groupe de BTP et
+   de mines. Retirer ce que le client n'exerce pas, avant de créer les comptes.
+6. **Utilisateurs › Modules** : couper ce qu'il n'a pas acheté.
+7. **Paie** : faire contrôler puis attester le barème par son comptable. Hors
+   de Côte d'Ivoire, ne pas promettre la paie avant ce contrôle.
+
+### 5. Avant de lui remettre les clés
+
+- Restaurer une sauvegarde ailleurs, une fois.
+- Ajouter son adresse à la variable GitHub `SURVEILLANCE_URLS`, à la suite des
+  autres, séparée par une espace. **Y laisser `https://maria-suite.cloud`** :
+  la variable remplace l'adresse par défaut.
+- Envoyer un e-mail de mot de passe oublié et vérifier qu'il arrive.
+
+### 6. Mettre à jour les clients
+
+Laisser une version tourner chez MARIA GROUP, puis presser **Deploy** chez
+chaque client, un par un, après une sauvegarde. Les réglages, les règles et les
+intitulés de chacun sont dans sa base : une mise à jour n'y touche pas.
+
 ## Vidéosurveillance (module Sécurité)
 
 Les images ne passent ni par l'application ni par la base. Trois pièces :
