@@ -7,6 +7,7 @@ import { DocumentDemandePermission } from "@/components/presences/document-deman
 import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { BoutonRetour } from "@/components/ui/bouton-retour";
 import { exigerEntreprise } from "@/lib/auth/dal";
+import { equipeDe } from "@/modules/personnes/equipe";
 import { droitsActifs } from "@/lib/droits/garde";
 import { identiteEntreprise } from "@/lib/identite";
 import { moduleOuvert } from "@/lib/modules/garde";
@@ -36,7 +37,7 @@ export default async function DemandePermissionImprimee({ params }: { params: Pr
   if (!permission) notFound();
   const visee = fichePermission(await titulairesVisas(org), permission);
   const sienne = permission.salarieUserId === session.userId;
-  if (!droits.has("conges.valider") && !droits.has("conges.permission.administrer") && !(sienne && droits.has("conges.demander")) && !(await attenduSur(visee))) return <AccesRefuse droit="conges.valider" />;
+  if (!droits.has("conges.valider") && !droits.has("conges.permission.administrer") && !(sienne && droits.has("conges.demander")) && !(await equipeDe(org, session.userId)).fiches.has(permission.employeeId) && !(await attenduSur(visee))) return <AccesRefuse droit="conges.valider" />;
   const identite = await identiteEntreprise(org);
 
   const etat = await visasDeFiche(visee);

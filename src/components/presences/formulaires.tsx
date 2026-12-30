@@ -237,9 +237,10 @@ function ChampsConge({ salaries, valeurs, aujourdhui, pourMoi }: { salaries?: Op
   );
 }
 
-export function FormulaireConge({ salaries, aujourdhui, pourMoi }: { salaries?: OptionSalarie[]; aujourdhui: string; pourMoi: boolean }) {
+/** `accorde` faux : la réception saisit la demande, un responsable la décide. */
+export function FormulaireConge({ salaries, aujourdhui, pourMoi, accorde = true }: { salaries?: OptionSalarie[]; aujourdhui: string; pourMoi: boolean; accorde?: boolean }) {
   return (
-    <FormulaireRepliable libelle={salaries ? "Saisir un congé" : "Demander un congé"} titre={salaries ? "Saisir un congé (accordé d'office)" : "Demander un congé"} action={demanderConge}>
+    <FormulaireRepliable libelle={salaries ? "Saisir un congé" : "Demander un congé"} titre={salaries ? (accorde ? "Saisir un congé (accordé d'office)" : "Saisir une demande de congé (à décider par le responsable)") : "Demander un congé"} action={demanderConge}>
       <ChampsConge salaries={salaries} aujourdhui={aujourdhui} pourMoi={pourMoi} />
       <p className="mt-2 text-xs text-[var(--encre-faible)]">
         Les jours se décomptent hors dimanches et jours fériés. Seul le congé payé entame le solde.

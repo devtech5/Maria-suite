@@ -94,6 +94,31 @@ describe("rubriques du menu par rôle (feuille du 17 décembre 2026)", () => {
     for (const href of ["/rapports", "/messagerie", "/archives/dossiers", "/courrier"]) expect(voit("collaborateur", href), href).toBe(true);
   });
 
+  it("rend à chaque poste le menu de son métier (30 décembre 2026)", () => {
+    expect(entreesMasqueesDuRole("directeur-general")).toEqual([]);
+    expect(voit("caissier", "/tresorerie")).toBe(true);
+    expect(voit("caissier", "/comptabilite")).toBe(false);
+    expect(voit("responsable-des-achats", "/achats")).toBe(true);
+    expect(voit("chauffeur-livreur", "/parc-auto")).toBe(true);
+    expect(voit("technicien-biomedical", "/actifs")).toBe(true);
+    expect(voit("juriste", "/marches")).toBe(true);
+    expect(voit("charge-de-recherche-de-financement", "/projets")).toBe(true);
+    expect(voit("analyste-financier", "/comptabilite")).toBe(true);
+    // Le gérant reste sans Finance.
+    expect(voit("gerant", "/comptabilite")).toBe(false);
+  });
+
+  it("Assistant(e) : projets et ventes en lecture, ni finance ni dossiers du personnel", () => {
+    for (const cle of ["assistant", "assistant-de-direction"]) {
+      for (const href of ["/projets", "/projets/suivi", "/commercial", "/commercial/factures", "/visiteurs"]) expect(voit(cle, href), href).toBe(true);
+      for (const href of ["/tresorerie", "/comptabilite", "/paie", "/rh", "/commercial/prospection"]) expect(voit(cle, href), href).toBe(false);
+    }
+    const droits = droitsDuPoste("Assistant(e)");
+    expect(droits).toEqual(expect.arrayContaining(["projet.consulter", "taches.attribuer", "courrier.imputer", "planning.direction.gerer"]));
+    for (const d of ["projet.gerer", "commercial.piece.gerer", "conges.valider", "taches.rapport.suivre", "personnes.consulter"]) expect(droits).not.toContain(d);
+    expect(categorieDuRole("assistant-comptable")).toBe("secretariat");
+  });
+
   it("Administration : gérant ; contrats aussi aux RH", () => {
     expect(voit("gerant", "/marches")).toBe(true);
     expect(voit("collaborateur", "/marches")).toBe(false);

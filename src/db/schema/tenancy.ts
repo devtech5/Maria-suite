@@ -101,6 +101,8 @@ export const organizations = pgTable(
     prefixeMatricule: text("prefixe_matricule"),
     /** Dirigeant avec son article : « la Présidente », « le Directeur général ». */
     titreDirection: text("titre_direction"),
+    /** Organe au-dessus du dirigeant, en tête de l'organigramme : « Assemblée des associés ». */
+    organeSupreme: text("organe_supreme"),
     /** Taux de TVA proposé par défaut, en points de base. */
     tauxTvaDefaut: integer("taux_tva_defaut").notNull().default(1800),
     /** Langue des écrans et des documents : « fr » ou « en ». */

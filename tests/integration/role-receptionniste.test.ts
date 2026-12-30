@@ -89,7 +89,9 @@ describe("rôle Réceptionniste", () => {
       "planning.equipe.consulter", "planning.gerer",
     ];
     expect(accords.sort()).toEqual(["planning.utiliser", ...de0132].sort());
-    for (const d of de0132) expect(DROITS_RECEPTION).toContain(d);
+    // Accorder lui est retiré le 30 décembre (0176) : elle saisit, le responsable décide.
+    for (const d of de0132.filter((d) => d !== "conges.valider")) expect(DROITS_RECEPTION).toContain(d);
+    expect(DROITS_RECEPTION).not.toContain("conges.valider");
   });
 
   it("rend la main entière sur Présences et Visiteurs (0141), même à un rôle qui l'avait perdue", async () => {
@@ -107,6 +109,12 @@ describe("rôle Réceptionniste", () => {
     ];
     expect(accords.sort()).toEqual(["planning.utiliser", ...attendus].sort());
     // Le rôle posé au démarrage les tient de sa famille de métier.
-    for (const d of attendus) expect(droitsDuPoste("Réceptionniste")).toContain(d);
+    for (const d of attendus.filter((d) => d !== "conges.valider")) expect(droitsDuPoste("Réceptionniste")).toContain(d);
+
+    // 0176 : elle n'accorde plus, et garde tout le reste.
+    const suite = readFileSync(resolve("./drizzle/0176_acces_organigramme.sql"), "utf8");
+    for (const instruction of suite.split("--> statement-breakpoint")) await requete(instruction);
+    const apres = (await db.select({ cle: rolePermissions.permissionKey }).from(rolePermissions).where(eq(rolePermissions.roleId, r.id))).map((a) => a.cle);
+    expect(apres.sort()).toEqual(["planning.utiliser", ...attendus.filter((d) => d !== "conges.valider")].sort());
   });
 });

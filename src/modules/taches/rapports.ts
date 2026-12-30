@@ -10,6 +10,7 @@ import { newId } from "@/lib/ids";
 import { moduleOuvert } from "@/lib/modules/garde";
 import { prochainNumero, type Transaction } from "@/lib/sequences";
 import { notifier } from "@/modules/communication/notifications";
+import { equipeDe } from "@/modules/personnes/equipe";
 import { jourLocal } from "@/modules/presences/calcul";
 
 import { gestePermis, statutApres, type Acteur, type Geste, type Statut } from "./calcul";
@@ -82,16 +83,9 @@ export async function ficheAuteur(organizationId: string, userId: string, ex: Tr
   return { employeeId: null, nom: u?.nom ?? "—", matricule: null, poste: null, service: null, superieurUserId: null, superieurNom: null };
 }
 
-/** Les comptes dont `userId` est le supérieur direct dans l'organigramme. */
-export async function subordonnesDe(organizationId: string, userId: string): Promise<Set<string>> {
-  const lignes = await db.execute<{ user_id: string }>(sql`
-    select e.user_id
-    from employees e
-    join employees s on s.id = e.superieur_id
-    where e.organization_id = ${organizationId} and e.deleted_at is null and e.user_id is not null
-      and s.user_id = ${userId} and s.deleted_at is null
-  `);
-  return new Set(lignes.map((l) => l.user_id));
+/** Les comptes qui dépendent de `userId` dans l'organigramme, à tous les niveaux. */
+export async function subordonnesDe(organizationId: string, userId: string): Promise<ReadonlySet<string>> {
+  return (await equipeDe(organizationId, userId)).comptes;
 }
 
 export async function rapportDu(organizationId: string, userId: string, jour: string) {

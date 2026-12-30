@@ -5,7 +5,8 @@ import { Portrait } from "@/components/personnes/photo";
 import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { EnTetePage, EtatVide } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
-import { construireArbre, profondeur, type Noeud } from "@/modules/personnes/organigramme";
+import { reglages } from "@/lib/reglages";
+import { construireArbre, profondeur, separerIsoles, type Noeud } from "@/modules/personnes/organigramme";
 import { personnesOrganigramme } from "@/modules/personnes/organigramme-donnees";
 
 export const metadata: Metadata = { title: "Organigramme" };
@@ -30,7 +31,7 @@ const STYLE = `
 .organigramme ul ul::before { content: ""; position: absolute; top: 0; left: 50%; height: 20px; border-left: 1.5px solid var(--filet-fort, #cbd5e1); }
 .organigramme > ul { padding-top: 0; }
 .organigramme > ul > li { padding-top: 0; }
-.organigramme > ul > li::before, .organigramme > ul > li::after { border: 0 none; }
+.organigramme > ul > li:nth-child(n)::before, .organigramme > ul > li:nth-child(n)::after { border: 0 none; }
 @media print { .organigramme { zoom: 0.7; } }
 `;
 
@@ -66,6 +67,8 @@ function Branche({ noeuds }: { noeuds: Noeud<Personne>[] }) {
 /**
  * Organigramme graphique : l'arbre des collaborateurs en poste, tiré du
  * supérieur hiérarchique renseigné sur chaque fiche. Filtre par service.
+ * Vue entière : l'organe au-dessus du dirigeant (Entreprise › Application) en
+ * tête, et ceux qui restent à rattacher rangés à part.
  * Ouvert à qui consulte le Personnel (le layout le vérifie) : nom, poste,
  * service et photo, rien de personnel.
  */
@@ -77,6 +80,8 @@ export default async function PageOrganigramme({ searchParams }: PageProps<"/rh/
   const services = [...new Set(personnes.map((p) => p.service).filter((s): s is string => Boolean(s)))].sort((a, b) => a.localeCompare(b, "fr"));
   const retenues = choisi ? personnes.filter((p) => p.service === choisi) : personnes;
   const arbre = construireArbre(retenues);
+  const { tetes, isoles } = choisi ? { tetes: arbre, isoles: [] } : separerIsoles(arbre);
+  const organe = choisi ? "" : reglages().organe;
   const sansSuperieur = personnes.filter((p) => !p.superieurId).length;
 
   return (
@@ -106,7 +111,7 @@ export default async function PageOrganigramme({ searchParams }: PageProps<"/rh/
 
       {personnes.length > 1 && sansSuperieur > 1 && (
         <p className="mb-4 rounded-xl border border-[var(--filet)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--encre-douce)] print:hidden">
-          <span className="chiffres font-semibold text-alerte-600">{sansSuperieur}</span> collaborateurs n&apos;ont pas de supérieur hiérarchique renseigné : ils s&apos;affichent en tête. Renseignez-le sur leur fiche (section « État professionnel ») pour compléter l&apos;arbre.
+          <span className="chiffres font-semibold text-alerte-600">{sansSuperieur}</span> collaborateurs n&apos;ont pas de supérieur hiérarchique renseigné : ils s&apos;affichent en tête ou « À rattacher ». Renseignez-le sur leur fiche (section « État professionnel ») pour compléter l&apos;arbre.
         </p>
       )}
 
@@ -116,9 +121,33 @@ export default async function PageOrganigramme({ searchParams }: PageProps<"/rh/
         <div className="overflow-x-auto rounded-2xl border border-[var(--filet)] bg-[var(--fond)] p-4 sm:p-6 print:overflow-visible print:border-0 print:p-0">
           <style>{STYLE}</style>
           <div className="organigramme w-max min-w-full">
-            <Branche noeuds={arbre} />
+            {organe ? (
+              <ul>
+                <li>
+                  <p translate="no" className="rounded-2xl bg-nuit px-6 py-3 text-center text-sm font-semibold text-white print:border print:border-[var(--filet-fort,#cbd5e1)]">
+                    {organe}
+                  </p>
+                  <Branche noeuds={tetes} />
+                </li>
+              </ul>
+            ) : (
+              <Branche noeuds={tetes} />
+            )}
           </div>
         </div>
+      )}
+
+      {isoles.length > 0 && (
+        <section aria-labelledby="a-rattacher" className="mt-6 print:hidden">
+          <h2 id="a-rattacher" className="mb-3 text-sm font-semibold">
+            À rattacher
+          </h2>
+          <div className="flex flex-wrap gap-3">
+            {isoles.map((n) => (
+              <Carte key={n.personne.id} noeud={n} />
+            ))}
+          </div>
+        </section>
       )}
     </>
   );

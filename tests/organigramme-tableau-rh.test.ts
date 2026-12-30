@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { construireArbre, profondeur } from "@/modules/personnes/organigramme";
+import { construireArbre, profondeur, separerIsoles } from "@/modules/personnes/organigramme";
 import { dureeLisible, indicateursRh, moisEntre, type FicheTableau } from "@/modules/personnes/tableau-rh";
 
 const p = (id: string, superieurId: string | null) => ({ id, nom: id, poste: "P", service: null, superieurId });
@@ -20,6 +20,14 @@ describe("organigramme", () => {
     const ids = (ns: typeof arbre): string[] => ns.flatMap((n) => [n.personne.id, ...ids(n.enfants)]);
     expect(ids(arbre).sort()).toEqual(["a", "b", "c"]);
     expect(arbre.map((n) => n.personne.id)).toContain("a");
+  });
+
+  it("met à part qui n'a ni supérieur ni équipe, sauf si personne n'a d'équipe", () => {
+    const noms = (ns: ReturnType<typeof construireArbre>) => ns.map((n) => n.personne.id);
+    const { tetes, isoles } = separerIsoles(construireArbre([p("pdg", null), p("assistante", "pdg"), p("gardien", null)]));
+    expect([noms(tetes), noms(isoles)]).toEqual([["pdg"], ["gardien"]]);
+    const seuls = separerIsoles(construireArbre([p("a", null), p("b", null)]));
+    expect([noms(seuls.tetes), noms(seuls.isoles)]).toEqual([["a", "b"], []]);
   });
 });
 

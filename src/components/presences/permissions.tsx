@@ -192,18 +192,19 @@ function ChampsPermission({
 
 /**
  * Demande de permission (quelques heures) ou d'absence (journées) ; avec la
- * liste des collaborateurs, saisie par un responsable, accordée d'office.
+ * liste des collaborateurs, saisie par un responsable, accordée d'office ;
+ * `accorde` faux, saisie par la réception et décidée par le responsable.
  */
-export function FormulairePermission({ salaries, aujourdhui, debutMin }: { salaries?: OptionSalarie[]; aujourdhui: string; debutMin: string }) {
+export function FormulairePermission({ salaries, aujourdhui, debutMin, accorde = true }: { salaries?: OptionSalarie[]; aujourdhui: string; debutMin: string; accorde?: boolean }) {
   return (
     <FormulaireRepliable
       libelle={salaries ? "Saisir une permission" : "Demander une permission"}
-      titre={salaries ? "Saisir une permission ou une absence (accordée d'office)" : "Demander une permission ou une absence"}
+      titre={salaries ? (accorde ? "Saisir une permission ou une absence (accordée d'office)" : "Saisir une demande (à décider par le responsable)") : "Demander une permission ou une absence"}
       action={demanderPermission}
     >
-      <ChampsPermission salaries={salaries} aujourdhui={aujourdhui} debutMin={salaries ? undefined : debutMin} avecTraitement={Boolean(salaries)} />
+      <ChampsPermission salaries={salaries} aujourdhui={aujourdhui} debutMin={salaries && accorde ? undefined : debutMin} avecTraitement={Boolean(salaries) && accorde} />
       <p className="mt-2 text-xs text-[var(--encre-faible)]">
-        {salaries
+        {salaries && accorde
           ? "Accordée d'office. « Déduite des congés » retire ce temps du solde du collaborateur."
           : `Votre responsable décide, et dit comment ce temps est traité : payé, à récupérer, déduit des congés ou non payé. Une permission oubliée se régularise dans les ${regularisationJours()} jours.`}
       </p>

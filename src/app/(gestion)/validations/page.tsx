@@ -9,6 +9,7 @@ import { droitsActifs } from "@/lib/droits/garde";
 import { fmt, fmtDateIso, fmtEntier } from "@/lib/format";
 import { moduleOuvert } from "@/lib/modules/garde";
 import { symboleCourt } from "@/lib/reglages";
+import { equipeDe } from "@/modules/personnes/equipe";
 import { CATEGORIES_VALIDATION, categoriesVisibles, ordonner, recapituler } from "@/modules/validations/regles";
 import { etatValidations } from "@/modules/validations/requetes";
 
@@ -27,8 +28,11 @@ const REJETEE = "#d64545";
 export default async function PageValidations() {
   const session = await exigerEntreprise();
   const droits = await droitsActifs();
-  const categories = categoriesVisibles(droits, (d) => moduleOuvert(definitionDroit(d).moduleKey));
-  const etats = ordonner(await etatValidations(session.organizationId, categories));
+  // Un supérieur décide des congés et permissions de son équipe sans le droit général.
+  const siens = droits.has("conges.valider") ? null : (await equipeDe(session.organizationId, session.userId)).fiches;
+  const deLEquipe = siens && siens.size > 0;
+  const categories = categoriesVisibles(deLEquipe ? [...droits, "conges.valider"] : droits, (d) => moduleOuvert(definitionDroit(d).moduleKey));
+  const etats = ordonner(await etatValidations(session.organizationId, categories, 4, deLEquipe ? new Map([["conges", siens], ["permissions", siens]]) : undefined));
   const recap = recapituler(etats);
   const parCle = new Map(CATEGORIES_VALIDATION.map((c) => [c.cle, c]));
 
