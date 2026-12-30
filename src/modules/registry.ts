@@ -452,6 +452,19 @@ export const MODULES: ModuleDefinition[] = [
   },
 
   {
+    key: "consultants",
+    name: "Cabinets consultants",
+    layer: "socle",
+    // En base : cabinets sous contrat adossés à une fiche tiers, missions
+    // MC-AAAA-NNNNN, visites et réunions, rapports déposés, recommandations
+    // confiées à un responsable. Rappels de terme et de retard. Aucun compte
+    // pour le cabinet ; ses factures passent par Achats.
+    status: "en_cours",
+    requires: ["tiers"],
+    description: "Cabinet comptable, QHSE, juridique : contrat, missions, rapports reçus et recommandations à appliquer.",
+  },
+
+  {
     key: "marches",
     name: "Appels d'offres et conventions",
     layer: "socle",
