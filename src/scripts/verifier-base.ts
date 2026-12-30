@@ -82,6 +82,7 @@ const TABLES_ATTENDUES = [
   "imports_releve",
   "interventions",
   "jours_feries",
+  "notes_service",
   "licences_attribuees",
   "licences_logicielles",
   "lignes_commande_achat",

@@ -32,6 +32,7 @@ export const TYPES_FICHE = {
   controle_chantier: "Contrôle de chantier",
   bon_magasin: "Bon de magasin",
   ordre_mission: "Ordre de mission",
+  note_service: "Note de service",
 } as const;
 
 export type TypeFiche = keyof typeof TYPES_FICHE;
@@ -175,6 +176,7 @@ export const CIRCUITS_DEPART: Record<TypeFiche, readonly Depart[]> = {
     { place: "employeur", qualite: "L'Employeur", cachet: true },
     { place: "salarie", qualite: "Le Salarié", mention: "Pour acquit" },
   ],
+  note_service: [PDG],
   attestation_travail: [{ place: "employeur", qualite: "L'Employeur", cachet: true }],
   rapport_journalier: [{ place: "collaborateur", qualite: "Le collaborateur" }, RESPONSABLE, { place: "pdg", qualite: "La direction" }],
   rapport_taches: [{ place: "auteur", qualite: "Établi par" }, { place: "gerant", qualite: "Le Gérant" }, { place: "pdg", qualite: "La direction générale" }],
