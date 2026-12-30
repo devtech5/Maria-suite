@@ -579,6 +579,20 @@ jamais ; en préparation, « Supprimer » le retire (suppression logique, qui
 tient à la préparation suivante). Unicité par collaborateur et par mois :
 index partiel sur les bulletins non annulés. Règle unique : `gestesBulletin`.
 
+## Salaire convenu : en brut ou en net
+
+`employees.net_convenu` nul : l'accord porte sur `salaire_base`, le brut. Porté,
+il fait foi et `salaire_base` s'en déduit (`brutPourNet`, `paie/calcul.ts`), au
+franc près : un franc de brut ajoute au plus un franc de net, donc aucun net
+n'est sauté. Le net convenu vaut pour un mois complet, hors primes, indemnités
+et retenues ; une absence se retient sur le brut.
+
+Le brut suit : préparation et validation du mois, parts changées sur le
+bulletin, situation familiale de la fiche, barème enregistré
+(`recalerBrutsDans`). Le bulletin recopie `net_convenu` ; rééditer avec un
+autre salaire de base l'efface, le brut saisi fait foi. Proposé en Côte
+d'Ivoire seulement (`netConvenuPossible`), où la paie existe.
+
 ## Bons de paiement des intervenants : corriger
 
 `src/modules/personnes/correction-bons-paiement.ts`. Droit

@@ -17,6 +17,7 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt, fmtCompact, fmtEntier } from "@/lib/format";
 import { correspond, dansPeriode, lireFiltresListe } from "@/lib/recherche";
+import { baremeDe } from "@/modules/paie/creation";
 import { naturesParSalarie } from "@/modules/personnes/dossier";
 import { calculerBulletin, joursAvantTerme } from "@/modules/personnes/paie";
 import { piecesManquantes } from "@/modules/personnes/pieces";
@@ -46,13 +47,14 @@ const TON_CONTRAT: Record<TypeContrat, TonPastille> = {
 export default async function PageSalaries({ searchParams }: PageProps<"/rh">) {
   const session = await exigerEntreprise();
   const filtres = lireFiltresListe(await searchParams);
-  const [salaries, voitLesDossiers, tientLesDossiers, postes, services, postesDe] = await Promise.all([
+  const [salaries, voitLesDossiers, tientLesDossiers, postes, services, postesDe, { bareme, verifie }] = await Promise.all([
     listerSalaries(session.organizationId),
     peut("personnes.dossier.consulter"),
     peut("personnes.dossier.gerer"),
     postesActifs(session.organizationId),
     servicesConnus(session.organizationId),
     postesParSalarie(session.organizationId),
+    baremeDe(session.organizationId),
   ]);
   /** Tous les postes d'une personne, principal en tête ; à défaut, celui de la fiche. */
   const sesPostes = (s: { id: string; poste: string }) => postesDe.get(s.id) ?? [s.poste];
@@ -112,7 +114,7 @@ export default async function PageSalaries({ searchParams }: PageProps<"/rh">) {
             ? "Aucun collaborateur inscrit"
             : `${salaries.length} collaborateurs · ${indetermines.length} en contrat à durée indéterminée`
         }
-        actions={<FormulaireSalarie premier={salaries.length === 0} dossier={tientLesDossiers} postes={postes} services={services} />}
+        actions={<FormulaireSalarie premier={salaries.length === 0} dossier={tientLesDossiers} postes={postes} services={services} paie={{ bareme, verifie }} />}
       />
 
       {salaries.length === 0 ? (
@@ -227,6 +229,7 @@ export default async function PageSalaries({ searchParams }: PageProps<"/rh">) {
                     )}
                     <Td aligne="droite" chiffres fort>
                       {fmt(salarie.salaireBase)}
+                      {salarie.netConvenu !== null && <span className="block text-xs font-normal text-[var(--encre-faible)]">net convenu {fmt(salarie.netConvenu)}</span>}
                     </Td>
                   </tr>
                 ))}
