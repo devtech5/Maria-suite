@@ -111,6 +111,7 @@ describe("installation de MARIA GROUP SARL", () => {
     const cles = (await requete(`select key from roles order by key`)).map((l) => l.key);
     expect(cles).toEqual([
       "accueil_securite",
+      "associe",
       "chef_projet",
       "collaborateur",
       "commercial",

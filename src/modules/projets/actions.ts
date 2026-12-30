@@ -152,6 +152,7 @@ const schemaModification = z.object({
   budget: z.number().int().min(0).nullable().optional(),
   prixVente: z.number().int().min(0).nullable().optional(),
   fin: z.string().regex(DATE_ISO).nullable().optional(),
+  termineLe: z.iso.date().optional(),
 });
 
 export async function modifierProjet(projetId: string, modification: unknown): Promise<Resultat> {

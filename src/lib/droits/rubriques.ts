@@ -85,7 +85,8 @@ export const RUBRIQUES_RESERVEES: readonly RubriqueReservee[] = [
   },
   {
     secteur: "administration",
-    ouvertes: ["/contrats"],
+    // Le bilan général suit son droit seul : la PDG et ses associés, pas le gérant.
+    ouvertes: ["/contrats", "/bilan"],
     // Ni le responsable projet ni l'architecte (réponse du propriétaire).
     categories: ["informatique", "gerant"],
   },

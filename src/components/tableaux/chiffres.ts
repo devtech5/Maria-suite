@@ -3,6 +3,8 @@ import "server-only";
 import { fmt, fmtCompact, fmtEntier } from "@/lib/format";
 import { variation } from "@/lib/series-mensuelles";
 import { avancement, DELAI_OFFRE_HEURES, LIBELLE_OBJECTIF, TAUX_TRANSFORMATION_VISE, type CleObjectif } from "@/modules/activite-commerciale/regles";
+import { definition, type CleBilan } from "@/modules/bilan/regles";
+import { evolution, valeurBilan } from "@/modules/bilan/texte";
 import { atteinteObjectif } from "@/modules/commerciaux/calcul";
 import { ecartJours } from "@/modules/comptabilite/programme-regles";
 import { enRetard as pliEnRetard } from "@/modules/courrier/regles";
@@ -37,8 +39,28 @@ async function activite(cle: CleObjectif): Promise<ChiffreCle> {
   };
 }
 
+/** Un chiffre du bilan général de l'exercice, avec son point précédent. */
+async function duBilan(cle: CleBilan): Promise<ChiffreCle> {
+  const b = await d.bilan();
+  const c = b.chiffres.find((x) => x.cle === cle)!;
+  return {
+    libelle: `${definition(cle).libelle} ${b.periode.exercice}`,
+    valeur: valeurBilan(cle, c.valeur),
+    unite: definition(cle).unite === "montant" && c.valeur !== null ? FCFA : undefined,
+    detail: `${evolution(c)}${c.avant === null ? "" : ` · avant : ${valeurBilan(cle, c.avant)}`}`,
+    ton: c.sens === "mieux" ? "valide" : c.sens === "moins_bien" ? "danger" : "neutre",
+  };
+}
+
 /** Les indicateurs et indices de tête, un par clé de `INDICATEURS`. */
 export const CHIFFRES: Record<CleIndicateur, () => Promise<ChiffreCle>> = {
+  // ------------------------------------------------------------- bilan
+  bilan_chiffre_affaires: () => duBilan("chiffre_affaires"),
+  bilan_resultat: () => duBilan("resultat"),
+  bilan_tresorerie: () => duBilan("tresorerie"),
+  bilan_projets_livres: () => duBilan("projets_livres"),
+  bilan_clients_factures: () => duBilan("clients_factures"),
+  bilan_effectif: () => duBilan("effectif"),
   // ------------------------------------------------------------ finance
   tresorerie: async () => {
     const { total, soldes } = await d.disponible();

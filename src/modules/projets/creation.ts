@@ -113,6 +113,8 @@ export interface ModificationProjet {
   budget?: number | null;
   prixVente?: number | null;
   fin?: string | null;
+  /** Fin réelle d'un projet déjà terminé : clôturé en janvier, il a pu s'achever en décembre. */
+  termineLe?: string;
 }
 
 /** Affecte un responsable, change le statut, revoit l'enveloppe ou l'échéance. */
@@ -124,6 +126,16 @@ export async function modifierProjetDans(
   userId: string,
 ): Promise<{ code: string }> {
   if (modification.responsableUserId !== undefined) await verifierMembre(tx, organizationId, modification.responsableUserId);
+  if (modification.termineLe !== undefined) {
+    const [p] = await tx
+      .select({ statut: projets.statut, debut: projets.debut })
+      .from(projets)
+      .where(and(isNull(projets.deletedAt), eq(projets.id, projetId), eq(projets.organizationId, organizationId)));
+    if (!p) throw new Error("Projet introuvable.");
+    if (p.statut !== "termine" || modification.statut !== undefined) throw new Error("Seul un projet terminé a une date de fin réelle.");
+    if (modification.termineLe > jourIso(new Date())) throw new Error("La fin réelle ne peut pas être à venir.");
+    if (p.debut && modification.termineLe < p.debut) throw new Error("La fin réelle précède le début du projet.");
+  }
   // La fin réelle se pose au passage en « terminé » et tombe si on rouvre :
   // c'est elle, et non l'échéance prévue, qui juge le délai.
   const termine =

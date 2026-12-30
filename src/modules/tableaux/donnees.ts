@@ -18,6 +18,7 @@ import { chiffresSemaine, commerciauxSuivis, listerParcours, objectifsDe } from 
 import { sansPreuve } from "@/modules/archives/requetes";
 import { accesBesoins } from "@/modules/besoins/acces";
 import { fileDe, mesBesoins } from "@/modules/besoins/requetes";
+import { bilanGeneral } from "@/modules/bilan/bilan";
 import { accesBudgets } from "@/modules/budgets/acces";
 import { budgetsDe } from "@/modules/budgets/budgets";
 import { depensesDepartements } from "@/modules/budgets/depenses";
@@ -198,6 +199,12 @@ export const budgets = cache(async () => {
   const prevu = lignes.reduce((s, l) => s + l.prevu, 0);
   const depense = lignes.reduce((s, l) => s + l.depense, 0);
   return { exercice, lignes, prevu, depense, taux: tauxConsomme(prevu, depense), enCours: liste.filter((b) => b.statut === "soumis" || b.statut === "valide_direction").length };
+});
+
+/** Le bilan général de l'exercice en cours, celui de l'écran Bilan. */
+export const bilan = cache(async () => {
+  const { org, jour } = await contexte();
+  return bilanGeneral(org, Number(jour.slice(0, 4)), "annee", "an", jour);
 });
 
 /** Créances clients et dettes fournisseurs, par ancienneté de retard. */

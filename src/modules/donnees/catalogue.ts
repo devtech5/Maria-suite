@@ -17,6 +17,7 @@ import * as activiteCommerciale from "@/modules/activite-commerciale/schema";
 import * as besoins from "@/modules/besoins/schema";
 import * as courriersImputes from "@/modules/courriers/schema";
 import * as boiteMail from "@/modules/boite-mail/schema";
+import * as bilan from "@/modules/bilan/schema";
 import * as budgets from "@/modules/budgets/schema";
 import * as calculs from "@/modules/calculs/schema";
 import * as catalogueArticles from "@/modules/catalogue/schema";
@@ -100,6 +101,7 @@ const GROUPES: { libelle: string; schemas: Record<string, unknown>[] }[] = [
   { libelle: "Comptabilité", schemas: [comptabilite, chantiers, dossiers, amortissements, programme] },
   { libelle: "Trésorerie", schemas: [tresorerie, plafonds] },
   { libelle: "Budgets des départements", schemas: [budgets] },
+  { libelle: "Bilan général", schemas: [bilan] },
   { libelle: "Fiscalité", schemas: [fiscalite] },
   { libelle: "Personnel", schemas: [personnes] },
   { libelle: "Paie", schemas: [paie] },
