@@ -28,7 +28,7 @@ import { gestesAvoir, gestesDevis, gestesFactureClient, lignesAvoirPartiel, rest
 import { confirmer, saisir } from "@/components/ui/dialogues";
 import { ChoixCompteTresorerie } from "@/components/tresorerie/choix-compte";
 import { symboleCourt } from "@/lib/reglages";
-import { clavierMontant, montantEnSaisie, montantOuZero } from "@/lib/saisie-montant";
+import { decimaleEnPoint, clavierMontant, montantEnSaisie, montantOuZero } from "@/lib/saisie-montant";
 import type {
   LignePieceVue,
   OptionsPiece,
@@ -848,7 +848,7 @@ function FormulaireEncaissement({
 
 /** Quantité saisie (« 2,5 ») en millièmes ; vide vaut zéro, illisible vaut null. */
 function lireQuantite(saisie: string): number | null {
-  const s = saisie.trim().replace(",", ".");
+  const s = decimaleEnPoint(saisie.trim());
   if (s === "") return 0;
   return /^\d{1,9}(\.\d{1,3})?$/.test(s) ? Math.round(Number(s) * 1000) : null;
 }

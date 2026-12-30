@@ -1,5 +1,5 @@
 import type { Droit } from "@/lib/droits/catalogue";
-import { fmt } from "@/lib/format";
+import { fmt, fmtNombre } from "@/lib/format";
 import { enUnites } from "@/lib/saisie-montant";
 
 /**
@@ -85,9 +85,9 @@ export function totaux(resultat: Pick<ResultatRapport, "colonnes" | "lignes">): 
 
 // ---------------------------------------------------------------- format
 
-const nombre = new Intl.NumberFormat("fr-FR");
-const decimal = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 });
-const taux = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+const nombre = { format: (v: number) => fmtNombre(v) };
+const decimal = nombre;
+const taux = { format: (v: number) => fmtNombre(v, 1) };
 
 /** Valeur telle qu'on la lit à l'écran. */
 export function formaterValeur(v: Valeur, type: TypeColonne): string {

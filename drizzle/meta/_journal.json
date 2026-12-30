@@ -1177,6 +1177,13 @@
       "when": 1798593417045,
       "tag": "0171_avoirs_et_taches_repetees",
       "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1798595778006,
+      "tag": "0172_langue",
+      "breakpoints": true
     }
   ]
 }

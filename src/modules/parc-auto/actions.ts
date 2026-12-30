@@ -6,7 +6,7 @@ import { z } from "zod";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { refusDroit } from "@/lib/droits/garde";
 import { violeContrainte } from "@/lib/erreurs-pg";
-import { montantSaisi } from "@/lib/saisie-montant";
+import { decimaleEnPoint, montantSaisi } from "@/lib/saisie-montant";
 
 import { completerVehiculePour, creerVehiculePour, enregistrerPleinPour, retirerPleinPour } from "./creation";
 
@@ -165,7 +165,7 @@ export async function enregistrerPlein(donnees: FormData): Promise<Resultat> {
     actifId: texte(donnees, "actifId") ?? "",
     faitLe: texte(donnees, "faitLe"),
     // « 42,5 » au clavier français : la virgule est un séparateur décimal.
-    volume: volumeSaisi === null ? NaN : Number(volumeSaisi.replace(/\s/g, "").replace(",", ".")),
+    volume: volumeSaisi === null ? NaN : Number(decimaleEnPoint(volumeSaisi.replace(/\s/g, ""))),
     montant: argent(donnees, "montant") ?? NaN,
     kilometrage: entier(donnees, "kilometrage"),
     complet: donnees.get("complet") === "on",

@@ -14,7 +14,7 @@ import { fmt } from "@/lib/format";
 import { newId } from "@/lib/ids";
 import { versQuantite } from "@/lib/quantite";
 import { symboleCourt } from "@/lib/reglages";
-import { montantOuZero } from "@/lib/saisie-montant";
+import { decimaleEnPoint, montantOuZero } from "@/lib/saisie-montant";
 import { resoudreTeleversements } from "@/lib/televersements";
 
 import {
@@ -45,7 +45,7 @@ const montant = z
 const quantiteSaisie = z
   .string()
   .trim()
-  .transform((valeur) => Number(valeur.replace(/[\s ]/g, "").replace(",", ".")))
+  .transform((valeur) => Number(decimaleEnPoint(valeur.replace(/[\s ]/g, ""))))
   .pipe(z.number().positive("Indiquez une quantité supérieure à zéro."))
   .transform(versQuantite);
 

@@ -10,7 +10,7 @@ import { LIBELLE_NATURE_TIERS, NATURES_TIERS_AFFICHAGE, type NatureTiers } from 
 import { montantHtLigne, totaliserPiece } from "@/modules/facturation/calcul";
 import type { OptionsPiece } from "@/modules/facturation/requetes";
 import { symboleCourt, tauxTvaDefaut } from "@/lib/reglages";
-import { clavierMontant, montantEnSaisie, montantOuZero, montantSaisi } from "@/lib/saisie-montant";
+import { decimaleEnPoint, clavierMontant, montantEnSaisie, montantOuZero, montantSaisi } from "@/lib/saisie-montant";
 import { nomTaxe } from "@/lib/pays";
 
 export interface PieceAEditer {
@@ -45,7 +45,7 @@ interface LigneEdition {
 
 /** « 1,5 » → 1500 millièmes. Rend NaN sur une saisie illisible. */
 function lireQuantite(saisie: string): number {
-  const valeur = Number(saisie.replace(/\s/g, "").replace(",", "."));
+  const valeur = Number(decimaleEnPoint(saisie.replace(/\s/g, "")));
   return Number.isFinite(valeur) ? Math.round(valeur * ECHELLE_QUANTITE) : Number.NaN;
 }
 

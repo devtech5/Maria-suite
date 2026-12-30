@@ -20,7 +20,7 @@ import {
 import { annulerMouvementDans, modifierMouvementDans, supprimerMouvementDans } from "./correction-mouvements";
 import { depots } from "./schema";
 import { estDoublon } from "@/lib/erreurs-pg";
-import { montantOuZero } from "@/lib/saisie-montant";
+import { decimaleEnPoint, montantOuZero } from "@/lib/saisie-montant";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -35,7 +35,7 @@ const montant = z
 const quantiteSaisie = z
   .string()
   .trim()
-  .transform((valeur) => Number(valeur.replace(/[\s ]/g, "").replace(",", ".")))
+  .transform((valeur) => Number(decimaleEnPoint(valeur.replace(/[\s ]/g, ""))))
   .pipe(z.number().positive("Indiquez une quantité supérieure à zéro."))
   .transform(versQuantite);
 

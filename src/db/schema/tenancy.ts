@@ -102,6 +102,8 @@ export const organizations = pgTable(
     titreDirection: text("titre_direction"),
     /** Taux de TVA proposé par défaut, en points de base. */
     tauxTvaDefaut: integer("taux_tva_defaut").notNull().default(1800),
+    /** Langue des écrans et des documents : « fr » ou « en ». */
+    langue: text("langue").$type<"fr" | "en">().notNull().default("fr"),
 
     status: organizationStatus("status").notNull().default("essai"),
     trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
@@ -134,6 +136,7 @@ export const organizations = pgTable(
     check("organizations_logo_taille", sql`${t.logo} IS NULL OR (length(${t.logo}) <= 524288 AND ${t.logo} LIKE 'data:image/%')`),
     check("organizations_delai_verrouillage", sql`${t.delaiVerrouillageMinutes} BETWEEN 1 AND 240`),
     check("organizations_taux_tva_defaut", sql`${t.tauxTvaDefaut} BETWEEN 0 AND 5000`),
+    check("organizations_langue", sql`${t.langue} IN ('fr', 'en')`),
     check("organizations_couleur", sql`${t.couleurDocuments} IS NULL OR ${t.couleurDocuments} ~ '^#[0-9a-fA-F]{6}$'`),
     check("organizations_couleur_secondaire", sql`${t.couleurSecondaire} IS NULL OR ${t.couleurSecondaire} ~ '^#[0-9a-fA-F]{6}$'`),
     check("organizations_capital_social_positif", sql`${t.capitalSocial} IS NULL OR ${t.capitalSocial} >= 0`),

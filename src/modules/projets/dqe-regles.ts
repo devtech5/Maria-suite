@@ -13,7 +13,8 @@
  * 50 millions de francs dépassent 2^53.
  */
 
-import { montantSaisi } from "@/lib/saisie-montant";
+import { decimaleEnPoint, montantSaisi } from "@/lib/saisie-montant";
+import { fmtNombre } from "@/lib/format";
 
 const MILLE = BigInt(1_000);
 const DIX_MILLE = BigInt(10_000);
@@ -110,7 +111,7 @@ export const COEFFICIENT_DEFAUT_BP = 13_000;
  * null s'il n'en est pas un ou porte plus de trois décimales.
  */
 export function lireQuantite(texte: string): number | null {
-  const t = texte.trim().replace(/[\s  ]/g, "").replace(",", ".");
+  const t = decimaleEnPoint(texte.trim().replace(/[\s  ]/g, ""));
   const m = /^(\d+)(?:\.(\d{1,3}))?$/.exec(t);
   if (!m) return null;
   const entier = Number(m[1]);
@@ -348,7 +349,5 @@ export function lireCollage(texte: string): LectureCollage {
 
 /** Affiche une quantité en millièmes : « 12,5 », « 1 254,3 », « 3 ». */
 export function fmtQuantite(milliemes: number): string {
-  const entier = new Intl.NumberFormat("fr-FR").format(Math.trunc(milliemes / 1_000));
-  const decimales = String(milliemes % 1_000).padStart(3, "0").replace(/0+$/, "");
-  return decimales ? `${entier},${decimales}` : entier;
+  return fmtNombre(milliemes / 1_000);
 }

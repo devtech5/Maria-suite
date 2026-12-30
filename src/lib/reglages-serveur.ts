@@ -5,6 +5,9 @@ import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { memberships, organizations, users } from "@/db/schema";
 
+import { TEXTES_EN } from "@/langue/en";
+import { poserTextes } from "@/langue/traduire";
+
 import { initiales } from "./marque";
 import { poserAdressesException, poserReglages, REGLAGES_PAR_DEFAUT } from "./reglages";
 
@@ -18,12 +21,16 @@ const SLUG_MARIA = "maria-group";
  */
 export async function chargerReglages(): Promise<void> {
   const [o] = await db.select().from(organizations).orderBy(asc(organizations.createdAt)).limit(1);
-  if (!o) return poserReglages(null);
+  if (!o) {
+    poserTextes(null);
+    return poserReglages(null);
+  }
 
+  poserTextes(o.langue === "en" ? TEXTES_EN : null);
   const maria = o.slug === SLUG_MARIA;
   const d = REGLAGES_PAR_DEFAUT;
   poserReglages({
-    application: o.nomApplication ?? (maria ? d.application : "Espace de gestion"),
+    application: o.nomApplication ?? (maria ? d.application : o.langue === "en" ? "Workspace" : "Espace de gestion"),
     nomCourt: o.nomCourt ?? (maria ? d.nomCourt : o.name),
     raisonSociale: o.name,
     slogan: o.slogan ?? "",
@@ -37,6 +44,7 @@ export async function chargerReglages(): Promise<void> {
     pays: o.countryCode,
     devise: o.currency,
     fuseau: o.timezone,
+    langue: o.langue,
     tauxTva: o.tauxTvaDefaut,
   });
 

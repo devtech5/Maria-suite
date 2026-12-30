@@ -1,0 +1,2 @@
+ALTER TABLE "organizations" ADD COLUMN "langue" text DEFAULT 'fr' NOT NULL;--> statement-breakpoint
+ALTER TABLE "organizations" ADD CONSTRAINT "organizations_langue" CHECK ("organizations"."langue" IN ('fr', 'en'));

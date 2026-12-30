@@ -75,6 +75,7 @@ const pays = z.object({
   pays: z.string().refine((c) => paysDe(c) !== undefined, "Choisissez un pays de la liste."),
   devise: z.string().refine((d) => DEVISES.includes(d), "Choisissez une devise de la liste."),
   fuseau: z.string().max(60).refine(fuseauValide, "Fuseau horaire inconnu."),
+  langue: z.enum(["fr", "en"], "Choisissez la langue des écrans."),
   tauxTva: z.number().int("Taux de taxe : deux décimales au plus.").min(0, "Taux de taxe négatif.").max(5000, "Taux de taxe : 50 % au plus."),
 });
 
@@ -88,7 +89,7 @@ export async function modifierPays(saisie: z.input<typeof pays>): Promise<Result
   const v = analyse.data;
 
   const [avant] = await db
-    .select({ pays: organizations.countryCode, devise: organizations.currency, fuseau: organizations.timezone, tauxTva: organizations.tauxTvaDefaut })
+    .select({ pays: organizations.countryCode, devise: organizations.currency, fuseau: organizations.timezone, langue: organizations.langue, tauxTva: organizations.tauxTvaDefaut })
     .from(organizations)
     .where(eq(organizations.id, session.organizationId));
   if (!avant) return { ok: false, message: "Entreprise introuvable." };
@@ -98,7 +99,7 @@ export async function modifierPays(saisie: z.input<typeof pays>): Promise<Result
 
   await db
     .update(organizations)
-    .set({ countryCode: v.pays, currency: v.devise, timezone: v.fuseau, tauxTvaDefaut: v.tauxTva, updatedAt: new Date(), version: sql`${organizations.version} + 1` })
+    .set({ countryCode: v.pays, currency: v.devise, timezone: v.fuseau, langue: v.langue, tauxTvaDefaut: v.tauxTva, updatedAt: new Date(), version: sql`${organizations.version} + 1` })
     .where(eq(organizations.id, session.organizationId));
   await chargerReglages();
   await tracer({ action: "organisation.pays", entite: "organisation", entiteId: session.organizationId, avant, apres: v });

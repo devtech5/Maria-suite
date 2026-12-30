@@ -6,13 +6,14 @@ import { Retour, useOperation } from "@/components/ui/operations";
 import { Champ, CLASSE_CHAMP, Pastille } from "@/components/ui/primitives";
 import { exponentOf } from "@/lib/money";
 import { couverturePays, DEVISES, PAYS, paysDe, ZONES, type EtatCouverture, type Zone } from "@/lib/pays";
-import { symboleDevise } from "@/lib/reglages";
+import { LANGUES, symboleDevise, type Langue } from "@/lib/reglages";
 import { modifierPays } from "@/lib/reglages-actions";
 
 interface Saisie {
   pays: string;
   devise: string;
   fuseau: string;
+  langue: Langue;
   tauxTva: string;
 }
 
@@ -39,7 +40,7 @@ export function FormulairePays({ initial, deviseFigee, fuseaux }: { initial: Sai
   const choisirPays = (code: string) => {
     const p = paysDe(code);
     if (!p) return;
-    setV({ pays: code, devise: deviseFigee ? v.devise : p.devise, fuseau: p.fuseau, tauxTva: p.tauxBp === null ? "" : String(p.tauxBp / 100).replace(".", ",") });
+    setV({ ...v, pays: code, devise: deviseFigee ? v.devise : p.devise, fuseau: p.fuseau, tauxTva: p.tauxBp === null ? "" : String(p.tauxBp / 100).replace(".", ",") });
   };
 
   return (
@@ -82,6 +83,15 @@ export function FormulairePays({ initial, deviseFigee, fuseaux }: { initial: Sai
             {[...new Set([v.fuseau, ...fuseaux])].map((f) => (
               <option key={f} value={f}>
                 {f.replaceAll("_", " ")}
+              </option>
+            ))}
+          </select>
+        </Champ>
+        <Champ libelle="Langue des écrans et des documents" precision="Pour tout le monde. Ce que vos équipes écrivent n'est pas traduit.">
+          <select value={v.langue} onChange={(e) => setV({ ...v, langue: e.target.value as Langue })} className={CLASSE_CHAMP} translate="no">
+            {(Object.keys(LANGUES) as Langue[]).map((l) => (
+              <option key={l} value={l}>
+                {LANGUES[l]}
               </option>
             ))}
           </select>

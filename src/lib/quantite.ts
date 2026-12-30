@@ -17,6 +17,7 @@
  * Trois décimales couvrent tout le commerce de détail : le gramme, le
  * millilitre, le millimètre. Au-delà, on ne pèse plus, on dose.
  */
+import { fmtNombre } from "@/lib/format";
 
 export const ECHELLE_QUANTITE = 1000;
 
@@ -97,8 +98,6 @@ export function prixUnitaireDeduit(montant: number, quantite: number): number {
   return Math.round((montant * ECHELLE_QUANTITE) / quantite);
 }
 
-const formateur = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 3 });
-
 /**
  * Affiche une quantité avec son unité.
  *
@@ -113,7 +112,7 @@ export function formaterQuantite(
   avecUnite = true,
 ): string {
   const info = UNITES[unite];
-  const texte = formateur.format(depuisQuantite(quantite));
+  const texte = fmtNombre(depuisQuantite(quantite));
   return avecUnite ? `${texte} ${info.abrege}` : texte;
 }
 
