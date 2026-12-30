@@ -24,8 +24,15 @@ export interface Noeud<T extends PersonneOrganigramme = PersonneOrganigramme> {
   equipe: number;
 }
 
+/** Un poste d'encadrement, même sans équipe : « Responsable informatique », « Directrice technique ». */
+const POSTE_ENCADREMENT = /^(responsable|directeur|directrice|chef|cheffe|g[ée]rante?|pdg|daf|drh|dsi)(?![a-zà-ÿ])/i;
+
+export function encadre(noeud: Noeud): boolean {
+  return noeud.equipe > 0 || POSTE_ENCADREMENT.test(noeud.personne.poste.trim());
+}
+
 const parNom = <T extends PersonneOrganigramme>(a: Noeud<T>, b: Noeud<T>) =>
-  b.equipe - a.equipe || a.personne.nom.localeCompare(b.personne.nom, "fr");
+  b.equipe - a.equipe || Number(encadre(b)) - Number(encadre(a)) || a.personne.nom.localeCompare(b.personne.nom, "fr");
 
 export function construireArbre<T extends PersonneOrganigramme>(personnes: readonly T[]): Noeud<T>[] {
   const parId = new Map(personnes.map((p) => [p.id, p]));
@@ -63,6 +70,17 @@ export function construireArbre<T extends PersonneOrganigramme>(personnes: reado
 export function separerIsoles<T extends PersonneOrganigramme>(arbre: readonly Noeud<T>[]): { tetes: Noeud<T>[]; isoles: Noeud<T>[] } {
   const tetes = arbre.filter((n) => n.equipe > 0);
   return tetes.length === 0 ? { tetes: [...arbre], isoles: [] } : { tetes, isoles: arbre.filter((n) => n.equipe === 0) };
+}
+
+/**
+ * Ceux qu'on dessine un rang plus bas que les autres subordonnés du même
+ * supérieur : qui n'encadre pas ne se met pas sur la ligne des responsables.
+ * Le lien hiérarchique ne change pas, seule la hauteur de la case. Sans
+ * responsable parmi eux, tous restent sur la même ligne.
+ */
+export function enRetrait(freres: readonly Noeud[]): Set<string> {
+  if (!freres.some(encadre)) return new Set();
+  return new Set(freres.filter((n) => !encadre(n)).map((n) => n.personne.id));
 }
 
 /** Profondeur de l'arbre : 1 pour une seule rangée. */

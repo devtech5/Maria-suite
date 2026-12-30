@@ -6,7 +6,7 @@ import { BoutonImprimer } from "@/components/ui/bouton-imprimer";
 import { EnTetePage, EtatVide } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { reglages } from "@/lib/reglages";
-import { construireArbre, profondeur, separerIsoles, type Noeud } from "@/modules/personnes/organigramme";
+import { construireArbre, enRetrait, profondeur, separerIsoles, type Noeud } from "@/modules/personnes/organigramme";
 import { personnesOrganigramme } from "@/modules/personnes/organigramme-donnees";
 
 export const metadata: Metadata = { title: "Organigramme" };
@@ -32,7 +32,12 @@ const STYLE = `
 .organigramme > ul { padding-top: 0; }
 .organigramme > ul > li { padding-top: 0; }
 .organigramme > ul > li:nth-child(n)::before, .organigramme > ul > li:nth-child(n)::after { border: 0 none; }
-@media print { .organigramme { zoom: 0.7; } }
+.organigramme { --case: 12rem; }
+.organigramme li > a { min-height: var(--case); }
+/* Un rang plus bas : une case, plus les deux traits de 20 px qui la relient à la suivante. */
+.organigramme li > .rang { height: calc(var(--case) + 40px); border-left: 1.5px solid var(--filet-fort, #cbd5e1); }
+.organigramme li:last-child > .rang { transform: translateX(-0.75px); }
+@media print { .organigramme { zoom: 0.58; } }
 `;
 
 function Carte({ noeud }: { noeud: Noeud<Personne> }) {
@@ -51,13 +56,16 @@ function Carte({ noeud }: { noeud: Noeud<Personne> }) {
   );
 }
 
-function Branche({ noeuds }: { noeuds: Noeud<Personne>[] }) {
+/** `sous` : les subordonnés d'une même personne ; ceux qui n'encadrent pas descendent d'un rang. */
+function Branche({ noeuds, sous = false }: { noeuds: Noeud<Personne>[]; sous?: boolean }) {
+  const bas = sous ? enRetrait(noeuds) : new Set<string>();
   return (
     <ul>
       {noeuds.map((n) => (
         <li key={n.personne.id}>
+          {bas.has(n.personne.id) && <span aria-hidden className="rang" />}
           <Carte noeud={n} />
-          {n.enfants.length > 0 && <Branche noeuds={n.enfants} />}
+          {n.enfants.length > 0 && <Branche noeuds={n.enfants} sous />}
         </li>
       ))}
     </ul>
@@ -67,6 +75,7 @@ function Branche({ noeuds }: { noeuds: Noeud<Personne>[] }) {
 /**
  * Organigramme graphique : l'arbre des collaborateurs en poste, tiré du
  * supérieur hiérarchique renseigné sur chaque fiche. Filtre par service.
+ * Qui n'encadre personne se dessine sous la ligne des responsables.
  * Vue entière : l'organe au-dessus du dirigeant (Entreprise › Application) en
  * tête, et ceux qui restent à rattacher rangés à part.
  * Ouvert à qui consulte le Personnel (le layout le vérifie) : nom, poste,
