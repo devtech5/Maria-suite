@@ -842,6 +842,17 @@ tient la caisse, approuve ou administre ; motif) contrepasse l'écriture, rend
 l'argent à la caisse et remet le bon à « approuvé » ; redécaissé, sa pièce
 prend le rang suivant (`BC-…-N`).
 
+**Jour férié par note de service** (`/presences/notes`, table
+`notes_service`, règles pures dans `notes-regles.ts`, base dans `notes.ts`) :
+la direction déclare fériée et payée une journée travaillée d'ordinaire. Qui
+tient les présences ou l'agenda de la direction prépare ; seul
+`budgets.direction.valider` publie et annule. Publier attribue
+`NDS-AAAA-NNNNN`, pose les jours dans `jours_feries` avec `note_id` et prévient
+tous les comptes, dans cet ordre. Registre, planning, congés et paie lisent
+`jours_feries` : rien d'autre à brancher. Annuler retire les seuls jours que la
+note a posés ; un tel jour ne se retire pas depuis les Réglages. Un congé déjà
+accordé garde son décompte. Un jour férié, personne n'est en retard.
+
 ## Planning commun, agenda de la Présidente, plannings de département
 
 `src/modules/planning/`. Tous les comptes lisent `/planning` (droits
