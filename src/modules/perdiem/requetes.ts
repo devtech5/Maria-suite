@@ -5,7 +5,7 @@ import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { tracerPour } from "@/lib/audit";
 import { newId } from "@/lib/ids";
-import { prochainNumero } from "@/lib/sequences";
+import { prochainNumero, type Transaction } from "@/lib/sequences";
 import { missions } from "@/modules/missions/schema";
 import { employees } from "@/modules/personnes/schema";
 
@@ -202,6 +202,16 @@ export async function choixAttribution(organizationId: string) {
   return { collaborateurs, bareme, missions: ouvertes };
 }
 
+/** Une ligne encore proposée au barème, ou rien. */
+export async function ligneActive(tx: Transaction, organizationId: string, baremeId: string | null) {
+  if (!baremeId) return undefined;
+  const [ligne] = await tx
+    .select({ id: baremesPerdiem.id, libelle: baremesPerdiem.libelle, montant: baremesPerdiem.montantJournalier })
+    .from(baremesPerdiem)
+    .where(and(eq(baremesPerdiem.organizationId, organizationId), eq(baremesPerdiem.id, baremeId), eq(baremesPerdiem.actif, true), isNull(baremesPerdiem.deletedAt)));
+  return ligne;
+}
+
 export interface NouvelleAttribution {
   employeeId: string;
   baremeId: string;
@@ -216,46 +226,52 @@ export async function attribuerPour(organizationId: string, userId: string, n: N
   const erreur = erreurJours(n.jours);
   if (erreur) throw new Error(erreur);
   if (n.debut && !estDate(n.debut)) throw new Error("Date de début invalide.");
-  const id = newId();
-  const { numero, montantTotal } = await db.transaction(async (tx) => {
-    const [collaborateur] = await tx
-      .select({ id: employees.id })
-      .from(employees)
-      .where(and(eq(employees.organizationId, organizationId), eq(employees.id, n.employeeId), eq(employees.actif, true), isNull(employees.deletedAt)));
-    if (!collaborateur) throw new Error("Ce collaborateur ne figure pas au Personnel.");
-    const [ligne] = await tx
-      .select({ id: baremesPerdiem.id, libelle: baremesPerdiem.libelle, montant: baremesPerdiem.montantJournalier })
-      .from(baremesPerdiem)
-      .where(and(eq(baremesPerdiem.organizationId, organizationId), eq(baremesPerdiem.id, n.baremeId), eq(baremesPerdiem.actif, true), isNull(baremesPerdiem.deletedAt)));
-    if (!ligne) throw new Error("Cette ligne n'est plus au barème : choisissez-en une autre.");
-    let missionId: string | null = null;
-    if (n.missionId) {
-      const [m] = await tx.select({ id: missions.id }).from(missions).where(and(eq(missions.organizationId, organizationId), eq(missions.id, n.missionId), isNull(missions.deletedAt)));
-      if (!m) throw new Error("Mission introuvable.");
-      missionId = m.id;
-    }
-    const annee = Number((n.debut ?? new Date().toISOString()).slice(0, 4));
-    const numero = await prochainNumero(tx, organizationId, formatNumero(annee));
-    const total = montantAttribution(n.jours, ligne.montant);
-    await tx.insert(attributionsPerdiem).values({
-      id,
-      organizationId,
-      numero,
-      employeeId: collaborateur.id,
-      missionId,
-      baremeId: ligne.id,
-      baremeLibelle: ligne.libelle,
-      montantJournalier: ligne.montant,
-      jours: n.jours,
-      montantTotal: total,
-      debut: n.debut || null,
-      motif: propre(n.motif, 500),
-      creeParUserId: userId,
-    });
-    return { numero, montantTotal: total };
-  });
+  const { id, numero, montantTotal } = await db.transaction((tx) => attribuerDans(tx, organizationId, userId, n));
   await tracerPour(organizationId, userId, { action: "perdiem.attribuer", entite: "attribution_perdiem", entiteId: id, apres: { numero, jours: n.jours, montantTotal } });
   return { id, numero, montantTotal };
+}
+
+/** Le geste seul, dans la transaction de l'appelant. `fige` : le montant du jour déjà validé, sur un ordre de mission. */
+export async function attribuerDans(
+  tx: Transaction,
+  organizationId: string,
+  userId: string,
+  n: Omit<NouvelleAttribution, "baremeId"> & { baremeId: string | null },
+  fige?: { libelle: string; montant: number },
+): Promise<{ id: string; numero: string; montantTotal: number }> {
+  const id = newId();
+  const [collaborateur] = await tx
+    .select({ id: employees.id })
+    .from(employees)
+    .where(and(eq(employees.organizationId, organizationId), eq(employees.id, n.employeeId), eq(employees.actif, true), isNull(employees.deletedAt)));
+  if (!collaborateur) throw new Error("Ce collaborateur ne figure pas au Personnel.");
+  const ligne = fige ? { id: n.baremeId, ...fige } : await ligneActive(tx, organizationId, n.baremeId);
+  if (!ligne) throw new Error("Cette ligne n'est plus au barème : choisissez-en une autre.");
+  let missionId: string | null = null;
+  if (n.missionId) {
+    const [m] = await tx.select({ id: missions.id }).from(missions).where(and(eq(missions.organizationId, organizationId), eq(missions.id, n.missionId), isNull(missions.deletedAt)));
+    if (!m) throw new Error("Mission introuvable.");
+    missionId = m.id;
+  }
+  const annee = Number((n.debut ?? new Date().toISOString()).slice(0, 4));
+  const numero = await prochainNumero(tx, organizationId, formatNumero(annee));
+  const total = montantAttribution(n.jours, ligne.montant);
+  await tx.insert(attributionsPerdiem).values({
+    id,
+    organizationId,
+    numero,
+    employeeId: collaborateur.id,
+    missionId,
+    baremeId: ligne.id,
+    baremeLibelle: ligne.libelle,
+    montantJournalier: ligne.montant,
+    jours: n.jours,
+    montantTotal: total,
+    debut: n.debut || null,
+    motif: propre(n.motif, 500),
+    creeParUserId: userId,
+  });
+  return { id, numero, montantTotal: total };
 }
 
 export async function payerPour(organizationId: string, userId: string, id: string, p: { payeLe: string; moyen: string; reference?: string | null }): Promise<void> {

@@ -95,6 +95,7 @@ export const DROITS_ASSISTANCE: readonly Droit[] = [
   "courrier.imputer",
   "projet.consulter",
   "commercial.piece.consulter",
+  "missions.ordre.reviser",
   "consultants.consulter",
   "organisation.journal.equipe",
 ];
@@ -104,7 +105,7 @@ export const DROITS_ASSISTANCE: readonly Droit[] = [
  * des départements. La seconde reste à la comptabilité : deux regards. La
  * direction prononce aussi les sanctions, que le gérant ne voit pas.
  */
-const DROITS_DIRECTION: readonly Droit[] = [...droitsDe("gerant").filter((d) => d !== "budgets.comptabilite.valider"), "budgets.direction.valider", ...DROITS_DISCIPLINE];
+const DROITS_DIRECTION: readonly Droit[] = [...droitsDe("gerant").filter((d) => d !== "budgets.comptabilite.valider"), "budgets.direction.valider", "missions.ordre.reviser", "missions.ordre.valider", ...DROITS_DISCIPLINE];
 
 export interface FamillePoste {
   cle: string;

@@ -1443,7 +1443,7 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         chemin: "/discipline/sanctions",
         texte: [
           "« Fautes et sanctions » montre à tous l'échelle du règlement intérieur, de l'avertissement écrit au licenciement, les manquements qui y mènent, la procédure et les garanties de chacun.",
-          "Rien ne part tout seul : un retard au registre ne produit jamais de sanction. Un supérieur rapporte des faits, la direction décide.",
+          "Rien ne part tout seul : un retard au registre ne produit jamais de sanction. Un supérieur rapporte des faits, la PDG décide.",
         ],
       },
       {
@@ -1461,7 +1461,7 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         titre: "Rapporter des faits, puis décider",
         texte: [
           "Un supérieur rapporte les faits de ceux qui dépendent de lui dans l'organigramme : la date, ce qui s'est passé, les pièces. Il peut proposer une sanction ; la personne ne voit ni cette proposition, ni les témoins, et n'apprend rien tant que la direction ne lui a pas écrit.",
-          "La direction demande des explications, puis prononce une sanction motivée ou classe sans suite. L'application refuse une décision prise trop tôt, trop tard, ou deux fois pour les mêmes faits. Une mise à pied pose aussitôt une absence non rémunérée, que suivent les présences et la paie du mois.",
+          "La PDG demande des explications, puis prononce une sanction motivée ou classe sans suite. L'application refuse une décision prise trop tôt, trop tard, ou deux fois pour les mêmes faits. Une mise à pied pose aussitôt une absence non rémunérée, que suivent les présences et la paie du mois.",
           "Chaque étape s'imprime sur papier à en-tête et se signe à l'écran ou à la main : le rapport, la demande, la notification. Pensez à la copie pour l'inspection du travail.",
         ],
       },
@@ -1473,6 +1473,43 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         choix: ["Rien, l'application la pose toute seule", "Une demande d'explications écrite, et le temps d'y répondre", "Une remarque orale devant l'équipe"],
         bonne: 1,
         explication: "Aucune sanction ne se prononce sans avoir demandé ses explications à la personne.",
+      },
+    ],
+  },
+  {
+    cle: "ordres-mission",
+    titre: "Ordres de mission",
+    entree: "/ordres-mission",
+    resume: "Demander un déplacement : le département émet, l'assistant(e) ou la direction révise, la direction valide, la comptabilité paie.",
+    sections: [
+      {
+        ancre: "emettre",
+        titre: "Émettre un ordre de mission",
+        chemin: "/ordres-mission",
+        texte: [
+          "Tout déplacement professionnel hors de la commune du lieu de travail demande un ordre de mission. Il dit qui part, où, quand, pourquoi, par quel moyen, et ce que le déplacement coûte : perdiem par jour, départ et retour compris, et frais prévus. Le premier missionnaire est le chef de mission.",
+          "Seuls les départements ouverts par la direction émettent. Si le vôtre ne l'est pas, vous voyez seulement les ordres qui vous envoient en déplacement.",
+          "Au retour, un rapport écrit est remis au supérieur direct dans les cinq jours ouvrables.",
+        ],
+        etapes: ["« Nouvel ordre de mission ».", "Remplir la mission, les missionnaires et les frais.", "« Soumettre », puis suivre les étapes dans la cloche."],
+      },
+      {
+        ancre: "circuit",
+        titre: "Réviser, valider, mettre en paiement",
+        chemin: "/ordres-mission",
+        texte: [
+          "L'assistant(e) ou la direction révise : corriger directement, marquer « Révisé », ou renvoyer au département avec un motif. La direction valide ensuite ; elle peut aussi valider sans attendre la révision. Personne ne révise ni ne valide sa propre demande ou son propre déplacement, sauf la direction.",
+          "L'ordre validé s'imprime sur papier à en-tête et part à la comptabilité. « Mettre en paiement » ouvre un perdiem à payer par missionnaire et un bon de caisse déjà approuvé pour les frais.",
+        ],
+      },
+    ],
+    quiz: [
+      {
+        cle: "ordres-mission-circuit",
+        question: "Votre ordre de mission vient d'être révisé par l'assistant(e). Que manque-t-il avant le paiement ?",
+        choix: ["Rien, la comptabilité peut payer", "La validation de la direction", "Un nouvel envoi par le département"],
+        bonne: 1,
+        explication: "La direction valide après la révision ; la comptabilité ne paie qu'un ordre validé.",
       },
     ],
   },

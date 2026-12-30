@@ -42,6 +42,9 @@ const VALIDATION = [
   "personnes.paie.valider",
   "budgets.direction.valider",
   "budgets.comptabilite.valider",
+  "missions.ordre.reviser",
+  "missions.ordre.valider",
+  "missions.ordre.regler",
 ] as const satisfies readonly Droit[];
 
 /** Les chiffres de tête, dans l'ordre où ils complètent un profil. */
