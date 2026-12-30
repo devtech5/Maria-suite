@@ -14,11 +14,12 @@ import { accesVisiteurs } from "@/modules/visiteurs/acces";
 import { modifierVisite } from "@/modules/visiteurs/actions";
 import { LIBELLE_STATUT, PIECES_IDENTITE, dureeLisible, dureeMinutes, typePieceValide } from "@/modules/visiteurs/regles";
 import { accueilsDe, journeeDe, personnesVisitables, visiteDe } from "@/modules/visiteurs/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Visite" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const QUAND = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const QUAND = dateLocale({ dateStyle: "full", timeStyle: "short" });
 
 /**
  * La fiche d'une visite. L'accueil y voit la pièce ; qui a

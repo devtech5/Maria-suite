@@ -17,8 +17,9 @@ import { decisionsEntre, planDeSemaine, reunionsEntre, type SuiviLu } from "@/mo
 import { libelleAuPlan, RUBRIQUES, STATUTS_SUIVI, vueSuivi, type Rubrique, type VueSuivi } from "@/modules/planning/suivi-regles";
 import { ajouterJours, heureLocale, jourLocal } from "@/modules/presences/calcul";
 import { LIBELLE_PRIORITE, type Priorite } from "@/modules/taches/calcul";
+import { deLaDirection } from "@/lib/reglages";
 
-export const metadata: Metadata = { title: "Suivi de la Présidente" };
+export const generateMetadata = (): Metadata => ({ title: `Suivi ${deLaDirection()}` });
 
 const TITRES: Record<VueSuivi, string> = { reunions: "Tableau de suivi des réunions du PDG", decisions: "Tableau de suivi des décisions du PDG", plan: "Plan d'action hebdomadaire" };
 const COLONNES: Record<VueSuivi, string[]> = {
@@ -68,7 +69,7 @@ export default async function ImpressionSuivi({ searchParams }: { searchParams: 
   return (
     <main className="min-h-dvh bg-[var(--fond)] py-6 print:bg-white print:py-0">
       <div className="mx-auto mb-4 flex max-w-[297mm] items-center justify-between gap-3 px-4 print:hidden">
-        <BoutonRetour href={`/planning/agenda/suivi?vue=${vue}&semaine=${lundi}`}>Suivi de la Présidente</BoutonRetour>
+        <BoutonRetour href={`/planning/agenda/suivi?vue=${vue}&semaine=${lundi}`}>Suivi {deLaDirection()}</BoutonRetour>
         <BoutonImprimer />
       </div>
       <ApercuA4>

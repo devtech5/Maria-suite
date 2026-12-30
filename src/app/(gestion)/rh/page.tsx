@@ -25,6 +25,7 @@ import { listerSalaries, servicesConnus } from "@/modules/personnes/requetes";
 import type { TypeContrat } from "@/modules/personnes/schema";
 
 import { FormulaireSalarie } from "./formulaire-salarie";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Collaborateurs" };
 
@@ -125,13 +126,13 @@ export default async function PageSalaries({ searchParams }: PageProps<"/rh">) {
             <CarteIndicateur
               libelle="Masse salariale brute"
               valeur={fmtCompact(masse)}
-              unite="FCFA"
+              unite={symboleDevise()}
               precision="Par mois"
             />
             <CarteIndicateur
               libelle="Coût employeur"
               valeur={fmtCompact(cout)}
-              unite="FCFA"
+              unite={symboleDevise()}
               precision="Brut et charges patronales"
             />
             <CarteIndicateur

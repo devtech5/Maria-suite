@@ -15,11 +15,12 @@ import { moduleOuvert } from "@/lib/modules/garde";
 import { lireFiltresListe } from "@/lib/recherche";
 import { estTypeRegistre, lireRegistre, TYPES_REGISTRE } from "@/modules/documents/visas/registre";
 import { referenceVisa } from "@/modules/documents/visas/regles";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Registre des documents signés" };
 
-const MOMENT = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Abidjan" });
-const JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Abidjan" });
+const MOMENT = dateLocale({ dateStyle: "short", timeStyle: "short" });
+const JOUR = dateLocale({ dateStyle: "long" });
 const jour = (d: string) => d.split("-").reverse().join("/");
 
 /** Le registre des documents signés sur papier à en-tête, avec les filtres et les droits de l'écran. */

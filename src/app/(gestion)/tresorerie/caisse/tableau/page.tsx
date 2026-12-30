@@ -21,6 +21,7 @@ import { GrilleVisas } from "@/components/signatures/grille-visas";
 import { visasDeFiche } from "@/modules/documents/visas/ecran";
 import { ficheTableauCaisse } from "@/modules/documents/visas/fiches";
 import { titulairesVisas } from "@/modules/documents/visas/postes";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Tableau de caisse" };
 
@@ -200,7 +201,7 @@ export default async function PageTableauCaisse({ searchParams }: PageProps<"/tr
             </dl>
             <p className="mt-[1mm] flex justify-end gap-[8mm] text-[12pt] font-bold tabular-nums">
               <span>Solde au {JOUR.format(date(au))}</span>
-              <span>{fmt(releve.cloture)} FCFA</span>
+              <span>{fmt(releve.cloture)} {symboleDevise()}</span>
             </p>
             <p className="mt-[1mm] text-right text-[9pt] italic">
               Arrêté le présent tableau à la somme de : {enLettres(releve.cloture)}.

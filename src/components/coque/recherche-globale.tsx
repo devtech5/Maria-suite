@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
+import { nomApplication } from "@/lib/reglages";
 
 const Loupe = ({ className }: { className: string }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden className={className}>
@@ -45,8 +46,8 @@ export function RechercheGlobale() {
           name="q"
           maxLength={80}
           placeholder="Rechercher un client, une facture, un collaborateur…"
-          aria-label="Rechercher dans Maria Suite (Ctrl+K)"
-          title="Rechercher dans Maria Suite (Ctrl+K)"
+          aria-label={`Rechercher dans ${nomApplication()} (Ctrl+K)`}
+          title={`Rechercher dans ${nomApplication()} (Ctrl+K)`}
           className="h-9 w-full rounded-lg border border-[var(--filet)] bg-[var(--surface)] pl-8 pr-16 text-sm text-[var(--encre)] outline-none placeholder:text-[var(--encre-faible)] focus:border-marque-500"
         />
         <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-[var(--filet)] px-1.5 py-0.5 font-sans text-[10px] text-[var(--encre-faible)]">

@@ -9,6 +9,7 @@ import { chantiersRentabilite } from "@/modules/comptabilite/chantiers";
 import { soldesAuJour } from "@/modules/comptabilite/requetes";
 
 import { pourCent, type CleBilan, type Mesures } from "./regles";
+import { FUSEAU_SQL } from "@/lib/fuseau-sql";
 
 /**
  * Les chiffres du bilan général sur une période, lus dans les modules.
@@ -20,7 +21,7 @@ import { pourCent, type CleBilan, type Mesures } from "./regles";
  */
 
 const n = (v: string | number | null | undefined) => Number(v ?? 0);
-const local = (colonne: SQL) => sql`(${colonne} at time zone 'Africa/Abidjan')::date`;
+const local = (colonne: SQL) => sql`(${colonne} at time zone ${FUSEAU_SQL})::date`;
 
 type Groupe = Partial<Mesures>;
 interface Bornes {

@@ -7,6 +7,7 @@ import { divideMoney } from "@/lib/money";
 import type { DefinitionRapport } from "@/lib/rapports/types";
 
 import { STATUTS, type StatutPlanning } from "./calcul";
+import { FUSEAU_SQL } from "@/lib/fuseau-sql";
 
 export const RAPPORTS_PLANNING: DefinitionRapport[] = [
   {
@@ -20,8 +21,8 @@ export const RAPPORTS_PLANNING: DefinitionRapport[] = [
     async executer(organizationId, { du, au }) {
       const lignes = await db.execute<{ nom: string; statut: StatutPlanning; creneaux: string; minutes: string }>(sql`
         with bornes as (
-          select (${du}::date)::timestamp at time zone 'Africa/Abidjan' as debut,
-                 (${au}::date + 1)::timestamp at time zone 'Africa/Abidjan' as fin
+          select (${du}::date)::timestamp at time zone ${FUSEAU_SQL} as debut,
+                 (${au}::date + 1)::timestamp at time zone ${FUSEAU_SQL} as fin
         )
         select u.full_name as nom, c.statut, count(*) as creneaux,
                sum(floor(extract(epoch from least(c.fin, b.fin) - greatest(c.debut, b.debut)) / 60))::bigint as minutes

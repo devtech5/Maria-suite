@@ -12,8 +12,9 @@ import type { VisasEcran } from "@/modules/documents/visas/ecran";
 
 import { Marque } from "./marque";
 import { SaisirSignature, type Pose } from "./saisir-signature";
+import { dateLocale } from "@/lib/reglages";
 
-const MOMENT = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" });
+const MOMENT = dateLocale({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /**
  * Au-dessus d'une fiche : qui a signé, qui manque, et le bouton pour signer.

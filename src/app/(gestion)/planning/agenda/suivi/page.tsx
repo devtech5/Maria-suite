@@ -13,8 +13,9 @@ import { enRetard, reprise, RUBRIQUES, vueSuivi, VUES_SUIVI, type Rubrique, type
 import { ajouterJours, heureLocale, jourLocal } from "@/modules/presences/calcul";
 
 import { CarteSuivi, NouvelleLigne, type LigneAffichee, type SaisieSuiviEcran } from "./composants";
+import { deLaDirection } from "@/lib/reglages";
 
-export const metadata: Metadata = { title: "Suivi de la Présidente" };
+export const generateMetadata = (): Metadata => ({ title: `Suivi ${deLaDirection()}` });
 
 /** Ce que la Présidente décide et ce qui doit être fait : les trois tableaux de son assistant(e). */
 export default async function PageSuivi({ searchParams }: PageProps<"/planning/agenda/suivi">) {
@@ -66,7 +67,7 @@ export default async function PageSuivi({ searchParams }: PageProps<"/planning/a
   return (
     <>
       <EnTetePage
-        titre="Suivi de la Présidente"
+        titre={`Suivi ${deLaDirection()}`}
         sousTitre={`Semaine du ${titreJour(lundi)} au ${titreJour(dimanche)}. Ce qui n'est pas réalisé revient de lui-même la semaine suivante.`}
         actions={
           <div className="flex flex-wrap items-center gap-2">

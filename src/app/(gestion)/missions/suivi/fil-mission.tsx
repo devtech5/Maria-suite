@@ -27,6 +27,7 @@ import {
 
 import { useRemontee, type IssueRemontee } from "./use-remontee";
 import { Fenetre } from "@/components/ui/fenetre";
+import { symboleDevise } from "@/lib/reglages";
 
 const TON: Record<StatutMission, TonPastille> = {
   planifiee: "neutre",
@@ -184,7 +185,7 @@ function DetailMission({
           {mission.executant ?? "Non attribuée"}
           {mission.lieu ? ` · ${mission.lieu}` : ""}
           {mission.client ? ` · ${mission.client}` : ""}
-          {mission.client ? ` · ${fmt(mission.montant)} FCFA` : ""}
+          {mission.client ? ` · ${fmt(mission.montant)} ${symboleDevise()}` : ""}
         </p>
         {mission.motif && (
           <p className="mt-2 rounded bg-[var(--surface-creuse)] px-2.5 py-1.5 text-xs">

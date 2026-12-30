@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { GUIDES_INSTALLATION, plateformeInstallation, type PlateformeInstallation } from "@/lib/installation";
+import { nomApplication } from "@/lib/reglages";
 
 /**
  * Installer Maria Suite sur l'appareil : entrée du menu de compte, bandeau
@@ -180,7 +181,7 @@ export function BandeauInstallation() {
         <IconeInstaller className="size-5" />
       </span>
       <p className="min-w-0 flex-1 text-sm">
-        <span className="block font-semibold">Installer Maria Suite</span>
+        <span className="block font-semibold">Installer {nomApplication()}</span>
         <span className="hidden text-xs text-[var(--encre-douce)] min-[420px]:block">Une icône sur cet appareil, une fenêtre à part.</span>
       </p>
       <button type="button" onClick={plusTard} className="rounded-lg px-2 py-1.5 text-xs text-[var(--encre-douce)] hover:bg-[var(--surface-creuse)]">

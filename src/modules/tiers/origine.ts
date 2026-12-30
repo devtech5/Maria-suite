@@ -10,6 +10,7 @@
  * plus le NCC ivoirien mais celui de son pays, les délais de livraison sont
  * ceux d'un import, et la dette se suit à part.
  */
+import { PAYS } from "@/lib/pays";
 
 export const ORIGINES = ["local", "international"] as const;
 export type OrigineTiers = (typeof ORIGINES)[number];
@@ -21,12 +22,13 @@ export const estOrigine = (v: unknown): v is OrigineTiers => v === "local" || v 
  * les partenaires commerciaux courants. Le pays de l'entreprise n'est jamais
  * proposé (ce serait un fournisseur local).
  */
-export const PAYS_PROPOSES = [
+export const PAYS_PROPOSES: readonly string[] = [...new Set([
   "BF", "BJ", "CM", "CD", "CG", "CV", "GA", "GH", "GM", "GN", "GW", "LR", "MA", "ML", "MR", "NE", "NG", "SL", "SN", "TG", "TN", "DZ", "EG", "KE", "ZA", "TZ", "ET", "MU",
   "FR", "BE", "DE", "ES", "IT", "NL", "PT", "GB", "CH", "TR",
   "CN", "IN", "AE", "JP", "KR", "VN", "TH", "ID", "MY", "LB",
   "US", "CA", "BR",
-] as const;
+  ...PAYS.map((p) => p.code),
+])];
 
 const COURT = /^[A-Z]{2}$/;
 
@@ -52,7 +54,7 @@ export function origineDe(paysCode: string | null | undefined, paysEntreprise: s
 export function paysPourOrigine(origine: OrigineTiers, paysChoisi: string | null | undefined, paysEntreprise: string): { paysCode: string | null } | { erreur: string } {
   if (origine === "local") return { paysCode: null };
   const code = (paysChoisi ?? "").trim().toUpperCase();
-  if (!(PAYS_PROPOSES as readonly string[]).includes(code)) return { erreur: "Choisissez le pays du fournisseur international." };
+  if (!PAYS_PROPOSES.includes(code)) return { erreur: "Choisissez le pays du fournisseur international." };
   if (code === paysEntreprise.toUpperCase()) return { erreur: `Un fournisseur de ${nomPays(paysEntreprise)} est local : choisissez « Local ».` };
   return { paysCode: code };
 }

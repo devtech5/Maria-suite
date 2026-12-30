@@ -11,6 +11,7 @@ import { creerFourniture, enregistrerEntree, enregistrerSortie } from "@/modules
 import { ETATS_FOURNITURE, type EtatFourniture } from "@/modules/moyens-generaux/calcul";
 import { listerFournitures } from "@/modules/moyens-generaux/creation";
 import { salariesEnPoste } from "@/modules/personnes/requetes";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Fournitures de bureau" };
 
@@ -87,7 +88,7 @@ export default async function PageFournitures({ searchParams }: PageProps<"/moye
                       <Champ libelle="Date">
                         <input name="date" type="date" defaultValue={aujourdhui} required className={`${CLASSE_CHAMP} chiffres`} />
                       </Champ>
-                      <Champ libelle="Coût total (FCFA)" precision="Facultatif : sert au coût moyen.">
+                      <Champ libelle={`Coût total (${symboleDevise()})`} precision="Facultatif : sert au coût moyen.">
                         <input name="cout" inputMode="numeric" placeholder="0" className={`${CLASSE_CHAMP} chiffres`} />
                       </Champ>
                       <Champ libelle="Note">
@@ -123,7 +124,7 @@ export default async function PageFournitures({ searchParams }: PageProps<"/moye
             <CarteIndicateur libelle="Fournitures suivies" valeur={fmtEntier(liste.length)} />
             <CarteIndicateur libelle="À racheter" valeur={fmtEntier(compte("a_racheter"))} ton="alerte" precision="Au seuil d'alerte ou en dessous" />
             <CarteIndicateur libelle="En rupture" valeur={fmtEntier(compte("rupture"))} ton="danger" />
-            <CarteIndicateur libelle="Valeur du placard" valeur={fmt(valeur)} unite="FCFA" ton="marque" precision="Au coût moyen d'achat" />
+            <CarteIndicateur libelle="Valeur du placard" valeur={fmt(valeur)} unite={symboleDevise()} ton="marque" precision="Au coût moyen d'achat" />
           </section>
 
           <Recherche
@@ -157,7 +158,7 @@ export default async function PageFournitures({ searchParams }: PageProps<"/moye
                       {f.seuil > 0 ? fmtEntier(f.seuil) : "—"}
                     </Td>
                     <Td aligne="droite" chiffres>
-                      {f.coutMoyen === null ? "—" : `${fmt(f.coutMoyen)} FCFA`}
+                      {f.coutMoyen === null ? "—" : `${fmt(f.coutMoyen)} ${symboleDevise()}`}
                     </Td>
                     <Td>
                       <Pastille ton={TON[f.etat]}>{ETATS_FOURNITURE[f.etat]}</Pastille>

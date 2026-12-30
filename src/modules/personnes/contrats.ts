@@ -15,6 +15,7 @@ import { montantEnLettres } from "@/lib/lettres";
 import type { CategorieSocioprofessionnelle } from "@/lib/comptabilite/categories-socioprofessionnelles";
 
 import { dateLongue, designation, estFeminin } from "./attestations";
+import { symboleDevise } from "@/lib/reglages";
 
 /** Les trois modèles : contrat à durée indéterminée, à durée déterminée, convention de stage. */
 export const MODELES_CONTRAT = ["cdi", "cdd", "stage"] as const;
@@ -102,7 +103,7 @@ export interface Article {
 const ARGENT = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
 /** « 250 000 FCFA (Deux cent cinquante mille francs CFA) ». */
 export function montantContrat(montant: number, devise: string): string {
-  const code = devise === "XOF" ? "FCFA" : devise;
+  const code = devise === "XOF" ? symboleDevise() : devise;
   const lettres = devise === "XOF" ? montantEnLettres(montant) : montantEnLettres(montant, devise);
   return `${ARGENT.format(montant).replace(/ /g, " ")} ${code} (${lettres})`;
 }

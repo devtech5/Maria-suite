@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
 import { annulerContrat, genererContrat, marquerContratSigne, type EtatContrat } from "@/modules/personnes/actions-contrats";
 import { DUREE_LEGALE_HEBDO, LIBELLE_MODELE, MODELES_CONTRAT, type ModeleContrat } from "@/modules/personnes/contrats";
+import { reglages, symboleDevise } from "@/lib/reglages";
 
 export interface CollaborateurFormulaire {
   id: string;
@@ -57,10 +58,10 @@ export function FormulaireContrat({
     <form action={action} className="mb-6 rounded-2xl border border-[var(--filet)] bg-[var(--surface)] p-4 sm:p-5">
       <h2 className="text-base font-semibold">Générer un contrat de travail</h2>
       <p className="mb-3 mt-0.5 text-sm text-[var(--encre-douce)]">
-        Modèle conforme au Code du travail ivoirien (loi n° 2015-532) et à la Convention collective interprofessionnelle. Les données du collaborateur et de MARIA GROUP sont reprises de leurs fiches.
+        Modèle conforme au Code du travail ivoirien (loi n° 2015-532) et à la Convention collective interprofessionnelle. Les données du collaborateur et de {reglages().nomCourt} sont reprises de leurs fiches.
       </p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Champ libelle="Collaborateur *" precision={choisi ? `Salaire de base de la fiche : ${ARGENT.format(choisi.salaireBase)} FCFA` : "Seuls les collaborateurs en poste figurent ici."}>
+        <Champ libelle="Collaborateur *" precision={choisi ? `Salaire de base de la fiche : ${ARGENT.format(choisi.salaireBase)} ${symboleDevise()}` : "Seuls les collaborateurs en poste figurent ici."}>
           <select name="employeeId" required defaultValue="" onChange={(e) => choisir(e.target.value)} className={CLASSE_CHAMP}>
             <option value="" disabled>
               Choisir…

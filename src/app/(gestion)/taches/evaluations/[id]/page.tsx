@@ -10,11 +10,12 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { droitsActifs } from "@/lib/droits/garde";
 import { evaluationComplete } from "@/modules/taches/evaluations";
 import { PART_APPRECIATION, PART_TACHES, formatNote, libellePeriode } from "@/modules/taches/evaluations-regles";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Évaluation" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const HEURE = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const HEURE = dateLocale({ dateStyle: "long", timeStyle: "short" });
 const fr = (j: string) => j.split("-").reverse().join("/");
 
 /**

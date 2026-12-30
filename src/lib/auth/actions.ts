@@ -10,7 +10,7 @@ import {
   DUREE_VERROU_MINUTES,
   apresEchec,
   estVerrouille,
-  MOTIF_ADRESSE_REFUSEE,
+  motifAdresseRefusee,
   adresseAutorisee,
   motifRefusMotDePasse,
   normaliserEmail,
@@ -60,7 +60,7 @@ export async function seConnecter(
   // Avant toute lecture : la règle est publique, la refuser ne dit rien de
   // l'existence d'un compte.
   if (!adresseAutorisee(email)) {
-    return { email, erreur: MOTIF_ADRESSE_REFUSEE };
+    return { email, erreur: motifAdresseRefusee() };
   }
 
   const [compte] = await db

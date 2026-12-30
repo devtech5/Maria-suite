@@ -11,6 +11,7 @@ import { correspond, dansPeriode, lireFiltresListe } from "@/lib/recherche";
 import { creerConsultation } from "@/modules/marches/actions";
 import { listerConsultations } from "@/modules/marches/creation";
 import type { Consultation } from "@/modules/marches/schema";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Consultations" };
 
@@ -49,7 +50,7 @@ export default async function PageConsultations({ searchParams }: PageProps<"/ma
                 <Champ libelle="Date limite de remise">
                   <input name="dateLimite" type="date" className={`${CLASSE_CHAMP} chiffres`} />
                 </Champ>
-                <Champ libelle="Budget (FCFA, interne)">
+                <Champ libelle={`Budget (${symboleDevise()}, interne)`}>
                   <input name="budget" inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
                 </Champ>
                 <Champ libelle="Description">

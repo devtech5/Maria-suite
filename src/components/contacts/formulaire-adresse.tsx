@@ -7,7 +7,7 @@ import { Fenetre } from "@/components/ui/fenetre";
 import { Retour, useOperation, FormulaireRepliable } from "@/components/ui/operations";
 import { CLASSE_CHAMP, Champ } from "@/components/ui/primitives";
 import { affecterAdresse, basculerAdresse, enregistrerAdresse, retirerAdresse } from "@/modules/contacts/actions";
-import { DOMAINE_AUTORISE } from "@/lib/auth/identifiants";
+import { domainePrincipal, domainesTexte } from "@/lib/reglages";
 import type { LigneAdresse } from "@/modules/contacts/regles";
 
 import { ChampsAffectation, type CollaborateurChoisi, type ServiceChoisi } from "./champs-affectation";
@@ -20,8 +20,8 @@ interface Choix {
 function ChampsAdresse({ a, choix }: { a?: LigneAdresse; choix: Choix }) {
   return (
     <div className="space-y-3">
-      <Champ libelle="Adresse e-mail" precision={`Du domaine @${DOMAINE_AUTORISE} : aucune autre n'est admise.`}>
-        <input name="adresse" type="email" required defaultValue={a?.adresse} placeholder={`prenom.nom@${DOMAINE_AUTORISE}`} className={CLASSE_CHAMP} />
+      <Champ libelle="Adresse e-mail" precision={`Du domaine ${domainesTexte()} : aucune autre n'est admise.`}>
+        <input name="adresse" type="email" required defaultValue={a?.adresse} placeholder={`prenom.nom@${domainePrincipal()}`} className={CLASSE_CHAMP} />
       </Champ>
       <Champ libelle="À quoi elle sert (facultatif)">
         <input name="libelle" maxLength={120} defaultValue={a?.libelle ?? ""} placeholder="Boîte de la comptabilité, contact clients…" className={CLASSE_CHAMP} />

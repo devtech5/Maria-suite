@@ -11,6 +11,7 @@ import { nomPays, origineDe } from "@/modules/tiers/origine";
 import { fichesTiers, paysEntreprise } from "@/modules/tiers/requetes";
 import { FormulaireTiers } from "../formulaire-tiers";
 import { TableauFournisseurs } from "./tableau-fournisseurs";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Fournisseurs" };
 
@@ -67,13 +68,13 @@ export default async function PageFournisseurs({ searchParams }: PageProps<"/com
             <CarteIndicateur
               libelle="Volume d'achats"
               valeur={fmtCompact(volume)}
-              unite="FCFA"
+              unite={symboleDevise()}
               precision="Déduit des écritures d'achat"
             />
             <CarteIndicateur
               libelle="Solde dû"
               valeur={fmtCompact(du)}
-              unite="FCFA"
+              unite={symboleDevise()}
               ton={du > 0 ? "alerte" : "valide"}
               precision="Lignes 401 non lettrées"
             />

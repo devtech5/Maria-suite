@@ -18,6 +18,7 @@ import {
   quantiteSuggeree,
   type AlerteStock,
 } from "@/modules/stock/requetes";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Réapprovisionnement" };
 
@@ -104,7 +105,7 @@ export default async function PageReapprovisionnement() {
                       <p className="chiffres text-base font-bold">
                         {fmt(total)}{" "}
                         <span className="text-xs font-medium text-[var(--encre-faible)]">
-                          FCFA
+                          {symboleDevise()}
                         </span>
                       </p>
                     </div>

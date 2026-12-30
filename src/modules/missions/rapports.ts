@@ -8,12 +8,13 @@ import type { DefinitionRapport } from "@/lib/rapports/types";
 
 import type { NatureMission } from "./schema";
 import { LIBELLE_NATURE } from "./suivi";
+import { FUSEAU_SQL } from "@/lib/fuseau-sql";
 
 /**
  * Une mission compte le jour où elle se clôt ; pas encore close, le jour de
  * son échéance ; sans échéance, le jour de sa création.
  */
-const JOUR_MISSION = sql`(coalesce(m.cloture_le, m.echeance_le, m.created_at) at time zone 'Africa/Abidjan')::date`;
+const JOUR_MISSION = sql`(coalesce(m.cloture_le, m.echeance_le, m.created_at) at time zone ${FUSEAU_SQL})::date`;
 
 /** Réussite : terminées sur missions arrivées à leur issue, en points de base. */
 const reussite = (terminees: number, echouees: number) =>

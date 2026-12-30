@@ -26,6 +26,7 @@ import {
   supprimerPointage,
 } from "@/modules/presences/actions";
 import { LIBELLES_JOURS, NATURES_CONGE, type GestesConge, type NatureConge } from "@/modules/presences/calcul";
+import { nomApplication } from "@/lib/reglages";
 
 export interface OptionSalarie {
   id: string;
@@ -515,7 +516,7 @@ export function FormulaireAjustement({ salaries, aujourdhui }: { salaries: Optio
   return (
     <FormulaireRepliable libelle="Ajuster un solde" titre="Ajuster un solde de congés" action={ajusterSolde}>
       <p className="mb-3 text-sm text-[var(--encre-douce)]">
-        <strong>Reprise</strong> : le solde réel à une date (collaborateur embauché avant Maria Suite) ; le décompte repart de là. <strong>Majoration</strong> : jours
+        <strong>Reprise</strong> : le solde réel à une date (collaborateur embauché avant {nomApplication()}) ; le décompte repart de là. <strong>Majoration</strong> : jours
         supplémentaires (ancienneté, enfants). <strong>Correction</strong> : rectification motivée, en plus ou en moins.
       </p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">

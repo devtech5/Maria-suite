@@ -4,6 +4,7 @@ import { useActionState } from "react";
 
 import { CLASSE_SAISIE } from "@/app/connexion/formulaire";
 import { demanderReinitialisation, type EtatDemande } from "@/lib/auth/reinitialisation";
+import { domainePrincipal } from "@/lib/reglages";
 
 export function FormulaireDemande() {
   const [etat, action, enCours] = useActionState<EtatDemande, FormData>(demanderReinitialisation, {});
@@ -29,7 +30,7 @@ export function FormulaireDemande() {
           spellCheck={false}
           autoFocus
           required
-          placeholder="prenom.nom@maria-groupe.com"
+          placeholder={`prenom.nom@${domainePrincipal()}`}
           className={CLASSE_SAISIE}
         />
       </label>

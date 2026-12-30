@@ -1,4 +1,6 @@
-export const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Abidjan" });
+import { dateLocale } from "@/lib/reglages";
+
+export const JOUR = dateLocale({ day: "numeric", month: "long", year: "numeric" });
 
 /** Le mot qui accompagne le lien, envoyé par l'application ou recopié par le demandeur. Le code n'y figure jamais. */
 export function messageInvitation(m: {

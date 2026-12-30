@@ -11,12 +11,13 @@ import { detailDemande } from "@/modules/documents/signatures/donnees";
 import { messageInvitation } from "@/modules/documents/signatures/messages";
 import { appareilLisible, CODE_ESSAIS_MAX, enCours, etatSignataire, EVENEMENTS, LIBELLE_STATUT, TON_STATUT, type TypeEvenement } from "@/modules/documents/signatures/regles";
 import { membresActifs } from "@/modules/projets/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Demande de signature" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MOMENT = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" });
-const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Abidjan" });
+const MOMENT = dateLocale({ day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const JOUR = dateLocale({ day: "numeric", month: "long", year: "numeric" });
 
 /**
  * Une demande de signature. En brouillon, elle se prépare ici : signataires,

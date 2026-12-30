@@ -11,6 +11,7 @@ import { peut } from "@/lib/droits/garde";
 import { identiteEntreprise } from "@/lib/identite";
 import { moduleOuvert } from "@/lib/modules/garde";
 import { ficheProjet } from "@/modules/projets/requetes";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Fiche de besoins en matériel" };
 
@@ -90,9 +91,9 @@ export default async function FicheBesoinsMateriel({ searchParams }: { searchPar
               <tr className="text-left text-white" style={{ background: identite.couleur }}>
                 <th className={`${cellule} w-[11mm] py-[2mm] text-center`}>N°</th>
                 <th className={`${cellule} py-[2mm]`}>Désignation</th>
-                <th className={`${cellule} w-[30mm] py-[2mm] text-right`}>Prix unitaire (FCFA)</th>
+                <th className={`${cellule} w-[30mm] py-[2mm] text-right`}>Prix unitaire ({symboleDevise()})</th>
                 <th className={`${cellule} w-[20mm] py-[2mm] text-right`}>Quantité</th>
-                <th className={`${cellule} w-[34mm] py-[2mm] text-right`}>Prix total (FCFA)</th>
+                <th className={`${cellule} w-[34mm] py-[2mm] text-right`}>Prix total ({symboleDevise()})</th>
               </tr>
             </thead>
             <tbody>

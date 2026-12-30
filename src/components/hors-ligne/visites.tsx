@@ -11,6 +11,7 @@ import { newId } from "@/lib/ids";
 import { visiteVide } from "@/modules/projets/visites-regles";
 
 import { CLASSE_BOUTON_PRINCIPAL, CLASSE_BOUTON_SECONDAIRE, CLASSE_CARTE } from "./chantiers";
+import { fuseauEntreprise } from "@/lib/reglages";
 
 const FIN = {
   transmis: "Rapport transmis.",
@@ -19,7 +20,7 @@ const FIN = {
   quitte: null,
 } as const;
 
-const jourLocal = () => new Intl.DateTimeFormat("fr-CA", { timeZone: "Africa/Abidjan" }).format(new Date());
+const jourLocal = () => new Intl.DateTimeFormat("fr-CA", { timeZone: fuseauEntreprise() }).format(new Date());
 
 /** Rapports de visite sans réseau : commencer, reprendre, terminer. Le même écran de saisie qu'en ligne. */
 export function OngletVisites({ choix }: { choix: ChoixVisiteLocal }) {

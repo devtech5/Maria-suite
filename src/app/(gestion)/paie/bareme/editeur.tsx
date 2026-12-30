@@ -7,6 +7,7 @@ import { CLASSE_CHAMP } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
 import { enregistrerBareme } from "@/modules/paie/actions";
 import { BAREME_ITS_2024, calculerBulletinPaie, type BaremePaie } from "@/modules/paie/calcul";
+import { reglages } from "@/lib/reglages";
 
 const libelle = "mb-1 block text-xs font-semibold text-[var(--encre-faible)]";
 /** Saisie en pour cent (6,30), stockage en points de base (630). */
@@ -86,7 +87,7 @@ export function EditeurBareme({ initial }: { initial: BaremePaie }) {
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <section className="rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--surface-creuse)] p-3 text-sm">
-          <span>Taux du bulletin de référence MARIA GROUP (ITS 2024, CMU, taxes employeur).</span>
+          <span>Taux du bulletin de référence {reglages().nomCourt} (ITS 2024, CMU, taxes employeur).</span>
           <button type="button" onClick={reprendreIts2024} className="h-cible rounded-lg border border-[var(--filet)] bg-[var(--surface)] px-3 font-medium hover:border-marque-400">
             Reprendre le barème ivoirien 2024
           </button>

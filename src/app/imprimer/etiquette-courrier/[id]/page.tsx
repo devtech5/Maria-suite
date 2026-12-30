@@ -8,11 +8,12 @@ import { urlAbsolue } from "@/lib/liens-publics";
 import { accesCourrier } from "@/modules/courrier/acces";
 import { NATURES, natureValide } from "@/modules/courrier/regles";
 import { jetonEtiquette, pliDe } from "@/modules/courrier/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Étiquette" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DATE = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Abidjan" });
+const DATE = dateLocale({ dateStyle: "long" });
 
 /**
  * Étiquette d'un pli ou d'un colis (100 × 60 mm) : numéro du registre et QR.

@@ -1,6 +1,7 @@
 import type { Ecriture } from "@/lib/comptabilite/ecritures";
 import { ECHELLE_QUANTITE, type CodeUnite } from "@/lib/quantite";
 import { natureDepuisSaisie, type NatureTiers } from "@/modules/tiers/natures";
+import { tauxTvaDefaut } from "@/lib/reglages";
 
 /**
  * Reprise de l'existant : ce que l'entreprise apporte en arrivant sur Maria Suite.
@@ -154,7 +155,7 @@ const UNITES: Record<string, CodeUnite> = {
 /** Taux de TVA : « 18 », « 18 % », « 9 », « 0 » ; vide → 18 %, le taux normal ivoirien. */
 function lireTaux(saisie: string): number | null {
   const t = saisie.replace(/[\s%]/g, "").replace(",", ".");
-  if (t === "") return 1800;
+  if (t === "") return tauxTvaDefaut();
   const n = Number(t);
   if (!Number.isFinite(n) || n < 0 || n > 100) return null;
   return Math.round(n * 100);

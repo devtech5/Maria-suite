@@ -10,11 +10,12 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { droitsActifs } from "@/lib/droits/garde";
 import { rapportComplet, subordonnesDe } from "@/modules/taches/rapports";
 import { jourLisible, peutExaminer } from "@/modules/taches/rapports-regles";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Rapport journalier" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const HEURE = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const HEURE = dateLocale({ dateStyle: "long", timeStyle: "short" });
 
 /** Un rapport journalier : son auteur, son supérieur et qui suit les rapports le lisent ; les deux derniers le valident. */
 export default async function PageRapport({ params }: PageProps<"/taches/rapports/[id]">) {

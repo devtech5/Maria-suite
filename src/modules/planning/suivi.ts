@@ -19,11 +19,12 @@ import { jourReel } from "./departement-regles";
 import { fuseauEntreprise } from "./requetes";
 import { evenementsAgenda, suiviDirection, type EvenementAgenda, type LigneSuivi } from "./schema";
 import { auPlan, comparerSuivi, statutEffectif, type Rubrique, type StatutSuivi } from "./suivi-regles";
+import { deLaDirection } from "@/lib/reglages";
 
 const vivant = (organizationId: string) => and(eq(suiviDirection.organizationId, organizationId), isNull(suiviDirection.deletedAt));
 
 function exigerTenue(acteur: ActeurAgenda) {
-  if (!acteur.tient) throw new Error("Votre rôle ne permet pas de tenir le suivi de la Présidente.");
+  if (!acteur.tient) throw new Error(`Votre rôle ne permet pas de tenir le suivi ${deLaDirection()}.`);
 }
 
 export interface SuiviLu {

@@ -55,16 +55,16 @@ export const GUIDES_INSTALLATION: Record<PlateformeInstallation, GuideInstallati
   iphone: {
     titre: "Installer sur iPhone ou iPad",
     etapes: [
-      "Ouvrez maria-suite.cloud dans Safari.",
+      "Ouvrez l'adresse de ce site dans Safari.",
       "Touchez le bouton Partager (le carré avec une flèche vers le haut).",
       "Choisissez « Sur l'écran d'accueil », puis « Ajouter ».",
     ],
-    note: "L'icône Maria Suite apparaît sur l'écran d'accueil et s'ouvre en plein écran.",
+    note: "L'icône de l'application apparaît sur l'écran d'accueil et s'ouvre en plein écran.",
   },
   android: {
     titre: "Installer sur Android",
     etapes: [
-      "Ouvrez maria-suite.cloud dans Chrome.",
+      "Ouvrez l'adresse de ce site dans Chrome.",
       "Touchez le menu ⋮ en haut à droite.",
       "Choisissez « Installer l'application » (ou « Ajouter à l'écran d'accueil »).",
     ],
@@ -76,7 +76,7 @@ export const GUIDES_INSTALLATION: Record<PlateformeInstallation, GuideInstallati
       "Dans la barre de menus, ouvrez « Fichier ».",
       "Choisissez « Ajouter au Dock… », puis « Ajouter ».",
     ],
-    note: "Maria Suite s'ouvre alors depuis le Dock et le Launchpad, dans sa propre fenêtre.",
+    note: "L'application s'ouvre alors depuis le Dock et le Launchpad, dans sa propre fenêtre.",
   },
   "ordinateur-chromium": {
     titre: "Installer sur l'ordinateur",
@@ -85,19 +85,19 @@ export const GUIDES_INSTALLATION: Record<PlateformeInstallation, GuideInstallati
       "Sinon : menu ⋮ du navigateur, puis « Caster, enregistrer et partager » > « Installer la page en tant qu'application » (Chrome) ou « Applications » > « Installer ce site en tant qu'application » (Edge).",
       "Confirmez avec « Installer ».",
     ],
-    note: "Windows : Maria Suite rejoint le menu Démarrer. Mac : le dossier Applications. Linux : le menu des applications.",
+    note: "Windows : l'application rejoint le menu Démarrer. Mac : le dossier Applications. Linux : le menu des applications.",
   },
   firefox: {
     titre: "Installer sur l'ordinateur",
     etapes: [
       "Firefox ne sait pas installer une application web sur ordinateur.",
-      "Ouvrez maria-suite.cloud dans Chrome ou Edge (ou Safari sur Mac), puis installez depuis le menu de votre compte.",
+      "Ouvrez l'adresse de ce site dans Chrome ou Edge (ou Safari sur Mac), puis installez depuis le menu de votre compte.",
     ],
   },
   inconnue: {
-    titre: "Installer Maria Suite",
+    titre: "Installer l'application",
     etapes: [
-      "Ouvrez maria-suite.cloud dans Chrome, Edge ou Safari.",
+      "Ouvrez l'adresse de ce site dans Chrome, Edge ou Safari.",
       "Cherchez « Installer l'application » ou « Sur l'écran d'accueil » dans le menu du navigateur.",
     ],
   },

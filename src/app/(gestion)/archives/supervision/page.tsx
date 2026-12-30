@@ -11,18 +11,17 @@ import { dossiersVisibles, journalArchives, titulaires, toutesArchives } from "@
 
 import { affichee } from "../affichage";
 import { ListeArchives } from "../liste-archives";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Supervision des archives" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const MOMENT = new Intl.DateTimeFormat("fr-FR", {
+const MOMENT = dateLocale({
   day: "2-digit",
   month: "2-digit",
   hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Africa/Abidjan",
-});
+  minute: "2-digit" });
 
 const GESTE: Record<string, string> = {
   "archive.deposer": "Dépôt",

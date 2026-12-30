@@ -39,6 +39,7 @@ import {
   type TypeZone,
   type Zone,
 } from "./regles";
+import { nomApplication } from "@/lib/reglages";
 
 /** D'où vient un geste, pour la piste d'audit. */
 export interface Origine {
@@ -590,7 +591,7 @@ export async function signerPour(acces: Acces, saisie: SaisieSignature, garder: 
       .update(demandesSignature)
       .set({ statut, signeeLe: complete ? maintenant : null, version: sql`${demandesSignature.version} + 1`, ...toucher })
       .where(eq(demandesSignature.id, d.id));
-    if (complete) await evenement(tx, d, { type: "achevement", acteur: "Maria Suite" });
+    if (complete) await evenement(tx, d, { type: "achevement", acteur: nomApplication() });
     const invites = complete ? [] : await inviterDans(tx, d, apres);
     return { organizationId: d.organizationId, demandeId: d.id, reference: d.reference, nom: s.nom, demandeurUserId: d.userId, invites, complete };
   });

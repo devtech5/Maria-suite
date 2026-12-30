@@ -60,6 +60,10 @@ NINEA, DGID, IPRES, CSS, TRIMF. Chez nous, l'identifiant fiscal, les organismes
 sociaux, les taux et les déclarations viennent du pays de l'entreprise.
 En Côte d'Ivoire : NCC, DGI, CNPS, ITS, IGR, TVA 18 %.
 
+Ne jamais réécrire en dur « FCFA », « Africa/Abidjan », « Maria Suite »,
+« MARIA GROUP », « @maria-groupe.com », « la Présidente » ou 1800 : voir
+« Une installation par client ».
+
 ### Toute pièce est numérotée
 
 Ticket, facture, devis, bon de transfert, contrat : numéro séquentiel, sans
@@ -1716,3 +1720,30 @@ de `mesures.ts`. Une photo se lit au soir du dernier jour, jamais à l'instant.
 **Droit** : `bilan.consulter` seul décide, le menu ne masque pas l'entrée. Le
 gérant ne l'a pas. Le rôle fourni « Associé(e) » n'a que lui, avec la
 messagerie, les réunions et l'annuaire.
+
+## Une installation par client
+
+Le même code sert MARIA GROUP et d'autres entreprises, une installation (base,
+fichiers, domaine) par entreprise. `src/lib/reglages.ts` porte ce qui change :
+nom de l'application, nom court, domaines d'adresses, matricules, titre du
+dirigeant, pays, devise, fuseau, taux de taxe proposé. Sans réglage, tout vaut
+ce que MARIA GROUP utilise depuis l'origine.
+
+- **Un seul porteur** : `globalThis.mariaReglages`, lu en base au démarrage et
+  après chaque enregistrement (`chargerReglages`), posé dans le <head> pour le
+  navigateur. Il part à tout visiteur, même sans session : rien de confidentiel
+  n'y entre.
+- **Ne pas lire un réglage au chargement d'un module** (`const X =
+  symboleDevise()`) : il figerait la valeur par défaut. Une fonction, ou un
+  accesseur (`get libelle()`). Dates : `dateLocale(...)`. SQL : `at time zone
+  ${FUSEAU_SQL}`.
+- **Images** : `imageMarque(...)` (`src/lib/marque.ts`). Sans logo déposé, les
+  initiales de l'entreprise, jamais le logo de MARIA GROUP.
+- **Accès** : `adresseAutorisee` lit les domaines ; le propriétaire entre
+  toujours. L'adresse du propriétaire de MARIA GROUP ne vaut que chez elle.
+- **Pays** : `src/lib/pays.ts`. Les taux sont des propositions, modifiables.
+  `couverturePays` dit ce qui manque dans un pays : à tenir à jour avec le code.
+- **Devise** : figée au premier montant (`compterMontants`). Les montants
+  restent des unités ENTIÈRES : les centimes ne sont pas encore gérés.
+- **Installer un client** : `ENTREPRISE_NOM`, `ENTREPRISE_PAYS`,
+  `ENTREPRISE_DOMAINES`, `MARIA_ADMIN_EMAIL`, `MARIA_ADMIN_MOT_DE_PASSE`.

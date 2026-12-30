@@ -18,8 +18,9 @@ import {
 } from "@/modules/taches/evaluations-regles";
 import { casesVierges, GrilleVisas } from "@/components/signatures/grille-visas";
 import { CIRCUITS_DEPART, type CaseImprimee } from "@/modules/documents/visas/regles";
+import { dateLocale } from "@/lib/reglages";
 
-const JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ dateStyle: "long" });
 const date = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "—");
 const MENTIONS: Mention[] = ["excellent", "tres_bien", "bien", "passable", "insuffisant"];
 

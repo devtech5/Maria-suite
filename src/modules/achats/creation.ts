@@ -35,6 +35,7 @@ import {
   receptionsAchat,
   reglementsFournisseur,
 } from "./schema";
+import { tauxTvaDefaut } from "@/lib/reglages";
 
 async function journaliser(tx: Transaction, organizationId: string, userId: string, action: string, entiteId: string, apres: Record<string, unknown>) {
   await tx.insert(auditLogs).values({ id: newId(), organizationId, userId, action, entityType: action.split(".")[0], entityId: entiteId, after: apres });
@@ -565,7 +566,7 @@ export async function preparerReassort(organizationId: string, userId: string): 
               designation: a.designation,
               quantite: quantiteSuggeree(a),
               prixUnitaireHt: a.prixAchat,
-              tauxTva: p?.tauxArticle ?? p?.tauxFamille ?? 1800,
+              tauxTva: p?.tauxArticle ?? p?.tauxFamille ?? tauxTvaDefaut(),
               compteAchat: p?.compteArticle ?? p?.compteFamille ?? "601",
             };
           }),

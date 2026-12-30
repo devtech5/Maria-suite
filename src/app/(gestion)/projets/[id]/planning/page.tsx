@@ -22,6 +22,7 @@ import { projets } from "@/modules/projets/schema";
 import { ajouterJours, ecartJours, lundiDe } from "@/modules/taches/vues";
 
 import { OngletsChantier } from "../onglets";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Planning du projet" };
 
@@ -63,7 +64,7 @@ export default async function PagePlanning({ params, searchParams }: PageProps<"
   for (const a of planning?.affectations ?? []) if (a.membreId && !equipe.some((m) => m.id === a.membreId)) equipe.push({ id: a.membreId, nom: a.nom });
   const contexte = { lignes, liens: planning?.liens ?? [], affectations: planning?.affectations ?? [], equipe };
   const depuisDqe = dqe !== null && dqe.postes.length > 0;
-  const referenceLe = planning?.referenceLe ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeZone: "Africa/Abidjan" }).format(planning.referenceLe) : null;
+  const referenceLe = planning?.referenceLe ? dateLocale({ dateStyle: "short" }).format(planning.referenceLe) : null;
 
   return (
     <>

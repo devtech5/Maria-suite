@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { symboleDevise } from "@/lib/reglages";
 
 /**
  * Graphiques du tableau de bord et des validations, dessinés en SVG.
@@ -99,7 +100,7 @@ const MARGE = { haut: 12, droite: 12, bas: 28, gauche: 52 };
  * Courbes sur un même axe, la première série remplie en aire légère.
  * Au survol, un repère vertical et une infobulle donnent toutes les valeurs du mois.
  */
-export function Courbes({ titre, etiquettes, series, unite = "FCFA" }: { titre: string; etiquettes: string[]; series: Serie[]; unite?: string }) {
+export function Courbes({ titre, etiquettes, series, unite = symboleDevise() }: { titre: string; etiquettes: string[]; series: Serie[]; unite?: string }) {
   const [survol, setSurvol] = useState<number | null>(null);
   const max = Math.max(0, ...series.flatMap((s) => s.valeurs));
   const ticks = graduations(max);
@@ -203,7 +204,7 @@ export function Barres({
   titre,
   etiquettes,
   valeurs,
-  unite = "FCFA",
+  unite = symboleDevise(),
   couleur = "var(--color-nuit)",
   hauteur: hauteurTotale = 150,
 }: {
@@ -267,7 +268,7 @@ export function Barres({
 export function Anneau({
   titre,
   parts,
-  unite = "FCFA",
+  unite = symboleDevise(),
   couleurs,
 }: {
   titre: string;

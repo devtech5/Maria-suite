@@ -11,6 +11,7 @@ import { correspond, dansPeriode, lireFiltresListe } from "@/lib/recherche";
 import { creerSoumission } from "@/modules/marches/actions";
 import { STATUTS_SOUMISSION, TYPES_MARCHE, joursRestants, type StatutSoumission } from "@/modules/marches/calcul";
 import { listerSoumissions } from "@/modules/marches/creation";
+import { dateLocale, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Appels d'offres" };
 
@@ -23,7 +24,7 @@ const TON: Record<StatutSoumission, TonPastille> = {
   abandonnee: "neutre",
 };
 
-const HEURE = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const HEURE = dateLocale({ dateStyle: "short", timeStyle: "short" });
 
 /**
  * Appels d'offres auxquels l'entreprise répond : de la veille au résultat,
@@ -79,10 +80,10 @@ export default async function PageAppelsOffres({ searchParams }: PageProps<"/mar
                 <Champ libelle="Lots">
                   <input name="lots" placeholder="Lot 2 — ordinateurs portables" className={CLASSE_CHAMP} />
                 </Champ>
-                <Champ libelle="Budget estimé (FCFA)">
+                <Champ libelle={`Budget estimé (${symboleDevise()})`}>
                   <input name="budgetEstime" inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
                 </Champ>
-                <Champ libelle="Caution de soumission (FCFA)">
+                <Champ libelle={`Caution de soumission (${symboleDevise()})`}>
                   <input name="caution" inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
                 </Champ>
                 <Champ libelle="Remarques">
@@ -105,7 +106,7 @@ export default async function PageAppelsOffres({ searchParams }: PageProps<"/mar
             <CarteIndicateur libelle="En préparation" valeur={fmtEntier(enCours.length)} ton={enCours.some((s) => s.enDanger) ? "danger" : undefined} precision={`${enCours.filter((s) => s.enDanger).length} en danger`} />
             <CarteIndicateur libelle="Déposées" valeur={fmtEntier(deposees.length)} precision="En attente du résultat" />
             <CarteIndicateur libelle="Taux de succès" valeur={tauxSucces === null ? "—" : `${tauxSucces} %`} precision={`${gagnees.length} gagnée${gagnees.length > 1 ? "s" : ""} sur ${tranchees.length}`} />
-            <CarteIndicateur libelle="Montant gagné" valeur={fmtCompact(gagnees.reduce((s, x) => s + (x.montantPropose ?? 0), 0))} unite="FCFA" precision="Offres retenues" />
+            <CarteIndicateur libelle="Montant gagné" valeur={fmtCompact(gagnees.reduce((s, x) => s + (x.montantPropose ?? 0), 0))} unite={symboleDevise()} precision="Offres retenues" />
           </section>
           <Recherche
             chemin="/marches"

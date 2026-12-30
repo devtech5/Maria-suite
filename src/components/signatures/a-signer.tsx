@@ -3,8 +3,9 @@ import Link from "next/link";
 import type { ASigner } from "@/modules/documents/signatures/donnees";
 import type { FicheASigner } from "@/modules/documents/visas/attente";
 import { TYPES_FICHE } from "@/modules/documents/visas/regles";
+import { dateLocale } from "@/lib/reglages";
 
-const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ day: "numeric", month: "long" });
 
 /** Les documents en attente de ma signature, le plus urgent en tête. */
 export function ASignerParMoi({ documents }: { documents: ASigner[] }) {

@@ -42,6 +42,7 @@ import { bonsCaisse, comptesTresorerie } from "./schema";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
 import { resoudreTeleversements } from "@/lib/televersements";
 import { notifierDetenteurs } from "@/modules/communication/notifications";
+import { symboleDevise } from "@/lib/reglages";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -249,7 +250,7 @@ export async function demanderBon(donnees: FormData): Promise<Resultat> {
       {
         categorie: "bon",
         titre: `Bon de caisse ${numero} à approuver`,
-        corps: `${beneficiaire} — ${fr(saisie.bon.montant)} FCFA : ${saisie.bon.motif}`,
+        corps: `${beneficiaire} — ${fr(saisie.bon.montant)} ${symboleDevise()} : ${saisie.bon.motif}`,
         lien: "/tresorerie/caisse",
       },
       userId,
@@ -339,7 +340,7 @@ export async function modifierBon(donnees: FormData): Promise<Resultat> {
         {
           categorie: "bon",
           titre: `Bon de caisse ${m.numero} modifié, à approuver`,
-          corps: `${m.beneficiaire} — ${fr(m.montant)} FCFA : ${saisie.bon.motif}`,
+          corps: `${m.beneficiaire} — ${fr(m.montant)} ${symboleDevise()} : ${saisie.bon.motif}`,
           lien: "/tresorerie/caisse",
         },
         userId,

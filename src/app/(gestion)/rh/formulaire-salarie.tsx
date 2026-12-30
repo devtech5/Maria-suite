@@ -21,6 +21,7 @@ import {
   sexeDeCivilite,
   termeApresDuree,
 } from "@/modules/personnes/calcul";
+import { domainePrincipal, domainesTexte, motifAdressePro, symboleDevise } from "@/lib/reglages";
 
 const CONTRATS = [
   {
@@ -557,14 +558,14 @@ export function FormulaireSalarie({
               <Champ libelle="Contact professionnel" precision="Le numéro utilisé pour l'entreprise ; visible de toute l'équipe.">
                 <input name="telephoneProfessionnel" type="tel" maxLength={30} placeholder="+225 05 00 00 00 00" className={`${CLASSE_CHAMP} chiffres`} />
               </Champ>
-              <Champ libelle="Adresse e-mail professionnelle" precision="Se termine par @maria-groupe.com ; visible de toute l'équipe dans l'annuaire.">
+              <Champ libelle="Adresse e-mail professionnelle" precision={`Se termine par ${domainesTexte()} ; visible de toute l'équipe dans l'annuaire.`}>
                 <input
                   name="emailProfessionnel"
                   type="email"
                   maxLength={120}
-                  pattern="[^@\s]+@[Mm][Aa][Rr][Ii][Aa]-[Gg][Rr][Oo][Uu][Pp][Ee]\.[Cc][Oo][Mm]"
-                  title="Une adresse se terminant par @maria-groupe.com"
-                  placeholder="prenom.nom@maria-groupe.com"
+                  pattern={motifAdressePro()}
+                  title={`Une adresse se terminant par ${domainesTexte()}`}
+                  placeholder={`prenom.nom@${domainePrincipal()}`}
                   className={CLASSE_CHAMP}
                 />
               </Champ>
@@ -575,7 +576,7 @@ export function FormulaireSalarie({
             </Section>
 
             <Section titre="Rémunération">
-              <Champ libelle="Salaire de base mensuel (FCFA)" precision="Facultatif. Brut mensuel, en francs entiers ; à compléter avant la première paie.">
+              <Champ libelle={`Salaire de base mensuel (${symboleDevise()})`} precision="Facultatif. Brut mensuel, en francs entiers ; à compléter avant la première paie.">
                 <input name="salaireBase" inputMode="numeric" placeholder="0" className={`${CLASSE_CHAMP} chiffres`} />
               </Champ>
               <ChampsPaiement />

@@ -11,6 +11,7 @@ import { resteDu } from "@/modules/facturation/calcul";
 import { detailsPieces, listerPieces, optionsPiece } from "@/modules/facturation/requetes";
 
 import { PiecesCommerciales } from "./pieces";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Devis et factures" };
 
@@ -82,13 +83,13 @@ export default async function PageFactures({ searchParams }: PageProps<"/commerc
         <CarteIndicateur
           libelle="À encaisser"
           valeur={fmtCompact(aEncaisser)}
-          unite="FCFA"
+          unite={symboleDevise()}
           precision={`${factures.length} facture${factures.length > 1 ? "s" : ""} émise${factures.length > 1 ? "s" : ""}`}
         />
         <CarteIndicateur
           libelle="En retard"
           valeur={fmtCompact(montantRetard)}
-          unite="FCFA"
+          unite={symboleDevise()}
           ton={enRetard.length > 0 ? "danger" : "valide"}
           precision={`${enRetard.length} à relancer`}
         />

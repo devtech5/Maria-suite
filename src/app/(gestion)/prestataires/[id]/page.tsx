@@ -15,6 +15,7 @@ import { LIBELLE_NATURE_TIERS } from "@/modules/tiers/natures";
 import { nomPays, origineDe } from "@/modules/tiers/origine";
 import { paysEntreprise } from "@/modules/tiers/requetes";
 import { comptesDisponibles } from "@/modules/tresorerie/actions";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Prestataire" };
 
@@ -63,7 +64,7 @@ export default async function PagePrestataire({ params }: { params: Promise<{ id
         <CarteIndicateur libelle="Prestations réalisées" valeur={fmtEntier(p.realisees)} precision={`${liste.length} confiée${liste.length > 1 ? "s" : ""}`} />
         <CarteIndicateur libelle="En cours" valeur={fmtEntier(enCours)} precision="Demandées ou confirmées" />
         <CarteIndicateur libelle="À payer" valeur={fmtEntier(aPayer)} ton={aPayer > 0 ? "alerte" : "valide"} precision="Réalisées, non réglées" />
-        <CarteIndicateur libelle="Total payé" valeur={fmtCompact(p.totalPaye)} unite="FCFA" precision="Depuis l'origine" />
+        <CarteIndicateur libelle="Total payé" valeur={fmtCompact(p.totalPaye)} unite={symboleDevise()} precision="Depuis l'origine" />
       </section>
 
       <section className="mb-8">

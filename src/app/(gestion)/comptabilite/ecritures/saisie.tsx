@@ -11,6 +11,7 @@ import {
 } from "@/lib/comptabilite/ecritures";
 import { fmt } from "@/lib/format";
 import { saisirEcriture, type EtatSaisie } from "@/modules/comptabilite/actions";
+import { nomApplication, symboleDevise } from "@/lib/reglages";
 
 /** Comptes de charge et de produit les plus utilisés au quotidien. */
 const COMPTES_COURANTS = [
@@ -216,7 +217,7 @@ export function SaisieEcriture() {
               placeholder="0"
               className="chiffres h-cible w-full rounded-lg border border-[var(--filet)] bg-[var(--fond)] px-3 text-right text-sm outline-none focus:border-marque-500"
             />
-            <span className="shrink-0 text-sm text-[var(--encre-faible)]">FCFA</span>
+            <span className="shrink-0 text-sm text-[var(--encre-faible)]">{symboleDevise()}</span>
           </div>
           {/* Le franc CFA n'a pas de centime : la saisie est arrondie à l'entier. */}
         </label>
@@ -269,7 +270,7 @@ export function SaisieEcriture() {
       <aside className="h-fit rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-4">
         <h2 className="text-base font-semibold">Écriture générée</h2>
         <p className="mt-0.5 text-xs text-[var(--encre-faible)]">
-          Vous saisissez un compte, Maria Suite écrit les deux lignes.
+          Vous saisissez un compte, {nomApplication()} écrit les deux lignes.
         </p>
 
         <table className="mt-3 w-full text-sm">

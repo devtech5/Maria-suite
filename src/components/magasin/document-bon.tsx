@@ -7,6 +7,7 @@ import { formaterQuantite } from "@/lib/quantite";
 import type { CaseImprimee } from "@/modules/documents/visas/regles";
 import { LIBELLE_ETAT, LIBELLE_SENS, LIBELLE_STATUT, NATURES, naturesDe, type Sens } from "@/modules/magasin/regles";
 import type { BonVu } from "@/modules/magasin/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 const CELLULE = "border border-black/40 px-[2mm] py-[1.4mm] align-top";
 const POINTILLES = "……………………………………………";
@@ -87,7 +88,7 @@ export function DocumentBon({ identite, sens, bon: b, site, autreSite, cases }: 
       {b && (
         <p className="mt-[4mm] border border-black/40 px-[2mm] py-[2mm] text-[9pt]">
           <span className="font-bold">{LIBELLE_STATUT[b.statut]}</span>
-          {b.decideLe && ` par ${b.decidePar ?? "un compte supprimé"} le ${new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Abidjan" }).format(b.decideLe)}`}
+          {b.decideLe && ` par ${b.decidePar ?? "un compte supprimé"} le ${dateLocale({ dateStyle: "short", timeStyle: "short" }).format(b.decideLe)}`}
           {b.decisionNote && ` : ${b.decisionNote}`}
         </p>
       )}

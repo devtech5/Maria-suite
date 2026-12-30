@@ -10,7 +10,7 @@ import { modulesOuverts } from "@/lib/modules/garde";
 import { groupesVisibles } from "@/lib/navigation";
 import { newId } from "@/lib/ids";
 
-import { CHAPITRES } from "./chapitres";
+import { chapitres } from "./chapitres";
 import { chapitresPour, type Chapitre, type Correction } from "./regles";
 import { guideLectures, guideQuiz } from "./schema";
 
@@ -23,7 +23,7 @@ import { guideLectures, guideQuiz } from "./schema";
 export async function chapitresDeLaSession(): Promise<Chapitre[]> {
   const masquees = (await session())?.entreesMasquees ?? [];
   const entrees = groupesVisibles(await droitsActifs(), modulesOuverts(), masquees).flatMap((g) => g.modules.map((m) => m.href));
-  return chapitresPour(CHAPITRES, entrees);
+  return chapitresPour(chapitres(), entrees);
 }
 
 export async function chapitresLus(organizationId: string, userId: string): Promise<Set<string>> {

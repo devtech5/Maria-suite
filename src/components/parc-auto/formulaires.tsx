@@ -9,6 +9,7 @@ import { CLASSE_CHAMP, Champ } from "@/components/ui/primitives";
 import { creerVehicule, enregistrerPlein, modifierVehicule, retirerPlein } from "@/modules/parc-auto/actions";
 import { ENERGIES, USAGES } from "@/modules/parc-auto/calcul";
 import { Fenetre } from "@/components/ui/fenetre";
+import { symboleDevise } from "@/lib/reglages";
 
 export interface OptionConducteur {
   id: string;
@@ -155,7 +156,7 @@ export function FormulaireNouveauVehicule({ conducteurs }: { conducteurs: Option
             <Champ libelle="Date d'acquisition">
               <input name="dateAcquisition" type="date" className={`${CLASSE_CHAMP} chiffres`} />
             </Champ>
-            <Champ libelle="Valeur d'acquisition (FCFA)">
+            <Champ libelle={`Valeur d'acquisition (${symboleDevise()})`}>
               <input name="valeurAcquisition" inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
             </Champ>
             <Champ libelle="Site">
@@ -277,7 +278,7 @@ export function FormulairePlein({ vehicules, conducteurs, fixe = false }: { vehi
             <Champ libelle="Volume (litres)">
               <input name="volume" required inputMode="decimal" placeholder="42,5" className={`${CLASSE_CHAMP} chiffres`} />
             </Champ>
-            <Champ libelle="Montant payé (FCFA)">
+            <Champ libelle={`Montant payé (${symboleDevise()})`}>
               <input name="montant" required inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
             </Champ>
             <Champ libelle="Kilométrage au compteur" precision={vehicule?.kilometrage != null ? `Dernier relevé : ${vehicule.kilometrage.toLocaleString("fr-FR")} km` : undefined}>

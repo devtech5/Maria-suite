@@ -5,10 +5,11 @@ import { LigneATraiter } from "@/components/besoins/gestes-ligne";
 import { EnTetePage, EtatVide } from "@/components/ui/primitives";
 import { accesBesoins } from "@/modules/besoins/acces";
 import { departementsPossibles, fileDe } from "@/modules/besoins/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Besoins à traiter" };
 
-const JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ dateStyle: "medium" });
 
 /** La file de mon département : ce qui attend une réponse, puis ce qui reste à remettre. */
 export default async function PageATraiter() {

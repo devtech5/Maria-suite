@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { EmblemeMaria, SignatureMaria } from "@/components/coque/signature";
 import { EcranSignature } from "@/components/signatures/ecran-signature";
 import { seuilSignature } from "@/modules/documents/signatures/donnees";
+import { nomApplication } from "@/lib/reglages";
 
 // `no-referrer` : l'adresse EST la clé ; elle ne part vers aucun autre site.
 export const metadata: Metadata = { title: "Signer un document", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -20,7 +21,7 @@ export default async function PageSigner({ params }: { params: Promise<{ jeton: 
     <main className="flex min-h-dvh flex-col bg-[var(--fond)] px-4 pt-5">
       <header className="mx-auto mb-5 flex w-full max-w-3xl items-center gap-3">
         <EmblemeMaria className="size-10" />
-        <p className="text-sm font-semibold">{seuil?.entreprise ?? "Maria Suite"}</p>
+        <p className="text-sm font-semibold">{seuil?.entreprise ?? nomApplication()}</p>
       </header>
       <div className="flex-1">
         {seuil ? (

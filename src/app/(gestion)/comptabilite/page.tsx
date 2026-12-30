@@ -21,6 +21,7 @@ import {
   exercicesEcrits,
   soldesParCompte,
 } from "@/modules/comptabilite/requetes";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Comptabilité" };
 
@@ -92,21 +93,21 @@ export default async function PageComptabilite() {
         <CarteIndicateur
           libelle="Trésorerie"
           valeur={fmtCompact(position.tresorerie)}
-          unite="FCFA"
+          unite={symboleDevise()}
           ton="valide"
           precision="Banque, caisse et mobile money"
         />
         <CarteIndicateur
           libelle="Créances clients"
           valeur={fmtCompact(position.creancesClients)}
-          unite="FCFA"
+          unite={symboleDevise()}
           precision="Compte 41"
           href="/commercial"
         />
         <CarteIndicateur
           libelle="Dettes fournisseurs"
           valeur={fmtCompact(position.dettesFournisseurs)}
-          unite="FCFA"
+          unite={symboleDevise()}
           ton="alerte"
           precision="Compte 40"
           href="/commercial/fournisseurs"
@@ -114,7 +115,7 @@ export default async function PageComptabilite() {
         <CarteIndicateur
           libelle="Résultat net"
           valeur={fmtCompact(resultatNet)}
-          unite="FCFA"
+          unite={symboleDevise()}
           ton={resultatNet >= 0 ? "valide" : "danger"}
           precision={resultatNet >= 0 ? "Bénéfice" : "Perte"}
           href="/comptabilite/etats"
@@ -210,7 +211,7 @@ export default async function PageComptabilite() {
             </div>
 
             <p className="chiffres mt-3 text-xs text-[var(--encre-faible)]">
-              Solde ouvert {fmt(lettrage.soldeOuvert)} FCFA
+              Solde ouvert {fmt(lettrage.soldeOuvert)} {symboleDevise()}
             </p>
 
             <p className="mt-3 rounded-lg bg-[var(--surface-creuse)] px-3 py-2.5 text-sm text-[var(--encre-douce)]">
@@ -249,7 +250,7 @@ export default async function PageComptabilite() {
             <p className="mt-3 text-sm text-[var(--encre-douce)]">
               {ecartBalance === 0
                 ? "Chaque écriture pèse autant au débit qu'au crédit. C'est le contrôle qui précède tous les autres : une balance qui ne tombe pas juste rend faux tout ce qui en découle."
-                : `Écart de ${fmt(Math.abs(ecartBalance))} FCFA. Une écriture a été posée hors du moteur, ou une ligne a été modifiée en base.`}
+                : `Écart de ${fmt(Math.abs(ecartBalance))} ${symboleDevise()}. Une écriture a été posée hors du moteur, ou une ligne a été modifiée en base.`}
             </p>
           </div>
         </section>

@@ -18,6 +18,7 @@ import {
 } from "@/modules/pv/regles";
 
 import { TraceSignature } from "./signature";
+import { dateLocale } from "@/lib/reglages";
 
 export interface ContenuPv {
   numero: string | null;
@@ -49,7 +50,7 @@ const TITRE = "mb-[1.5mm] border-b border-[#c9a96e] pb-[0.5mm] text-[9.5pt] font
 const TH = "border-b border-[#d8dee6] py-[1mm] pr-[2mm] font-semibold";
 const TD = "border-b border-[#eef1f5] py-[1mm] pr-[2mm] align-top";
 
-const MOMENT = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const MOMENT = dateLocale({ dateStyle: "long", timeStyle: "short" });
 
 /**
  * Le procès-verbal sur le papier à en-tête, tel qu'il s'imprime : référence,

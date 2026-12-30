@@ -13,11 +13,12 @@ import { changerStatutSoumission, modifierSoumission } from "@/modules/marches/a
 import { STATUTS_SOUMISSION, SUITES_SOUMISSION, TYPES_MARCHE, joursRestants } from "@/modules/marches/calcul";
 import { soumissionDe } from "@/modules/marches/creation";
 import { suitesDe } from "@/modules/marches/suites";
+import { dateLocale, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Appel d'offres" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const HEURE = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const HEURE = dateLocale({ dateStyle: "full", timeStyle: "short" });
 
 /** Valeur d'un champ datetime-local, en heure d'Abidjan (UTC). */
 function versChamp(d: Date | null): string {
@@ -83,8 +84,8 @@ export default async function PageSoumission({ params }: { params: Promise<{ id:
           precision={s.dateLimite ? HEURE.format(s.dateLimite) : "Non renseignée"}
         />
         <CarteIndicateur libelle="Dossier" valeur={`${s.pieces - s.manquantes} / ${s.pieces}`} ton={s.manquantes > 0 ? "alerte" : "valide"} precision={s.manquantes > 0 ? `${s.manquantes} pièce(s) à réunir` : "Toutes les pièces sont là"} />
-        <CarteIndicateur libelle="Offre" valeur={s.montantPropose !== null ? fmtCompact(s.montantPropose) : "—"} unite="FCFA" precision={s.budgetEstime ? `Budget estimé ${fmt(s.budgetEstime)} F` : "Budget inconnu"} />
-        <CarteIndicateur libelle="Caution" valeur={s.caution ? fmtCompact(s.caution) : "—"} unite="FCFA" precision={s.caution ? (s.cautionRestituee ? "Restituée" : "Immobilisée") : "Aucune"} />
+        <CarteIndicateur libelle="Offre" valeur={s.montantPropose !== null ? fmtCompact(s.montantPropose) : "—"} unite={symboleDevise()} precision={s.budgetEstime ? `Budget estimé ${fmt(s.budgetEstime)} F` : "Budget inconnu"} />
+        <CarteIndicateur libelle="Caution" valeur={s.caution ? fmtCompact(s.caution) : "—"} unite={symboleDevise()} precision={s.caution ? (s.cautionRestituee ? "Restituée" : "Immobilisée") : "Aucune"} />
       </section>
 
       {s.statut === "gagnee" && (
@@ -105,13 +106,13 @@ export default async function PageSoumission({ params }: { params: Promise<{ id:
         <section>
           <FormulaireRepliable libelle="Modifier l'offre et les dates" titre="Offre et caution" action={modifierSoumission.bind(null, s.id)}>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <Champ libelle="Montant de l'offre HT (FCFA)">
+              <Champ libelle={`Montant de l'offre HT (${symboleDevise()})`}>
                 <input name="montantPropose" inputMode="numeric" defaultValue={s.montantPropose ?? ""} className={`${CLASSE_CHAMP} chiffres`} />
               </Champ>
               <Champ libelle="Date limite de dépôt">
                 <input name="dateLimite" type="datetime-local" defaultValue={versChamp(s.dateLimite)} className={`${CLASSE_CHAMP} chiffres`} />
               </Champ>
-              <Champ libelle="Caution (FCFA)">
+              <Champ libelle={`Caution (${symboleDevise()})`}>
                 <input name="caution" inputMode="numeric" defaultValue={s.caution ?? ""} className={`${CLASSE_CHAMP} chiffres`} />
               </Champ>
               <Champ libelle="Lots">

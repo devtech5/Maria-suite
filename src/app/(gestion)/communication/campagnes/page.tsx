@@ -8,10 +8,11 @@ import { peut } from "@/lib/droits/garde";
 import { fmtEntier } from "@/lib/format";
 import { lireFiltresListe } from "@/lib/recherche";
 import { listerCampagnes } from "@/modules/communication/campagnes";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Messages groupés" };
 
-const HEURE = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const HEURE = dateLocale({ dateStyle: "medium", timeStyle: "short" });
 const CANAL: Record<string, string> = { email: "E-mail", whatsapp: "WhatsApp", application: "Application" };
 
 /**

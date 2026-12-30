@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { fmt, fmtCompact } from "@/lib/format";
 import { libelleMois } from "@/modules/tresorerie/charges";
+import { symboleDevise } from "@/lib/reglages";
 
 const COURT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 
@@ -30,7 +31,7 @@ export function GraphiqueMois({
     <figure className="rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-4">
       <figcaption className="mb-3 flex items-baseline justify-between gap-3">
         <span className="text-sm font-semibold">Charges des douze derniers mois</span>
-        <span className="text-xs text-[var(--encre-faible)]">FCFA · cliquez un mois pour l&apos;ouvrir</span>
+        <span className="text-xs text-[var(--encre-faible)]">{symboleDevise()} · cliquez un mois pour l&apos;ouvrir</span>
       </figcaption>
       <div className="flex h-40 items-end gap-[2px] border-b border-[var(--filet)] sm:gap-1">
         {mois.map((m) => {
@@ -43,7 +44,7 @@ export function GraphiqueMois({
               key={m}
               href={lien(m)}
               scroll={false}
-              aria-label={`${libelleMois(m)} : ${fmt(valeur)} FCFA`}
+              aria-label={`${libelleMois(m)} : ${fmt(valeur)} ${symboleDevise()}`}
               aria-current={actif ? "true" : undefined}
               className="group relative flex h-full flex-1 items-end justify-center rounded-t outline-none focus-visible:ring-2 focus-visible:ring-marque-500"
             >

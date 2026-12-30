@@ -15,6 +15,7 @@ import { GrilleVisas, ZoneVisa } from "@/components/signatures/grille-visas";
 import { attenduSur, visasDeFiche } from "@/modules/documents/visas/ecran";
 import { ficheOrdreVirement } from "@/modules/documents/visas/fiches";
 import { titulairesVisas } from "@/modules/documents/visas/postes";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Ordre de virement" };
 
@@ -88,7 +89,7 @@ export default async function ImpressionOrdreVirement({ params }: { params: Prom
             </tr>
             <tr>
               <td>Montant en chiffres</td>
-              <td className="font-mono text-base font-bold">{fmt(ordre.montant)} FCFA</td>
+              <td className="font-mono text-base font-bold">{fmt(ordre.montant)} {symboleDevise()}</td>
             </tr>
             <tr>
               <td>Montant en lettres</td>

@@ -1,3 +1,5 @@
+import { fuseauEntreprise } from "@/lib/reglages";
+
 /**
  * Présences et congés : les règles, sans base ni React.
  *
@@ -7,12 +9,12 @@
  */
 
 /** Jour ISO `AAAA-MM-JJ` dans le fuseau de l'entreprise (Abidjan par défaut). */
-export function jourLocal(instant: Date, fuseau = "Africa/Abidjan"): string {
+export function jourLocal(instant: Date, fuseau = fuseauEntreprise()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: fuseau, year: "numeric", month: "2-digit", day: "2-digit" }).format(instant);
 }
 
 /** Heure `HH:MM` dans le fuseau de l'entreprise. */
-export function heureLocale(instant: Date, fuseau = "Africa/Abidjan"): string {
+export function heureLocale(instant: Date, fuseau = fuseauEntreprise()): string {
   return new Intl.DateTimeFormat("fr-FR", { timeZone: fuseau, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(instant);
 }
 
@@ -27,7 +29,7 @@ function decalageMs(instant: Date, fuseau: string): number {
 }
 
 /** L'instant qui correspond à `jour` à `heure`, heure locale du fuseau. */
-export function instantLocal(jour: string, heure: string, fuseau = "Africa/Abidjan"): Date {
+export function instantLocal(jour: string, heure: string, fuseau = fuseauEntreprise()): Date {
   const naif = Date.parse(`${jour}T${heure}:00Z`);
   return new Date(naif - decalageMs(new Date(naif), fuseau));
 }

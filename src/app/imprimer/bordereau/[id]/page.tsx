@@ -16,11 +16,12 @@ import { BarreVisas } from "@/components/signatures/barre-visas";
 import { GrilleVisas } from "@/components/signatures/grille-visas";
 import { visasDeFiche } from "@/modules/documents/visas/ecran";
 import { ficheBordereau } from "@/modules/documents/visas/fiches";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Bordereau de transmission" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ dateStyle: "long" });
 
 /**
  * Le bordereau de transmission sur papier à en-tête : les pièces, la

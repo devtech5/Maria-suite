@@ -10,11 +10,12 @@ import { LIBELLE_STATUT, MOTIF_MAX, URGENCES } from "@/modules/besoins/regles";
 import type { DepartementChoix, LigneVue } from "@/modules/besoins/requetes";
 
 import { TON_STATUT } from "./liste-besoins";
+import { dateLocale } from "@/lib/reglages";
 
 const BOUTON = "h-9 rounded-lg px-3 text-sm font-semibold disabled:opacity-50";
 const SECONDAIRE = `${BOUTON} border border-[var(--filet)] hover:bg-[var(--surface-creuse)]`;
 const PRINCIPAL = `${BOUTON} bg-marque-600 text-white hover:bg-marque-700`;
-const QUAND = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const QUAND = dateLocale({ dateStyle: "medium", timeStyle: "short" });
 
 function Contenu({ ligne: l, departement }: { ligne: LigneVue; departement?: boolean }) {
   return (

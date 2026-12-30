@@ -9,6 +9,7 @@ import { prochainNumero, type Transaction } from "@/lib/sequences";
 
 import { bilanDe, noteFinale, type Bilan, type TacheEvaluee } from "./evaluations-regles";
 import { evaluationsCollaborateurs } from "./schema";
+import { fuseauEntreprise } from "@/lib/reglages";
 
 /**
  * Évaluation des collaborateurs sur leurs tâches, côté base. Toute fonction
@@ -27,7 +28,7 @@ type Base = Transaction | typeof db;
 
 async function fuseauDe(organizationId: string, ex: Base = db): Promise<string> {
   const [o] = await ex.select({ fuseau: organizations.timezone }).from(organizations).where(eq(organizations.id, organizationId));
-  return o?.fuseau || "Africa/Abidjan";
+  return o?.fuseau || fuseauEntreprise();
 }
 
 /** Les tâches fixées de la période, par collaborateur. `employeeId` : celui-là seulement. */

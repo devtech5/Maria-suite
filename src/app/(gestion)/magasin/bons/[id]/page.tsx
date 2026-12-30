@@ -11,11 +11,12 @@ import { formaterQuantite } from "@/lib/quantite";
 import { accesMagasin } from "@/modules/magasin/acces";
 import { LIBELLE_ETAT, LIBELLE_SENS, LIBELLE_STATUT, NATURES, peutAnnuler, peutDecider } from "@/modules/magasin/regles";
 import { bonPour, materielDehors, nomComplet, stockDe, suitesDe } from "@/modules/magasin/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Bon de magasin" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const QUAND = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const QUAND = dateLocale({ dateStyle: "long", timeStyle: "short" });
 
 export default async function PageBon({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

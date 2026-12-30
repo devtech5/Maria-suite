@@ -18,6 +18,7 @@
 
 import { definitionDroit, type Droit } from "@/lib/droits/catalogue";
 import { cheminMasque } from "@/lib/navigation";
+import { deLaDirection } from "@/lib/reglages";
 
 export interface DefinitionBloc {
   /** L'écran d'où viennent les chiffres : masqué au compte, le bloc l'est aussi. */
@@ -250,7 +251,7 @@ const RACCOURCIS = {
   equipement: { href: "/parc-informatique", libelle: "Équipements", droit: "parc_informatique.consulter" },
   licence: { href: "/parc-informatique/licences", libelle: "Licences", droit: "parc_informatique.consulter" },
   utilisateur: { href: "/membres", libelle: "Utilisateurs", droit: "organisation.membre.gerer" },
-  agenda: { href: "/planning/agenda", libelle: "Agenda de la Présidente", droit: "planning.direction.gerer" },
+  agenda: { href: "/planning/agenda", get libelle() { return `Agenda ${deLaDirection()}`; }, droit: "planning.direction.gerer" },
   message: { href: "/communication", libelle: "Messages groupés", droit: "communication.campagne.gerer" },
   rapports: { href: "/rapports", libelle: "Rapports", droit: "rapports.consulter" },
   bilan: { href: "/bilan", libelle: "Bilan", droit: "bilan.consulter" },

@@ -5,8 +5,9 @@ import { NATURES_CONGE, STATUTS_CONGE, formatJours, type NatureConge } from "@/m
 import type { CongeAImprimer } from "@/modules/presences/requetes";
 import { casesVierges, GrilleVisas } from "@/components/signatures/grille-visas";
 import { CIRCUITS_DEPART, type CaseImprimee } from "@/modules/documents/visas/regles";
+import { dateLocale } from "@/lib/reglages";
 
-const JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ dateStyle: "long" });
 const date = (iso: string) => iso.split("-").reverse().join("/");
 
 /** Solde de congés payés au jour de l'impression, s'il est connu. */

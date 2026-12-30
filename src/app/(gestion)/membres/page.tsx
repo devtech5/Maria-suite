@@ -16,6 +16,7 @@ import { fmtDateIso, fmtEntier } from "@/lib/format";
 import { correspond, lireFiltresListe } from "@/lib/recherche";
 import { FormulaireMembre } from "./formulaire-membre";
 import { ListeMembres, type LigneMembre } from "./liste-membres";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Utilisateurs" };
 
@@ -46,7 +47,7 @@ export default async function PageMembres({ searchParams }: PageProps<"/membres"
   // On n'attribue qu'un rôle dont on détient tous les droits : la liste ne
   // propose pas les autres, l'action les refuse de toute façon.
   const roles = proposables.filter((r) => droitsHorsPortee(detenus, droitsDuRole.get(r.id) ?? []).length === 0);
-  const horodatage = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Abidjan" });
+  const horodatage = dateLocale({ dateStyle: "short", timeStyle: "short" });
 
   const actifs = membres.filter((membre) => membre.statut === "actif").length;
 

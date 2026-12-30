@@ -26,6 +26,7 @@ import {
   type SuiviLectures,
 } from "./regles";
 import { reglementAcceptations, reglementVersions, type ReglementVersion } from "./schema";
+import { fuseauEntreprise, nomApplication } from "@/lib/reglages";
 
 /**
  * Règlement intérieur, côté base. Toute fonction prend l'entreprise en
@@ -36,7 +37,7 @@ import { reglementAcceptations, reglementVersions, type ReglementVersion } from 
 /** Le jour d'aujourd'hui dans le fuseau de l'entreprise. */
 export async function aujourdhuiPour(organizationId: string, maintenant = new Date()): Promise<string> {
   const [ligne] = await db.select({ fuseau: organizations.timezone }).from(organizations).where(eq(organizations.id, organizationId));
-  return jourLocal(maintenant, ligne?.fuseau || "Africa/Abidjan");
+  return jourLocal(maintenant, ligne?.fuseau || fuseauEntreprise());
 }
 
 export type ResumeVersion = Pick<
@@ -233,7 +234,7 @@ export async function publierPour(
       categorie: "reglement",
       titre: `${publiee.titre} : version ${publiee.numero} publiée`,
       corps: immediate
-        ? "En vigueur dès aujourd'hui. Lisez-la et acceptez-la pour continuer à utiliser Maria Suite."
+        ? `En vigueur dès aujourd'hui. Lisez-la et acceptez-la pour continuer à utiliser ${nomApplication()}.`
         : `En vigueur le ${dateLongue(publiee.dateEffet)}. Vous pouvez la lire et l'accepter dès maintenant.`,
       lien: "/reglement",
     },

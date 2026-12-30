@@ -13,6 +13,7 @@ import { tiers } from "@/modules/tiers/schema";
 import { lignesSuivies } from "./creation";
 import type { StatutCommande } from "./calcul";
 import { commandesAchat, facturesFournisseur } from "./schema";
+import { tauxTvaDefaut } from "@/lib/reglages";
 
 const jour = (v: string | Date | null) => (v === null ? null : v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10));
 
@@ -317,7 +318,7 @@ export async function articlesAchetables(organizationId: string) {
     unite: l.unite,
     prixAchat: l.prixAchat,
     fournisseurId: l.fournisseurId,
-    tauxTva: l.tauxArticle ?? l.tauxFamille ?? 1800,
+    tauxTva: l.tauxArticle ?? l.tauxFamille ?? tauxTvaDefaut(),
     compteAchat: l.compteArticle ?? l.compteFamille ?? "601",
   }));
 }

@@ -19,8 +19,8 @@ import { jourLocal } from "@/modules/presences/calcul";
 import { listerTaches } from "@/modules/taches/requetes";
 import { NATURES_BON } from "@/modules/tresorerie/calcul";
 import { bonsCaisse, comptesTresorerie } from "@/modules/tresorerie/schema";
+import { fuseauEntreprise } from "@/lib/reglages";
 
-const FUSEAU = "Africa/Abidjan";
 /** Chantiers ouverts repris au plus : un appareil de terrain n'en suit que quelques-uns. */
 const CHANTIERS_MAX = 30;
 /** Pages de journal récentes, par chantier. */
@@ -39,7 +39,7 @@ type Session = SessionActive & { organizationId: string };
 export async function instantanePour(s: Session): Promise<Instantane> {
   const org = s.organizationId;
   const visible = (chemin: string) => !cheminMasque(chemin, s.entreesMasquees);
-  const jour = jourLocal(new Date(), FUSEAU);
+  const jour = jourLocal(new Date(), fuseauEntreprise());
 
   // ------------------------------------------------------------ chantiers
   const chantiers: ChantierLocal[] = [];
@@ -152,7 +152,7 @@ export async function instantanePour(s: Session): Promise<Instantane> {
     format: 1,
     genereLe: new Date().toISOString(),
     compte: { userId: s.userId, nom: s.nom, email: s.email ?? "", entreprise: s.organizationNom ?? "" },
-    fuseau: FUSEAU,
+    fuseau: fuseauEntreprise(),
     jour,
     libelles: {
       meteos: METEOS.map((m) => ({ cle: m, libelle: LIBELLE_METEO[m] })),

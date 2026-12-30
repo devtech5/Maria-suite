@@ -24,6 +24,7 @@ import type { OrdreVirement, ReleveCompte } from "@/modules/tresorerie/requetes-
 import type { FicheAViser } from "./donnees";
 import { comptable, pdg, type Titulaires } from "./postes";
 import { casesDe } from "./regles";
+import { symboleDevise } from "@/lib/reglages";
 
 /**
  * Une fiche de l'application, décrite pour être signée : son nom au registre,
@@ -55,7 +56,7 @@ export function ficheBonCaisse(t: Titulaires, b: BonVue): FicheAViser {
     type: "bon_caisse",
     cle: b.id,
     numero: b.numero,
-    titre: `${b.beneficiaire}, ${fmt(b.montant)} FCFA — ${b.motif}`,
+    titre: `${b.beneficiaire}, ${fmt(b.montant)} ${symboleDevise()} — ${b.motif}`,
     lien: `/tresorerie/caisse/bons/${b.id}`,
     faits: [b.numero, b.montant, b.nature, b.beneficiaire, b.motif],
     fermee: b.statut !== "approuve" && b.statut !== "decaisse",
@@ -73,7 +74,7 @@ export function ficheCommandeInterne(t: Titulaires, c: CommandeInterneVue): Fich
     type: "commande_interne",
     cle: c.id,
     numero: c.numero,
-    titre: `${c.objet}, ${fmt(c.total)} FCFA`,
+    titre: `${c.objet}, ${fmt(c.total)} ${symboleDevise()}`,
     lien: `/tresorerie/caisse/commandes/${c.id}`,
     faits: [c.numero, c.objet, c.beneficiaire, c.lignes, c.remise, c.total],
     fermee: c.statut !== "approuve",
@@ -90,7 +91,7 @@ export function ficheAvance(t: Titulaires, a: AvanceVue): FicheAViser {
     type: "avance",
     cle: a.id,
     numero: a.numero,
-    titre: `${a.beneficiaire}, ${fmt(a.montant)} FCFA — ${a.motif}`,
+    titre: `${a.beneficiaire}, ${fmt(a.montant)} ${symboleDevise()} — ${a.motif}`,
     lien: `/tresorerie/caisse/avances/${a.id}`,
     faits: [a.numero, a.montant, a.beneficiaire, a.motif, a.echeance],
     fermee: a.annuleLe !== null,
@@ -107,7 +108,7 @@ export function ficheTableauCaisse(t: Titulaires, caisse: CompteVue, du: string,
     type: "tableau_caisse",
     cle: `${caisse.id}_${du}_${au}`,
     numero: caisse.nom,
-    titre: `${caisse.nom} ${periode(du, au)}, solde ${fmt(r.cloture)} FCFA`,
+    titre: `${caisse.nom} ${periode(du, au)}, solde ${fmt(r.cloture)} ${symboleDevise()}`,
     lien: `/tresorerie/caisse/tableau?compte=${caisse.id}&du=${du}&au=${au}`,
     faits: r,
     cases: casesDe("tableau_caisse", {
@@ -123,7 +124,7 @@ export function ficheOrdreVirement(t: Titulaires, id: string, o: OrdreVirement):
     type: "ordre_virement",
     cle: id,
     numero: o.numero,
-    titre: `${o.beneficiaire?.nom ?? "Virement"}, ${fmt(o.montant)} FCFA — ${o.libelle}`,
+    titre: `${o.beneficiaire?.nom ?? "Virement"}, ${fmt(o.montant)} ${symboleDevise()} — ${o.libelle}`,
     lien: `/imprimer/ordre-virement/${id}`,
     faits: [o.numero, o.date, o.montant, o.libelle, o.ribBeneficiaire, o.beneficiaire?.nom, o.compte.reference],
     fermee: o.statut === "annule",
@@ -140,7 +141,7 @@ export function ficheCommandeAchat(
     type: "commande_achat",
     cle: c.id,
     numero: c.numero,
-    titre: `${c.fournisseurNom}, ${fmt(c.totalTtc)} FCFA`,
+    titre: `${c.fournisseurNom}, ${fmt(c.totalTtc)} ${symboleDevise()}`,
     lien: `/imprimer/commande/${c.id}`,
     faits: [c.numero, c.dateCommande, c.fournisseurNom, c.totalHt, c.totalTva, c.totalTtc, lignes.map((l) => [l.designation, l.quantite, l.prixUnitaireHt, l.tauxTva])],
     fermee: c.statut === "brouillon" || c.statut === "annulee",

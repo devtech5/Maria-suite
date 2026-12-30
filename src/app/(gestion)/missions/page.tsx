@@ -18,6 +18,7 @@ import type { StatutMission } from "@/modules/missions/schema";
 import { LIBELLE_NATURE, LIBELLE_STATUT, pourcentage } from "@/modules/missions/suivi";
 
 import { FormulaireMission } from "./formulaire-mission";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Missions" };
 
@@ -96,7 +97,7 @@ export default async function PageMissions({ searchParams }: PageProps<"/mission
             <CarteIndicateur
               libelle="Missions facturables"
               valeur={fmt(facturable)}
-              unite="FCFA"
+              unite={symboleDevise()}
               ton="valide"
               precision="Rattachées à un client"
             />
@@ -178,7 +179,7 @@ export default async function PageMissions({ searchParams }: PageProps<"/mission
                         </span>
                         {mission.client && (
                           <span className="chiffres ml-auto font-semibold">
-                            {fmt(mission.montant)} FCFA
+                            {fmt(mission.montant)} {symboleDevise()}
                           </span>
                         )}
                       </div>

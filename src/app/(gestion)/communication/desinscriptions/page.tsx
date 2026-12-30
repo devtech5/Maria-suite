@@ -8,10 +8,11 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { CANAUX } from "@/modules/communication/calcul";
 import { desinscriptions } from "@/modules/communication/schema";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Désinscriptions" };
 
-const JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ dateStyle: "medium" });
 
 /**
  * Qui ne veut plus rien recevoir. Le lien en pied de chaque e-mail inscrit le

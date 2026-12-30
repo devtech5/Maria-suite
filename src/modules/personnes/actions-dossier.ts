@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { exigerEntreprise } from "@/lib/auth/dal";
-import { emailProfessionnelNormalise, MOTIF_EMAIL_PROFESSIONNEL } from "@/lib/auth/identifiants";
+import { emailProfessionnelNormalise, motifEmailProfessionnel } from "@/lib/auth/identifiants";
 import { refusDroit } from "@/lib/droits/garde";
 import { stockageConfigure, urlSignee } from "@/lib/stockage";
 import { resoudreTeleversements } from "@/lib/televersements";
@@ -171,7 +171,7 @@ const schemaEtatProfessionnel = z.object({
     .string()
     .trim()
     .max(120)
-    .refine((v) => emailProfessionnelNormalise(v) !== null, MOTIF_EMAIL_PROFESSIONNEL)
+    .refine((v) => emailProfessionnelNormalise(v) !== null, { error: () => motifEmailProfessionnel() })
     .transform((v) => emailProfessionnelNormalise(v) ?? v)
     .nullable(),
   telephoneProfessionnel: z.string().trim().max(30).nullable(),

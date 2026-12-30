@@ -10,10 +10,11 @@ import { correspond, dansPeriode, lireFiltresListe } from "@/lib/recherche";
 import { formaterLitres, prixAuLitre } from "@/modules/parc-auto/calcul";
 import { listerPleins, listerVehicules } from "@/modules/parc-auto/requetes";
 import { salariesEnPoste } from "@/modules/personnes/requetes";
+import { dateLocale, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Carburant" };
 
-const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Africa/Abidjan" });
+const JOUR = dateLocale({ day: "2-digit", month: "2-digit", year: "numeric" });
 
 /** Carnet de carburant de tout le parc : ce qui a été mis, où, par qui, à quel prix. */
 export default async function PageCarburant({ searchParams }: PageProps<"/parc-auto/carburant">) {
@@ -57,9 +58,9 @@ export default async function PageCarburant({ searchParams }: PageProps<"/parc-a
       ) : (
         <>
           <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
-            <CarteIndicateur libelle="Dépense du mois" valeur={fmtCompact(montantMois)} unite="FCFA" precision={`${duMois.length} plein${duMois.length > 1 ? "s" : ""}`} />
+            <CarteIndicateur libelle="Dépense du mois" valeur={fmtCompact(montantMois)} unite={symboleDevise()} precision={`${duMois.length} plein${duMois.length > 1 ? "s" : ""}`} />
             <CarteIndicateur libelle="Volume du mois" valeur={formaterLitres(volumeMois)} precision="Tous véhicules" />
-            <CarteIndicateur libelle="Prix moyen du litre" valeur={volumeMois > 0 ? fmt(prixAuLitre(montantMois, volumeMois)) : "—"} unite="FCFA" precision="Ce mois" />
+            <CarteIndicateur libelle="Prix moyen du litre" valeur={volumeMois > 0 ? fmt(prixAuLitre(montantMois, volumeMois)) : "—"} unite={symboleDevise()} precision="Ce mois" />
             <CarteIndicateur libelle="Pleins notés" valeur={fmtEntier(pleins.length)} precision="Depuis l'origine" />
           </section>
           <Recherche

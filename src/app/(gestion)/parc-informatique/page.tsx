@@ -13,6 +13,7 @@ import { correspond, lireFiltresListe } from "@/lib/recherche";
 import { CATEGORIES_EQUIPEMENT } from "@/modules/parc-informatique/calcul";
 import { listerEquipements, listerLicences } from "@/modules/parc-informatique/requetes";
 import { salariesEnPoste } from "@/modules/personnes/requetes";
+import { symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Parc informatique" };
 
@@ -70,7 +71,7 @@ export default async function PageParcInformatique({ searchParams }: PageProps<"
       ) : (
         <>
           <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
-            <CarteIndicateur libelle="Valeur du parc" valeur={fmtCompact(valeur)} unite="FCFA" precision={`${equipements.length} équipements`} />
+            <CarteIndicateur libelle="Valeur du parc" valeur={fmtCompact(valeur)} unite={symboleDevise()} precision={`${equipements.length} équipements`} />
             <CarteIndicateur libelle="Sous garantie" valeur={fmtEntier(sousGarantie)} precision="Garantie constructeur en cours" />
             <CarteIndicateur libelle="En panne ou à l'atelier" valeur={fmtEntier(enPanne)} ton={enPanne > 0 ? "alerte" : "valide"} precision="Hors service" />
             <CarteIndicateur libelle="Licences en défaut" valeur={fmtEntier(enDefaut)} ton={enDefaut > 0 ? "danger" : "valide"} precision="Expirées ou dépassées" />

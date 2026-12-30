@@ -10,11 +10,12 @@ import { peut } from "@/lib/droits/garde";
 import { fmtEntier } from "@/lib/format";
 import { LIBELLE_MARQUE, LIBELLE_NATURE, debitMontant, relaisEnLigne } from "@/modules/securite/calcul";
 import { siteAvecCameras } from "@/modules/securite/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Site surveillé" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const HORODATAGE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" });
+const HORODATAGE = dateLocale({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** Un site : son enregistreur, ses caméras, son relais. */
 export default async function PageSite({ params }: { params: Promise<{ id: string }> }) {

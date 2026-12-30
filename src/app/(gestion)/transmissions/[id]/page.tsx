@@ -8,11 +8,12 @@ import { EnTetePage, Pastille, Tableau, Td, Th } from "@/components/ui/primitive
 import { accesTransmissions } from "@/modules/transmissions/acces";
 import { AVIS, LIBELLE_SENS, LIBELLE_STATUT, MENTIONS, MOYENS, enRetard, passagePermis, totalExemplaires, valide } from "@/modules/transmissions/regles";
 import { aujourdhuiPour, transmissionDe } from "@/modules/transmissions/requetes";
+import { dateLocale } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Transmission" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const QUAND = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Abidjan" });
+const QUAND = dateLocale({ dateStyle: "long", timeStyle: "short" });
 
 /** La fiche d'un bordereau : les pièces, le trajet, et le geste suivant selon qui regarde. */
 export default async function PageTransmission({ params }: PageProps<"/transmissions/[id]">) {

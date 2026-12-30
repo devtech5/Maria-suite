@@ -41,6 +41,7 @@ import { NATURES_BON, type NatureBon } from "@/modules/tresorerie/calcul";
 import { CATEGORIES_VALIDATION, ordonner, recapituler } from "@/modules/validations/regles";
 
 import { Chiffres, Contenu, Jauge, Lignes, Vide, type Ton } from "./socle";
+import { symboleDevise } from "@/lib/reglages";
 
 /**
  * Les cartes des tableaux de bord, une par clé de `CARTES`. Chacune lit ses
@@ -49,7 +50,6 @@ import { Chiffres, Contenu, Jauge, Lignes, Vide, type Ton } from "./socle";
  */
 
 const s = (n: number) => (n > 1 ? "s" : "");
-const FCFA = "FCFA";
 const VERT = "#00b894";
 const ORANGE = "#f47230";
 const ROUGE = "#d0453f";
@@ -110,9 +110,9 @@ export const CARTES_RENDUES: Record<CleCarte, () => Promise<ReactNode>> = {
       <Contenu titre="Entrées et sorties d'argent" sousTitre="Six derniers mois, d'après les écritures" href="/tresorerie" lien="Trésorerie">
         <Chiffres
           liste={[
-            { libelle: "Entré ce mois", valeur: `${fmtCompact(entrees)} ${FCFA}` },
-            { libelle: "Sorti ce mois", valeur: `${fmtCompact(sorties)} ${FCFA}` },
-            { libelle: "Solde du mois", valeur: `${fmtCompact(entrees - sorties)} ${FCFA}`, ton: entrees >= sorties ? "valide" : "danger" },
+            { libelle: "Entré ce mois", valeur: `${fmtCompact(entrees)} ${symboleDevise()}` },
+            { libelle: "Sorti ce mois", valeur: `${fmtCompact(sorties)} ${symboleDevise()}` },
+            { libelle: "Solde du mois", valeur: `${fmtCompact(entrees - sorties)} ${symboleDevise()}`, ton: entrees >= sorties ? "valide" : "danger" },
           ]}
         />
         <Courbes titre="Entrées et sorties d'argent par mois" etiquettes={f.mois.map(libelleMois)} series={[{ nom: "Entrées", valeurs: f.entrees }, { nom: "Sorties", valeurs: f.sorties }]} />
@@ -145,7 +145,7 @@ export const CARTES_RENDUES: Record<CleCarte, () => Promise<ReactNode>> = {
     const recents = liste.slice(0, 6).reverse();
     return (
       <Contenu titre="Salaires et paie" sousTitre={`Paie de ${libelleMois(p.mois)} ${p.mois.slice(0, 4)}, ${p.statut === "preparation" ? "en préparation" : "validée"}`} href="/paie" lien="Paie">
-        <Chiffres liste={[{ libelle: "Net à payer", valeur: `${fmtCompact(p.totalNet)} ${FCFA}` }, { libelle: "Coût total", valeur: `${fmtCompact(p.totalBrut + p.totalPatronal)} ${FCFA}` }]} />
+        <Chiffres liste={[{ libelle: "Net à payer", valeur: `${fmtCompact(p.totalNet)} ${symboleDevise()}` }, { libelle: "Coût total", valeur: `${fmtCompact(p.totalBrut + p.totalPatronal)} ${symboleDevise()}` }]} />
         <ul className="mb-3">
           <Jauge libelle="Salaires payés" valeur={`${p.payes} / ${p.bulletins}`} taux={part(p.payes, p.bulletins) ?? 0} ton={p.payes === p.bulletins && p.bulletins > 0 ? "valide" : "alerte"} />
         </ul>
@@ -179,7 +179,7 @@ export const CARTES_RENDUES: Record<CleCarte, () => Promise<ReactNode>> = {
         ) : (
           <ul className="space-y-4">
             {b.lignes.slice(0, 6).map((l) => (
-              <Jauge key={l.id} libelle={l.departement} valeur={`${l.taux} %`} detail={`${fmtCompact(l.depense)} sur ${fmtCompact(l.prevu)} ${FCFA}`} taux={l.taux} ton={l.taux > 100 ? "danger" : l.taux >= 80 ? "alerte" : "neutre"} />
+              <Jauge key={l.id} libelle={l.departement} valeur={`${l.taux} %`} detail={`${fmtCompact(l.depense)} sur ${fmtCompact(l.prevu)} ${symboleDevise()}`} taux={l.taux} ton={l.taux > 100 ? "danger" : l.taux >= 80 ? "alerte" : "neutre"} />
             ))}
           </ul>
         )}
@@ -194,7 +194,7 @@ export const CARTES_RENDUES: Record<CleCarte, () => Promise<ReactNode>> = {
       return (
         <div>
           <p className="mb-2 flex justify-between gap-3 text-sm font-medium">
-            {titre} <span className="chiffres font-bold">{fmtCompact(total)} {FCFA}</span>
+            {titre} <span className="chiffres font-bold">{fmtCompact(total)} {symboleDevise()}</span>
           </p>
           <ul className="space-y-1.5 text-xs">
             {TRANCHES.map((t, i) => (
@@ -281,7 +281,7 @@ export const CARTES_RENDUES: Record<CleCarte, () => Promise<ReactNode>> = {
     const e = x.encaisse.reduce((a, b) => a + b, 0);
     return (
       <Contenu titre="Facturé et encaissé" sousTitre="Six derniers mois" href="/commercial/factures" lien="Factures">
-        <Chiffres liste={[{ libelle: "Facturé hors taxes", valeur: `${fmtCompact(f)} ${FCFA}` }, { libelle: "Encaissé", valeur: `${fmtCompact(e)} ${FCFA}` }]} />
+        <Chiffres liste={[{ libelle: "Facturé hors taxes", valeur: `${fmtCompact(f)} ${symboleDevise()}` }, { libelle: "Encaissé", valeur: `${fmtCompact(e)} ${symboleDevise()}` }]} />
         <Courbes titre="Facturé hors taxes et encaissé par mois" etiquettes={x.mois.map(libelleMois)} series={[{ nom: "Facturé HT", valeurs: x.factureHt }, { nom: "Encaissé", valeurs: x.encaisse }]} />
       </Contenu>
     );
@@ -328,7 +328,7 @@ export const CARTES_RENDUES: Record<CleCarte, () => Promise<ReactNode>> = {
       { libelle: "Devis transformés", valeur: x.transformation === null ? "Aucun devis" : `${x.transformation} %`, detail: `Objectif ${TAUX_TRANSFORMATION_VISE} %, sur 90 jours`, taux: x.transformation ?? 0, ton: x.transformation === null ? "neutre" : x.transformation >= TAUX_TRANSFORMATION_VISE ? "valide" : "alerte" },
       { libelle: "Devis relancés sous 5 jours ouvrés", valeur: x.relances === null ? "À jour" : `${x.relances} %`, detail: x.relances === null ? "Aucun devis en attente de relance" : `Objectif 100 %, sur ${x.aRelancer} devis sans réponse`, taux: x.relances ?? 100, ton: x.relances === null || x.relances === 100 ? "valide" : "alerte" },
       { libelle: "Délai de remise d'offre", valeur: x.delaiHeures === null ? "Non mesuré" : `${fmtEntier(x.delaiHeures)} h`, detail: `Objectif ${DELAI_OFFRE_HEURES} h au plus, sur 90 jours`, taux: x.delaiHeures === null ? 0 : x.delaiHeures <= DELAI_OFFRE_HEURES ? 100 : (part(DELAI_OFFRE_HEURES, x.delaiHeures) ?? 0), ton: x.delaiHeures === null ? "neutre" : x.delaiHeures <= DELAI_OFFRE_HEURES ? "valide" : "danger" },
-      { libelle: "Chiffre d'affaires du mois", valeur: `${fmtCompact(x.ca)} ${FCFA}`, detail: tauxCa === null ? "Aucun objectif fixé" : `${tauxCa} % de l'objectif`, taux: tauxCa ?? 0, ton: tauxCa !== null && tauxCa >= 80 ? "valide" : "neutre" },
+      { libelle: "Chiffre d'affaires du mois", valeur: `${fmtCompact(x.ca)} ${symboleDevise()}`, detail: tauxCa === null ? "Aucun objectif fixé" : `${tauxCa} % de l'objectif`, taux: tauxCa ?? 0, ton: tauxCa !== null && tauxCa >= 80 ? "valide" : "neutre" },
       { libelle: "Marge brute", valeur: x.tauxMarge === null ? "Aucune vente" : `${x.tauxMarge} %`, detail: "Sur les ventes du mois", taux: x.tauxMarge ?? 0, ton: "neutre" },
     ];
     return (
@@ -346,7 +346,7 @@ export const CARTES_RENDUES: Record<CleCarte, () => Promise<ReactNode>> = {
     const max = Math.max(1, ...ETAPES_OUVERTES.map((e) => bilan.parEtape[e].montant));
     return (
       <Contenu titre="Affaires par étape" href="/commercial/affaires" lien="Affaires">
-        <Chiffres liste={[{ libelle: "En cours", valeur: `${fmtCompact(bilan.ouvert.montant)} ${FCFA}` }, { libelle: "Pondéré", valeur: `${fmtCompact(pondere)} ${FCFA}` }, { libelle: "Gagné cette année", valeur: `${fmtCompact(bilan.gagneAnnee.montant)} ${FCFA}`, ton: "valide" }]} />
+        <Chiffres liste={[{ libelle: "En cours", valeur: `${fmtCompact(bilan.ouvert.montant)} ${symboleDevise()}` }, { libelle: "Pondéré", valeur: `${fmtCompact(pondere)} ${symboleDevise()}` }, { libelle: "Gagné cette année", valeur: `${fmtCompact(bilan.gagneAnnee.montant)} ${symboleDevise()}`, ton: "valide" }]} />
         <ul className="space-y-3.5">
           {ETAPES_OUVERTES.map((e) => (
             <Jauge key={e} libelle={`${LIBELLE_ETAPE[e]} · ${bilan.parEtape[e].nombre}`} valeur={fmtCompact(bilan.parEtape[e].montant)} taux={(bilan.parEtape[e].montant * 100) / max} />
@@ -620,7 +620,7 @@ export const CARTES_RENDUES: Record<CleCarte, () => Promise<ReactNode>> = {
                   key={p.id}
                   libelle={p.nom}
                   valeur={taux === null ? "Sans budget" : `${taux} %`}
-                  detail={`${fmtCompact(p.suivi.engage)}${p.budget ? ` sur ${fmtCompact(p.budget)}` : ""} ${FCFA}${p.fin ? ` · ${p.fin < jour ? "fin dépassée" : "fin"} le ${fmtDateIso(p.fin)}` : ""}`}
+                  detail={`${fmtCompact(p.suivi.engage)}${p.budget ? ` sur ${fmtCompact(p.budget)}` : ""} ${symboleDevise()}${p.fin ? ` · ${p.fin < jour ? "fin dépassée" : "fin"} le ${fmtDateIso(p.fin)}` : ""}`}
                   taux={taux ?? 0}
                   ton={taux === null ? "neutre" : taux > 100 ? "danger" : taux >= 80 ? "alerte" : "neutre"}
                   href={`/projets/${p.id}`}
@@ -877,7 +877,7 @@ export const CARTES_RENDUES: Record<CleCarte, () => Promise<ReactNode>> = {
     const c = await d.carburantMensuel();
     return (
       <Contenu titre="Carburant" sousTitre="Dépense par mois" href="/parc-auto/carburant" lien="Pleins">
-        <Chiffres liste={[{ libelle: "Sur six mois", valeur: `${fmtCompact(c.montants.reduce((a, b) => a + b, 0))} ${FCFA}` }]} />
+        <Chiffres liste={[{ libelle: "Sur six mois", valeur: `${fmtCompact(c.montants.reduce((a, b) => a + b, 0))} ${symboleDevise()}` }]} />
         <Barres titre="Dépense de carburant par mois" etiquettes={c.mois.map(libelleMois)} valeurs={c.montants} />
       </Contenu>
     );
@@ -969,7 +969,7 @@ export const CARTES_RENDUES: Record<CleCarte, () => Promise<ReactNode>> = {
     const [{ jour }, toutes] = [await d.contexte(), await d.licences()];
     const liste = toutes.filter((l) => l.type === "abonnement").sort((x, y) => (x.expireLe ?? "9999").localeCompare(y.expireLe ?? "9999"));
     return (
-      <Contenu titre="Packs et abonnements à renouveler" sousTitre={`${fmt(liste.reduce((t, l) => t + l.cout, 0))} ${FCFA} au total`} href="/parc-informatique/licences" lien="Licences">
+      <Contenu titre="Packs et abonnements à renouveler" sousTitre={`${fmt(liste.reduce((t, l) => t + l.cout, 0))} ${symboleDevise()} au total`} href="/parc-informatique/licences" lien="Licences">
         <Lignes vide="Aucun abonnement enregistré." lignes={liste.slice(0, 6).map((l) => ({ id: l.id, titre: l.logiciel, detail: `${l.fournisseurNom ?? l.editeur ?? "Fournisseur non précisé"}${l.expireLe ? ` · ${fmtDateIso(l.expireLe)}` : ""}`, valeur: fmtCompact(l.cout), pastille: l.expireLe ? { ton: l.expireLe < jour ? "danger" : l.etat === "expire_bientot" ? "alerte" : "neutre", texte: l.expireLe < jour ? "Expiré" : quand(l.expireLe, jour) } : { ton: "neutre", texte: "Sans terme" } }))} />
       </Contenu>
     );

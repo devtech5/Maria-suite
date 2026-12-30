@@ -13,6 +13,7 @@ import { jourLocal } from "@/modules/presences/calcul";
 
 import { annonceDuJour, anniversairesAVenir, dateLisible, prenom, prochainAnniversaire, quandAnniversaire, type NatureAnnonce } from "./anniversaires";
 import { anniversairesAnnonces, employees } from "./schema";
+import { fuseauEntreprise, reglages } from "@/lib/reglages";
 
 /**
  * Anniversaires des collaborateurs, côté base : qui est né quand, et les
@@ -47,7 +48,7 @@ export interface PersonneAnniversaire {
 
 async function fuseauDe(organizationId: string): Promise<string> {
   const [ligne] = await db.select({ fuseau: organizations.timezone }).from(organizations).where(eq(organizations.id, organizationId));
-  return ligne?.fuseau || "Africa/Abidjan";
+  return ligne?.fuseau || fuseauEntreprise();
 }
 
 /**
@@ -146,7 +147,7 @@ export async function annoncerAnniversaires(organizationId: string, maintenant =
         await notifier(organizationId, [p.userId], {
           categorie: "anniversaire",
           titre: `🎂 Joyeux anniversaire, ${prenom(p.nom)} !`,
-          corps: "Toute l'équipe de MARIA GROUP vous souhaite une excellente journée.",
+          corps: `Toute l'équipe de ${reglages().nomCourt} vous souhaite une excellente journée.`,
           lien: null,
         });
       }
