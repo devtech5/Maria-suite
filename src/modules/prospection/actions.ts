@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { montantOuZero } from "@/lib/saisie-montant";
 import { accesProspection } from "./acces";
 import {
   ajouterProspectPour,
@@ -32,6 +33,11 @@ const nombre = (d: FormData, c: string): number => {
   const brut = texte(d, c).replace(/[\s  ]/g, "");
   if (brut === "") return 0;
   return /^\d+$/.test(brut) ? Number(brut) : -1;
+};
+/** Un montant, dans la devise de l'entreprise. Mêmes conventions. */
+const argent = (d: FormData, c: string): number => {
+  const v = montantOuZero(texte(d, c));
+  return Number.isNaN(v) ? -1 : v;
 };
 
 function lisible(erreur: unknown): string {
@@ -78,7 +84,7 @@ export async function creerPlan(d: FormData): Promise<Resultat> {
       cibles: texte(d, "cibles"),
       objectifContacts: nombre(d, "objectifContacts"),
       objectifClients: nombre(d, "objectifClients"),
-      objectifCa: nombre(d, "objectifCa"),
+      objectifCa: argent(d, "objectifCa"),
       notes: texte(d, "notes"),
     });
     rafraichir();
@@ -116,7 +122,7 @@ export async function ajouterProspect(planId: string, d: FormData): Promise<Resu
       ville: texte(d, "ville"),
       secteur: texte(d, "secteur"),
       besoin: texte(d, "besoin"),
-      potentiel: nombre(d, "potentiel"),
+      potentiel: argent(d, "potentiel"),
     });
     return `${texte(d, "nom")} ajouté au plan.`;
   });

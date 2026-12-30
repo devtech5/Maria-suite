@@ -6,8 +6,11 @@ import { identiteEntreprise } from "@/lib/identite";
 import { fmt, fmtDateIso, fmtTauxBp } from "@/lib/format";
 import { formaterQuantite, type CodeUnite } from "@/lib/quantite";
 import { resteDu, totaliserPiece } from "@/modules/facturation/calcul";
+import { certificationImprimee } from "@/modules/fne/service";
+import { Qr } from "@/components/visiteurs/qr";
 import { detailsPieces, listerPieces } from "@/modules/facturation/requetes";
-import { symboleDevise } from "@/lib/reglages";
+import { dateLocale, symboleDevise } from "@/lib/reglages";
+import { nomTaxe } from "@/lib/pays";
 
 const TITRE = { devis: "Devis", facture: "Facture", avoir: "Avoir" } as const;
 
@@ -20,8 +23,8 @@ const TITRE = { devis: "Devis", facture: "Facture", avoir: "Avoir" } as const;
  * accès. Rend `null` pour une pièce inconnue ou un brouillon, qui n'a pas de
  * numéro et ne se montre pas comme une pièce.
  */
-export async function DocumentPiece({ organizationId, pieceId: id }: { organizationId: string; pieceId: string }) {
-  const [pieces, details, identite, clients] = await Promise.all([
+export async function DocumentPiece({ organizationId, pieceId: id, interne = false }: { organizationId: string; pieceId: string; /** Impression par l'entreprise : montre aussi une certification d'essai, marquée comme telle. */ interne?: boolean }) {
+  const [pieces, details, identite, clients, certification] = await Promise.all([
     listerPieces(organizationId),
     detailsPieces(organizationId),
     identiteEntreprise(organizationId),
@@ -36,6 +39,7 @@ export async function DocumentPiece({ organizationId, pieceId: id }: { organizat
       from tiers t
         join pieces_commerciales p on p.client_id = t.id
       where p.id = ${id} and p.organization_id = ${organizationId}`),
+    certificationImprimee(organizationId, id),
   ]);
 
   const piece = pieces.find((p) => p.id === id);
@@ -56,7 +60,7 @@ export async function DocumentPiece({ organizationId, pieceId: id }: { organizat
     })),
   ).parTaux;
   const reste = resteDu(piece.netAPayer, piece.regle);
-  const deductions = piece.retenueGarantie + piece.avanceImputee;
+  const deductions = piece.retenueGarantie + piece.avanceImputee + piece.avoirsPartiels;
 
   return (
   <article className="mx-auto max-w-[210mm] bg-white px-[14mm] py-[12mm] text-[10.5pt] leading-snug text-black shadow print:shadow-none">
@@ -91,7 +95,7 @@ export async function DocumentPiece({ organizationId, pieceId: id }: { organizat
           <th className="py-1.5 text-right">Qté</th>
           <th className="py-1.5 text-right">PU HT</th>
           <th className="py-1.5 text-right">Remise</th>
-          <th className="py-1.5 text-right">TVA</th>
+          <th className="py-1.5 text-right">{nomTaxe()}</th>
           <th className="py-1.5 text-right">Montant HT</th>
         </tr>
       </thead>
@@ -119,7 +123,7 @@ export async function DocumentPiece({ organizationId, pieceId: id }: { organizat
       {parTaux.map((t) => (
         <div key={t.tauxTva} className="flex justify-between">
           <dt>
-            TVA {fmtTauxBp(t.tauxTva)} sur {fmt(t.base)}
+            {nomTaxe()} {fmtTauxBp(t.tauxTva)} sur {fmt(t.base)}
           </dt>
           <dd>{fmt(t.tva)}</dd>
         </div>
@@ -140,6 +144,12 @@ export async function DocumentPiece({ organizationId, pieceId: id }: { organizat
             <div className="flex justify-between">
               <dt>Remboursement de l&apos;avance de démarrage</dt>
               <dd>− {fmt(piece.avanceImputee)}</dd>
+            </div>
+          )}
+          {piece.avoirsPartiels > 0 && (
+            <div className="flex justify-between">
+              <dt>Avoirs déduits</dt>
+              <dd>− {fmt(piece.avoirsPartiels)}</dd>
             </div>
           )}
           <div className="flex justify-between border-t border-black/40 pt-1 text-base font-bold">
@@ -175,6 +185,19 @@ export async function DocumentPiece({ organizationId, pieceId: id }: { organizat
       <p className="mt-6 rounded border border-black/40 p-2 text-center font-semibold uppercase">
         Pièce annulée
       </p>
+    )}
+    {certification && (certification.environnement === "production" || interne) && (
+      <section className="mt-6 flex break-inside-avoid items-center gap-4 rounded border border-black/30 p-3 text-[9pt]">
+        <Qr texte={certification.jeton!} titre="Code QR de vérification de la DGI" className="size-[26mm] shrink-0" />
+        <div>
+          <p className="text-[10.5pt] font-bold uppercase">Facture normalisée électronique</p>
+          <p>
+            Numéro FNE : <span className="font-mono">{certification.reference}</span>
+          </p>
+          {certification.certifieeLe && <p>Certifiée le {dateLocale({ dateStyle: "short", timeStyle: "short" }).format(certification.certifieeLe)}</p>}
+          {certification.environnement === "test" && <p className="mt-1 font-bold uppercase">Spécimen d&apos;essai, sans valeur fiscale</p>}
+        </div>
+      </section>
     )}
     <PiedDocument identite={identite} />
   </article>

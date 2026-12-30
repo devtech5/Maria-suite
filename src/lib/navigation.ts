@@ -258,6 +258,7 @@ export const RACCOURCIS_COMPTE: { href: string; libelle: string; module: string 
   { href: "/archives", libelle: "Mes archives", module: "archives" },
   { href: "/rh", libelle: "Ressources humaines", module: "personnes" },
   { href: "/mot-de-passe", libelle: "Changer de mot de passe", module: "organisation" },
+  { href: "/double-verification", libelle: "Double vérification", module: "organisation" },
 ];
 
 /** Les raccourcis du menu de compte dont le module est ouvert et l'écran pas masqué au compte. */

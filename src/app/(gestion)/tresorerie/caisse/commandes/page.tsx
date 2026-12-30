@@ -6,6 +6,7 @@ import { CarteIndicateur, EnTetePage } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt, fmtEntier } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { servicesActifs } from "@/modules/personnes/referentiel-services";
 import { demanderCommandeInterne } from "@/modules/tresorerie/actions-commandes-internes";
 import { beneficiairesProposes } from "@/modules/tresorerie/requetes";
@@ -68,8 +69,8 @@ export default async function PageCommandesInternes() {
 
       {voitTout && (
         <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3">
-          <CarteIndicateur libelle="À approuver" valeur={fmtEntier(aApprouver.length)} ton={aApprouver.length ? "alerte" : "valide"} precision={`${fmt(aApprouver.reduce((s, c) => s + c.total, 0))} F demandés`} />
-          <CarteIndicateur libelle="Approuvés" valeur={fmtEntier(approuvees.length)} ton="neutre" precision={`${fmt(approuvees.reduce((s, c) => s + c.total, 0))} F engagés`} />
+          <CarteIndicateur libelle="À approuver" valeur={fmtEntier(aApprouver.length)} ton={aApprouver.length ? "alerte" : "valide"} precision={`${fmt(aApprouver.reduce((s, c) => s + c.total, 0))} ${symboleCourt()} demandés`} />
+          <CarteIndicateur libelle="Approuvés" valeur={fmtEntier(approuvees.length)} ton="neutre" precision={`${fmt(approuvees.reduce((s, c) => s + c.total, 0))} ${symboleCourt()} engagés`} />
         </section>
       )}
 

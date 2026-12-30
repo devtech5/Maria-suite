@@ -13,6 +13,7 @@ import { ETATS_CONVENTION, type EtatConvention } from "@/modules/marches/calcul"
 import { listerConventions } from "@/modules/marches/creation";
 import { listerTiers } from "@/modules/tiers/requetes";
 import { symboleDevise } from "@/lib/reglages";
+import { clavierMontant } from "@/lib/saisie-montant";
 
 export const metadata: Metadata = { title: "Conventions" };
 
@@ -78,7 +79,7 @@ export default async function PageConventions({ searchParams }: PageProps<"/marc
                   <input name="preavisJours" inputMode="numeric" defaultValue="30" className={`${CLASSE_CHAMP} chiffres`} />
                 </Champ>
                 <Champ libelle={`Montant annuel ou plafond HT (${symboleDevise()})`}>
-                  <input name="montant" inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
+                  <input name="montant" inputMode={clavierMontant()} className={`${CLASSE_CHAMP} chiffres`} />
                 </Champ>
                 <Champ libelle="Objet">
                   <input name="objet" className={CLASSE_CHAMP} />

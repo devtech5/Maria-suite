@@ -11,7 +11,7 @@ import { correspond, dansPeriode, lireFiltresListe } from "@/lib/recherche";
 import { compteParDefaut } from "@/modules/prestataires/calcul";
 import { listerPrestataires, listerPrestations } from "@/modules/prestataires/creation";
 import { comptesDisponibles } from "@/modules/tresorerie/actions";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Prestations" };
 
@@ -46,7 +46,7 @@ export default async function PagePrestations({ searchParams }: PageProps<"/pres
       />
       <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <CarteIndicateur libelle="En cours" valeur={fmtEntier(enCours)} precision="Demandées ou confirmées" />
-        <CarteIndicateur libelle="Réalisées à payer" valeur={fmtEntier(aPayer.length)} ton={aPayer.length > 0 ? "alerte" : "valide"} precision={`${fmtCompact(aPayer.reduce((s, x) => s + (x.montantConvenu ?? 0), 0))} F convenus`} />
+        <CarteIndicateur libelle="Réalisées à payer" valeur={fmtEntier(aPayer.length)} ton={aPayer.length > 0 ? "alerte" : "valide"} precision={`${fmtCompact(aPayer.reduce((s, x) => s + (x.montantConvenu ?? 0), 0))} ${symboleCourt()} convenus`} />
         <CarteIndicateur libelle="Payé ce mois" valeur={fmtCompact(duMois.reduce((s, x) => s + (x.montantPaye ?? 0), 0))} unite={symboleDevise()} precision={`${duMois.length} prestation${duMois.length > 1 ? "s" : ""}`} />
         <CarteIndicateur libelle="Prestataires" valeur={fmtEntier(prestataires.length)} precision="Inscrits à l'annuaire" />
       </section>

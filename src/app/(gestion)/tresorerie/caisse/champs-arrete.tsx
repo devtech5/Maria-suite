@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import { CLASSE_CHAMP } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantSaisi } from "@/lib/saisie-montant";
 
 import { libelleChamp, type CompteChoix } from "../champs";
 
@@ -16,8 +18,8 @@ export function ChampsArrete({ caisses }: { caisses: CompteChoix[] }) {
   const [id, setId] = useState(caisses[0]?.id ?? "");
   const [compte, setCompte] = useState("");
   const caisse = caisses.find((c) => c.id === id);
-  const saisi = compte.replace(/[\s  ]/g, "");
-  const ecart = caisse && /^\d+$/.test(saisi) ? Number(saisi) - caisse.solde : null;
+  const saisi = montantSaisi(compte);
+  const ecart = caisse && saisi !== null && !Number.isNaN(saisi) ? saisi - caisse.solde : null;
 
   return (
     <div className="space-y-3">
@@ -33,18 +35,18 @@ export function ChampsArrete({ caisses }: { caisses: CompteChoix[] }) {
           </select>
         </label>
         <label className="block">
-          <span className={libelleChamp}>Espèces comptées (F)</span>
-          <input name="compte" required inputMode="numeric" value={compte} onChange={(e) => setCompte(e.target.value)} className={`${CLASSE_CHAMP} chiffres`} />
+          <span className={libelleChamp}>Espèces comptées ({symboleCourt()})</span>
+          <input name="compte" required inputMode={clavierMontant()} value={compte} onChange={(e) => setCompte(e.target.value)} className={`${CLASSE_CHAMP} chiffres`} />
         </label>
       </div>
       {caisse && (
         <p className="text-sm">
-          Solde attendu d&apos;après les écritures : <strong className="chiffres">{fmt(caisse.solde)} F</strong>
+          Solde attendu d&apos;après les écritures : <strong className="chiffres">{fmt(caisse.solde)} {symboleCourt()}</strong>
           {ecart !== null && (
             <>
               {" — "}
               <strong className={ecart === 0 ? "text-valide-600" : ecart < 0 ? "text-danger-600" : "text-alerte-600"}>
-                {ecart === 0 ? "caisse juste" : `${ecart < 0 ? "manquant" : "excédent"} de ${fmt(Math.abs(ecart))} F`}
+                {ecart === 0 ? "caisse juste" : `${ecart < 0 ? "manquant" : "excédent"} de ${fmt(Math.abs(ecart))} ${symboleCourt()}`}
               </strong>
               {ecart !== 0 && <span className="text-[var(--encre-faible)]"> (passé en {ecart < 0 ? "658" : "758"})</span>}
             </>

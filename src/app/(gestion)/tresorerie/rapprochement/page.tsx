@@ -12,7 +12,7 @@ import { ecrituresNonPointees, listerComptes, releveDuCompte } from "@/modules/t
 
 import { libelleChamp } from "../champs";
 import { Releve } from "./releve";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Rapprochement bancaire" };
 
@@ -92,13 +92,13 @@ export default async function PageRapprochement({ searchParams }: PageProps<"/tr
           libelle="Relevé non pointé"
           valeur={fmtEntier(nonPointees.length)}
           ton={nonPointees.length ? "alerte" : "valide"}
-          precision={nonPointees.length ? `${signe(nonPointees.reduce((s, l) => s + l.montant, 0))} F passés par la banque seule` : "Tout est pointé"}
+          precision={nonPointees.length ? `${signe(nonPointees.reduce((s, l) => s + l.montant, 0))} ${symboleCourt()} passés par la banque seule` : "Tout est pointé"}
         />
         <CarteIndicateur
           libelle="Écritures non pointées"
           valeur={fmtEntier(libres.length)}
           ton={libres.length ? "alerte" : "valide"}
-          precision={libres.length ? `${signe(libres.reduce((s, l) => s + l.montant, 0))} F pas encore vus par la banque` : "Tout est pointé"}
+          precision={libres.length ? `${signe(libres.reduce((s, l) => s + l.montant, 0))} ${symboleCourt()} pas encore vus par la banque` : "Tout est pointé"}
         />
       </section>
 

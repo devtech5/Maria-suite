@@ -6,6 +6,7 @@ import { ChoixJour } from "@/components/projets/journal-chantier";
 import { AnnulationPresence, PointageArrivee, PointageDepart, VersementChantier } from "@/components/projets/pointage-chantier";
 import { EnTetePage, Tableau, Td, Th } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { accesChantier } from "@/modules/projets/journal-acces";
 import { aujourdhuiLocal, bilanDuProjet, chantierOuvert, intervenantsActifs, presencesDuJour } from "@/modules/projets/journal";
 import { afficherQuantite, dureeLisible, fractionProposee } from "@/modules/projets/journal-regles";
@@ -131,7 +132,7 @@ export default async function PagePointageChantier({ params, searchParams }: { p
                     {p.fraction === null ? "—" : p.mode === "journee" ? `${afficherQuantite(p.fraction)} j` : "présence"}
                   </Td>
                   <Td aligne="droite" chiffres>
-                    {p.montant === null ? "—" : `${fmt(p.montant)} F`}
+                    {p.montant === null ? "—" : `${fmt(p.montant)} ${symboleCourt()}`}
                     {p.piece && <span className="block text-xs text-[var(--encre-faible)]">{p.piece}</span>}
                   </Td>
                   {pointer && (

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { EnTetePage, EtatVide, Tableau, Td, Th } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { fmtEntier } from "@/lib/format";
+import { decimalesDevise } from "@/lib/saisie-montant";
 import { tableDecrite } from "@/modules/donnees/catalogue";
 import { colonnesResume, libelle, supprimable } from "@/modules/donnees/regles";
 import { compterTables, listerLignes, PAR_PAGE } from "@/modules/donnees/requetes";
@@ -54,7 +55,7 @@ export default async function PageTable({ params, searchParams }: PageProps<"/do
         </Link>
         <span className="text-[var(--encre-faible)]"> › {t.groupe}</span>
       </p>
-      <EnTetePage titre={t.libelle} sousTitre={`Table ${t.nom} · ${fmtEntier(compte.actives)} ligne${compte.actives > 1 ? "s" : ""}`} />
+      <EnTetePage titre={t.libelle} sousTitre={`Table ${t.nom} · ${fmtEntier(compte.actives)} ligne${compte.actives > 1 ? "s" : ""}${decimalesDevise() ? " · les montants bruts se lisent dans la plus petite unité de la devise (centimes)" : ""}`} />
 
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
         <Link href={lien({ corbeille: null })} className={`${ONGLET} ${corbeille ? "hover:bg-[var(--surface-creuse)]" : "bg-nuit-profond text-white"}`}>

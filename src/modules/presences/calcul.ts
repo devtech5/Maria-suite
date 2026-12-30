@@ -1,4 +1,5 @@
 import { fuseauEntreprise } from "@/lib/reglages";
+import { fmtNombre } from "@/lib/format";
 
 /**
  * Présences et congés : les règles, sans base ni React.
@@ -253,7 +254,7 @@ export function calculerSolde(e: ElementsSolde): Solde {
 /** « 26,4 j », « 1 j », « 0,5 j ». */
 export function formatJours(centiemes: number): string {
   const v = centiemes / 100;
-  return `${v.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} j`;
+  return `${fmtNombre(v, 2)} j`;
 }
 
 export const NATURES_CONGE = {

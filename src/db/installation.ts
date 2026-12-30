@@ -43,6 +43,7 @@ export interface EntrepriseAInstaller {
   /** Domaines des adresses du personnel ; vide pour MARIA GROUP, qui a le sien par défaut. */
   domaines: string[];
   tauxTva: number;
+  langue: "fr" | "en";
 }
 
 /**
@@ -51,6 +52,7 @@ export interface EntrepriseAInstaller {
  *
  *   · ENTREPRISE_NOM       raison sociale ; absente, c'est MARIA GROUP ;
  *   · ENTREPRISE_PAYS      code à deux lettres (« SN », « FR »), obligatoire ;
+ *   · ENTREPRISE_LANGUE    « fr » (par défaut) ou « en » ;
  *   · ENTREPRISE_DOMAINES  domaines des adresses, séparés par des virgules.
  *
  * Devise, fuseau et taux de TVA viennent du pays (`src/lib/pays.ts`).
@@ -60,11 +62,13 @@ export function entrepriseDeLEnvironnement(env: Record<string, string | undefine
   if (!nom) return ENTREPRISE;
   const pays = paysDe(env.ENTREPRISE_PAYS?.trim());
   if (!pays) throw new Error(`ENTREPRISE_PAYS « ${env.ENTREPRISE_PAYS ?? ""} » : donnez le code à deux lettres d'un pays connu (CI, SN, FR…).`);
+  const langue = env.ENTREPRISE_LANGUE?.trim().toLowerCase() || "fr";
+  if (langue !== "fr" && langue !== "en") throw new Error(`ENTREPRISE_LANGUE « ${env.ENTREPRISE_LANGUE ?? ""} » : « fr » ou « en ».`);
   const slug = nom.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   if (!slug || slug === ENTREPRISE.slug) throw new Error(`ENTREPRISE_NOM « ${nom} » ne convient pas.`);
   return {
     nom, slug, formeJuridique: null,
-    pays: pays.code, devise: pays.devise, fuseau: pays.fuseau, tauxTva: pays.tauxBp ?? 0,
+    pays: pays.code, devise: pays.devise, fuseau: pays.fuseau, langue, tauxTva: pays.tauxBp ?? 0,
     couleurPrimaire: null, couleurSecondaire: null, slogan: null, siteWeb: null, adresse: null,
     telephone: null, email: null, rccm: null, capitalSocial: null, piedDePage: null,
     domaines: (env.ENTREPRISE_DOMAINES ?? "").split(",").map((d) => d.trim().toLowerCase().replace(/^@/, "")).filter(Boolean),
@@ -94,6 +98,7 @@ export const ENTREPRISE: EntrepriseAInstaller = {
   piedDePage: "Siège social : Yamoussoukro, quartier Kami CAFOP",
   domaines: [],
   tauxTva: 1800,
+  langue: "fr",
 };
 
 /**
@@ -158,8 +163,8 @@ export async function installerEntreprise(
   }
 
   const [entreprise] = await requete(
-    `insert into organizations (name, slug, legal_form, country_code, currency, timezone, couleur_documents, couleur_secondaire, slogan, site_web, address, phone, email, rccm, capital_social, pied_de_page, domaines_email, taux_tva_defaut, status)
-    values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, 'actif')
+    `insert into organizations (name, slug, legal_form, country_code, currency, timezone, couleur_documents, couleur_secondaire, slogan, site_web, address, phone, email, rccm, capital_social, pied_de_page, domaines_email, taux_tva_defaut, langue, status)
+    values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, 'actif')
     on conflict (slug) do update set status = 'actif'
     returning id`,
     [
@@ -181,6 +186,7 @@ export async function installerEntreprise(
       societe.piedDePage,
       societe.domaines,
       societe.tauxTva,
+      societe.langue,
     ],
   );
 
@@ -259,6 +265,10 @@ export async function installerEntreprise(
       on conflict (email) do update set
         password_hash = excluded.password_hash,
         must_change_password = true,
+        totp_secret_chiffre = null,
+        totp_actif_le = null,
+        totp_dernier_pas = null,
+        codes_secours_hash = '{}',
         failed_logins = 0,
         locked_until = null
       returning id`,

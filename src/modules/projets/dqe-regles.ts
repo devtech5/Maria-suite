@@ -13,6 +13,9 @@
  * 50 millions de francs dépassent 2^53.
  */
 
+import { decimaleEnPoint, montantSaisi } from "@/lib/saisie-montant";
+import { fmtNombre } from "@/lib/format";
+
 const MILLE = BigInt(1_000);
 const DIX_MILLE = BigInt(10_000);
 const DEUX = BigInt(2);
@@ -108,7 +111,7 @@ export const COEFFICIENT_DEFAUT_BP = 13_000;
  * null s'il n'en est pas un ou porte plus de trois décimales.
  */
 export function lireQuantite(texte: string): number | null {
-  const t = texte.trim().replace(/[\s  ]/g, "").replace(",", ".");
+  const t = decimaleEnPoint(texte.trim().replace(/[\s  ]/g, ""));
   const m = /^(\d+)(?:\.(\d{1,3}))?$/.exec(t);
   if (!m) return null;
   const entier = Number(m[1]);
@@ -117,12 +120,10 @@ export function lireQuantite(texte: string): number | null {
   return Number.isSafeInteger(v) ? v : null;
 }
 
-/** Lit un prix en francs entiers, espaces de milliers tolérés ; null sinon. Une virgule suivie de zéros passe (« 12 500,00 »). */
-export function lireFrancs(texte: string): number | null {
-  const t = texte.trim().replace(/[\s  ]/g, "").replace(/[.,]0+$/, "");
-  if (!/^\d+$/.test(t)) return null;
-  const v = Number(t);
-  return Number.isSafeInteger(v) ? v : null;
+/** Lit un prix dans la devise de l'entreprise, espaces de milliers tolérés ; null s'il est vide ou illisible. */
+export function lirePrix(texte: string): number | null {
+  const v = montantSaisi(texte);
+  return Number.isNaN(v) ? null : v;
 }
 
 /** Lit un coefficient (« 1,30 ») en points de base ; null sinon. */
@@ -176,11 +177,11 @@ export function refusOuvrage(o: SaisieOuvrage): string | null {
     [o.mainOeuvre, "Main-d'œuvre"],
     [o.materiel, "Matériel"],
   ] as const) {
-    if (!entierPositif(v, PRIX_UNITAIRE_MAX)) return `${libelle} : un montant en francs entiers.`;
+    if (!entierPositif(v, PRIX_UNITAIRE_MAX)) return `${libelle} : un montant en chiffres.`;
   }
   if (!Number.isSafeInteger(o.coefficientBp) || o.coefficientBp < COEFFICIENT_MIN_BP || o.coefficientBp > COEFFICIENT_MAX_BP)
     return "Coefficient de vente : entre 1 et 3 (ex. 1,30).";
-  if (!entierPositif(o.prixUnitaire, PRIX_UNITAIRE_MAX) || o.prixUnitaire === 0) return "Prix unitaire : un montant en francs entiers, supérieur à zéro.";
+  if (!entierPositif(o.prixUnitaire, PRIX_UNITAIRE_MAX) || o.prixUnitaire === 0) return "Prix unitaire : un montant supérieur à zéro.";
   if ((o.description ?? "").length > 1000) return "Description : 1 000 caractères au plus.";
   return null;
 }
@@ -202,8 +203,8 @@ export function refusPoste(p: SaisiePoste): string | null {
   if (d.length < 2 || d.length > 300) return "Désignation : de 2 à 300 caractères.";
   if (!estUnite(p.unite)) return "Choisissez l'unité du poste.";
   if (!entierPositif(p.quantiteMilliemes, QUANTITE_MAX_MILLIEMES)) return "Quantité : un nombre positif, trois décimales au plus.";
-  if (!entierPositif(p.prixUnitaire, PRIX_UNITAIRE_MAX)) return "Prix unitaire : un montant en francs entiers.";
-  if (!entierPositif(p.debourseUnitaire, PRIX_UNITAIRE_MAX)) return "Déboursé : un montant en francs entiers.";
+  if (!entierPositif(p.prixUnitaire, PRIX_UNITAIRE_MAX)) return "Prix unitaire : un montant en chiffres.";
+  if (!entierPositif(p.debourseUnitaire, PRIX_UNITAIRE_MAX)) return "Déboursé : un montant en chiffres.";
   return null;
 }
 
@@ -335,7 +336,7 @@ export function lireCollage(texte: string): LectureCollage {
     const [designation, uniteTexte, quantiteTexte, prixTexte] = cols;
     const unite = lireUnite(uniteTexte);
     const quantite = lireQuantite(quantiteTexte);
-    const prix = lireFrancs(prixTexte);
+    const prix = lirePrix(prixTexte);
     if (unite === null) return refus.push({ ligne: n, motif: `unité « ${uniteTexte} » inconnue` });
     if (quantite === null) return refus.push({ ligne: n, motif: `quantité « ${quantiteTexte} » illisible` });
     if (prix === null) return refus.push({ ligne: n, motif: `prix unitaire « ${prixTexte} » illisible` });
@@ -348,7 +349,5 @@ export function lireCollage(texte: string): LectureCollage {
 
 /** Affiche une quantité en millièmes : « 12,5 », « 1 254,3 », « 3 ». */
 export function fmtQuantite(milliemes: number): string {
-  const entier = new Intl.NumberFormat("fr-FR").format(Math.trunc(milliemes / 1_000));
-  const decimales = String(milliemes % 1_000).padStart(3, "0").replace(/0+$/, "");
-  return decimales ? `${entier},${decimales}` : entier;
+  return fmtNombre(milliemes / 1_000);
 }

@@ -566,7 +566,7 @@ export interface NouvelleAffaire {
 async function valeursAffaire(organizationId: string, n: NouvelleAffaire) {
   const titre = propre(n.titre, 160);
   if (!titre || titre.length < 3) throw new Error("Donnez un titre à l'affaire : « Équipement du siège », « Contrat d'entretien 2027 »…");
-  if (!Number.isInteger(n.montant) || n.montant < 0) throw new Error("Le montant est un nombre entier de francs.");
+  if (!Number.isInteger(n.montant) || n.montant < 0) throw new Error("Le montant est illisible.");
   const etape = n.etape ?? "decouverte";
   if (!estEtape(etape) || !estOuverte(etape)) throw new Error("Une affaire s'ouvre en découverte, proposition ou négociation.");
   const probabilite = n.probabilite ?? PROBABILITE_ETAPE[etape];

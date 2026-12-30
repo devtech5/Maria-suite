@@ -38,7 +38,7 @@ export interface ActeurFacture {
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
-async function factureVerrouillee(tx: Transaction, organizationId: string, id: string): Promise<Facture> {
+export async function factureVerrouillee(tx: Transaction, organizationId: string, id: string): Promise<Facture> {
   const [f] = await tx
     .select()
     .from(facturesFournisseur)
@@ -48,14 +48,19 @@ async function factureVerrouillee(tx: Transaction, organizationId: string, id: s
   return f;
 }
 
-async function compteAuxiliaire(tx: Transaction, organizationId: string, fournisseurId: string): Promise<string> {
+export async function compteAuxiliaire(tx: Transaction, organizationId: string, fournisseurId: string): Promise<string> {
   const [t] = await tx.select({ compte: tiers.compteFournisseur }).from(tiers).where(and(eq(tiers.id, fournisseurId), eq(tiers.organizationId, organizationId)));
   if (!t?.compte) throw new Error("Le fournisseur n'a plus de compte 401.");
   return t.compte;
 }
 
+/** La part d'un avoir en vigueur est déjà contrepassée : la reprendre avec la facture la compterait deux fois. */
+function refuserAvecAvoirs(f: Facture) {
+  if (f.avoirs > 0) throw new Error(`${f.numero} porte un avoir du fournisseur : annulez-le d'abord.`);
+}
+
 /** Relit une écriture de la facture (ou de l'un de ses règlements) telle qu'elle a été passée. */
-async function lireEcriture(tx: Transaction, organizationId: string, numero: string, factureId: string): Promise<Ecriture> {
+export async function lireEcriture(tx: Transaction, organizationId: string, numero: string, factureId: string): Promise<Ecriture> {
   const [e] = await tx
     .select({ id: ecritures.id, journal: ecritures.journal, date: ecritures.dateEcriture, piece: ecritures.pieceNumero, libelle: ecritures.libelle })
     .from(ecritures)
@@ -85,15 +90,15 @@ async function pieceSuivante(tx: Transaction, organizationId: string, f: Facture
   return () => `${f.numero}-C${++rang}`;
 }
 
-async function passer(tx: Transaction, organizationId: string, userId: string, factureId: string, ecriture: Ecriture): Promise<string> {
+export async function passer(tx: Transaction, organizationId: string, userId: string, factureId: string, ecriture: Ecriture): Promise<string> {
   return enregistrerEcritureDans(tx, ecriture, { organizationId, userId, origine: "achat", pieceId: factureId, exercice: ecriture.date.slice(0, 4), dateIso: ecriture.date });
 }
 
-async function journaliser(tx: Transaction, organizationId: string, userId: string, action: string, id: string, avant: unknown, apres: unknown) {
+export async function journaliser(tx: Transaction, organizationId: string, userId: string, action: string, id: string, avant: unknown, apres: unknown) {
   await tx.insert(auditLogs).values({ id: newId(), organizationId, userId, action, entityType: "facture_fournisseur", entityId: id, before: avant, after: apres });
 }
 
-async function reglementsActifs(tx: Transaction, factureId: string) {
+export async function reglementsActifs(tx: Transaction, factureId: string) {
   return tx
     .select({ id: reglementsFournisseur.id, numero: reglementsFournisseur.numero, montant: reglementsFournisseur.montant, ecriture: reglementsFournisseur.ecriture })
     .from(reglementsFournisseur)
@@ -120,6 +125,7 @@ const resume = (f: Pick<Facture, "numero" | "referenceFournisseur" | "dateFactur
  * disparaît du 401. Rend la contre-passation de la facture.
  */
 async function toutContrepasser(tx: Transaction, organizationId: string, userId: string, f: Facture, raison: string): Promise<{ contrepassee: string; reglements: number }> {
+  refuserAvecAvoirs(f);
   const date = aujourdhui();
   const piece = await pieceSuivante(tx, organizationId, f);
   const regs = await reglementsActifs(tx, f.id);
@@ -175,6 +181,7 @@ export async function modifierFactureDans(
   let ecriture = avant.ecriture;
   const lignesChangent = lignesFactureChangent(lignesAvant, c.lignes);
   if (lignesChangent) {
+    refuserAvecAvoirs(avant);
     const date = aujourdhui();
     const refaite = ecritureFactureFournisseur({
       numero: avant.numero,
@@ -223,7 +230,7 @@ export async function modifierFactureDans(
     .update(facturesFournisseur)
     .set({ ...apres, updatedAt: new Date(), version: sql`${facturesFournisseur.version} + 1` })
     .where(eq(facturesFournisseur.id, id));
-  const reste = totaux.totalTtc - regle;
+  const reste = totaux.totalTtc - avant.avoirs - regle;
   if (correction && reste === 0) await lettrerPiecesSoldees(tx, organizationId, [id], compte, "401");
   await journaliser(tx, organizationId, acteur.userId, "facture_fournisseur.modifier", id, resume(avant), {
     ...resume({ ...avant, ...apres }),

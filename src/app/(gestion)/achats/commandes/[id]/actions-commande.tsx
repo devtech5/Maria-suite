@@ -9,6 +9,7 @@ import { Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP, CLASSE_CHAMP_COMPACT } from "@/components/ui/primitives";
 import { formaterQuantite, type CodeUnite } from "@/lib/quantite";
 import { annulerCommande, annulerReception, envoyerCommande, modifierReception, recevoir, supprimerCommande, supprimerReception } from "@/modules/achats/actions";
+import { decimaleEnPoint } from "@/lib/saisie-montant";
 
 export function EnvoyerAnnuler({
   commandeId,
@@ -138,7 +139,7 @@ export function FormulaireReception({
       onSubmit={(e) => {
         e.preventDefault();
         const converties = Object.fromEntries(
-          Object.entries(quantites).map(([id, v]) => [id, Math.round((Number(v.replace(",", ".")) || 0) * 1000)]),
+          Object.entries(quantites).map(([id, v]) => [id, Math.round((Number(decimaleEnPoint(v)) || 0) * 1000)]),
         );
         op.lancer(() => recevoir(commandeId, { date, depotId: depotId || null, bordereau: bordereau || null, quantites: converties }), () => setOuvert(false));
       }}
@@ -306,7 +307,7 @@ export function GestesReception({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            const converties = Object.fromEntries(Object.entries(quantites).map(([id, v]) => [id, Math.round((Number(v.replace(",", ".")) || 0) * 1000)]));
+            const converties = Object.fromEntries(Object.entries(quantites).map(([id, v]) => [id, Math.round((Number(decimaleEnPoint(v)) || 0) * 1000)]));
             op.lancer(() => modifierReception(reception.id, { date, bordereau: bordereau || null, quantites: converties }), () => setVue(null));
           }}
           className="space-y-3 px-5 py-4"

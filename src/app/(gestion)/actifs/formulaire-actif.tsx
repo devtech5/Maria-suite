@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
 import { creerActif, type EtatActif } from "@/modules/actifs/actions";
 import { Fenetre } from "@/components/ui/fenetre";
+import { clavierMontant } from "@/lib/saisie-montant";
 
 export interface OptionPersonne {
   id: string;
@@ -196,11 +197,11 @@ export function FormulaireActif({
             {!auClient && (
               <Champ
                 libelle="Valeur d'acquisition"
-                precision="En francs entiers. Entre dans la valeur du parc."
+                precision="Entre dans la valeur du parc."
               >
                 <input
                   name="valeurAcquisition"
-                  inputMode="numeric"
+                  inputMode={clavierMontant()}
                   defaultValue="0"
                   className={`${CLASSE_CHAMP} chiffres`}
                 />

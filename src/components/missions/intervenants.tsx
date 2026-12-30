@@ -7,14 +7,16 @@ import { FormulaireRepliable, Retour, useOperation } from "@/components/ui/opera
 import { PrisePhoto } from "@/components/ui/prise-photo";
 import { CLASSE_CHAMP, CLASSE_CHAMP_COMPACT, Champ } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
+import { nomDevise, symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 import { annulerIntervenant, confierIntervenant, fixerBudget, ouvrirDecharge, payerIntervenant } from "@/modules/missions/intervenants-actions";
 import { MOYENS, NATURES_INTERVENANT, TACHES_COURANTES, estNature, type NatureIntervenant } from "@/modules/missions/budget";
 
 export function FixerBudget({ missionId, budget }: { missionId: string; budget: number | null }) {
   return (
     <FormulaireRepliable libelle={budget === null ? "Fixer le budget" : "Modifier le budget"} titre="Budget des intervenants" action={(d) => fixerBudget(missionId, d)} presentation="modale">
-      <Champ libelle="Budget" precision="En francs, entier. Les intervenants se confient et se paient dans cette limite ; il ne peut pas descendre sous ce qui est déjà confié.">
-        <input name="budget" required inputMode="numeric" defaultValue={budget === null ? "" : String(budget)} autoFocus className={`${CLASSE_CHAMP} chiffres`} />
+      <Champ libelle="Budget" precision={`En ${nomDevise()}. Les intervenants se confient et se paient dans cette limite ; il ne peut pas descendre sous ce qui est déjà confié.`}>
+        <input name="budget" required inputMode={clavierMontant()} defaultValue={budget === null ? "" : montantEnSaisie(budget)} autoFocus className={`${CLASSE_CHAMP} chiffres`} />
       </Champ>
     </FormulaireRepliable>
   );
@@ -49,8 +51,8 @@ function ChampsIntervenant({ choix, reste }: { choix: ChoixIntervenants; reste: 
         <Champ libelle="Tâche" precision="Une tâche précise.">
           <input name="tache" required minLength={3} maxLength={120} list="taches-courantes" placeholder="Manutention, vendeuse, nettoyage…" className={CLASSE_CHAMP} />
         </Champ>
-        <Champ libelle="Montant convenu" precision={reste === null ? undefined : `Il reste ${fmt(reste)} F au budget.`}>
-          <input name="montant" required inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
+        <Champ libelle="Montant convenu" precision={reste === null ? undefined : `Il reste ${fmt(reste)} ${symboleCourt()} au budget.`}>
+          <input name="montant" required inputMode={clavierMontant()} className={`${CLASSE_CHAMP} chiffres`} />
         </Champ>
         <Champ libelle="Qui intervient">
           <select name="qui" required value={qui} onChange={(e) => setQui(e.target.value)} className={CLASSE_CHAMP}>
@@ -106,7 +108,7 @@ function ChampsIntervenant({ choix, reste }: { choix: ChoixIntervenants; reste: 
 
 export function PayerIntervenant({ id, nom, montant, aujourdhui }: { id: string; nom: string; montant: number; aujourdhui: string }) {
   return (
-    <FormulaireRepliable libelle="Payer sur place" titre={`Payer ${nom} — ${fmt(montant)} F`} action={(d) => payerIntervenant(id, d)} presentation="ample">
+    <FormulaireRepliable libelle="Payer sur place" titre={`Payer ${nom} — ${fmt(montant)} ${symboleCourt()}`} action={(d) => payerIntervenant(id, d)} presentation="ample">
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-3">
           <Champ libelle="Date">

@@ -21,7 +21,7 @@ export async function fixerPlafonds(saisie: Record<string, string>): Promise<Res
   for (const [roleId, texte] of Object.entries(saisie)) {
     if (!UUID.test(roleId)) return { ok: false, message: "Rôle introuvable." };
     const montant = montantSaisi(String(texte));
-    if (Number.isNaN(montant)) return { ok: false, message: "Écrivez les plafonds en francs entiers, sans lettre ni virgule." };
+    if (Number.isNaN(montant)) return { ok: false, message: "Écrivez les plafonds en chiffres, sans lettre." };
     plafonds.set(roleId, montant);
   }
   try {

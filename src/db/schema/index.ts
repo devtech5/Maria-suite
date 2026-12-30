@@ -54,6 +54,7 @@ export * from "@/modules/paie/schema";
 export * from "@/modules/fiscalite/schema";
 export * from "@/modules/missions/schema";
 export * from "@/modules/facturation/schema";
+export * from "@/modules/fne/schema";
 export * from "@/modules/projets/schema";
 export * from "@/modules/projets/situations-schema";
 export * from "@/modules/projets/dqe-schema";

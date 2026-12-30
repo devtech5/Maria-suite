@@ -14,9 +14,10 @@ import {
   remise,
   versTtc,
 } from "@/lib/calculette";
+import { fmt } from "@/lib/format";
+import { enFrancCfa, symboleCourt, tauxTvaTexte } from "@/lib/reglages";
 
 const CLE_HISTORIQUE = "maria-calculette";
-const NOMBRE = new Intl.NumberFormat("fr-FR");
 
 function lireHistorique(): { expression: string; resultat: string }[] {
   try {
@@ -226,7 +227,7 @@ function Ligne({ libelle, valeur, fort }: { libelle: string; valeur: string; for
   );
 }
 
-const F = (v: number) => `${NOMBRE.format(v)} F`;
+const F = (v: number) => `${fmt(v)} ${symboleCourt()}`;
 
 type LigneOutil = { libelle: string; valeur: string; fort?: boolean };
 
@@ -269,7 +270,7 @@ function calculerOutil(
     if (outil === "euro") {
       const lignes: LigneOutil[] = [];
       if (x) lignes.push({ libelle: `${a.trim()} €`, valeur: F(euroVersCfa(x)), fort: true });
-      if (y) lignes.push({ libelle: `${b.trim()} F`, valeur: `${cfaVersEuro(y)} €`, fort: true });
+      if (y) lignes.push({ libelle: `${b.trim()} ${symboleCourt()}`, valeur: `${cfaVersEuro(y)} €`, fort: true });
       return { lignes, erreur: null };
     }
     return { lignes: [], erreur: null };
@@ -282,13 +283,13 @@ function calculerOutil(
 function Outils() {
   const [outil, setOutil] = useState<"tva" | "remise" | "marge" | "euro">("tva");
   const [a, setA] = useState("");
-  const [b, setB] = useState("18");
+  const [b, setB] = useState(() => tauxTvaTexte());
   const [sens, setSens] = useState<"ht" | "ttc">("ttc");
 
   function choisir(o: typeof outil) {
     setOutil(o);
     setA("");
-    setB(o === "tva" ? "18" : o === "remise" ? "10" : "");
+    setB(o === "tva" ? tauxTvaTexte() : o === "remise" ? "10" : "");
   }
 
   const x = lireSaisie(a);
@@ -309,11 +310,13 @@ function Outils() {
     ["marge", "Marge"],
     ["euro", "Euro"],
   ] as const;
+  // La conversion s'appuie sur la parité fixe du franc CFA : sans objet ailleurs.
+  const onglets = enFrancCfa() ? ONGLETS : ONGLETS.filter(([cle]) => cle !== "euro");
 
   return (
     <div>
-      <div className="mb-3 grid grid-cols-4 gap-1 rounded-lg bg-[var(--surface-creuse)] p-1 text-xs">
-        {ONGLETS.map(([cle, libelle]) => (
+      <div className="mb-3 grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-[var(--surface-creuse)] p-1 text-xs">
+        {onglets.map(([cle, libelle]) => (
           <button
             key={cle}
             type="button"
@@ -328,7 +331,7 @@ function Outils() {
       <div className="grid grid-cols-2 gap-2">
         {outil === "tva" && (
           <>
-            <Champ libelle={sens === "ttc" ? "Prix TTC" : "Prix hors taxes"} valeur={a} changer={setA} suffixe="F" />
+            <Champ libelle={sens === "ttc" ? "Prix TTC" : "Prix hors taxes"} valeur={a} changer={setA} suffixe={symboleCourt()} />
             <Champ libelle="Taux" valeur={b} changer={setB} suffixe="%" />
             <div className="col-span-2 flex gap-3 text-xs">
               <label className="flex items-center gap-1.5">
@@ -342,27 +345,27 @@ function Outils() {
         )}
         {outil === "remise" && (
           <>
-            <Champ libelle="Prix" valeur={a} changer={setA} suffixe="F" />
+            <Champ libelle="Prix" valeur={a} changer={setA} suffixe={symboleCourt()} />
             <Champ libelle="Remise" valeur={b} changer={setB} suffixe="%" />
           </>
         )}
         {outil === "marge" && (
           <>
-            <Champ libelle="Prix d'achat" valeur={a} changer={setA} suffixe="F" />
-            <Champ libelle="Prix de vente" valeur={b} changer={setB} suffixe="F" />
+            <Champ libelle="Prix d'achat" valeur={a} changer={setA} suffixe={symboleCourt()} />
+            <Champ libelle="Prix de vente" valeur={b} changer={setB} suffixe={symboleCourt()} />
           </>
         )}
         {outil === "euro" && (
           <>
             <Champ libelle="Euros" valeur={a} changer={setA} suffixe="€" />
-            <Champ libelle="Francs CFA" valeur={b} changer={setB} suffixe="F" />
+            <Champ libelle="Francs CFA" valeur={b} changer={setB} suffixe={symboleCourt()} />
           </>
         )}
       </div>
 
       <div className="mt-3 space-y-1 rounded-lg bg-[var(--surface-creuse)] px-3 py-2">{rendu}</div>
       {outil === "euro" && <p className="mt-2 text-[11px] text-[var(--encre-faible)]">Parité fixe du franc CFA : 1 € = 655,957 F.</p>}
-      {outil === "tva" && <p className="mt-2 text-[11px] text-[var(--encre-faible)]">La taxe s&apos;extrait du TTC au franc près, comme en comptabilité.</p>}
+      {outil === "tva" && <p className="mt-2 text-[11px] text-[var(--encre-faible)]">La taxe s&apos;extrait du TTC à {fmt(1)} {symboleCourt()} près, comme en comptabilité.</p>}
     </div>
   );
 }

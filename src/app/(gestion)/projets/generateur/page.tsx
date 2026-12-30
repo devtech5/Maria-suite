@@ -1,5 +1,6 @@
 import { and, count, eq, isNull, notInArray } from "drizzle-orm";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 import { AccesRefuse } from "@/components/coque/acces-refuse";
 import { GenerateurDqe } from "@/components/projets/generateur";
@@ -10,6 +11,7 @@ import { peut } from "@/lib/droits/garde";
 import { postesDqe } from "@/modules/projets/dqe-schema";
 import { prixBibliotheque } from "@/modules/projets/generateur";
 import { projets } from "@/modules/projets/schema";
+import { prixDepartDisponibles } from "@/modules/projets/generateur-regles";
 
 export const metadata: Metadata = { title: "Générateur de devis" };
 
@@ -19,6 +21,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default async function PageGenerateur({ searchParams }: PageProps<"/projets/generateur">) {
   const session = await exigerEntreprise();
   if (!(await peut("projet.dqe.gerer"))) return <AccesRefuse droit="projet.dqe.gerer" />;
+  if (!prixDepartDisponibles()) redirect("/projets/ouvrages");
   const { projet } = await searchParams;
   const [liste, nbPostes, prix, gererOuvrages] = await Promise.all([
     db

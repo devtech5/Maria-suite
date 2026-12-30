@@ -12,6 +12,7 @@ import { fichesTiers, paysEntreprise } from "@/modules/tiers/requetes";
 import { FormulaireTiers } from "../formulaire-tiers";
 import { TableauFournisseurs } from "./tableau-fournisseurs";
 import { symboleDevise } from "@/lib/reglages";
+import { referentielEntreprise } from "@/lib/pays";
 
 export const metadata: Metadata = { title: "Fournisseurs" };
 
@@ -107,7 +108,7 @@ export default async function PageFournisseurs({ searchParams }: PageProps<"/com
             chemin={`/commercial/fournisseurs${origine ? `?origine=${origine}` : ""}`}
             valeur={filtres.q}
             filtres={origine ? <input type="hidden" name="origine" value={origine} /> : undefined}
-            placeholder="Nom, référence, secteur, pays, téléphone, contact, NCC…"
+            placeholder={`Nom, référence, secteur, pays, téléphone, contact, ${referentielEntreprise().identifiantFiscal}…`}
             resultats={filtres.actif ? `${fmtEntier(lignes.length)} sur ${fmtEntier(fournisseurs.length)}` : undefined}
           />
 

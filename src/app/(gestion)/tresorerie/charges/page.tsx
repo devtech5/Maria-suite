@@ -30,7 +30,7 @@ import { budgetsParFamille, detailCharges, engagements, listerChargesRecurrentes
 import { CelluleBudget } from "./budget";
 import { ChargesRecurrentes, FormulaireCharge } from "./charges-recurrentes";
 import { GraphiqueMois } from "./graphique-mois";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Charges" };
 
@@ -180,13 +180,13 @@ export default async function PageCharges({ searchParams }: { searchParams: Prom
           valeur={fmt(engage.depensesApprouvees + engage.bonsApprouves)}
           unite={symboleDevise()}
           ton={engage.depensesApprouvees + engage.bonsApprouves > 0 ? "alerte" : "neutre"}
-          precision={engage.depensesDemandees > 0 ? `Et ${fmt(engage.depensesDemandees)} F de demandes à trancher` : "Dépenses et bons approuvés"}
+          precision={engage.depensesDemandees > 0 ? `Et ${fmt(engage.depensesDemandees)} ${symboleCourt()} de demandes à trancher` : "Dépenses et bons approuvés"}
           href="/projets/depenses"
         />
         <CarteIndicateur
           libelle="Charges récurrentes"
           valeur={fmt(mensuelRecurrent)}
-          unite="F / mois"
+          unite={`${symboleCourt()} / mois`}
           ton={enRetard > 0 ? "danger" : "neutre"}
           precision={enRetard > 0 ? `${enRetard} échéance${enRetard > 1 ? "s" : ""} en retard` : `${actives.length} charge${actives.length > 1 ? "s" : ""} suivie${actives.length > 1 ? "s" : ""}`}
         />
@@ -357,7 +357,7 @@ function Consommation({ reel, budget, conso }: { reel: number; budget: number | 
   const couleur = conso.etat === "depasse" ? "bg-danger-500" : conso.etat === "proche" ? "bg-alerte-500" : "bg-valide-500";
   const texte =
     conso.etat === "depasse"
-      ? `Dépassé de ${fmt(reel - budget)} F`
+      ? `Dépassé de ${fmt(reel - budget)} ${symboleCourt()}`
       : `${fmtTauxBp(arrondiPourcent(conso.bp))}${conso.etat === "proche" ? " — proche" : ""}`;
   return (
     <span className="flex min-w-40 items-center gap-2">

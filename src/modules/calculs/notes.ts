@@ -284,9 +284,9 @@ export interface ArticleChiffrage {
 export interface LigneChiffree {
   materiau: Materiau;
   article: ArticleChiffrage | null;
-  /** Prix unitaire retenu, en francs ; nul sans article. */
+  /** Prix unitaire retenu ; nul sans article. */
   prixUnitaire: number;
-  /** Quantité × prix, en francs entiers. */
+  /** Quantité × prix, dans la plus petite unité de la devise. */
   montant: number;
   /** Pourquoi la ligne ne peut pas partir sur une pièce. */
   refus: string | null;

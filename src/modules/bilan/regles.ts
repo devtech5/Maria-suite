@@ -1,4 +1,5 @@
 import { fmtDateIso } from "@/lib/format";
+import { montantSigneSaisi } from "@/lib/saisie-montant";
 import { ajouterJours } from "@/modules/presences/calcul";
 
 /**
@@ -316,7 +317,7 @@ export function lireSaisies(champs: (cle: CleBilan) => unknown): Saisies {
     const texte = String(champs(cle) ?? "").replace(/[\s\u202f\u00a0]/g, "").replace("−", "-");
     if (texte === "") continue;
     const d = definition(cle);
-    const n = /^-?\d+$/.test(texte) ? Number(texte) : NaN;
+    const n = d.unite === "montant" ? (montantSigneSaisi(texte) ?? NaN) : /^-?\d+$/.test(texte) ? Number(texte) : NaN;
     const negatifAdmis = cle === "resultat" || cle === "tresorerie" || cle === "marge_chantiers";
     if (!Number.isSafeInteger(n) || Math.abs(n) > VALEUR_MAX || (n < 0 && !negatifAdmis) || (d.unite === "taux" && Math.abs(n) > 100)) {
       throw new Error(`« ${d.libelle} » : ${d.unite === "taux" ? "un pour cent entier, 100 au plus" : "un nombre entier, sans virgule"}.`);

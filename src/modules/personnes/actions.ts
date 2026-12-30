@@ -10,8 +10,11 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { emailProfessionnelNormalise, motifEmailProfessionnel } from "@/lib/auth/identifiants";
 import { exigerDroit, peut, refusDroit } from "@/lib/droits/garde";
 import { violeContrainte } from "@/lib/erreurs-pg";
+import { fmt } from "@/lib/format";
 import { newId } from "@/lib/ids";
 import { versQuantite } from "@/lib/quantite";
+import { symboleCourt } from "@/lib/reglages";
+import { decimaleEnPoint, montantOuZero } from "@/lib/saisie-montant";
 import { resoudreTeleversements } from "@/lib/televersements";
 
 import {
@@ -31,18 +34,18 @@ import { employees, workers } from "./schema";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Un entier de francs saisi au clavier, espaces de milliers admis. */
+/** Un montant saisi au clavier, espaces de milliers admis. */
 const montant = z
   .string()
   .trim()
-  .transform((valeur) => Number(valeur.replace(/[\s ]/g, "")))
+  .transform((valeur) => montantOuZero(valeur))
   .pipe(z.number().int().min(0));
 
 /** Une quantité saisie en unités humaines : « 1,5 » devient 1500 millièmes. */
 const quantiteSaisie = z
   .string()
   .trim()
-  .transform((valeur) => Number(valeur.replace(/[\s ]/g, "").replace(",", ".")))
+  .transform((valeur) => Number(decimaleEnPoint(valeur.replace(/[\s ]/g, ""))))
   .pipe(z.number().positive("Indiquez une quantité supérieure à zéro."))
   .transform(versQuantite);
 
@@ -501,7 +504,7 @@ export async function enregistrerPointage(
     revalidatePath("/rh", "layout");
     return {
       piece,
-      message: `${engage >= 0 ? "+" : "−"}${Math.abs(engage)} F engagés.`,
+      message: `${engage >= 0 ? "+" : "−"}${fmt(Math.abs(engage))} ${symboleCourt()} engagés.`,
     };
   } catch (erreur) {
     if (erreur instanceof Error) return { erreur: erreur.message };
@@ -632,7 +635,7 @@ export async function annulerBonPaiement(id: string, motif: string): Promise<{ o
   try {
     const r = await db.transaction((tx) => annulerBonPaiementDans(tx, session.organizationId, id, motif ?? "", session.userId));
     revaliderBons();
-    return { ok: true, message: `${r.numero} annulé : écriture ${r.contrepassee} de contre-passation, ${r.montant.toLocaleString("fr-FR")} F reviennent en caisse.` };
+    return { ok: true, message: `${r.numero} annulé : écriture ${r.contrepassee} de contre-passation, ${fmt(r.montant)} ${symboleCourt()} reviennent en caisse.` };
   } catch (erreur) {
     return { ok: false, message: lisibleBon(erreur) };
   }
@@ -647,7 +650,7 @@ export async function supprimerBonPaiement(id: string): Promise<{ ok: boolean; m
   try {
     const r = await db.transaction((tx) => supprimerBonPaiementDans(tx, session.organizationId, id, session.userId));
     revaliderBons();
-    return { ok: true, message: r.contrepassee ? `${r.numero} supprimé : écriture ${r.contrepassee} de contre-passation, ${r.montant.toLocaleString("fr-FR")} F reviennent en caisse.` : `${r.numero} supprimé.` };
+    return { ok: true, message: r.contrepassee ? `${r.numero} supprimé : écriture ${r.contrepassee} de contre-passation, ${fmt(r.montant)} ${symboleCourt()} reviennent en caisse.` : `${r.numero} supprimé.` };
   } catch (erreur) {
     return { ok: false, message: lisibleBon(erreur) };
   }

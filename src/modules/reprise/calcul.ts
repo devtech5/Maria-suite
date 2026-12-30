@@ -2,6 +2,7 @@ import type { Ecriture } from "@/lib/comptabilite/ecritures";
 import { ECHELLE_QUANTITE, type CodeUnite } from "@/lib/quantite";
 import { natureDepuisSaisie, type NatureTiers } from "@/modules/tiers/natures";
 import { tauxTvaDefaut } from "@/lib/reglages";
+import { decimaleEnPoint, montantSigneSaisi } from "@/lib/saisie-montant";
 
 /**
  * Reprise de l'existant : ce que l'entreprise apporte en arrivant sur Maria Suite.
@@ -88,18 +89,15 @@ export function lireCsv(texte: string): { entetes: string[]; lignes: { numero: n
   return { entetes, lignes };
 }
 
-/** « 1 250 000 », « 1250000 », « 1.250.000 » → 1250000. Refuse les centimes : le franc CFA n'en a pas. */
+/** « 1 250 000 », « 1.250.000 F » en francs, « 1 250,50 » en euros, dans la plus petite unité. Vide vaut zéro, illisible null. */
 export function lireMontant(saisie: string): number | null {
-  const t = saisie.replace(/[\s  ]/g, "").replace(/F(CFA)?$/i, "");
-  if (t === "") return 0;
-  if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) return Number(t.replace(/\./g, ""));
-  if (!/^-?\d+$/.test(t)) return null;
-  return Number(t);
+  const v = montantSigneSaisi(saisie.replace(/\s/g, "").replace(/(F(CFA)?|€|\$|[A-Z]{3})$/i, ""));
+  return Number.isNaN(v) ? null : (v ?? 0);
 }
 
 /** « 2,5 » ou « 2.5 » → 2 500 millièmes. Trois décimales au plus. */
 export function lireQuantite(saisie: string): number | null {
-  const t = saisie.replace(/[\s  ]/g, "").replace(",", ".");
+  const t = decimaleEnPoint(saisie.replace(/[\s  ]/g, ""));
   if (!/^\d+(\.\d{1,3})?$/.test(t)) return null;
   const [entier, decimales = ""] = t.split(".");
   return Number(entier) * ECHELLE_QUANTITE + Number(decimales.padEnd(3, "0"));
@@ -179,7 +177,7 @@ export function lireArticles(texte: string): { articles: (ArticleImporte & { lig
     const type = typeSaisie.startsWith("serv") || typeSaisie === "prestation" ? "service" : "marchandise";
 
     if (!designation) anomalies.push({ ligne: numero, message: "Désignation manquante." });
-    else if (prixVente === null || prixVente < 0) anomalies.push({ ligne: numero, message: `Prix de vente illisible : « ${premier(v, "prix_vente", "prix")} ». Francs entiers, sans centimes.` });
+    else if (prixVente === null || prixVente < 0) anomalies.push({ ligne: numero, message: `Prix de vente illisible : « ${premier(v, "prix_vente", "prix")} ».` });
     else if (prixAchat === null || prixAchat < 0) anomalies.push({ ligne: numero, message: "Prix d'achat illisible." });
     else if (tauxTva === null) anomalies.push({ ligne: numero, message: "Taux de TVA illisible (18, 9 ou 0)." });
     else if (!unite) anomalies.push({ ligne: numero, message: `Unité inconnue : « ${premier(v, "unite")} ».` });
@@ -227,7 +225,7 @@ export function lireTiers(texte: string): { tiers: (TiersImporte & { ligne: numb
     const email = premier(v, "email", "e_mail", "courriel") || null;
 
     if (!nom) anomalies.push({ ligne: numero, message: "Nom manquant." });
-    else if (solde === null || solde < 0) anomalies.push({ ligne: numero, message: "Solde illisible : francs entiers, positifs." })
+    else if (solde === null || solde < 0) anomalies.push({ ligne: numero, message: "Solde illisible : un montant positif." })
     else if (estClient && estFournisseur && solde > 0) anomalies.push({ ligne: numero, message: "Un solde ne se reprend pas sur un tiers à la fois client et fournisseur : faites deux lignes." });
     else if (echeanceSaisie && !echeance) anomalies.push({ ligne: numero, message: `Échéance illisible : « ${echeanceSaisie} » (JJ/MM/AAAA).` });
     else if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) anomalies.push({ ligne: numero, message: `Adresse e-mail invalide : ${email}.` });

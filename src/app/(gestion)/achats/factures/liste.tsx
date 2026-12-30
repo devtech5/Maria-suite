@@ -5,15 +5,18 @@ import { useState } from "react";
 import { useApercu } from "@/components/ui/apercu";
 import { confirmer, saisir } from "@/components/ui/dialogues";
 import { Fenetre } from "@/components/ui/fenetre";
-import { Retour, useOperation } from "@/components/ui/operations";
-import { Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
-import { fmt } from "@/lib/format";
-import { annulerFacture, ouvrirJustificatifFacture, supprimerFacture } from "@/modules/achats/actions";
-import { etatDette, gestesFacture, libelleCompteAchat } from "@/modules/achats/calcul";
+import { FormulaireRepliable, Retour, useOperation } from "@/components/ui/operations";
+import { CLASSE_CHAMP, Pastille, Tableau, Td, Th } from "@/components/ui/primitives";
+import { fmt, fmtNombre } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie, montantOuZero } from "@/lib/saisie-montant";
+import { annulerAvoirFournisseur, annulerFacture, enregistrerAvoirFournisseur, ouvrirJustificatifFacture, supprimerFacture } from "@/modules/achats/actions";
+import { etatDette, gestesFacture, libelleCompteAchat, montantHt } from "@/modules/achats/calcul";
 import type { FactureVue } from "@/modules/achats/requetes";
 
 import { EditeurFacture } from "../editeur-facture";
 import { nouvelleCle, type ArticleAchat, type LigneEditee } from "../lignes";
+import { nomTaxe } from "@/lib/pays";
 
 const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
 const date = (iso: string) => JOUR.format(new Date(`${iso}T00:00:00Z`));
@@ -35,7 +38,9 @@ export function ListeFactures({
 }) {
   const op = useOperation();
   const apercu = useApercu();
-  const [fiche, setFiche] = useState<FactureVue | null>(null);
+  const [ficheId, setFicheId] = useState<string | null>(null);
+  // Relue dans la liste : un avoir enregistré ou annulé se voit sans rouvrir.
+  const fiche = factures.find((f) => f.id === ficheId) ?? null;
 
   return (
     <>
@@ -74,7 +79,10 @@ export function ListeFactures({
                   <span className={etat === "echue" ? "font-semibold text-danger-600" : ""}>{date(f.echeance)}</span>
                 </Td>
                 <Td aligne="droite" chiffres fort>{fmt(f.totalTtc)}</Td>
-                <Td aligne="droite" chiffres>{f.statut === "annulee" ? "—" : fmt(f.reste)}</Td>
+                <Td aligne="droite" chiffres>
+                  {f.statut === "annulee" ? "—" : fmt(f.reste)}
+                  {f.totalAvoirs > 0 && <span className="block text-xs text-[var(--encre-faible)]">avoir −{fmt(f.totalAvoirs)}</span>}
+                </Td>
                 <Td>
                   <span className="flex flex-wrap items-center gap-1.5">
                     {f.statut === "annulee" ? (
@@ -101,7 +109,7 @@ export function ListeFactures({
                   <GestesFacture
                     f={f}
                     gestes={gestesFacture(f, droits)}
-                    afficher={() => setFiche(f)}
+                    afficher={() => setFicheId(f.id)}
                     lancer={op.lancer}
                     enCours={op.enCours}
                     fournisseurs={fournisseurs}
@@ -115,10 +123,30 @@ export function ListeFactures({
         </tbody>
       </Tableau>
       {apercu.fenetre}
-      <Fenetre ouverte={fiche !== null} titre={fiche ? `Facture ${fiche.numero}` : "Facture"} presentation="ample" onFermer={() => setFiche(null)}>
-        {fiche && <FicheFacture f={fiche} />}
+      <Fenetre ouverte={fiche !== null} titre={fiche ? `Facture ${fiche.numero}` : "Facture"} presentation="ample" onFermer={() => setFicheId(null)}>
+        {fiche && (
+          <FicheFacture
+            f={fiche}
+            annulerAvoir={
+              droits.administrer
+                ? async (a) => {
+                    const motif = await saisir({
+                      titre: `Annuler l'avoir ${a.numero} ?`,
+                      detail: "Son écriture est contrepassée, datée du jour, et son montant redevient dû au fournisseur.",
+                      libelle: "Motif de l'annulation",
+                      placeholder: "Saisi sur la mauvaise facture…",
+                      minimum: 3,
+                      maximum: 300,
+                      action: "Annuler l'avoir",
+                    });
+                    if (motif !== null) op.lancer(() => annulerAvoirFournisseur(a.id, motif));
+                  }
+                : undefined
+            }
+          />
+        )}
         <div className="sticky bottom-0 flex justify-end border-t border-[var(--filet)] bg-[var(--surface)] px-5 py-3">
-          <button type="button" onClick={() => setFiche(null)} className="h-cible rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white hover:bg-marque-700">
+          <button type="button" onClick={() => setFicheId(null)} className="h-cible rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white hover:bg-marque-700">
             Fermer
           </button>
         </div>
@@ -137,7 +165,7 @@ function versEditees(f: FactureVue): LigneEditee[] {
     ligneCommandeId: l.ligneCommandeId,
     designation: l.designation,
     quantite: String(l.quantite / 1000).replace(".", ","),
-    prix: String(l.prixUnitaireHt),
+    prix: montantEnSaisie(l.prixUnitaireHt),
     tva: String(l.tauxTva / 100).replace(".", ","),
     compteAchat: l.compteAchat,
   }));
@@ -158,7 +186,7 @@ function GestesFacture({
   aujourdhui,
 }: {
   f: FactureVue;
-  gestes: { modifier: boolean; annuler: boolean; supprimer: boolean };
+  gestes: { modifier: boolean; annuler: boolean; supprimer: boolean; avoir: boolean };
   afficher: () => void;
   lancer: ReturnType<typeof useOperation>["lancer"];
   enCours: boolean;
@@ -182,6 +210,7 @@ function GestesFacture({
           modification={{ id: f.id, numero: f.numero, reference: f.reference, dateFacture: f.dateFacture, echeance: f.echeance, notes: f.notes, regle: f.regle }}
         />
       )}
+      {gestes.avoir && <SaisieAvoir f={f} aujourdhui={aujourdhui} />}
       {gestes.annuler && (
         <button
           type="button"
@@ -191,7 +220,7 @@ function GestesFacture({
               titre: `Annuler la facture ${f.numero} ?`,
               detail:
                 f.regle > 0
-                  ? `Elle a reçu ${fmt(f.regle)} F de règlements : ils sont contrepassés avec la facture, datés du jour, et l'argent revient aux comptes qui l'avaient payé. Elle garde son numéro et reste visible, barrée.`
+                  ? `Elle a reçu ${fmt(f.regle)} ${symboleCourt()} de règlements : ils sont contrepassés avec la facture, datés du jour, et l'argent revient aux comptes qui l'avaient payé. Elle garde son numéro et reste visible, barrée.`
                   : "Son écriture est contrepassée, datée du jour : la dette disparaît du compte du fournisseur. Elle garde son numéro et reste visible, barrée.",
               libelle: "Motif de l'annulation",
               placeholder: "Saisie en double, facture refusée…",
@@ -228,8 +257,71 @@ function GestesFacture({
   );
 }
 
+/** Saisie d'un avoir du fournisseur : un montant hors taxes par ligne, comme sur son papier. */
+function SaisieAvoir({ f, aujourdhui }: { f: FactureVue; aujourdhui: string }) {
+  const libelle = "mb-1 block text-xs font-semibold text-[var(--encre-faible)]";
+  return (
+    <FormulaireRepliable
+      libelle="Avoir"
+      titre={`Avoir du fournisseur sur ${f.numero}`}
+      variante="discret"
+      valider="Enregistrer l'avoir"
+      action={(donnees) =>
+        enregistrerAvoirFournisseur(f.id, {
+          referenceFournisseur: String(donnees.get("reference") ?? ""),
+          dateAvoir: String(donnees.get("date") ?? ""),
+          motif: String(donnees.get("motif") ?? ""),
+          lignes: f.lignes.map((l) => ({ ordre: l.ordre, montantHt: montantOuZero(String(donnees.get(`l${l.ordre}`) ?? "")) })),
+        })
+      }
+    >
+      <div className="space-y-3">
+        <p className="text-sm text-[var(--encre-douce)]">
+          Marchandise rendue, remise obtenue ou erreur de prix : l&apos;avoir réduit ce que vous devez à {f.fournisseur}. Reste dû aujourd&apos;hui :{" "}
+          <strong className="chiffres">{fmt(f.reste)} {symboleCourt()}</strong>. La marchandise rendue sort du stock par un mouvement de stock.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className={libelle}>N° de l&apos;avoir du fournisseur</span>
+            <input name="reference" required maxLength={80} className={CLASSE_CHAMP} />
+          </label>
+          <label className="block">
+            <span className={libelle}>Date de l&apos;avoir</span>
+            <input type="date" name="date" required defaultValue={aujourdhui} min={f.dateFacture} className={CLASSE_CHAMP} />
+          </label>
+        </div>
+        <label className="block">
+          <span className={libelle}>Motif</span>
+          <input name="motif" required minLength={3} maxLength={300} placeholder="Trois sacs percés rendus, remise de fin d'année…" className={CLASSE_CHAMP} />
+        </label>
+        <fieldset>
+          <legend className={libelle}>Montant repris, hors taxes</legend>
+          <ul className="divide-y divide-[var(--filet)] rounded-lg border border-[var(--filet)]">
+            {f.lignes.map((l) => {
+              const possible = montantHt(l) - l.repris;
+              return (
+                <li key={l.ordre} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
+                  <span className="min-w-0 flex-1">
+                    {l.designation}
+                    <span className="chiffres block text-xs text-[var(--encre-faible)]">
+                      {fmt(possible)} {symboleCourt()} HT au plus · {nomTaxe()} {fmtNombre(l.tauxTva / 100)} %
+                    </span>
+                  </span>
+                  <span className="w-36">
+                    <input inputMode={clavierMontant()} name={`l${l.ordre}`} disabled={possible === 0} placeholder="0" aria-label={`Montant repris : ${l.designation}`} className={`${CLASSE_CHAMP} chiffres text-right`} />
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </fieldset>
+      </div>
+    </FormulaireRepliable>
+  );
+}
+
 /** Le détail d'une facture, ouvert par « Afficher ». */
-function FicheFacture({ f }: { f: FactureVue }) {
+function FicheFacture({ f, annulerAvoir }: { f: FactureVue; annulerAvoir?: (a: FactureVue["avoirs"][number]) => void }) {
   return (
     <div className="space-y-4 px-5 py-4 text-sm">
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
@@ -274,7 +366,7 @@ function FicheFacture({ f }: { f: FactureVue }) {
             <Th>Désignation</Th>
             <Th aligne="droite">Quantité</Th>
             <Th aligne="droite">Prix HT</Th>
-            <Th aligne="droite">TVA</Th>
+            <Th aligne="droite">{nomTaxe()}</Th>
             <Th>Compte</Th>
           </tr>
         </thead>
@@ -283,13 +375,13 @@ function FicheFacture({ f }: { f: FactureVue }) {
             <tr key={i}>
               <Td>{l.designation}</Td>
               <Td aligne="droite" chiffres>
-                {(l.quantite / 1000).toLocaleString("fr-FR")}
+                {fmtNombre(l.quantite / 1000)}
               </Td>
               <Td aligne="droite" chiffres>
                 {fmt(l.prixUnitaireHt)}
               </Td>
               <Td aligne="droite" chiffres>
-                {(l.tauxTva / 100).toLocaleString("fr-FR")} %
+                {fmtNombre(l.tauxTva / 100)} %
               </Td>
               <Td>
                 <span className="chiffres">{l.compteAchat}</span> <span className="text-xs text-[var(--encre-faible)]">{libelleCompteAchat(l.compteAchat)}</span>
@@ -299,15 +391,35 @@ function FicheFacture({ f }: { f: FactureVue }) {
         </tbody>
       </Tableau>
       <p className="chiffres text-right">
-        HT {fmt(f.totalHt)} · TVA {fmt(f.totalTva)} · <strong>TTC {fmt(f.totalTtc)} F</strong>
+        HT {fmt(f.totalHt)} · {nomTaxe()} {fmt(f.totalTva)} · <strong>TTC {fmt(f.totalTtc)} {symboleCourt()}</strong>
+        {f.statut === "comptabilisee" && (f.regle > 0 || f.totalAvoirs > 0) && (
+          <span className="mt-0.5 block font-semibold">Reste dû {fmt(f.reste)} {symboleCourt()}</span>
+        )}
       </p>
+      {f.avoirs.length > 0 && (
+        <div>
+          <p className="mb-1 font-semibold">Avoirs du fournisseur</p>
+          <ul className="space-y-1 text-xs text-[var(--encre-douce)]">
+            {f.avoirs.map((a) => (
+              <li key={a.id} className={`chiffres ${a.annule ? "line-through opacity-60" : ""}`}>
+                {a.numero} · n° {a.reference} · {date(a.date)} · −{fmt(a.montant)} {symboleCourt()} · {a.motif} · {a.ecriture}
+                {!a.annule && annulerAvoir && (
+                  <button type="button" onClick={() => annulerAvoir(a)} className="ml-2 font-semibold text-danger-600 hover:underline">
+                    Annuler
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {f.reglements.length > 0 && (
         <div>
           <p className="mb-1 font-semibold">Règlements</p>
           <ul className="space-y-0.5 text-xs text-[var(--encre-douce)]">
             {f.reglements.map((r) => (
               <li key={r.numero} className="chiffres">
-                {r.numero} · {date(r.date)} · {fmt(r.montant)} F · {r.compte} · {r.ecriture}
+                {r.numero} · {date(r.date)} · {fmt(r.montant)} {symboleCourt()} · {r.compte} · {r.ecriture}
               </li>
             ))}
           </ul>

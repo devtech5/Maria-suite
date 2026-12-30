@@ -6,6 +6,7 @@ import { confirmer, saisir } from "@/components/ui/dialogues";
 import { Fenetre } from "@/components/ui/fenetre";
 import { FormulaireRepliable, Retour, useOperation } from "@/components/ui/operations";
 import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 import { annulerBonPaiement, modifierBonPaiement, supprimerBonPaiement } from "@/modules/personnes/actions";
 
 import { MOYENS } from "./formulaires";
@@ -55,7 +56,7 @@ export function ActionsBonPaiement({
             {/* La clé suit les valeurs : rouvert après une modification, le formulaire repart du bon corrigé. */}
             <div key={JSON.stringify(valeurs)} className="grid gap-3 sm:grid-cols-2">
               <Champ libelle="Montant versé">
-                <input name="montant" inputMode="numeric" required defaultValue={String(valeurs.montant)} className={`${CLASSE_CHAMP} chiffres`} />
+                <input name="montant" inputMode={clavierMontant()} required defaultValue={montantEnSaisie(valeurs.montant)} className={`${CLASSE_CHAMP} chiffres`} />
               </Champ>
               <Champ libelle="Moyen">
                 <select name="moyen" defaultValue={valeurs.moyen} className={CLASSE_CHAMP}>

@@ -52,7 +52,7 @@ import { SectionDqe } from "./section-dqe";
 import { SectionTableauChantier } from "./section-tableau";
 import { OngletsChantier } from "./onglets";
 import { SectionSituations } from "./situations";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Projet" };
 
@@ -283,7 +283,7 @@ export default async function PageProjet({
               {fmt(projet.facture)}
             </dd>
             <dd className="chiffres text-xs text-[var(--encre-faible)]">
-              {fmt(projet.encaisse)} F TTC encaissés
+              {fmt(projet.encaisse)} {symboleCourt()} TTC encaissés
             </dd>
           </div>
           <div className="rounded-lg bg-[var(--surface-creuse)] p-3">
@@ -493,7 +493,7 @@ export default async function PageProjet({
           }
           precision={
             projet.suivi.enAttente > 0
-              ? `${fmt(projet.suivi.enAttente)} F en attente d'approbation`
+              ? `${fmt(projet.suivi.enAttente)} ${symboleCourt()} en attente d'approbation`
               : undefined
           }
         />

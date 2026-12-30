@@ -1156,6 +1156,41 @@
       "when": 1798591115358,
       "tag": "0168_identite_installation",
       "breakpoints": true
+    },
+    {
+      "idx": 169,
+      "version": "7",
+      "when": 1798591873769,
+      "tag": "0169_fne_facultative",
+      "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "7",
+      "when": 1798592421235,
+      "tag": "0170_double_verification",
+      "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "7",
+      "when": 1798593417045,
+      "tag": "0171_avoirs_et_taches_repetees",
+      "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1798595778006,
+      "tag": "0172_langue",
+      "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1798610825120,
+      "tag": "0173_acces_bilan",
+      "breakpoints": true
     }
   ]
 }

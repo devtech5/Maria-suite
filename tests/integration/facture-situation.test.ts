@@ -91,7 +91,7 @@ describe("facturer une situation de travaux", () => {
   it("encaisse jusqu'au net à payer, pas au-delà, puis lettre le 411", async () => {
     await expect(
       db.transaction((tx) => encaisserDans(tx, org, { pieceId: facture, montant: 24_720_001, moyen: "banque", date: "2026-12-10" }, user)),
-    ).rejects.toThrow(/reste dû \(24720000 F\)/);
+    ).rejects.toThrow(/reste dû \(24.720.000 F\)/);
     const r1 = await db.transaction((tx) => encaisserDans(tx, org, { pieceId: facture, montant: 20_000_000, moyen: "banque", date: "2026-12-10" }, user));
     expect(r1.reste).toBe(4_720_000);
     expect((await facturesDesSituations(org, projet)).get(situation)).toMatchObject({ netAPayer: 24_720_000, regle: 20_000_000 });

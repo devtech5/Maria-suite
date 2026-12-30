@@ -6,6 +6,7 @@ import { z } from "zod";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { refusDroit } from "@/lib/droits/garde";
 import { violeContrainte } from "@/lib/erreurs-pg";
+import { montantSaisi } from "@/lib/saisie-montant";
 
 import { CATEGORIES_EQUIPEMENT, type CleCategorie } from "./calcul";
 import {
@@ -26,6 +27,11 @@ const CATEGORIES = Object.keys(CATEGORIES_EQUIPEMENT) as [CleCategorie, ...CleCa
 function texte(donnees: FormData, champ: string): string | null {
   const v = donnees.get(champ);
   return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
+}
+
+/** Montant saisi, dans la devise de l'entreprise. Nul si vide, NaN si illisible. */
+function argent(donnees: FormData, champ: string): number | null {
+  return montantSaisi(texte(donnees, champ) ?? "");
 }
 
 function entier(donnees: FormData, champ: string): number | null {
@@ -103,7 +109,7 @@ export async function creerEquipement(donnees: FormData): Promise<Resultat> {
       designation: texte(donnees, "designation"),
       site: texte(donnees, "site"),
       dateAcquisition: texte(donnees, "dateAcquisition"),
-      valeurAcquisition: entier(donnees, "valeurAcquisition"),
+      valeurAcquisition: argent(donnees, "valeurAcquisition"),
       garantieFin: texte(donnees, "garantieFin"),
     });
   if (!ouverture.success) return { ok: false, message: ouverture.error.issues[0].message };
@@ -149,7 +155,7 @@ export async function creerLicence(donnees: FormData): Promise<Resultat> {
       cle: facultatif(200),
       postes: z.number().int("Postes : nombre entier.").min(1, "Au moins un poste.").max(100_000),
       expireLe: z.string().regex(DATE_ISO).nullable(),
-      cout: z.number().int("Coût en francs entiers.").min(0).nullable(),
+      cout: z.number().int("Coût illisible : des chiffres seulement.").min(0).nullable(),
       fournisseurId: z.string().regex(UUID, "Fournisseur inconnu.").nullable(),
       fournisseur: facultatif(80),
       notes: facultatif(300),
@@ -161,7 +167,7 @@ export async function creerLicence(donnees: FormData): Promise<Resultat> {
       cle: texte(donnees, "cle"),
       postes: entier(donnees, "postes") ?? 1,
       expireLe: texte(donnees, "expireLe"),
-      cout: entier(donnees, "cout"),
+      cout: argent(donnees, "cout"),
       fournisseurId: texte(donnees, "fournisseurId"),
       fournisseur: texte(donnees, "fournisseur"),
       notes: texte(donnees, "notes"),

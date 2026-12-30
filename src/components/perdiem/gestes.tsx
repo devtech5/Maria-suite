@@ -6,6 +6,8 @@ import { confirmer } from "@/components/ui/dialogues";
 import { FormulaireRepliable, Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP, CLASSE_CHAMP_COMPACT, Champ } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
+import { nomDevise, symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 import { ajouterBareme, annulerPerdiem, attribuerPerdiem, modifierBareme, payerPerdiem, supprimerBareme } from "@/modules/perdiem/actions";
 import { MOYENS, montantAttribution } from "@/modules/perdiem/regles";
 
@@ -26,8 +28,8 @@ function ChampsBareme({ initial }: { initial?: BaremeAffiche }) {
         <Champ libelle="Libellé" precision="Abidjan, Intérieur du pays, Zone minière, International…">
           <input name="libelle" required minLength={2} maxLength={120} defaultValue={initial?.libelle} autoFocus className={CLASSE_CHAMP} />
         </Champ>
-        <Champ libelle="Montant par jour" precision="En francs, entier.">
-          <input name="montant" required inputMode="numeric" defaultValue={initial ? String(initial.montantJournalier) : ""} className={`${CLASSE_CHAMP} chiffres`} />
+        <Champ libelle="Montant par jour" precision={`En ${nomDevise()}.`}>
+          <input name="montant" required inputMode={clavierMontant()} defaultValue={initial ? montantEnSaisie(initial.montantJournalier) : ""} className={`${CLASSE_CHAMP} chiffres`} />
         </Champ>
       </div>
       <Champ libelle="Notes" precision="Ce que couvre le montant : repas, hébergement, transport local…">
@@ -132,7 +134,7 @@ function ChampsAttribution({ choix, aujourdhui }: { choix: ChoixAttribution; auj
             </option>
             {choix.bareme.map((b) => (
               <option key={b.id} value={b.id}>
-                {b.libelle} — {fmt(b.montant)} F / jour
+                {b.libelle} — {fmt(b.montant)} {symboleCourt()} / jour
               </option>
             ))}
           </select>
@@ -151,11 +153,11 @@ function ChampsAttribution({ choix, aujourdhui }: { choix: ChoixAttribution; auj
       </Champ>
       <p className="rounded-xl bg-[var(--surface-creuse)] p-3 text-sm">
         Montant à payer :{" "}
-        <span className="chiffres text-base font-bold">{total === null ? "—" : `${fmt(total)} F`}</span>
+        <span className="chiffres text-base font-bold">{total === null ? "—" : `${fmt(total)} ${symboleCourt()}`}</span>
         {ligne && total !== null && (
           <span className="text-[var(--encre-faible)]">
             {" "}
-            ({n} j × {fmt(ligne.montant)} F, figé à l&apos;attribution)
+            ({n} j × {fmt(ligne.montant)} {symboleCourt()}, figé à l&apos;attribution)
           </span>
         )}
       </p>
@@ -165,7 +167,7 @@ function ChampsAttribution({ choix, aujourdhui }: { choix: ChoixAttribution; auj
 
 export function PayerPerdiem({ id, numero, montant, aujourdhui }: { id: string; numero: string; montant: number; aujourdhui: string }) {
   return (
-    <FormulaireRepliable libelle="Payer" titre={`Payer ${numero} — ${fmt(montant)} F`} action={(d) => payerPerdiem(id, d)} presentation="modale">
+    <FormulaireRepliable libelle="Payer" titre={`Payer ${numero} — ${fmt(montant)} ${symboleCourt()}`} action={(d) => payerPerdiem(id, d)} presentation="modale">
       <div className="grid gap-4 sm:grid-cols-2">
         <Champ libelle="Date de paiement">
           <input name="payeLe" type="date" required defaultValue={aujourdhui} className={`${CLASSE_CHAMP} chiffres`} />

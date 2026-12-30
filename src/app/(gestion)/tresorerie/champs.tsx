@@ -3,6 +3,9 @@
 import { useState } from "react";
 
 import { CLASSE_CHAMP } from "@/components/ui/primitives";
+import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 import { compteSuggere, LIBELLE_NATURE_COMPTE, type NatureCompte } from "@/modules/tresorerie/calcul";
 
 export interface Membre {
@@ -113,8 +116,8 @@ export function ChampsCompte({
           </select>
         </label>
         <label className="block">
-          <span className={libelleChamp}>Seuil d&apos;alerte (F)</span>
-          <input name="seuilAlerte" inputMode="numeric" defaultValue={initial ? String(initial.seuilAlerte) : "0"} className={`${CLASSE_CHAMP} chiffres`} />
+          <span className={libelleChamp}>Seuil d&apos;alerte ({symboleCourt()})</span>
+          <input name="seuilAlerte" inputMode={clavierMontant()} defaultValue={initial ? montantEnSaisie(initial.seuilAlerte) : "0"} className={`${CLASSE_CHAMP} chiffres`} />
         </label>
       </div>
       {!creation && (
@@ -148,7 +151,7 @@ export function OptionsComptes({
           <optgroup key={n} label={LIBELLE_NATURE_COMPTE[n]}>
             {liste.map((c) => (
               <option key={c.id} value={c.id}>
-                {masquerSolde ? c.nom : `${c.nom} — ${c.solde.toLocaleString("fr-FR")} F`}
+                {masquerSolde ? c.nom : `${c.nom} — ${fmt(c.solde)} ${symboleCourt()}`}
               </option>
             ))}
           </optgroup>

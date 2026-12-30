@@ -13,7 +13,7 @@ import { correspond, lireFiltresListe } from "@/lib/recherche";
 import { ENERGIES, formaterConsommation } from "@/modules/parc-auto/calcul";
 import { listerVehicules } from "@/modules/parc-auto/requetes";
 import { salariesEnPoste } from "@/modules/personnes/requetes";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Parc auto" };
 
@@ -124,7 +124,7 @@ export default async function PageParcAuto({ searchParams }: PageProps<"/parc-au
                       {formaterConsommation(v.consommation.mlPour100)}
                     </Td>
                     <Td aligne="droite" chiffres>
-                      {v.coutAuKm !== null ? `${fmt(v.coutAuKm)} F` : "—"}
+                      {v.coutAuKm !== null ? `${fmt(v.coutAuKm)} ${symboleCourt()}` : "—"}
                     </Td>
                     <Td>
                       {v.prochaine ? (

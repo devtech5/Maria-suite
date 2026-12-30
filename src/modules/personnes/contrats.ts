@@ -13,9 +13,11 @@
 
 import { montantEnLettres } from "@/lib/lettres";
 import type { CategorieSocioprofessionnelle } from "@/lib/comptabilite/categories-socioprofessionnelles";
+import { fmt } from "@/lib/format";
 
 import { dateLongue, designation, estFeminin } from "./attestations";
 import { symboleDevise } from "@/lib/reglages";
+import { referentielEntreprise } from "@/lib/pays";
 
 /** Les trois modèles : contrat à durée indéterminée, à durée déterminée, convention de stage. */
 export const MODELES_CONTRAT = ["cdi", "cdd", "stage"] as const;
@@ -100,12 +102,10 @@ export interface Article {
   paragraphes: string[];
 }
 
-const ARGENT = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
 /** « 250 000 FCFA (Deux cent cinquante mille francs CFA) ». */
 export function montantContrat(montant: number, devise: string): string {
   const code = devise === "XOF" ? symboleDevise() : devise;
-  const lettres = devise === "XOF" ? montantEnLettres(montant) : montantEnLettres(montant, devise);
-  return `${ARGENT.format(montant).replace(/ /g, " ")} ${code} (${lettres})`;
+  return `${fmt(montant).replace(/\u202f/g, " ")} ${code} (${montantEnLettres(montant, devise)})`;
 }
 
 /** Comparution de l'employeur : raison sociale, forme, capital, siège, immatriculations, représentant. */
@@ -114,8 +114,8 @@ export function comparutionEmployeur(d: DonneesContrat): string {
   if (d.formeJuridique) morceaux.push(d.formeJuridique);
   if (d.capitalSocial) morceaux.push(`au capital de ${montantContrat(d.capitalSocial, d.devise).split(" (")[0]}`);
   if (d.siege) morceaux.push(`dont le siège est situé à ${d.siege}`);
-  if (d.rccm) morceaux.push(`immatriculée au RCCM sous le n° ${d.rccm}`);
-  if (d.identifiantFiscal) morceaux.push(`NCC ${d.identifiantFiscal}`);
+  if (d.rccm) morceaux.push(`immatriculée au ${referentielEntreprise().registre} sous le n° ${d.rccm}`);
+  if (d.identifiantFiscal) morceaux.push(`${referentielEntreprise().identifiantFiscal} ${d.identifiantFiscal}`);
   if (d.numeroEmployeurSocial) morceaux.push(`n° employeur CNPS ${d.numeroEmployeurSocial}`);
   return `${morceaux.join(", ")}, représentée par ${d.signataireNom}, en sa qualité de ${d.signataireQualite}, ci-après dénommée « l'Employeur »,`;
 }

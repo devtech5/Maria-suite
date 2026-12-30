@@ -8,6 +8,8 @@ import { db } from "@/db";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import type { Droit } from "@/lib/droits/catalogue";
 import { peut, refusDroit } from "@/lib/droits/garde";
+import { fmt } from "@/lib/format";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
 import { estDoublon } from "@/lib/erreurs-pg";
 import { stockageConfigure, urlSignee } from "@/lib/stockage";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
@@ -26,6 +28,7 @@ import {
 } from "./creation";
 import { annulerReceptionDans, modifierReceptionDans, supprimerReceptionDans } from "./correction-receptions";
 import { annulerFactureFournisseurDans, modifierFactureDans, supprimerFactureDans, type ActeurFacture } from "./correction-factures";
+import { annulerAvoirFournisseurDans, enregistrerAvoirFournisseurDans } from "./avoirs";
 import { facturesFournisseur } from "./schema";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -261,7 +264,7 @@ export async function modifierFacture(id: string, donnees: FormData): Promise<Re
     return {
       ok: true,
       message: r.correction
-        ? `${r.numero} modifiée : écriture ${r.correction.contrepassee} contrepassée, nouvelle écriture ${r.correction.nouvelle}. Reste dû ${r.reste.toLocaleString("fr-FR")} F.`
+        ? `${r.numero} modifiée : écriture ${r.correction.contrepassee} contrepassée, nouvelle écriture ${r.correction.nouvelle}. Reste dû ${fmt(r.reste)} ${symboleCourt()}.`
         : `${r.numero} modifiée, sans toucher à la comptabilité.`,
     };
   });
@@ -274,6 +277,34 @@ export async function supprimerFacture(id: string): Promise<Resultat> {
     const acteur = await acteurFacture(userId);
     const r = await db.transaction((tx) => supprimerFactureDans(tx, organizationId, id, acteur));
     return { ok: true, message: r.contrepassee ? `${r.numero} supprimée : ses écritures sont contrepassées.` : `${r.numero} supprimée.` };
+  });
+}
+
+const schemaAvoir = z.object({
+  referenceFournisseur: z.string().trim().min(1, "Indiquez le numéro de l'avoir du fournisseur.").max(80),
+  dateAvoir: z.string().regex(DATE_ISO, "Date de l'avoir invalide."),
+  motif: z.string().trim().min(3, "Indiquez le motif de l'avoir.").max(300),
+  lignes: z.array(z.object({ ordre: z.number().int().min(0), montantHt: z.number().int().min(0, "Montant repris invalide.") })).max(200),
+});
+
+/** Avoir reçu du fournisseur : réduit la dette de la facture, ligne par ligne. */
+export async function enregistrerAvoirFournisseur(factureId: string, avoir: z.input<typeof schemaAvoir>): Promise<Resultat> {
+  return operer(DROITS_FACTURE, async (organizationId, userId) => {
+    if (!UUID.test(factureId)) return { ok: false, message: "Facture introuvable." };
+    const analyse = schemaAvoir.safeParse(avoir);
+    if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
+    const acteur = await acteurFacture(userId);
+    const r = await db.transaction((tx) => enregistrerAvoirFournisseurDans(tx, organizationId, factureId, analyse.data, acteur));
+    return { ok: true, message: `Avoir ${r.numero} de ${fmt(r.montant)} ${symboleDevise()} enregistré, écriture ${r.ecriture}. ${r.reste === 0 ? `${r.facture} est soldée.` : `Reste dû sur ${r.facture} : ${fmt(r.reste)} ${symboleDevise()}.`}` };
+  });
+}
+
+export async function annulerAvoirFournisseur(id: string, motif: string): Promise<Resultat> {
+  return operer("achats.facture.administrer", async (organizationId, userId) => {
+    if (!UUID.test(id)) return { ok: false, message: "Avoir introuvable." };
+    const acteur = await acteurFacture(userId);
+    const r = await db.transaction((tx) => annulerAvoirFournisseurDans(tx, organizationId, id, motif, acteur));
+    return { ok: true, message: `Avoir ${r.numero} annulé. Reste dû sur ${r.facture} : ${fmt(r.reste)} ${symboleDevise()}.` };
   });
 }
 
@@ -290,7 +321,7 @@ export async function regler(factureId: string, reglement: z.input<typeof schema
     const analyse = schemaReglement.safeParse(reglement);
     if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
     const { numero, reste } = await db.transaction((tx) => reglerDans(tx, organizationId, factureId, analyse.data, userId));
-    return { ok: true, message: reste === 0 ? `Règlement ${numero} : facture soldée et lettrée.` : `Règlement ${numero} : reste ${reste.toLocaleString("fr-FR")} F à payer.` };
+    return { ok: true, message: reste === 0 ? `Règlement ${numero} : facture soldée et lettrée.` : `Règlement ${numero} : reste ${fmt(reste)} ${symboleCourt()} à payer.` };
   });
 }
 

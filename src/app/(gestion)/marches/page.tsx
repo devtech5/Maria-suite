@@ -12,6 +12,7 @@ import { creerSoumission } from "@/modules/marches/actions";
 import { STATUTS_SOUMISSION, TYPES_MARCHE, joursRestants, type StatutSoumission } from "@/modules/marches/calcul";
 import { listerSoumissions } from "@/modules/marches/creation";
 import { dateLocale, symboleDevise } from "@/lib/reglages";
+import { clavierMontant } from "@/lib/saisie-montant";
 
 export const metadata: Metadata = { title: "Appels d'offres" };
 
@@ -81,10 +82,10 @@ export default async function PageAppelsOffres({ searchParams }: PageProps<"/mar
                   <input name="lots" placeholder="Lot 2 — ordinateurs portables" className={CLASSE_CHAMP} />
                 </Champ>
                 <Champ libelle={`Budget estimé (${symboleDevise()})`}>
-                  <input name="budgetEstime" inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
+                  <input name="budgetEstime" inputMode={clavierMontant()} className={`${CLASSE_CHAMP} chiffres`} />
                 </Champ>
                 <Champ libelle={`Caution de soumission (${symboleDevise()})`}>
-                  <input name="caution" inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
+                  <input name="caution" inputMode={clavierMontant()} className={`${CLASSE_CHAMP} chiffres`} />
                 </Champ>
                 <Champ libelle="Remarques">
                   <input name="notes" className={CLASSE_CHAMP} />

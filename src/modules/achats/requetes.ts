@@ -164,6 +164,9 @@ export interface FactureVue {
   totalTtc: number;
   regle: number;
   reste: number;
+  /** Avoirs en vigueur, TTC, déjà déduits du reste dû. */
+  totalAvoirs: number;
+  avoirs: { id: string; numero: string; reference: string; date: string; motif: string; montant: number; ecriture: string; annule: boolean }[];
   statut: "comptabilisee" | "annulee";
   ecriture: string;
   avecJustificatif: boolean;
@@ -174,7 +177,7 @@ export interface FactureVue {
   annulationEcriture: string | null;
   totalHt: number;
   totalTva: number;
-  lignes: { designation: string; quantite: number; prixUnitaireHt: number; tauxTva: number; compteAchat: string; ligneCommandeId: string | null }[];
+  lignes: { designation: string; quantite: number; prixUnitaireHt: number; tauxTva: number; compteAchat: string; ligneCommandeId: string | null; ordre: number; repris: number }[];
 }
 
 /**
@@ -218,13 +221,18 @@ export async function listerFactures(
     annulation_ecriture: string | null;
     total_ht: string;
     total_tva: string;
+    total_avoirs: string;
+    avoirs: unknown;
     lignes: unknown;
   }>(sql`
     select f.id, f.numero, f.reference_fournisseur, f.fournisseur_id, f.fournisseur_nom, c.numero as commande,
            f.date_facture, f.echeance, f.total_ttc, f.statut, f.ecriture, f.justificatif_chemin,
-           f.notes, f.motif_annulation, f.annulation_ecriture, f.total_ht, f.total_tva,
+           f.notes, f.motif_annulation, f.annulation_ecriture, f.total_ht, f.total_tva, f.avoirs as total_avoirs,
+           (select coalesce(json_agg(json_build_object('id', a.id, 'numero', a.numero, 'reference', a.reference_fournisseur, 'date', a.date_avoir,
+                    'motif', a.motif, 'montant', a.total_ttc, 'ecriture', a.ecriture, 'annule', a.annule_le is not null, 'lignes', a.lignes) order by a.date_avoir, a.numero), '[]'::json)
+              from avoirs_fournisseur a where a.facture_id = f.id and a.deleted_at is null) as avoirs,
            (select coalesce(json_agg(json_build_object('designation', l.designation, 'quantite', l.quantite, 'prixUnitaireHt', l.prix_unitaire_ht,
-                    'tauxTva', l.taux_tva, 'compteAchat', l.compte_achat, 'ligneCommandeId', l.ligne_commande_id) order by l.ordre), '[]'::json)
+                    'tauxTva', l.taux_tva, 'compteAchat', l.compte_achat, 'ligneCommandeId', l.ligne_commande_id, 'ordre', l.ordre) order by l.ordre), '[]'::json)
               from lignes_facture_fournisseur l where l.facture_id = f.id) as lignes,
            (select coalesce(json_agg(json_build_object('numero', r.numero, 'date', r.date_reglement, 'montant', r.montant,
                     'compte', t.nom, 'ecriture', r.ecriture) order by r.date_reglement), '[]'::json)
@@ -242,6 +250,10 @@ export async function listerFactures(
     const reglements = regs.map((r) => ({ ...r, date: String(r.date).slice(0, 10), montant: Number(r.montant) }));
     const totalTtc = Number(l.total_ttc);
     const regle = reglements.reduce((s, r) => s + r.montant, 0);
+    const totalAvoirs = Number(l.total_avoirs);
+    const avoirs = (typeof l.avoirs === "string" ? JSON.parse(l.avoirs) : (l.avoirs ?? [])) as (FactureVue["avoirs"][number] & { lignes: { ordre: number; montantHt: number }[] })[];
+    const repris = new Map<number, number>();
+    for (const a of avoirs) if (!a.annule) for (const x of a.lignes) repris.set(x.ordre, (repris.get(x.ordre) ?? 0) + x.montantHt);
     return {
       id: l.id,
       numero: l.numero,
@@ -253,7 +265,9 @@ export async function listerFactures(
       echeance: jour(l.echeance)!,
       totalTtc,
       regle,
-      reste: l.statut === "annulee" ? 0 : totalTtc - regle,
+      reste: l.statut === "annulee" ? 0 : totalTtc - totalAvoirs - regle,
+      totalAvoirs,
+      avoirs: avoirs.map((a) => ({ id: a.id, numero: a.numero, reference: a.reference, date: String(a.date).slice(0, 10), motif: a.motif, montant: Number(a.montant), ecriture: a.ecriture, annule: a.annule })),
       statut: l.statut,
       ecriture: l.ecriture,
       avecJustificatif: Boolean(l.justificatif_chemin),
@@ -270,6 +284,8 @@ export async function listerFactures(
         tauxTva: Number(x.tauxTva),
         compteAchat: String(x.compteAchat),
         ligneCommandeId: (x.ligneCommandeId as string | null) ?? null,
+        ordre: Number(x.ordre),
+        repris: repris.get(Number(x.ordre)) ?? 0,
       })),
     };
   });
@@ -343,7 +359,7 @@ export async function etatAchats(organizationId: string): Promise<EtatAchats> {
   const [[d], [l]] = await Promise.all([
     db.execute<{ echues: string; montant: string; bientot: string }>(sql`
       with restes as (
-        select f.echeance, f.total_ttc - coalesce((select sum(r.montant) from reglements_fournisseur r where r.facture_id = f.id and r.deleted_at is null and r.annule_le is null), 0) as reste
+        select f.echeance, f.total_ttc - f.avoirs - coalesce((select sum(r.montant) from reglements_fournisseur r where r.facture_id = f.id and r.deleted_at is null and r.annule_le is null), 0) as reste
         from factures_fournisseur f where f.organization_id = ${organizationId} and f.statut = 'comptabilisee' and f.deleted_at is null
       )
       select count(*) filter (where reste > 0 and echeance < current_date) as echues,

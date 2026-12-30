@@ -10,7 +10,7 @@ import { correspond, dansPeriode, lireFiltresListe } from "@/lib/recherche";
 import { formaterLitres, prixAuLitre } from "@/modules/parc-auto/calcul";
 import { listerPleins, listerVehicules } from "@/modules/parc-auto/requetes";
 import { salariesEnPoste } from "@/modules/personnes/requetes";
-import { dateLocale, symboleDevise } from "@/lib/reglages";
+import { dateLocale, symboleCourt, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Carburant" };
 
@@ -100,7 +100,7 @@ export default async function PageCarburant({ searchParams }: PageProps<"/parc-a
                       {fmt(p.montant)}
                     </Td>
                     <Td aligne="droite" chiffres>
-                      {fmt(prixAuLitre(p.montant, p.volume))} F
+                      {fmt(prixAuLitre(p.montant, p.volume))} {symboleCourt()}
                     </Td>
                     <Td aligne="droite" chiffres>
                       {p.kilometrage !== null ? `${fmtEntier(p.kilometrage)} km` : "—"}

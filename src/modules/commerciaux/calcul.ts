@@ -1,5 +1,7 @@
 import type { Ecriture, CodeJournal } from "@/lib/comptabilite/ecritures";
+import { fmt } from "@/lib/format";
 import { rateOf } from "@/lib/money";
+import { symboleCourt } from "@/lib/reglages";
 
 import type { PalierCommission } from "./schema";
 
@@ -36,16 +38,16 @@ export interface CalculCommission {
 
 export function refusRegle(r: RegleCommission): string | null {
   if (!Number.isInteger(r.tauxBp) || r.tauxBp < 0 || r.tauxBp > 10_000) return "Taux entre 0 et 100 %.";
-  if (!Number.isInteger(r.fixeMensuel) || r.fixeMensuel < 0) return "Part fixe en francs entiers, positive.";
+  if (!Number.isInteger(r.fixeMensuel) || r.fixeMensuel < 0) return "Part fixe illisible ou négative.";
   if (r.paliers?.length) {
     if (r.paliers.length > 10) return "Dix paliers au plus.";
     const tries = [...r.paliers].sort((a, b) => a.seuil - b.seuil);
-    if (tries[0].seuil !== 0) return "Le premier palier part de 0 F.";
+    if (tries[0].seuil !== 0) return "Le premier palier part de zéro.";
     for (let i = 0; i < tries.length; i++) {
       const p = tries[i];
-      if (!Number.isInteger(p.seuil) || p.seuil < 0) return "Seuils en francs entiers, positifs.";
+      if (!Number.isInteger(p.seuil) || p.seuil < 0) return "Seuils illisibles ou négatifs.";
       if (!Number.isInteger(p.tauxBp) || p.tauxBp < 0 || p.tauxBp > 10_000) return "Taux de palier entre 0 et 100 %.";
-      if (i > 0 && p.seuil === tries[i - 1].seuil) return `Deux paliers partent de ${p.seuil} F.`;
+      if (i > 0 && p.seuil === tries[i - 1].seuil) return `Deux paliers partent de ${fmt(p.seuil)} ${symboleCourt()}.`;
     }
   }
   return null;

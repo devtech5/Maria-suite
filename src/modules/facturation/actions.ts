@@ -8,8 +8,11 @@ import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut, refusDroit } from "@/lib/droits/garde";
 import type { Droit } from "@/lib/droits/catalogue";
 import { tracer } from "@/lib/audit";
+import { fmt } from "@/lib/format";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
 import { NATURES_TIERS } from "@/modules/tiers/natures";
 
+import { creerAvoirPartielDans } from "./avoirs-partiels";
 import {
   annulerAvoirDans,
   annulerDevisDans,
@@ -207,7 +210,7 @@ export async function facturerSituation(situationId: string, datePiece: string):
     if (!UUID.test(situationId)) return { ok: false, message: "Situation introuvable." };
     const { id, numero, netAPayer } = await db.transaction((tx) => facturerSituationDans(tx, organizationId, situationId, userId, datePiece));
     revalidatePath("/projets", "layout");
-    return { ok: true, id, numero, message: `Facture ${numero} émise : ${netAPayer.toLocaleString("fr-FR")} F net à payer.` };
+    return { ok: true, id, numero, message: `Facture ${numero} émise : ${fmt(netAPayer)} ${symboleCourt()} net à payer.` };
   });
 }
 
@@ -229,8 +232,29 @@ export async function annulerFacture(pieceId: string, motif: string): Promise<Re
       ok: true,
       numero: avoir,
       message: rembourse > 0
-        ? `Facture annulée par l'avoir ${avoir} ; ${rembourse.toLocaleString("fr-FR")} F de règlements contrepassés, à rendre au client.`
+        ? `Facture annulée par l'avoir ${avoir} ; ${fmt(rembourse)} ${symboleCourt()} de règlements contrepassés, à rendre au client.`
         : `Facture annulée par l'avoir ${avoir}.`,
+    };
+  });
+}
+
+const schemaAvoirPartiel = z.object({
+  motif: z.string().trim().min(3, "Indiquez le motif de l'avoir.").max(300),
+  lignes: z.array(z.object({ ligneId: z.string().regex(UUID), quantite: z.number().int().min(0, "Quantité à reprendre invalide.") })).max(200),
+});
+
+/** Avoir partiel : reprend des quantités d'une facture qui reste due pour le reste. */
+export async function creerAvoirPartiel(pieceId: string, demande: z.input<typeof schemaAvoirPartiel>): Promise<Resultat> {
+  return operer(["commercial.piece.annuler", "commercial.facture.administrer"], async (organizationId, userId) => {
+    if (!UUID.test(pieceId)) return { ok: false, message: "Pièce introuvable." };
+    const analyse = schemaAvoirPartiel.safeParse(demande);
+    if (!analyse.success) return { ok: false, message: analyse.error.issues[0].message };
+    const acteur = await acteurFacture(userId);
+    const r = await db.transaction((tx) => creerAvoirPartielDans(tx, organizationId, pieceId, analyse.data, acteur));
+    return {
+      ok: true,
+      numero: r.avoir,
+      message: `Avoir ${r.avoir} de ${fmt(r.montant)} ${symboleDevise()} émis. ${r.reste === 0 ? `Plus rien n'est dû sur ${r.facture}.` : `Reste dû sur ${r.facture} : ${fmt(r.reste)} ${symboleDevise()}.`}`,
     };
   });
 }

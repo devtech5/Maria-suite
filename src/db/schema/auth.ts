@@ -1,4 +1,4 @@
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   boolean,
   index,
@@ -71,6 +71,17 @@ export const users = pgTable(
     failedLogins: integer("failed_logins").notNull().default(0),
     /** Verrou temporaire après trop d'échecs : freine la force brute. */
     lockedUntil: timestamp("locked_until", { withTimezone: true }),
+
+    /**
+     * Double vérification à la connexion (`src/lib/auth/double-verification.ts`).
+     * Clé chiffrée, en attente tant que `totpActifLe` est nul ; dernier pas de
+     * temps accepté, pour qu'un code ne serve qu'une fois ; empreintes des
+     * codes de secours restants.
+     */
+    totpSecretChiffre: text("totp_secret_chiffre"),
+    totpActifLe: timestamp("totp_actif_le", { withTimezone: true }),
+    totpDernierPas: integer("totp_dernier_pas"),
+    codesSecoursHash: text("codes_secours_hash").array().notNull().default(sql`'{}'::text[]`),
 
     phoneVerifiedAt: timestamp("phone_verified_at", { withTimezone: true }),
     emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),

@@ -9,7 +9,9 @@ import { enregistrerBrouillon, type BrouillonEntrant, type Resultat } from "@/mo
 import { LIBELLE_NATURE_TIERS, NATURES_TIERS_AFFICHAGE, type NatureTiers } from "@/modules/tiers/natures";
 import { montantHtLigne, totaliserPiece } from "@/modules/facturation/calcul";
 import type { OptionsPiece } from "@/modules/facturation/requetes";
-import { tauxTvaDefaut } from "@/lib/reglages";
+import { symboleCourt, tauxTvaDefaut } from "@/lib/reglages";
+import { decimaleEnPoint, clavierMontant, montantEnSaisie, montantOuZero, montantSaisi } from "@/lib/saisie-montant";
+import { nomTaxe } from "@/lib/pays";
 
 export interface PieceAEditer {
   id?: string;
@@ -43,14 +45,8 @@ interface LigneEdition {
 
 /** « 1,5 » → 1500 millièmes. Rend NaN sur une saisie illisible. */
 function lireQuantite(saisie: string): number {
-  const valeur = Number(saisie.replace(/\s/g, "").replace(",", "."));
+  const valeur = Number(decimaleEnPoint(saisie.replace(/\s/g, "")));
   return Number.isFinite(valeur) ? Math.round(valeur * ECHELLE_QUANTITE) : Number.NaN;
-}
-
-/** « 12 500 » → 12500. Les montants sont des francs entiers. */
-function lireMontant(saisie: string): number {
-  const valeur = Number(saisie.replace(/[\s  ]/g, ""));
-  return Number.isInteger(valeur) && valeur >= 0 ? valeur : Number.NaN;
 }
 
 /** Valeur du choix « client qui n'existe pas encore ». */
@@ -108,8 +104,8 @@ export function EditeurPiece({
           articleId: l.articleId,
           designation: l.designation,
           quantite: String(l.quantite / ECHELLE_QUANTITE).replace(".", ","),
-          prix: String(l.prixUnitaireHt),
-          remise: String(l.remise),
+          prix: montantEnSaisie(l.prixUnitaireHt),
+          remise: montantEnSaisie(l.remise),
         }))
       : [{ cle: nouvelleCle(), articleId: null, designation: "", quantite: "1", prix: "0", remise: "0" }],
   );
@@ -125,8 +121,8 @@ export function EditeurPiece({
     return {
       designation: l.designation,
       quantite: lireQuantite(l.quantite),
-      prixUnitaireHt: lireMontant(l.prix),
-      remise: lireMontant(l.remise || "0"),
+      prixUnitaireHt: montantSaisi(l.prix) ?? Number.NaN,
+      remise: montantOuZero(l.remise),
       tauxTva: article?.tauxTva ?? tauxTvaDefaut(),
       compteVente: article?.compteVente ?? "706",
     };
@@ -155,7 +151,7 @@ export function EditeurPiece({
               ...l,
               designation: saisie,
               articleId: connu?.id ?? null,
-              prix: connu && (l.prix === "" || l.prix === "0") ? String(connu.prixHt) : l.prix,
+              prix: connu && (l.prix === "" || l.prix === "0") ? montantEnSaisie(connu.prixHt) : l.prix,
             },
       ),
     );
@@ -373,7 +369,7 @@ export function EditeurPiece({
               <th className="w-20 pb-2 font-medium">Qté</th>
               <th className="w-28 pb-2 font-medium">PU HT</th>
               <th className="w-24 pb-2 font-medium">Remise</th>
-              <th className="w-16 pb-2 font-medium">TVA</th>
+              <th className="w-16 pb-2 font-medium">{nomTaxe()}</th>
               <th className="w-28 pb-2 text-right font-medium">Montant HT</th>
               <th className="w-8" />
             </tr>
@@ -413,7 +409,7 @@ export function EditeurPiece({
                     <input
                       value={ligne.prix}
                       onChange={(e) => modifier(ligne.cle, { prix: e.target.value })}
-                      inputMode="numeric"
+                      inputMode={clavierMontant()}
                       aria-label="Prix unitaire hors taxes"
                       className={`${CLASSE_CHAMP} chiffres`}
                     />
@@ -422,7 +418,7 @@ export function EditeurPiece({
                     <input
                       value={ligne.remise}
                       onChange={(e) => modifier(ligne.cle, { remise: e.target.value })}
-                      inputMode="numeric"
+                      inputMode={clavierMontant()}
                       aria-label="Remise"
                       className={`${CLASSE_CHAMP} chiffres`}
                     />
@@ -482,13 +478,13 @@ export function EditeurPiece({
           </div>
           {totaux?.parTaux.map((t) => (
             <div key={t.tauxTva} className="flex justify-between text-[var(--encre-douce)]">
-              <dt>TVA {fmtTauxBp(t.tauxTva)}</dt>
+              <dt>{nomTaxe()} {fmtTauxBp(t.tauxTva)}</dt>
               <dd>{fmt(t.tva)}</dd>
             </div>
           ))}
           <div className="flex justify-between border-t border-[var(--filet)] pt-1 text-base font-bold">
             <dt>Total TTC</dt>
-            <dd>{totaux ? `${fmt(totaux.totalTtc)} F` : "—"}</dd>
+            <dd>{totaux ? `${fmt(totaux.totalTtc)} ${symboleCourt()}` : "—"}</dd>
           </div>
         </dl>
       </div>

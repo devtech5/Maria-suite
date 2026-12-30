@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { fmt, fmtCompact } from "@/lib/format";
 import { libelleMois } from "@/modules/tresorerie/charges";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
 
 const COURT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 
@@ -57,7 +57,7 @@ export function GraphiqueMois({
                 className="pointer-events-none absolute bottom-full z-10 mb-1 hidden whitespace-nowrap rounded-md border border-[var(--filet)] bg-[var(--surface)] px-2 py-1 text-xs shadow-sm group-hover:block group-focus-visible:block"
               >
                 <span className="block text-[var(--encre-faible)] first-letter:uppercase">{libelleMois(m)}</span>
-                <span className="chiffres font-semibold text-[var(--encre)]">{fmt(valeur)} F</span>
+                <span className="chiffres font-semibold text-[var(--encre)]">{fmt(valeur)} {symboleCourt()}</span>
               </span>
             </Link>
           );

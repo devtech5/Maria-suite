@@ -682,6 +682,36 @@ Supprimer : annule d'abord s'il est émis, puis corbeille. Un avoir ne se
 modifie pas. Les commissions ignorent un avoir annulé. Règle :
 `gestesAvoir` (`calcul.ts`).
 
+## Avoirs partiels et avoirs des fournisseurs
+
+**Client** (`facturation/avoirs-partiels.ts`) : un avoir partiel reprend des
+quantités de lignes, la facture reste `emise`. C'est cela qui le distingue de
+l'avoir total, dont la facture est `annulee`. `pieces_commerciales`
+`.avoirs_partiels` (TTC) et `.avoirs_partiels_ht`, refaits par
+`recalculerAvoirsDans` depuis les avoirs émis, jamais écrits ailleurs.
+`net_a_payer` les déduit : le reste dû se calcule TOUJOURS sur `net_a_payer`.
+Le chiffre d'affaires se somme en `total_ht - avoirs_partiels_ht`, à la date
+de la facture ; les commissions, elles, soustraient les pièces `avoir`.
+`lignes_piece.ligne_origine_id` relie la ligne d'avoir à celle de la facture.
+Jamais au-delà du reste dû (deux francs d'arrondi de TVA tolérés), jamais sur
+une facture de situation. Une facture qui en porte ne s'annule, ne se rectifie
+et ne se supprime pas.
+
+**Fournisseur** (`achats/avoirs.ts`, table `avoirs_fournisseur`) : montant HT
+repris par ligne, écriture d'achat contrepassée pour cette part, sans effet
+sur le stock. `factures_fournisseur.avoirs` et `.avoirs_ht` se déduisent de
+toute dette et de tout coût : `total_ttc - avoirs - règlements`. Droits :
+saisir ou administrer les factures ; annuler un avoir, administrer.
+
+## Tâches répétées
+
+`taches_recurrentes`, `taches/recurrences.ts` : un modèle crée une tâche
+ordinaire (`taches.recurrence_id`) à l'approche de chaque échéance, depuis
+`lancerRappels`. Les dates se comptent depuis la PREMIÈRE échéance
+(`recurrences-regles.ts`) : un 31 revient au 31 après février. Un serveur
+éteint ne rattrape pas les échéances passées. L'exécutant parti du Personnel,
+ou l'auteur sans accès, arrête le modèle et prévient.
+
 ## Bons de commande fournisseurs : administrer
 
 `src/modules/achats/creation.ts` (`modifierCommandeDans`,
@@ -1748,7 +1778,85 @@ ce que MARIA GROUP utilise depuis l'origine.
   toujours. L'adresse du propriétaire de MARIA GROUP ne vaut que chez elle.
 - **Pays** : `src/lib/pays.ts`. Les taux sont des propositions, modifiables.
   `couverturePays` dit ce qui manque dans un pays : à tenir à jour avec le code.
-- **Devise** : figée au premier montant (`compterMontants`). Les montants
-  restent des unités ENTIÈRES : les centimes ne sont pas encore gérés.
+  La taxe se nomme par `nomTaxe()`, les identifiants légaux par
+  `referentielEntreprise()` : ni « TVA », ni « RCCM », ni « NCC » en dur sur un
+  écran ou un document commun à tous les pays.
+- **Devise** : figée au premier montant (`compterMontants`). Un montant
+  reste un ENTIER, dans la plus petite unité de la devise : 1250 vaut 1 250 F
+  en XOF et 12,50 € en EUR. On affiche par `fmt` et `symboleCourt()`, on lit et
+  on préremplit par `src/lib/saisie-montant.ts`, jamais par `Number`, `parseInt`
+  ni `toLocaleString` : l'erreur vaut ×100. `tests/montants-passage.test.ts` le
+  garde. Un nombre qui n'est pas un montant passe par `fmtEntier`. Les prix de
+  départ des ouvrages sont en francs CFA et ne se proposent que là
+  (`prixDepartDisponibles`).
 - **Installer un client** : `ENTREPRISE_NOM`, `ENTREPRISE_PAYS`,
-  `ENTREPRISE_DOMAINES`, `MARIA_ADMIN_EMAIL`, `MARIA_ADMIN_MOT_DE_PASSE`.
+  `ENTREPRISE_DOMAINES`, `ENTREPRISE_LANGUE` (`fr` ou `en`),
+  `MARIA_ADMIN_EMAIL`, `MARIA_ADMIN_MOT_DE_PASSE`.
+
+## Langue des écrans
+
+Une langue par installation (`organizations.langue`), français par défaut. On
+écrit toujours le code et les textes EN FRANÇAIS : le texte français est la clé
+du dictionnaire (`src/langue/en/*.json`), et rien ne s'importe dans l'écran.
+
+- **Où ça traduit** : la fabrique JSX (`jsxImportSource: "@/langue"`) passe les
+  textes au dictionnaire quand ils entrent dans une balise, un fragment ou un
+  `Link`. En français elle ne touche à rien. Un texte absent reste en français.
+- **`{}` tient une valeur.** `"Facture {} émise"` ; `{1}`, `{2}` changent
+  l'ordre ou laissent tomber le « s » d'un pluriel. `tests/langue.test.ts`
+  refuse une valeur perdue.
+- **Nouveau texte, nouvelle ligne** : `pnpm textes` compte ce qui manque par
+  dossier, `pnpm textes src/app/…` en donne la liste.
+- **Ce que les gens écrivent ne se traduit pas**, sauf si une saisie est mot
+  pour mot un texte connu (« Travaux ») : poser alors `translate="no"` sur la
+  balise.
+- **Nombres** : `fmtNombre` pour écrire, `decimaleEnPoint` avant de lire une
+  quantité, jamais `replace(",", ".")` : en anglais « 12,500 » vaut douze mille
+  cinq cents.
+- Hors des balises (courriels, notifications du téléphone, tableurs exportés),
+  rien ne traduit : appeler `traduire(...)`.
+
+## Facture normalisée (FNE)
+
+`src/modules/fne/` : certification des factures par la DGI de Côte d'Ivoire.
+**Facultative et éteinte par défaut** (décision du 30 décembre 2026) : ne jamais
+en faire une condition d'émission. Réglage : Entreprise, onglet FNE
+(`organisation.parametres.gerer`), visible en CI et en XOF seulement
+(`fneDisponible`). Certifier : `commercial.piece.gerer`, sur la facture émise.
+
+- **Jamais deux certifications.** La ligne `en_cours` est posée avant l'appel,
+  par un INSERT que seul un `echec` laisse refaire. Sans réponse lisible, le
+  statut est `incertaine` : on vérifie dans l'espace FNE (`leverDoute`), on ne
+  renvoie pas d'office. L'appel reste hors transaction.
+- **Certifiée en production, une pièce ne se supprime plus**
+  (`refuserSiCertifiee`), et son avoir ne s'annule plus. L'avoir se certifie à
+  son tour, avec les articles rendus par la DGI, dans l'ordre de nos lignes.
+- **Clés** chiffrées, jamais rendues au navigateur ni au journal. L'adresse de
+  production finit par `dgi.gouv.ci`, en HTTPS. Celle d'essai est en HTTP
+  clair : factures d'essai seulement.
+- **Remise** : déduite du prix unitaire, `discount` vaut 0, car la procédure de
+  la DGI n'en dit pas l'unité.
+- Une certification d'essai ne s'imprime que pour l'entreprise, marquée
+  « Spécimen », jamais sur le lien public du client.
+- Tests : `appel` remplace `fetch`. **Jamais essayée contre la vraie DGI.**
+
+## Double vérification, rappels et pannes
+
+- **Double vérification** (`src/lib/auth/double-verification.ts`, `totp.ts`) :
+  facultative, chacun la règle depuis le menu de son compte
+  (`/double-verification`). Entre le mot de passe et le code, il n'y a pas de
+  session, seulement un cookie chiffré de cinq minutes. Un code se consomme
+  dans une écriture conditionnelle. Le compteur d'échecs ne revient à zéro
+  qu'après le code. Un nouveau mot de passe donné par un responsable retire la
+  double vérification ; `installer --reinitialiser` le fait pour le
+  propriétaire. Le lien « mot de passe oublié » n'y touche pas.
+- **Rappels** : `lancerRappels` (`src/lib/rappels.ts`) les réunit tous. Un
+  rappel nouveau s'y ajoute. La coque l'appelle à chaque page, et la minuterie
+  (`src/lib/minuterie.ts`) tous les quarts d'heure par `/api/rappels`, avec un
+  jeton dérivé d'`AUTH_SECRET`. `RAPPELS_AUTOMATIQUES=0` l'arrête. Un rappel
+  n'a donc pas toujours de session ni d'en-têtes : ne pas s'y appuyer.
+- **Pannes** : `alerterErreurs` prévient le propriétaire dans la cloche, une
+  fois par heure au plus, sans le message d'erreur. Un serveur éteint est vu de
+  l'extérieur par `.github/workflows/surveillance.yml`.
+- **En-têtes de sécurité** : `next.config.ts`. `frame-ancestors 'self'` interdit
+  d'afficher l'application dans le site d'un autre.

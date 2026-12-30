@@ -4,7 +4,7 @@ import { PapierEnTete, PiedDocument } from "@/components/impression/entete-docum
 import { FeuilleA4 } from "@/components/impression/feuille-a4";
 import { fmt, fmtTauxBp } from "@/lib/format";
 import type { IdentiteEntreprise } from "@/lib/identite";
-import { nombreEnLettres } from "@/lib/lettres";
+import { montantEnLettres } from "@/lib/lettres";
 import { chargesPatronalesDe, finDeMois, libelleMois, libelleParts, lignesDuBulletin, taxesEmployeurDe } from "@/modules/paie/calcul";
 import type { bulletinDetail, complementsBulletin } from "@/modules/paie/requetes";
 import { CIVILITES, PAIEMENTS_SALAIRE } from "@/modules/personnes/calcul";
@@ -33,6 +33,12 @@ const joursFr = (centiemes: number | null) => (centiemes === null ? "—" : `${n
 const PointilleVide = "……………………";
 
 /** Durée d'un CDD entre deux dates, en mois ronds quand elle tombe juste. */
+/** Le net en lettres, en minuscule dans la phrase d'arrêté. */
+const enLettres = (net: number) => {
+  const texte = montantEnLettres(net);
+  return texte.charAt(0).toLowerCase() + texte.slice(1);
+};
+
 function dureeContrat(debut: string, fin: string | null): string | null {
   if (!fin) return null;
   const d = new Date(`${debut}T00:00:00Z`);
@@ -275,7 +281,7 @@ export function BulletinDocument({ detail, identite, complements, visas = [] }: 
         <p className="chiffres border-l-2 border-white px-[3mm] py-[1mm] text-[11.5pt] font-bold">{fmt(b.net)} {symboleDevise()}</p>
       </div>
       <p className="mt-[1mm] text-[8pt]">
-        Arrêté le présent bulletin à la somme nette de : <span className="font-semibold italic">{nombreEnLettres(b.net)} francs CFA.</span>
+        Arrêté le présent bulletin à la somme nette de : <span className="font-semibold italic">{enLettres(b.net)}.</span>
       </p>
       <p className="text-[6.5pt] text-black/60">
         {b.payeLe ? `Payé le ${dateFr(String(b.payeLe).slice(0, 10))}. ` : ""}Dans votre intérêt et pour vous aider à faire valoir vos droits, conservez ce bulletin sans limitation de durée.

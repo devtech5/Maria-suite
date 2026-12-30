@@ -15,7 +15,8 @@ import {
   type ModeRemise,
   type RemiseCommande,
 } from "@/modules/tresorerie/commandes-internes";
-import { symboleDevise } from "@/lib/reglages";
+import { nomDevise, symboleCourt, symboleDevise } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 
 /** Ligne en cours de saisie : les nombres restent du texte tant qu'on tape. */
 interface LigneSaisie {
@@ -33,7 +34,7 @@ let compteur = 0;
 const ligneVide = (rubrique = ""): LigneSaisie => ({ cle: compteur++, rubrique, designation: "", quantite: "1", prixUnitaire: "", remiseMode: "pourcentage", remise: "" });
 const enSaisie = (l: LigneCommandeInterne): LigneSaisie => {
   const r = remiseEnSaisie(l.remise);
-  return { cle: compteur++, rubrique: l.rubrique, designation: l.designation, quantite: String(l.quantite), prixUnitaire: String(l.prixUnitaire), remiseMode: r.mode, remise: r.saisie };
+  return { cle: compteur++, rubrique: l.rubrique, designation: l.designation, quantite: String(l.quantite), prixUnitaire: montantEnSaisie(l.prixUnitaire), remiseMode: r.mode, remise: r.saisie };
 };
 /** Ce que le serveur relit : la remise part en texte, avec son mode. */
 const versEnvoi = (l: LigneSaisie) => ({
@@ -76,14 +77,14 @@ function ChampRemise({
         className="chiffres min-w-0 flex-1 bg-transparent px-2.5 text-right text-sm outline-none"
       />
       <select
-        aria-label={`${libelle} : en pourcentage ou en francs`}
+        aria-label={`${libelle} : en pourcentage ou en ${nomDevise()}`}
         name={nomMode}
         value={mode}
         onChange={(e) => onMode(e.target.value as ModeRemise)}
         className="border-l border-[var(--filet)] bg-[var(--surface-creuse)] px-1.5 text-sm font-semibold outline-none"
       >
         <option value="pourcentage">%</option>
-        <option value="montant">F</option>
+        <option value="montant">{symboleCourt()}</option>
       </select>
     </div>
   );
@@ -119,7 +120,7 @@ export function LignesCommande({ initiales, remiseInitiale }: { initiales?: Lign
         <span>Rubrique</span>
         <span>Désignation</span>
         <span>Qté</span>
-        <span>Prix unitaire (F)</span>
+        <span>Prix unitaire ({symboleCourt()})</span>
         <span>Remise</span>
         <span className="text-right">Montant</span>
         <span className="w-8" />
@@ -147,7 +148,7 @@ export function LignesCommande({ initiales, remiseInitiale }: { initiales?: Lign
               className={`${CLASSE_CHAMP} h-9 text-sm`}
             />
             <input aria-label={`Quantité, ligne ${i + 1}`} inputMode="numeric" value={l.quantite} onChange={(e) => maj(l.cle, { quantite: e.target.value })} className={`${CLASSE_CHAMP} chiffres h-9 text-right text-sm`} />
-            <input aria-label={`Prix unitaire, ligne ${i + 1}`} inputMode="numeric" value={l.prixUnitaire} onChange={(e) => maj(l.cle, { prixUnitaire: e.target.value })} className={`${CLASSE_CHAMP} chiffres h-9 text-right text-sm`} />
+            <input aria-label={`Prix unitaire, ligne ${i + 1}`} inputMode={clavierMontant()} value={l.prixUnitaire} onChange={(e) => maj(l.cle, { prixUnitaire: e.target.value })} className={`${CLASSE_CHAMP} chiffres h-9 text-right text-sm`} />
             <ChampRemise
               libelle={`Remise, ligne ${i + 1}`}
               mode={l.remiseMode}
@@ -155,7 +156,7 @@ export function LignesCommande({ initiales, remiseInitiale }: { initiales?: Lign
               onMode={(remiseMode) => maj(l.cle, { remiseMode })}
               onValeur={(remise) => maj(l.cle, { remise })}
             />
-            <span className="chiffres text-right text-sm font-semibold">{montant === null ? "—" : `${fmt(montant)} F`}</span>
+            <span className="chiffres text-right text-sm font-semibold">{montant === null ? "—" : `${fmt(montant)} ${symboleCourt()}`}</span>
             <button
               type="button"
               aria-label={`Retirer la ligne ${i + 1}`}
@@ -194,11 +195,11 @@ export function LignesCommande({ initiales, remiseInitiale }: { initiales?: Lign
             <>
               <p className="flex justify-between text-[var(--encre-douce)]">
                 <span>Total avant remise</span>
-                <span className="chiffres">{fmt(decompte.brut)} F</span>
+                <span className="chiffres">{fmt(decompte.brut)} {symboleCourt()}</span>
               </p>
               <p className="flex justify-between text-[var(--encre-douce)]">
                 <span>Remises</span>
-                <span className="chiffres">− {fmt(decompte.remisesLignes + decompte.remise)} F</span>
+                <span className="chiffres">− {fmt(decompte.remisesLignes + decompte.remise)} {symboleCourt()}</span>
               </p>
             </>
           )}

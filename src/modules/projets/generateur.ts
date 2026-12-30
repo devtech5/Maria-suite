@@ -7,7 +7,7 @@ import { auditLogs } from "@/db/schema";
 import { newId } from "@/lib/ids";
 
 import { ouvrages, postesDqe } from "./dqe-schema";
-import { GABARIT, generer, ouvragesDeDepart, type Generation, type PrixBibliotheque, type SaisieGenerateur } from "./generateur-regles";
+import { GABARIT, generer, ouvragesDeDepart, prixDepartDisponibles, REFUS_PRIX_DEPART, type Generation, type PrixBibliotheque, type SaisieGenerateur } from "./generateur-regles";
 import { projets } from "./schema";
 
 /** Les prix de la bibliothèque pour les codes du gabarit : ouvrages actifs seulement. */
@@ -41,6 +41,7 @@ export async function genererDqePour(
   saisie: SaisieGenerateur,
   completer: boolean,
 ): Promise<{ postes: number; generation: Generation }> {
+  if (!prixDepartDisponibles()) throw new Error(REFUS_PRIX_DEPART);
   const generation = generer(saisie, await prixBibliotheque(organizationId));
   return db.transaction(async (tx) => {
     const [p] = await tx
@@ -93,6 +94,7 @@ export async function genererDqePour(
 
 /** Ajoute à la bibliothèque les ouvrages de départ qui n'y sont pas encore (par code). */
 export async function chargerBibliothequeDepartPour(organizationId: string, userId: string): Promise<{ ajoutes: number }> {
+  if (!prixDepartDisponibles()) throw new Error(REFUS_PRIX_DEPART);
   return db.transaction(async (tx) => {
     const depart = ouvragesDeDepart();
     const presents = new Set(

@@ -18,6 +18,9 @@
  * lui. Un pourcentage s'arrondit au franc le plus proche, par `BigInt`.
  */
 
+import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
+import { montantEnSaisie, montantSaisi } from "@/lib/saisie-montant";
 import { lirePourcentBp } from "@/modules/projets/situations-regles";
 
 export const LIGNES_MAX = 100;
@@ -119,7 +122,7 @@ export function decompteCommande(lignes: readonly LigneChiffree[], remise?: Remi
 
 /** Une remise en toutes lettres courtes : « 10 % », « 15 000 F ». */
 export function libelleRemise(r: RemiseCommande): string {
-  return r.mode === "pourcentage" ? `${pourcentEnSaisie(r.valeur)} %` : `${new Intl.NumberFormat("fr-FR").format(r.valeur)} F`;
+  return r.mode === "pourcentage" ? `${pourcentEnSaisie(r.valeur)} %` : `${fmt(r.valeur)} ${symboleCourt()}`;
 }
 
 /** Points de base vers la saisie française : 1050 → « 10,5 », 1000 → « 10 ». */
@@ -131,7 +134,7 @@ export function pourcentEnSaisie(bp: number): string {
 /** Une remise telle que le formulaire la remontre : mode et texte saisi. */
 export function remiseEnSaisie(r: RemiseCommande | null | undefined): { mode: ModeRemise; saisie: string } {
   if (!r) return { mode: "pourcentage", saisie: "" };
-  return { mode: r.mode, saisie: r.mode === "pourcentage" ? pourcentEnSaisie(r.valeur) : String(r.valeur) };
+  return { mode: r.mode, saisie: r.mode === "pourcentage" ? pourcentEnSaisie(r.valeur) : montantEnSaisie(r.valeur) };
 }
 
 /**
@@ -169,6 +172,13 @@ function entier(v: unknown): number | null {
   return /^\d+$/.test(propre) ? Number(propre) : null;
 }
 
+/** Prix ou remise : un nombre vient de la base, déjà dans l'unité gardée ; un texte vient du clavier. */
+function prixSaisi(v: unknown): number | null {
+  if (typeof v !== "string") return entier(v);
+  const n = montantSaisi(v);
+  return Number.isNaN(n) ? null : n;
+}
+
 const chaine = (v: unknown) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "");
 
 /**
@@ -184,15 +194,15 @@ export function lireRemise(brut: unknown, base: number): RemiseCommande | null |
   const saisie = "saisie" in o;
   if (saisie && chaine(o.saisie) === "") return null;
   const mode = o.mode;
-  if (mode !== "pourcentage" && mode !== "montant") return "Remise illisible : en pourcentage ou en francs.";
+  if (mode !== "pourcentage" && mode !== "montant") return "Remise illisible : en pourcentage ou en montant.";
   let valeur: number | null;
   if (saisie) {
     const texte = chaine(o.saisie);
-    valeur = mode === "pourcentage" ? lirePourcentBp(texte) : entier(texte);
+    valeur = mode === "pourcentage" ? lirePourcentBp(texte) : prixSaisi(texte);
   } else {
     valeur = typeof o.valeur === "number" && Number.isSafeInteger(o.valeur) ? o.valeur : null;
   }
-  if (valeur === null || valeur < 0) return mode === "pourcentage" ? "Remise en pourcentage : deux décimales au plus (10 ou 12,5)." : "Remise en francs entiers.";
+  if (valeur === null || valeur < 0) return mode === "pourcentage" ? "Remise en pourcentage : deux décimales au plus (10 ou 12,5)." : "Remise illisible : des chiffres seulement.";
   if (valeur === 0) return null;
   if (mode === "pourcentage" && valeur > 10_000) return "Une remise ne dépasse pas 100 %.";
   if (mode === "montant" && valeur > base) return "La remise dépasse le montant sur lequel elle porte.";
@@ -215,8 +225,8 @@ export function lireLigne(b: unknown, n: number): LigneCommandeInterne | null | 
   if (rubrique.length > RUBRIQUE_MAX) return `Ligne ${n} : rubrique trop longue (${RUBRIQUE_MAX} caractères au plus).`;
   const quantite = entier(o.quantite);
   if (quantite === null || quantite < 1 || quantite > QUANTITE_MAX) return `Ligne ${n} : quantité en nombre entier, au moins 1.`;
-  const prixUnitaire = entier(o.prixUnitaire);
-  if (prixUnitaire === null || prixUnitaire > PRIX_MAX) return `Ligne ${n} : prix unitaire en francs entiers.`;
+  const prixUnitaire = prixSaisi(o.prixUnitaire);
+  if (prixUnitaire === null || prixUnitaire > PRIX_MAX) return `Ligne ${n} : prix unitaire en chiffres.`;
   const brut = quantite * prixUnitaire;
   if (!Number.isSafeInteger(brut) || brut > PRIX_MAX) return `Ligne ${n} : montant hors limites.`;
   const remise = lireRemise(o.remise, brut);
@@ -246,7 +256,7 @@ export function lireLignes(brut: unknown): LigneCommandeInterne[] | string {
     }
   })();
   if (total === null || total > PRIX_MAX) return "Total hors limites : vérifiez les quantités et les prix.";
-  if (total <= 0) return "Le bon ne peut pas totaliser zéro franc.";
+  if (total <= 0) return "Le bon ne peut pas totaliser zéro.";
   return lignes;
 }
 
@@ -259,6 +269,6 @@ export function lireRemiseCommande(brut: unknown, lignes: readonly LigneCommande
   const sousTotal = sousTotalCommande(lignes);
   const remise = lireRemise(brut, sousTotal);
   if (typeof remise === "string" || remise === null) return remise;
-  if (montantRemise(sousTotal, remise) >= sousTotal) return "La remise ne peut pas ramener le bon à zéro franc.";
+  if (montantRemise(sousTotal, remise) >= sousTotal) return "La remise ne peut pas ramener le bon à zéro.";
   return remise;
 }

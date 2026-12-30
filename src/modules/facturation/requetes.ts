@@ -34,6 +34,8 @@ export interface PieceListee {
   avanceImputee: number;
   /** TTC moins les déductions : ce que le client verse. */
   netAPayer: number;
+  /** Avoirs partiels déjà déduits du net à payer, TTC. */
+  avoirsPartiels: number;
   /** Situation de travaux facturée, le cas échéant. */
   situationNumero: string | null;
   regle: number;
@@ -44,6 +46,7 @@ export interface PieceListee {
   /** Devis : jour de la dernière relance envoyée, `AAAA-MM-JJ`. */
   derniereRelance: string | null;
   ecritureNumero: string | null;
+  origineId: string | null;
   origineNumero: string | null;
   depotId: string | null;
   notes: string | null;
@@ -78,12 +81,14 @@ export async function listerPieces(organizationId: string): Promise<PieceListee[
     retenue_garantie: string;
     avance_imputee: string;
     net_a_payer: string;
+    avoirs_partiels: string;
     situation_numero: string | null;
     regle: string;
     en_retard: boolean;
     a_relancer: boolean;
     derniere_relance: string | Date | null;
     ecriture_numero: string | null;
+    origine_id: string | null;
     origine_numero: string | null;
     depot_id: string | null;
     notes: string | null;
@@ -94,7 +99,7 @@ export async function listerPieces(organizationId: string): Promise<PieceListee[
     select
       p.id, p.nature, p.numero, p.statut, p.client_id, p.client_nom, p.projet_id,
       p.date_piece, p.echeance, p.total_ht, p.total_tva, p.total_ttc,
-      p.retenue_garantie, p.avance_imputee, p.net_a_payer, s.numero as situation_numero,
+      p.retenue_garantie, p.avance_imputee, p.net_a_payer, p.avoirs_partiels, s.numero as situation_numero,
       coalesce(r.total, 0) as regle,
       (p.nature = 'facture' and p.statut = 'emise' and p.echeance < current_date
         and coalesce(r.total, 0) < p.net_a_payer) as en_retard,
@@ -103,6 +108,7 @@ export async function listerPieces(organizationId: string): Promise<PieceListee[
         and (p.derniere_relance_le is null or p.derniere_relance_le::date <= ${limite}::date)) as a_relancer,
       p.derniere_relance_le::date as derniere_relance,
       p.ecriture_numero,
+      p.origine_id,
       o.numero as origine_numero,
       p.depot_id, p.notes, p.commercial_id, p.contact_id, p.contact_nom
     from pieces_commerciales p
@@ -134,12 +140,14 @@ export async function listerPieces(organizationId: string): Promise<PieceListee[
     retenueGarantie: Number(l.retenue_garantie),
     avanceImputee: Number(l.avance_imputee),
     netAPayer: Number(l.net_a_payer),
+    avoirsPartiels: Number(l.avoirs_partiels),
     situationNumero: l.situation_numero,
     regle: Number(l.regle),
     enRetard: l.en_retard === true,
     aRelancer: l.a_relancer === true,
     derniereRelance: enDateIso(l.derniere_relance),
     ecritureNumero: l.ecriture_numero,
+    origineId: l.origine_id,
     origineNumero: l.origine_numero,
     depotId: l.depot_id,
     notes: l.notes,
@@ -150,6 +158,9 @@ export async function listerPieces(organizationId: string): Promise<PieceListee[
 }
 
 export interface LignePieceVue {
+  id: string;
+  /** Quantité déjà reprise par des avoirs en vigueur, en millièmes. */
+  repris: number;
   articleId: string | null;
   designation: string;
   quantite: number;
@@ -176,6 +187,8 @@ export async function detailsPieces(organizationId: string): Promise<{
 }> {
   const [lignes, reglements] = await Promise.all([
     db.execute<{
+      id: string;
+      repris: string;
       piece_id: string;
       article_id: string | null;
       designation: string;
@@ -187,11 +200,18 @@ export async function detailsPieces(organizationId: string): Promise<{
       taux_tva: number;
       compte_vente: string;
     }>(sql`
-      select piece_id, article_id, designation, quantite, unite, prix_unitaire_ht,
-             remise, montant_ht, taux_tva, compte_vente
-      from lignes_piece
-      where organization_id = ${organizationId}
-      order by piece_id, ordre`),
+      select l.id, l.piece_id, l.article_id, l.designation, l.quantite, l.unite, l.prix_unitaire_ht,
+             l.remise, l.montant_ht, l.taux_tva, l.compte_vente, coalesce(a.repris, 0) as repris
+      from lignes_piece l
+        left join (
+          select x.ligne_origine_id, sum(x.quantite) as repris
+          from lignes_piece x join pieces_commerciales p on p.id = x.piece_id
+          where x.organization_id = ${organizationId} and x.ligne_origine_id is not null
+            and p.nature = 'avoir' and p.statut = 'emise' and p.deleted_at is null
+          group by x.ligne_origine_id
+        ) a on a.ligne_origine_id = l.id
+      where l.organization_id = ${organizationId}
+      order by l.piece_id, l.ordre`),
     db.execute<{
       piece_id: string;
       numero: string;
@@ -210,6 +230,8 @@ export async function detailsPieces(organizationId: string): Promise<{
   for (const l of lignes) {
     const liste = parPiece.get(l.piece_id) ?? [];
     liste.push({
+      id: l.id,
+      repris: Number(l.repris),
       articleId: l.article_id,
       designation: l.designation,
       quantite: Number(l.quantite),

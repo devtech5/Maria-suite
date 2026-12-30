@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import { Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP_COMPACT } from "@/components/ui/primitives";
+import { fmt } from "@/lib/format";
+import { clavierMontant, montantEnSaisie, montantOuZero, montantSaisi } from "@/lib/saisie-montant";
 import { ajouterValeurs, modifierPrixVariantes } from "@/modules/catalogue/actions-modeles";
 
 interface Variante {
@@ -19,7 +21,7 @@ interface Variante {
 export function PrixVariantes({ modeleId, variantes, modifiable }: { modeleId: string; variantes: Variante[]; modifiable: boolean }) {
   const op = useOperation();
   const [prix, setPrix] = useState<Record<string, string>>({});
-  const changes = variantes.filter((v) => prix[v.id] !== undefined && prix[v.id] !== "" && Number(prix[v.id]) !== v.prixVente);
+  const changes = variantes.filter((v) => prix[v.id] !== undefined && montantSaisi(prix[v.id]) !== null && montantSaisi(prix[v.id]) !== v.prixVente);
 
   return (
     <section className="mb-6 rounded-xl border border-[var(--filet)] bg-[var(--surface)]">
@@ -42,14 +44,14 @@ export function PrixVariantes({ modeleId, variantes, modifiable }: { modeleId: s
                 <td className="px-3 py-1.5 text-right">
                   {modifiable ? (
                     <input
-                      inputMode="numeric"
-                      value={prix[v.id] ?? String(v.prixVente)}
-                      onChange={(e) => setPrix({ ...prix, [v.id]: e.target.value.replace(/\D/g, "") })}
+                      inputMode={clavierMontant()}
+                      value={prix[v.id] ?? montantEnSaisie(v.prixVente)}
+                      onChange={(e) => setPrix({ ...prix, [v.id]: e.target.value })}
                       aria-label={`Prix de ${v.reference}`}
                       className={`${CLASSE_CHAMP_COMPACT} h-8 w-28 text-right`}
                     />
                   ) : (
-                    v.prixVente.toLocaleString("fr-FR")
+                    fmt(v.prixVente)
                   )}
                 </td>
               </tr>
@@ -63,7 +65,7 @@ export function PrixVariantes({ modeleId, variantes, modifiable }: { modeleId: s
           <button
             type="button"
             disabled={op.enCours || changes.length === 0}
-            onClick={() => op.lancer(() => modifierPrixVariantes(modeleId, changes.map((v) => ({ articleId: v.id, prixVente: Number(prix[v.id]) }))), () => setPrix({}))}
+            onClick={() => op.lancer(() => modifierPrixVariantes(modeleId, changes.map((v) => ({ articleId: v.id, prixVente: montantOuZero(prix[v.id]) }))), () => setPrix({}))}
             className="h-9 rounded-lg bg-marque-600 px-4 text-sm font-semibold text-white disabled:opacity-40"
           >
             {op.enCours ? "Enregistrement…" : changes.length ? `Enregistrer ${changes.length} prix` : "Aucun prix modifié"}

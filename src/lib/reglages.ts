@@ -17,6 +17,10 @@
  * confidentiel n'y entre, puisqu'il part au navigateur, même sans session :
  * les adresses admises en exception restent sur le serveur.
  */
+/** Langues des écrans. Le français est la langue du code. */
+export const LANGUES = { fr: "Français", en: "English" } as const;
+export type Langue = keyof typeof LANGUES;
+
 export interface Reglages {
   /** Nom commercial de l'application : « Maria Suite ». */
   application: string;
@@ -40,6 +44,7 @@ export interface Reglages {
   /** Code ISO 4217. */
   devise: string;
   fuseau: string;
+  langue: Langue;
   /** Taux proposé à la création d'un article ou d'une ligne, en points de base. */
   tauxTva: number;
 }
@@ -59,6 +64,7 @@ export const REGLAGES_PAR_DEFAUT: Reglages = {
   pays: "CI",
   devise: "XOF",
   fuseau: "Africa/Abidjan",
+  langue: "fr",
   tauxTva: 1800,
 };
 
@@ -115,6 +121,18 @@ const SYMBOLES: Record<string, string> = { XOF: "FCFA", XAF: "FCFA", EUR: "€",
 
 /** Symbole de la devise, tel qu'écrit à côté d'un montant : « FCFA », « € », « MAD ». */
 export const symboleDevise = (code: string = reglages().devise): string => SYMBOLES[code] ?? code;
+
+/** Le franc CFA, ouest ou central : même parité fixe avec l'euro, même ordre de prix. */
+export const enFrancCfa = (code: string = reglages().devise): boolean => code === "XOF" || code === "XAF";
+
+/** La devise dans une aide à la saisie : « En francs CFA. », « En €. » */
+export const nomDevise = (): string => (enFrancCfa() ? "francs CFA" : symboleDevise());
+
+/** Écriture des nombres : « 1 250,50 » en français, « 1,250.50 » en anglais. */
+export const localeNombres = (): "fr-FR" | "en-GB" => (reglages().langue === "en" ? "en-GB" : "fr-FR");
+
+/** Symbole abrégé, collé aux montants des phrases et des tableaux : « F » pour le franc CFA, sinon le symbole. */
+export const symboleCourt = (code: string = reglages().devise): string => (enFrancCfa(code) ? "F" : symboleDevise(code));
 
 /**
  * Le même format de date partout, à l'heure de l'entreprise. Le fuseau se lit

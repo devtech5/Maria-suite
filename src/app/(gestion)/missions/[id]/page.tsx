@@ -7,6 +7,7 @@ import { CarteIndicateur, EnTetePage, EtatVide, Pastille, Tableau, Td, Th, type 
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt, fmtDateIso } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { LIBELLE_STATUT, MOYENS, NATURES_INTERVENANT, bilanBudget, type StatutIntervenant } from "@/modules/missions/budget";
 import { aujourdhuiPour, choixIntervenants, intervenantsDe, missionBudgetee } from "@/modules/missions/intervenants";
 
@@ -53,10 +54,10 @@ export default async function PageMissionBudget({ params }: PageProps<"/missions
       />
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <CarteIndicateur libelle="Budget" valeur={mission.budget === null ? "—" : fmt(mission.budget)} unite={mission.budget === null ? undefined : "F"} precision={mission.budget === null ? "À fixer pour confier des tâches" : undefined} />
-        <CarteIndicateur libelle="Confié" valeur={fmt(bilan.engage)} unite="F" ton="marque" precision={`${lignes.filter((l) => l.statut !== "annule").length} tâche(s)`} />
-        <CarteIndicateur libelle="Payé" valeur={fmt(bilan.paye)} unite="F" ton="valide" precision={bilan.aPayer > 0 ? `${fmt(bilan.aPayer)} F restent à payer` : "Tout est payé"} />
-        <CarteIndicateur libelle="Reste au budget" valeur={bilan.reste === null ? "—" : fmt(bilan.reste)} unite={bilan.reste === null ? undefined : "F"} ton={bilan.reste !== null && bilan.reste < 0 ? "danger" : "neutre"} />
+        <CarteIndicateur libelle="Budget" valeur={mission.budget === null ? "—" : fmt(mission.budget)} unite={mission.budget === null ? undefined : symboleCourt()} precision={mission.budget === null ? "À fixer pour confier des tâches" : undefined} />
+        <CarteIndicateur libelle="Confié" valeur={fmt(bilan.engage)} unite={symboleCourt()} ton="marque" precision={`${lignes.filter((l) => l.statut !== "annule").length} tâche(s)`} />
+        <CarteIndicateur libelle="Payé" valeur={fmt(bilan.paye)} unite={symboleCourt()} ton="valide" precision={bilan.aPayer > 0 ? `${fmt(bilan.aPayer)} ${symboleCourt()} restent à payer` : "Tout est payé"} />
+        <CarteIndicateur libelle="Reste au budget" valeur={bilan.reste === null ? "—" : fmt(bilan.reste)} unite={bilan.reste === null ? undefined : symboleCourt()} ton={bilan.reste !== null && bilan.reste < 0 ? "danger" : "neutre"} />
       </div>
 
       {lignes.length === 0 ? (

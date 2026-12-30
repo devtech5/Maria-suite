@@ -8,6 +8,8 @@ import { confirmer, saisir } from "@/components/ui/dialogues";
 import { FormulaireRepliable, Retour, type Resultat } from "@/components/ui/operations";
 import { Champ, CLASSE_CHAMP, Pastille } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 import { annulerAvance, modifierAvance, regulariserAvance, supprimerAvance } from "@/modules/tresorerie/actions";
 import { gestesAvance, NATURES_BON, type NatureBon } from "@/modules/tresorerie/calcul";
 
@@ -84,7 +86,7 @@ export function ListeAvances({
                       {a.beneficiaireQualite && <span className="font-normal text-[var(--encre-faible)]"> — {a.beneficiaireQualite}</span>}
                     </span>
                     <span className={`chiffres text-sm ${annulee ? "line-through" : ""}`}>
-                      {fmt(a.montant)} F remis · reste <strong className={a.reste > 0 ? "text-alerte-600" : "text-valide-600"}>{fmt(a.reste)} F</strong>
+                      {fmt(a.montant)} {symboleCourt()} remis · reste <strong className={a.reste > 0 ? "text-alerte-600" : "text-valide-600"}>{fmt(a.reste)} {symboleCourt()}</strong>
                     </span>
                     {annulee ? (
                       <Pastille ton="neutre">Annulée</Pastille>
@@ -105,7 +107,7 @@ export function ListeAvances({
                     <ul className="mt-1.5 space-y-0.5 text-xs text-[var(--encre-douce)]">
                       {a.regularisations.map((r, i) => (
                         <li key={i} className="chiffres">
-                          {r.type === "justification" ? `Justifié : ${r.nature ? NATURES_BON[r.nature].libelle : "dépense"}${r.libelle ? ` (${r.libelle})` : ""}` : "Remboursé"} — {fmt(r.montant)} F · {r.ecriture}
+                          {r.type === "justification" ? `Justifié : ${r.nature ? NATURES_BON[r.nature].libelle : "dépense"}${r.libelle ? ` (${r.libelle})` : ""}` : "Remboursé"} — {fmt(r.montant)} {symboleCourt()} · {r.ecriture}
                         </li>
                       ))}
                     </ul>
@@ -147,7 +149,7 @@ export function ListeAvances({
                   className="mt-3 grid gap-2 rounded-lg border border-[var(--filet)] bg-[var(--surface-creuse)] p-3 sm:grid-cols-3"
                 >
                   <input type="hidden" name="type" value={ouverte.type} />
-                  <input name="montant" required inputMode="numeric" defaultValue={String(a.reste)} aria-label="Montant" className={`${CLASSE_CHAMP} chiffres`} />
+                  <input name="montant" required inputMode={clavierMontant()} defaultValue={montantEnSaisie(a.reste)} aria-label="Montant" className={`${CLASSE_CHAMP} chiffres`} />
                   {ouverte.type === "justification" ? (
                     <>
                       <select name="nature" required defaultValue="" aria-label="Nature de la dépense" className={CLASSE_CHAMP}>
@@ -218,7 +220,7 @@ function GestesAvance({
           <input type="hidden" name="id" value={a.id} />
           <p className="mb-3 rounded-lg bg-[var(--surface-creuse)] px-3 py-2 text-xs text-[var(--encre-douce)]">
             Avance à {a.beneficiaire}. Si la caisse ou le montant change, l&apos;écriture de remise est contrepassée et une nouvelle passée, datées du jour.
-            {regularise > 0 ? ` ${fmt(regularise)} F sont déjà justifiés ou rendus : le montant ne descend pas en dessous.` : ""} Motif et échéance seuls ne touchent pas à la comptabilité.
+            {regularise > 0 ? ` ${fmt(regularise)} ${symboleCourt()} sont déjà justifiés ou rendus : le montant ne descend pas en dessous.` : ""} Motif et échéance seuls ne touchent pas à la comptabilité.
           </p>
           {/* La clé suit les valeurs : rouvert après une modification, le formulaire repart de l'avance corrigée. */}
           <div key={`${a.caisseId}-${a.montant}-${a.motif}-${a.echeance}`} className="grid gap-3 sm:grid-cols-2">
@@ -228,7 +230,7 @@ function GestesAvance({
               </select>
             </Champ>
             <Champ libelle="Montant remis">
-              <input name="montant" inputMode="numeric" required defaultValue={String(a.montant)} className={`${CLASSE_CHAMP} chiffres`} />
+              <input name="montant" inputMode={clavierMontant()} required defaultValue={montantEnSaisie(a.montant)} className={`${CLASSE_CHAMP} chiffres`} />
             </Champ>
             <Champ libelle="Motif">
               <input name="motif" required minLength={3} maxLength={500} defaultValue={a.motif} className={CLASSE_CHAMP} />

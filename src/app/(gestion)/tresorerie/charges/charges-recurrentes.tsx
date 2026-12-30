@@ -13,7 +13,9 @@ import {
   supprimerChargeRecurrente,
 } from "@/modules/tresorerie/actions-charges";
 import { GENRES_CHARGE, libelleMois, PERIODICITES, type Echeance, type GenreCharge, type Periodicite } from "@/modules/tresorerie/charges";
-import { nomApplication, tauxTvaTexte } from "@/lib/reglages";
+import { nomApplication, symboleCourt, tauxTvaTexte } from "@/lib/reglages";
+import { clavierMontant } from "@/lib/saisie-montant";
+import { nomTaxe } from "@/lib/pays";
 
 export interface ChargeAffichee {
   id: string;
@@ -91,7 +93,7 @@ export function ChargesRecurrentes({
                 <div className="min-w-0 flex-1 basis-60">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-sm font-semibold">{c.libelle}</span>
-                    <span className="chiffres text-sm font-bold">{fmt(c.montant)} F</span>
+                    <span className="chiffres text-sm font-bold">{fmt(c.montant)} {symboleCourt()}</span>
                     <span className="text-xs text-[var(--encre-faible)]">{PERIODICITES[c.periodicite].libelle.toLowerCase()}</span>
                     {!c.actif && <Pastille>Suspendue</Pastille>}
                     {etat && <Pastille ton={etat.ton}>{etat.libelle}</Pastille>}
@@ -99,7 +101,7 @@ export function ChargesRecurrentes({
                   <p className="mt-0.5 text-sm text-[var(--encre-douce)]">
                     {GENRES_CHARGE[c.genre]} · {c.libelleCategorie}
                     {c.fournisseur && ` · ${c.fournisseur}`}
-                    {c.periodicite !== "mensuelle" && <span className="chiffres"> · soit {fmt(c.equivalentMensuel)} F par mois</span>}
+                    {c.periodicite !== "mensuelle" && <span className="chiffres"> · soit {fmt(c.equivalentMensuel)} {symboleCourt()} par mois</span>}
                   </p>
                   <p className="mt-0.5 text-xs text-[var(--encre-faible)]">
                     {c.prochaine ? `Prochaine échéance le ${date(c.prochaine.date)}` : c.actif ? "Aucune échéance dans l'année" : "Plus aucune échéance proposée"}
@@ -190,7 +192,7 @@ export function FormulaireCharge({ fournisseurs, aujourdhui }: { fournisseurs: {
           </select>
         </Champ>
         <Champ libelle="Montant habituel TTC" precision="Ajustable sur chaque dépense préparée.">
-          <input name="montant" required inputMode="numeric" placeholder="150 000" className={`${CLASSE_CHAMP} chiffres`} />
+          <input name="montant" required inputMode={clavierMontant()} placeholder="150 000" className={`${CLASSE_CHAMP} chiffres`} />
         </Champ>
         <Champ libelle="Périodicité">
           <select name="periodicite" defaultValue="mensuelle" className={CLASSE_CHAMP}>
@@ -219,7 +221,7 @@ export function FormulaireCharge({ fournisseurs, aujourdhui }: { fournisseurs: {
         </Champ>
         <label className="flex items-center gap-2 self-end pb-2 text-sm">
           <input name="avecTva" type="checkbox" />
-          Facture avec TVA {tauxTvaTexte()} % (récupérable)
+          Facture avec {nomTaxe()} {tauxTvaTexte()} % (récupérable)
         </label>
       </div>
     </FormulaireRepliable>

@@ -8,6 +8,7 @@ import { confirmer } from "@/components/ui/dialogues";
 import { FormulaireRepliable, Retour, type Resultat } from "@/components/ui/operations";
 import { CLASSE_CHAMP, Pastille, type TonPastille } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { annulerCommandeInterne, deciderCommandeInterne, modifierCommandeInterne, supprimerCommandeInterne } from "@/modules/tresorerie/actions-commandes-internes";
 import type { LigneCommandeInterne, RemiseCommande, StatutCommandeInterne } from "@/modules/tresorerie/commandes-internes";
 
@@ -97,7 +98,7 @@ export function ListeCommandes({
                 <div className="min-w-0 flex-1 basis-60">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-sm font-semibold">{c.objet}</span>
-                    <span className="chiffres text-sm font-bold">{fmt(c.total)} F</span>
+                    <span className="chiffres text-sm font-bold">{fmt(c.total)} {symboleCourt()}</span>
                     <Pastille ton={STATUT[c.statut].ton}>{STATUT[c.statut].libelle}</Pastille>
                   </p>
                   {c.beneficiaire && <p className="mt-0.5 text-sm text-[var(--encre-douce)]">Pour {c.beneficiaire}</p>}

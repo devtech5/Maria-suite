@@ -14,6 +14,8 @@ import {
 } from "@/modules/personnes/actions";
 import { LIBELLE_MODE, type ModeRemuneration } from "@/modules/personnes/paie";
 import { Fenetre } from "@/components/ui/fenetre";
+import { symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 
 export interface OptionIntervenant {
   id: string;
@@ -107,10 +109,10 @@ export function FormulaireIntervenant({ premier = false }: { premier?: boolean }
               </select>
             </Champ>
 
-            <Champ libelle="Taux" precision="En francs entiers, par unité.">
+            <Champ libelle="Taux" precision="Par unité.">
               <input
                 name="taux"
-                inputMode="numeric"
+                inputMode={clavierMontant()}
                 required
                 defaultValue="0"
                 className={`${CLASSE_CHAMP} chiffres`}
@@ -283,14 +285,14 @@ export function FormulairePointage({
               libelle="Taux"
               precision={
                 choisi
-                  ? `Vide : ${fmt(choisi.taux)} F par ${choisi.uniteLibelle}.`
+                  ? `Vide : ${fmt(choisi.taux)} ${symboleCourt()} par ${choisi.uniteLibelle}.`
                   : "Vide : le taux de la fiche."
               }
             >
               <input
                 name="taux"
-                inputMode="numeric"
-                placeholder={choisi ? String(choisi.taux) : "0"}
+                inputMode={clavierMontant()}
+                placeholder={choisi ? montantEnSaisie(choisi.taux) : "0"}
                 className={`${CLASSE_CHAMP} chiffres`}
               />
             </Champ>
@@ -430,7 +432,7 @@ export function FormulaireBonPaiement({
               >
                 {intervenants.map((i) => (
                   <option key={i.id} value={i.id}>
-                    {i.nom} — reste {fmt(i.du)} F
+                    {i.nom} — reste {fmt(i.du)} {symboleCourt()}
                   </option>
                 ))}
               </select>
@@ -440,16 +442,16 @@ export function FormulaireBonPaiement({
               libelle="Montant versé"
               precision={
                 choisi
-                  ? `Reste dû : ${fmt(choisi.du)} F. Une avance supérieure est admise.`
+                  ? `Reste dû : ${fmt(choisi.du)} ${symboleCourt()}. Une avance supérieure est admise.`
                   : undefined
               }
             >
               <input
                 key={id}
                 name="montant"
-                inputMode="numeric"
+                inputMode={clavierMontant()}
                 required
-                defaultValue={choisi && choisi.du > 0 ? String(choisi.du) : "0"}
+                defaultValue={choisi && choisi.du > 0 ? montantEnSaisie(choisi.du) : "0"}
                 className={`${CLASSE_CHAMP} chiffres`}
               />
             </Champ>

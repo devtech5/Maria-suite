@@ -7,8 +7,12 @@ import { CAPTURER_INSTALLATION, FenetreInstallation } from "@/components/coque/i
 import { Dialogues } from "@/components/ui/dialogues";
 import { PanneauTeleversements } from "@/components/ui/televersements";
 
+import { TitreOnglet } from "@/langue/titre-onglet";
+
 import { EnregistrerServiceWorker } from "./enregistrer-sw";
 import "./globals.css";
+import { VERSION_EN } from "@/langue/en";
+import { enFrancais, langue } from "@/langue/traduire";
 import { couleurPorteuse, stylesMarque } from "@/lib/marque";
 import { reglages, scriptReglages } from "@/lib/reglages";
 
@@ -47,10 +51,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   await connection();
   const styles = stylesMarque();
   return (
-    <html lang="fr">
+    <html lang={langue()}>
       <head>
         {/* Nom, devise, fuseau : posés avant l'application, donc avant l'hydratation. */}
         <script dangerouslySetInnerHTML={{ __html: scriptReglages(reglages()) }} />
+        {/* Textes traduits, avant l'hydratation eux aussi : un écran ne change pas de langue sous les yeux. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        {!enFrancais() && <script src={`/api/langue/${langue()}?v=${VERSION_EN}`} />}
         {styles && <style dangerouslySetInnerHTML={{ __html: styles }} />}
         <script dangerouslySetInnerHTML={{ __html: RESTAURER_THEME }} />
         {/* L'invite d'installation part parfois avant le montage de React. */}
@@ -67,6 +74,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {/* Progression des fichiers envoyés, quel que soit l'écran. */}
         <PanneauTeleversements />
         <EnregistrerServiceWorker />
+        {!enFrancais() && <TitreOnglet />}
       </body>
     </html>
   );

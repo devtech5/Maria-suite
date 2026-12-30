@@ -7,7 +7,7 @@ import { peut } from "@/lib/droits/garde";
 import { fmt } from "@/lib/format";
 import type { Flux } from "@/modules/tresorerie/calcul";
 import { planDeTresorerie } from "@/modules/tresorerie/requetes";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Plan de trésorerie" };
 
@@ -57,7 +57,7 @@ export default async function PagePrevisions() {
         <>
           <section className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
             <CarteIndicateur libelle="Disponible aujourd'hui" valeur={fmt(plan.disponible)} unite={symboleDevise()} ton={plan.disponible < 0 ? "danger" : "marque"} precision="Comptes en service, virements en route compris" />
-            <CarteIndicateur libelle="Entrées attendues" valeur={fmt(entrees)} unite={symboleDevise()} ton="valide" precision={enRetard.length ? `Dont ${fmt(enRetard.reduce((s, f) => s + f.montant, 0))} F de factures échues` : "Factures émises non soldées"} />
+            <CarteIndicateur libelle="Entrées attendues" valeur={fmt(entrees)} unite={symboleDevise()} ton="valide" precision={enRetard.length ? `Dont ${fmt(enRetard.reduce((s, f) => s + f.montant, 0))} ${symboleCourt()} de factures échues` : "Factures émises non soldées"} />
             <CarteIndicateur libelle="Sorties prévues" valeur={fmt(sorties)} unite={symboleDevise()} ton={sorties > 0 ? "alerte" : "neutre"} precision="Paie, TVA, fournisseurs, dépenses, bons, intervenants" />
             <CarteIndicateur libelle="Dans 13 semaines" valeur={fmt(fin)} unite={symboleDevise()} ton={fin < 0 ? "danger" : "valide"} precision={plan.horsHorizon ? `${plan.horsHorizon} flux au-delà, non comptés` : "Si tout se passe comme prévu"} />
           </section>

@@ -52,6 +52,7 @@ export const CHAPITRES_TOUS: Chapitre[] = [
         titre: "Verrouillage et déconnexion",
         texte: [
           "Sans activité pendant quelques minutes (15 par défaut), l'écran se voile : votre mot de passe le rouvre, et la saisie en cours est conservée. Après 30 minutes sans activité, la session se ferme.",
+          "Pour mieux protéger votre compte, ouvrez « Double vérification » dans le menu de votre nom : la connexion demandera, après le mot de passe, un code affiché par votre téléphone. Gardez les codes de secours hors du téléphone. Téléphone et codes perdus : un responsable vous remet un nouveau mot de passe, qui retire la double vérification.",
           "Vous quittez votre poste ? Verrouillez l'écran ou déconnectez-vous depuis le menu de votre compte, en haut à droite.",
         ],
       },

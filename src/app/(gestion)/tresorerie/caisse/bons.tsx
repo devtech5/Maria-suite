@@ -10,6 +10,7 @@ import { ChoixFichiers } from "@/components/ui/fichiers";
 import { FormulaireRepliable, Retour, type Resultat } from "@/components/ui/operations";
 import { CLASSE_CHAMP, Pastille, type TonPastille } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { deposerPreuveBon } from "@/modules/archives/actions";
 import { annulerBon, annulerDecaissement, decaisserBon, deciderBon, modifierBon, ouvrirJustificatif, supprimerBon } from "@/modules/tresorerie/actions";
 import { NATURES_BON, type NatureBon } from "@/modules/tresorerie/calcul";
@@ -119,7 +120,7 @@ export function ListeBons({
                 <div className="min-w-0 flex-1 basis-60">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-sm font-semibold">{NATURES_BON[b.nature].libelle}</span>
-                    <span className="chiffres text-sm font-bold">{fmt(b.montant)} F</span>
+                    <span className="chiffres text-sm font-bold">{fmt(b.montant)} {symboleCourt()}</span>
                     <Pastille ton={STATUT[b.statut].ton}>{STATUT[b.statut].libelle}</Pastille>
                     {b.statut === "decaisse" &&
                       (b.preuveAttendue ? (
@@ -168,7 +169,7 @@ export function ListeBons({
                       <input type="hidden" name="bonId" value={b.id} />
                       <div className="space-y-3">
                         <p className="text-sm text-[var(--encre-douce)]">
-                          {fmt(b.montant)} F remis à {b.beneficiaire} — {b.motif}. Le fichier est archivé et scellé ; il rejoint le dossier des factures et reçus.
+                          {fmt(b.montant)} {symboleCourt()} remis à {b.beneficiaire} — {b.motif}. Le fichier est archivé et scellé ; il rejoint le dossier des factures et reçus.
                         </p>
                         <ChoixFichiers libelle="Facture ou reçu (photo ou PDF)" camera requis />
                         <label className="block">
@@ -223,7 +224,7 @@ export function ListeBons({
                       onClick={async () => {
                         const motif = await saisir({
                           titre: `Annuler le décaissement du bon ${b.numero} ?`,
-                          detail: `L'écriture ${b.ecriture ?? ""} est contrepassée, datée du jour : ${fmt(b.montant)} F reviennent en caisse. Le bon redevient « approuvé, à décaisser » ; son approbation et son justificatif restent.`,
+                          detail: `L'écriture ${b.ecriture ?? ""} est contrepassée, datée du jour : ${fmt(b.montant)} ${symboleCourt()} reviennent en caisse. Le bon redevient « approuvé, à décaisser » ; son approbation et son justificatif restent.`,
                           libelle: "Motif",
                           placeholder: "Argent non remis, mauvaise caisse, décaissé par erreur…",
                           minimum: 3,
@@ -299,7 +300,7 @@ export function ListeBons({
                   className="mt-3 space-y-2 rounded-lg border border-[var(--filet)] bg-[var(--surface-creuse)] p-3"
                 >
                   <p className="text-sm">
-                    Remettre <strong className="chiffres">{fmt(b.montant)} F</strong> à {b.beneficiaire} depuis {b.caisse}. L&apos;écriture passe en {NATURES_BON[b.nature].compte}.
+                    Remettre <strong className="chiffres">{fmt(b.montant)} {symboleCourt()}</strong> à {b.beneficiaire} depuis {b.caisse}. L&apos;écriture passe en {NATURES_BON[b.nature].compte}.
                   </p>
                   <ChoixFichiers libelle="Justificatif : reçu, ticket, facture (facultatif)" camera />
                   <div className="flex gap-2">
@@ -325,7 +326,7 @@ export function ListeBons({
 function questionSuppression(b: BonAffiche): string {
   const suite = "Il disparaîtra de la liste ; son numéro ne sera pas réattribué.";
   if (b.statut !== "decaisse") return `Supprimer le bon ${b.numero} ? ${suite}`;
-  return `Supprimer le bon ${b.numero} ? Il est décaissé : son écriture ${b.ecriture ?? ""} sera contrepassée et ${fmt(b.montant)} F reviendront dans ${b.caisse}. ${suite}`;
+  return `Supprimer le bon ${b.numero} ? Il est décaissé : son écriture ${b.ecriture ?? ""} sera contrepassée et ${fmt(b.montant)} ${symboleCourt()} reviendront dans ${b.caisse}. ${suite}`;
 }
 
 /** Ce que l'enregistrement va changer, au-delà du bon lui-même. */

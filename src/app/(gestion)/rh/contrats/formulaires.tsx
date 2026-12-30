@@ -4,6 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import Link from "next/link";
 
 import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
+import { fmt } from "@/lib/format";
 import { annulerContrat, genererContrat, marquerContratSigne, type EtatContrat } from "@/modules/personnes/actions-contrats";
 import { DUREE_LEGALE_HEBDO, LIBELLE_MODELE, MODELES_CONTRAT, type ModeleContrat } from "@/modules/personnes/contrats";
 import { reglages, symboleDevise } from "@/lib/reglages";
@@ -20,7 +21,6 @@ export interface CollaborateurFormulaire {
   salaireBase: number;
 }
 
-const ARGENT = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
 
 /**
  * Générer un contrat : on choisit le collaborateur, le formulaire reprend sa
@@ -61,7 +61,7 @@ export function FormulaireContrat({
         Modèle conforme au Code du travail ivoirien (loi n° 2015-532) et à la Convention collective interprofessionnelle. Les données du collaborateur et de {reglages().nomCourt} sont reprises de leurs fiches.
       </p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Champ libelle="Collaborateur *" precision={choisi ? `Salaire de base de la fiche : ${ARGENT.format(choisi.salaireBase)} ${symboleDevise()}` : "Seuls les collaborateurs en poste figurent ici."}>
+        <Champ libelle="Collaborateur *" precision={choisi ? `Salaire de base de la fiche : ${fmt(choisi.salaireBase)} ${symboleDevise()}` : "Seuls les collaborateurs en poste figurent ici."}>
           <select name="employeeId" required defaultValue="" onChange={(e) => choisir(e.target.value)} className={CLASSE_CHAMP}>
             <option value="" disabled>
               Choisir…

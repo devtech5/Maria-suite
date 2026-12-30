@@ -10,6 +10,7 @@ import { creerVehicule, enregistrerPlein, modifierVehicule, retirerPlein } from 
 import { ENERGIES, USAGES } from "@/modules/parc-auto/calcul";
 import { Fenetre } from "@/components/ui/fenetre";
 import { symboleDevise } from "@/lib/reglages";
+import { clavierMontant } from "@/lib/saisie-montant";
 
 export interface OptionConducteur {
   id: string;
@@ -157,7 +158,7 @@ export function FormulaireNouveauVehicule({ conducteurs }: { conducteurs: Option
               <input name="dateAcquisition" type="date" className={`${CLASSE_CHAMP} chiffres`} />
             </Champ>
             <Champ libelle={`Valeur d'acquisition (${symboleDevise()})`}>
-              <input name="valeurAcquisition" inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
+              <input name="valeurAcquisition" inputMode={clavierMontant()} className={`${CLASSE_CHAMP} chiffres`} />
             </Champ>
             <Champ libelle="Site">
               <input name="site" placeholder="Abidjan" className={CLASSE_CHAMP} />
@@ -279,7 +280,7 @@ export function FormulairePlein({ vehicules, conducteurs, fixe = false }: { vehi
               <input name="volume" required inputMode="decimal" placeholder="42,5" className={`${CLASSE_CHAMP} chiffres`} />
             </Champ>
             <Champ libelle={`Montant payé (${symboleDevise()})`}>
-              <input name="montant" required inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
+              <input name="montant" required inputMode={clavierMontant()} className={`${CLASSE_CHAMP} chiffres`} />
             </Champ>
             <Champ libelle="Kilométrage au compteur" precision={vehicule?.kilometrage != null ? `Dernier relevé : ${vehicule.kilometrage.toLocaleString("fr-FR")} km` : undefined}>
               <input name="kilometrage" inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />

@@ -7,6 +7,7 @@ import { AnnulerAction, ChangerStatut, CompteRendu, Convertir, PlanifierAction, 
 import { FormulaireRepliable } from "@/components/ui/operations";
 import { CarteIndicateur, EnTetePage, EtatVide, Pastille, type TonPastille } from "@/components/ui/primitives";
 import { fmt, fmtDateIso, fmtPeriode } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { accesProspection } from "@/modules/prospection/acces";
 import { ajouterProspect } from "@/modules/prospection/actions";
 import { LIBELLE_CANAL, LIBELLE_STATUT_ACTION, LIBELLE_STATUT_PROSPECT, actionEnRetard, atteinte, bilanPlan, convertible, type StatutProspect } from "@/modules/prospection/regles";
@@ -89,7 +90,7 @@ export default async function PagePlanProspection({ params }: PageProps<"/commer
           precision={nouveaux !== null ? `${nouveaux} % de l'objectif` : `${bilan.tauxConversion} % des prospects`}
           ton="valide"
         />
-        <CarteIndicateur libelle="Potentiel en cours" valeur={fmt(bilan.potentielOuvert)} unite="F" precision={plan.objectifCa > 0 ? `Objectif ${fmt(plan.objectifCa)} F · gagné ${fmt(bilan.potentielGagne)} F` : `Gagné ${fmt(bilan.potentielGagne)} F`} />
+        <CarteIndicateur libelle="Potentiel en cours" valeur={fmt(bilan.potentielOuvert)} unite={symboleCourt()} precision={plan.objectifCa > 0 ? `Objectif ${fmt(plan.objectifCa)} ${symboleCourt()} · gagné ${fmt(bilan.potentielGagne)} ${symboleCourt()}` : `Gagné ${fmt(bilan.potentielGagne)} ${symboleCourt()}`} />
         <CarteIndicateur libelle="Actions en retard" valeur={String(bilan.actionsEnRetard)} ton={bilan.actionsEnRetard ? "danger" : "valide"} />
       </div>
 
@@ -137,7 +138,7 @@ function CarteProspect({ p, gere, aujourdhui, convertir, clients }: { p: Prospec
 
       {(p.besoin || p.potentiel > 0) && (
         <p className="mt-2 text-sm">
-          {p.potentiel > 0 && <span className="chiffres font-semibold">{fmt(p.potentiel)} F · </span>}
+          {p.potentiel > 0 && <span className="chiffres font-semibold">{fmt(p.potentiel)} {symboleCourt()} · </span>}
           {p.besoin}
         </p>
       )}

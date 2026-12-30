@@ -22,7 +22,7 @@ import type { StatutProjet } from "@/modules/projets/schema";
 import { listerTiers } from "@/modules/tiers/requetes";
 
 import { FormulaireProjet } from "./formulaire-projet";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Projets" };
 
@@ -118,7 +118,7 @@ export default async function PageProjets({ searchParams }: PageProps<"/projets"
               valeur={`${resultatCumule < 0 ? "− " : ""}${fmtCompact(Math.abs(resultatCumule))}`}
               unite={symboleDevise()}
               ton={resultatCumule >= 0 ? "valide" : "danger"}
-              precision={`Facturé moins coûts engagés, HT · ${fmtCompact(engage)} F engagés sur les projets actifs`}
+              precision={`Facturé moins coûts engagés, HT · ${fmtCompact(engage)} ${symboleCourt()} engagés sur les projets actifs`}
             />
             <CarteIndicateur
               libelle="Taux de réussite"
@@ -246,7 +246,7 @@ export default async function PageProjets({ searchParams }: PageProps<"/projets"
                         )}
                       </div>
                       {p.suivi.enAttente > 0 && (
-                        <p className="mt-2 text-xs font-medium text-alerte-600">{fmt(p.suivi.enAttente)} F en attente d&apos;approbation</p>
+                        <p className="mt-2 text-xs font-medium text-alerte-600">{fmt(p.suivi.enAttente)} {symboleCourt()} en attente d&apos;approbation</p>
                       )}
                     </Link>
                     {gerer && projetClos(p.statut) && (

@@ -5,10 +5,10 @@ import { FormulairePlan, GesteDotations } from "@/components/comptabilite/immobi
 import { CarteIndicateur, EnTetePage, EtatVide, Pastille } from "@/components/ui/primitives";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { droitsActifs } from "@/lib/droits/garde";
-import { fmt, fmtCompact, fmtDateIso } from "@/lib/format";
+import { fmt, fmtCompact, fmtDateIso, fmtEntier } from "@/lib/format";
 import { actifsSansPlan, dotationsPassees, ecartsImmobilisations, immobilisationsDe } from "@/modules/comptabilite/amortissements";
 import { CATEGORIES_IMMOBILISATION } from "@/modules/comptabilite/amortissements-regles";
-import { symboleDevise } from "@/lib/reglages";
+import { symboleCourt, symboleDevise } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Immobilisations" };
 
@@ -77,7 +77,7 @@ export default async function PageImmobilisations({ searchParams }: { searchPara
           <ul className="mt-1.5 space-y-0.5">
             {ecarts.map((e) => (
               <li key={e.compte}>
-                {e.compte} {e.libelle} : {fmt(e.plans)} F dans les plans, {fmt(e.comptabilite)} F en comptabilité.
+                {e.compte} {e.libelle} : {fmt(e.plans)} {symboleCourt()} dans les plans, {fmt(e.comptabilite)} {symboleCourt()} en comptabilité.
               </li>
             ))}
           </ul>
@@ -100,7 +100,7 @@ export default async function PageImmobilisations({ searchParams }: { searchPara
                   {b.plan.sortieLe && <Pastille>Sorti le {fmtDateIso(b.plan.sortieLe)}</Pastille>}
                 </p>
                 <p className="mt-0.5 text-xs text-[var(--encre-faible)]">
-                  {CATEGORIES_IMMOBILISATION[b.categorie].libelle} · {fmt(b.plan.valeur)} F · en service le {fmtDateIso(b.plan.miseEnService)} · {b.plan.dureeMois / 12 === 1 ? "1 an" : `${fmt(b.plan.dureeMois / 12)} ans`}
+                  {CATEGORIES_IMMOBILISATION[b.categorie].libelle} · {fmt(b.plan.valeur)} {symboleCourt()} · en service le {fmtDateIso(b.plan.miseEnService)} · {b.plan.dureeMois / 12 === 1 ? "1 an" : `${fmtEntier(b.plan.dureeMois / 12)} ans`}
                 </p>
               </div>
               <dl className="chiffres grid w-full grid-cols-3 gap-4 text-right text-sm sm:w-auto sm:min-w-96">
@@ -133,7 +133,7 @@ export default async function PageImmobilisations({ searchParams }: { searchPara
                     <span className="chiffres">{a.code}</span> {a.designation}
                   </p>
                   <p className="mt-0.5 text-xs text-[var(--encre-faible)]">
-                    {a.valeur > 0 ? `${fmt(a.valeur)} F` : "Valeur inconnue"}
+                    {a.valeur > 0 ? `${fmt(a.valeur)} ${symboleCourt()}` : "Valeur inconnue"}
                     {a.acquisLe ? ` · acquis le ${fmtDateIso(a.acquisLe)}` : ""}
                   </p>
                 </div>

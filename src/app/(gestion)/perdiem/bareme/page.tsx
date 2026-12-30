@@ -5,6 +5,7 @@ import { EnTetePage, EtatVide, Pastille, Tableau, Td, Th } from "@/components/ui
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { peut } from "@/lib/droits/garde";
 import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { listerBareme } from "@/modules/perdiem/requetes";
 
 export const metadata: Metadata = { title: "Barème des perdiem" };
@@ -44,7 +45,7 @@ export default async function PageBareme() {
                   )}
                 </Td>
                 <Td aligne="droite" chiffres fort>
-                  {fmt(l.montantJournalier)} F
+                  {fmt(l.montantJournalier)} {symboleCourt()}
                 </Td>
                 <Td>
                   <span className="text-xs text-[var(--encre-douce)]">{l.notes ?? "—"}</span>

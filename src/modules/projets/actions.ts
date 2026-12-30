@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import type { Droit } from "@/lib/droits/catalogue";
 import { peut, refusDroit } from "@/lib/droits/garde";
+import { fmt } from "@/lib/format";
 import { stockageConfigure, urlSignee } from "@/lib/stockage";
 import { refusTailleFichiers } from "@/lib/taille-fichiers";
 
@@ -27,7 +28,8 @@ import { rattacherDepensePour } from "./budget";
 import { depenses, piecesProjet } from "./schema";
 import { resoudreTeleversements } from "@/lib/televersements";
 import { notifierDetenteurs } from "@/modules/communication/notifications";
-import { symboleDevise, tauxTvaDefaut } from "@/lib/reglages";
+import { symboleCourt, symboleDevise, tauxTvaDefaut } from "@/lib/reglages";
+import { montantSaisi } from "@/lib/saisie-montant";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -67,7 +69,7 @@ const texte = (donnees: FormData, champ: string) => {
   const v = donnees.get(champ);
   return typeof v === "string" && v.trim() !== "" ? v.trim() : undefined;
 };
-const montant = (v: string | undefined) => (v === undefined ? null : Number(v.replace(/[\s  ]/g, "")));
+const montant = (v: string | undefined) => montantSaisi(v ?? "");
 const id = (donnees: FormData, champ: string) => {
   const v = texte(donnees, champ);
   return v && UUID.test(v) ? v : null;
@@ -206,7 +208,7 @@ export async function demanderDepense(donnees: FormData): Promise<Resultat> {
     await notifierDetenteurs(
       organizationId,
       "depense.approuver",
-      { categorie: "depense", titre: `Dépense ${numero} à approuver`, corps: `${analyse.data.objet} — ${analyse.data.montant.toLocaleString("fr-FR")} ${symboleDevise()}`, lien: "/projets/depenses" },
+      { categorie: "depense", titre: `Dépense ${numero} à approuver`, corps: `${analyse.data.objet} — ${fmt(analyse.data.montant)} ${symboleDevise()}`, lien: "/projets/depenses" },
       userId,
     );
     return {
@@ -236,7 +238,7 @@ export async function refuserDepense(depenseId: string, vers: string, motif: str
       if (d?.statut === "payee") {
         const acteur = await acteurDepense(userId, estProprietaire);
         const r = await db.transaction((tx) => annulerDepensePayeeDans(tx, organizationId, depenseId, motif, acteur));
-        return { ok: true, message: `${r.numero} annulée : écriture ${r.contrepassee} de contre-passation, ${r.montant.toLocaleString("fr-FR")} F reviennent au compte.` };
+        return { ok: true, message: `${r.numero} annulée : écriture ${r.contrepassee} de contre-passation, ${fmt(r.montant)} ${symboleCourt()} reviennent au compte.` };
       }
     }
     const { numero } = await db.transaction((tx) => cloreDepenseDans(tx, organizationId, depenseId, cible, motif.trim(), userId));
@@ -297,7 +299,7 @@ export async function supprimerDepense(depenseId: string): Promise<Resultat> {
     if (!UUID.test(depenseId)) return { ok: false, message: "Dépense introuvable." };
     const acteur = await acteurDepense(userId, estProprietaire);
     const r = await db.transaction((tx) => supprimerDepenseDans(tx, organizationId, depenseId, acteur));
-    return { ok: true, message: r.contrepassee ? `${r.numero} supprimée : écriture ${r.contrepassee} de contre-passation, ${r.montant.toLocaleString("fr-FR")} F reviennent au compte.` : `${r.numero} supprimée.` };
+    return { ok: true, message: r.contrepassee ? `${r.numero} supprimée : écriture ${r.contrepassee} de contre-passation, ${fmt(r.montant)} ${symboleCourt()} reviennent au compte.` : `${r.numero} supprimée.` };
   });
 }
 

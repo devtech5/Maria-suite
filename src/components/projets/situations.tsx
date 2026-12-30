@@ -6,9 +6,12 @@ import { saisir } from "@/components/ui/dialogues";
 import { FormulaireRepliable, Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP, Champ } from "@/components/ui/primitives";
 import { fmt, fmtTaux } from "@/lib/format";
+import { nomDevise, symboleCourt, tauxTvaTexte } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie, montantSaisi } from "@/lib/saisie-montant";
 import { facturerSituation } from "@/modules/facturation/actions";
 import { annulerSituation, enregistrerConditions, etablirSituation } from "@/modules/projets/situations-actions";
 import { decompter, type ConditionsSituation, type Cumul } from "@/modules/projets/situations-regles";
+import { nomTaxe } from "@/lib/pays";
 
 const pourcent = (bp: number) => fmtTaux(bp / 100);
 
@@ -23,17 +26,17 @@ export function ConditionsMarche({ projetId, proposees, existe }: { projetId: st
     >
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Champ libelle="Montant du marché HT" precision="En francs. Repris du prix de vente du projet.">
-            <input name="montantMarcheHt" required inputMode="numeric" defaultValue={proposees.montantMarcheHt || ""} className={`${CLASSE_CHAMP} chiffres`} />
+          <Champ libelle="Montant du marché HT" precision={`En ${nomDevise()}. Repris du prix de vente du projet.`}>
+            <input name="montantMarcheHt" required inputMode={clavierMontant()} defaultValue={montantEnSaisie(proposees.montantMarcheHt || null)} className={`${CLASSE_CHAMP} chiffres`} />
           </Champ>
-          <Champ libelle="TVA (%)" precision="18 % en Côte d'Ivoire ; 0 pour un marché exonéré.">
+          <Champ libelle={`${nomTaxe()} (%)`} precision={`${tauxTvaTexte()} % au taux normal ; 0 pour un marché exonéré.`}>
             <input name="tauxTva" required inputMode="decimal" defaultValue={pourcent(proposees.tauxTvaBp)} className={`${CLASSE_CHAMP} chiffres`} />
           </Champ>
           <Champ libelle="Retenue de garantie (%)" precision="5 % par défaut, sur le montant HT des travaux.">
             <input name="tauxRetenue" required inputMode="decimal" defaultValue={pourcent(proposees.tauxRetenueBp)} className={`${CLASSE_CHAMP} chiffres`} />
           </Champ>
-          <Champ libelle="Avance de démarrage HT" precision="En francs ; vide ou 0 s'il n'y en a pas.">
-            <input name="avanceDemarrage" inputMode="numeric" defaultValue={proposees.avanceDemarrage || ""} className={`${CLASSE_CHAMP} chiffres`} />
+          <Champ libelle="Avance de démarrage HT" precision={`En ${nomDevise()} ; vide ou 0 s'il n'y en a pas.`}>
+            <input name="avanceDemarrage" inputMode={clavierMontant()} defaultValue={montantEnSaisie(proposees.avanceDemarrage || null)} className={`${CLASSE_CHAMP} chiffres`} />
           </Champ>
           <Champ libelle="Remboursement de l'avance : début (%)" precision="Part du marché exécutée où le précompte commence.">
             <input name="remboursementDebut" required inputMode="decimal" defaultValue={pourcent(proposees.remboursementDebutBp)} className={`${CLASSE_CHAMP} chiffres`} />
@@ -71,12 +74,12 @@ export function NouvelleSituation({
 
 function ChampsSituation({ conditions, precedent, aujourdhui }: { conditions: ConditionsSituation; precedent: Cumul; aujourdhui: string }) {
   const [saisie, setSaisie] = useState("");
-  const brut = saisie.replace(/[\s  ]/g, "");
+  const brut = montantSaisi(saisie);
   let apercu: ReturnType<typeof decompter> | null = null;
   let refus: string | null = null;
-  if (/^\d+$/.test(brut)) {
+  if (brut !== null && !Number.isNaN(brut)) {
     try {
-      apercu = decompter(Number(brut), precedent, conditions);
+      apercu = decompter(brut, precedent, conditions);
     } catch (e) {
       refus = e instanceof Error ? e.message : null;
     }
@@ -91,11 +94,11 @@ function ChampsSituation({ conditions, precedent, aujourdhui }: { conditions: Co
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-[1fr_12rem]">
-        <Champ libelle="Cumul HT des travaux exécutés à date" precision={`En francs. Situation précédente : ${fmt(precedent.travauxHt)} ; marché : ${fmt(conditions.montantMarcheHt)}.`}>
+        <Champ libelle="Cumul HT des travaux exécutés à date" precision={`Situation précédente : ${fmt(precedent.travauxHt)} ; marché : ${fmt(conditions.montantMarcheHt)}.`}>
           <input
             name="cumulTravauxHt"
             required
-            inputMode="numeric"
+            inputMode={clavierMontant()}
             autoFocus
             value={saisie}
             onChange={(e) => setSaisie(e.target.value)}
@@ -196,7 +199,7 @@ export function FacturerSituation({
         <p className="text-sm text-[var(--encre-douce)]">
           La facture est émise tout de suite, numérotée, au client du projet : une ligne « Travaux exécutés » au HT de la situation, la TVA
           du marché, puis la retenue de garantie et le remboursement de l&apos;avance en déduction. Net à payer d&apos;après le décompte :{" "}
-          <span className="chiffres font-semibold">{fmt(netAPayer)} F</span> (la TVA de la facture peut s&apos;en écarter d&apos;un franc).
+          <span className="chiffres font-semibold">{fmt(netAPayer)} {symboleCourt()}</span> (la TVA de la facture peut s&apos;en écarter de très peu, par l&apos;arrondi).
         </p>
       </div>
     </FormulaireRepliable>

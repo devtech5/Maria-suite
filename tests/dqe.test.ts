@@ -5,7 +5,7 @@ import {
   fmtQuantite,
   lireCoefficientBp,
   lireCollage,
-  lireFrancs,
+  lirePrix,
   lireQuantite,
   lireUnite,
   montantPoste,
@@ -38,9 +38,9 @@ describe("lectures de saisie", () => {
   });
 
   it("lit un prix en francs entiers, décimales nulles tolérées", () => {
-    expect(lireFrancs("85 000")).toBe(85_000);
-    expect(lireFrancs("12 500,00")).toBe(12_500);
-    expect(lireFrancs("12,5")).toBeNull();
+    expect(lirePrix("85 000")).toBe(85_000);
+    expect(lirePrix("12 500,00")).toBe(12_500);
+    expect(lirePrix("12,5")).toBeNull();
   });
 
   it("lit un coefficient en points de base", () => {

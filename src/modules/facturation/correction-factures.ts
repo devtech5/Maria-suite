@@ -4,16 +4,20 @@ import { and, asc, count, desc, eq, inArray, isNotNull, isNull, like, sql } from
 
 import { auditLogs } from "@/db/schema";
 import { contrepasser, type Ecriture } from "@/lib/comptabilite/ecritures";
+import { fmt } from "@/lib/format";
 import { newId } from "@/lib/ids";
+import { symboleCourt } from "@/lib/reglages";
 import type { Transaction } from "@/lib/sequences";
 import { enregistrerEcritureDans } from "@/modules/comptabilite/enregistrement";
 import { lettrerPiecesSoldees } from "@/modules/comptabilite/lettrage-auto";
 import { ecritures, lignesEcriture } from "@/modules/comptabilite/schema";
+import { refuserSiCertifiee } from "@/modules/fne/service";
 import { enregistrerMouvementDans } from "@/modules/stock/creation";
 import { mouvementsStock } from "@/modules/stock/schema";
 import { comptesTresorerie } from "@/modules/tresorerie/schema";
 
-import { annulerFactureDans, client, emettreDans, encaisserDans, enregistrerBrouillonDans, lirePiece, type BrouillonDemande } from "./creation";
+import { annulerFactureDans, avoirsPartielsDe, client, emettreDans, encaisserDans, enregistrerBrouillonDans, lirePiece, type BrouillonDemande } from "./creation";
+import { recalculerAvoirsDans } from "./avoirs-partiels";
 import { piecesCommerciales, reglementsPiece, type MoyenReglementPiece } from "./schema";
 
 /**
@@ -170,7 +174,7 @@ export async function corrigerFactureDans(
   const { id: nouvelleId } = await enregistrerBrouillonDans(tx, organizationId, { ...demande, nature: "facture" }, acteur.userId);
   const [brouillon] = await tx.select({ totalTtc: piecesCommerciales.totalTtc }).from(piecesCommerciales).where(eq(piecesCommerciales.id, nouvelleId));
   const encaisse = (await reglementsActifs(tx, id)).reduce((s, r) => s + r.montant, 0);
-  if (brouillon.totalTtc < encaisse) throw new Error(`${encaisse.toLocaleString("fr-FR")} F sont déjà encaissés : la facture rectifiée ne descend pas en dessous.`);
+  if (brouillon.totalTtc < encaisse) throw new Error(`${fmt(encaisse)} ${symboleCourt()} sont déjà encaissés : la facture rectifiée ne descend pas en dessous.`);
 
   const rendus = await rembourser(tx, organizationId, acteur.userId, id, piece.numero!, "rectifiée");
   const { avoir } = await annulerFactureDans(tx, organizationId, id, "Facture rectifiée", acteur.userId);
@@ -211,6 +215,7 @@ export async function supprimerFactureClientDans(
   if (!acteur.administre) throw new Error("Seul qui administre les factures clients les supprime.");
   const { piece } = await factureEmise(tx, organizationId, id);
   if (piece.statut === "brouillon") throw new Error("Un brouillon se supprime par « Supprimer » du brouillon.");
+  await refuserSiCertifiee(tx, organizationId, id, "Cette facture est connue de la DGI (FNE) : elle ne se supprime pas. Annulez-la par un avoir, puis certifiez l'avoir.");
   const avoir = piece.statut === "emise" ? (await annulerFactureClientDans(tx, organizationId, id, "Facture supprimée", acteur)).avoir : null;
   const maintenant = new Date();
   await tx
@@ -313,7 +318,8 @@ export interface ActeurAvoir {
  * retour en stock défait, datés du jour ; la facture qu'il annulait redevient
  * émise, à encaisser. Les règlements contrepassés à l'annulation de la
  * facture ne reviennent pas d'eux-mêmes : ils se ressaisissent. Refusé si
- * la facture a déjà été remplacée par une rectificative.
+ * la facture a déjà été remplacée par une rectificative. Un avoir partiel
+ * rend simplement à la facture, restée émise, le montant qu'il en déduisait.
  */
 export async function annulerAvoirDans(
   tx: Transaction,
@@ -327,6 +333,7 @@ export async function annulerAvoirDans(
   const { piece: avoir } = await lirePiece(tx, organizationId, id);
   if (avoir.nature !== "avoir") throw new Error("Cette pièce n'est pas un avoir.");
   if (avoir.statut !== "emise") throw new Error(`${avoir.numero ?? "Cet avoir"} n'est pas un avoir émis.`);
+  await refuserSiCertifiee(tx, organizationId, id, "Cet avoir est connu de la DGI (FNE) : il ne s'annule pas. Émettez une nouvelle facture.");
 
   let facture: Awaited<ReturnType<typeof lirePiece>>["piece"] | null = null;
   if (avoir.origineId) {
@@ -376,7 +383,10 @@ export async function annulerAvoirDans(
   // Facture et avoir avaient été lettrés ensemble au 411 : on défait ce lettrage,
   // puis l'avoir se lettre avec sa contre-passation et la facture redevient ouverte.
   const fiche = await client(tx, organizationId, avoir.clientId);
-  const pieces = facture ? [id, facture.id] : [id];
+  // Facture encore émise : l'avoir était partiel, d'autres peuvent rester en vigueur.
+  const partiel = facture?.statut === "emise";
+  const autres = facture && partiel ? (await avoirsPartielsDe(tx, organizationId, facture.id)).map((a) => a.id).filter((a) => a !== id) : [];
+  const pieces = facture ? [id, facture.id, ...autres] : [id];
   if (fiche.compte) {
     const codes = await tx
       .selectDistinct({ code: lignesEcriture.lettrage })
@@ -388,13 +398,14 @@ export async function annulerAvoirDans(
       await tx.update(lignesEcriture).set({ lettrage: null }).where(and(eq(lignesEcriture.organizationId, organizationId), inArray(lignesEcriture.lettrage, liste)));
     }
     await lettrerPiecesSoldees(tx, organizationId, [id], fiche.compte);
-    if (facture) await lettrerPiecesSoldees(tx, organizationId, [facture.id], fiche.compte);
+    if (facture) await lettrerPiecesSoldees(tx, organizationId, [facture.id, ...autres], fiche.compte);
   }
 
   await tx
     .update(piecesCommerciales)
     .set({ statut: "annulee", motifAnnulation: motif.trim().slice(0, 300), updatedAt: new Date(), version: sql`${piecesCommerciales.version} + 1` })
     .where(eq(piecesCommerciales.id, id));
+  if (facture && partiel) await recalculerAvoirsDans(tx, organizationId, facture.id);
   if (facture && facture.statut === "annulee") {
     await tx
       .update(piecesCommerciales)
@@ -414,6 +425,7 @@ export async function supprimerAvoirDans(tx: Transaction, organizationId: string
   if (!acteur.administre) throw new Error("Seul qui administre les avoirs les supprime.");
   const { piece } = await lirePiece(tx, organizationId, id);
   if (piece.nature !== "avoir" || piece.statut === "brouillon") throw new Error("Cette pièce n'est pas un avoir émis.");
+  await refuserSiCertifiee(tx, organizationId, id, "Cet avoir est connu de la DGI (FNE) : il ne se supprime pas. Émettez une nouvelle facture.");
   const facture = piece.statut === "emise" ? (await annulerAvoirDans(tx, organizationId, id, "Avoir supprimé", acteur)).facture : null;
   await tx
     .update(piecesCommerciales)

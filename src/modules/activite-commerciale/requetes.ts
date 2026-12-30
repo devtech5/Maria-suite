@@ -113,7 +113,7 @@ export async function chiffresPeriode(organizationId: string, c: Pick<Commercial
         and a.etape = 'gagnee' and (a.close_le at time zone (select tz from fuseau))::date between ${du}::date and ${au}::date) as gagnees,
       (select coalesce(sum(a.montant), 0) from affaires a where a.organization_id = ${organizationId} and a.deleted_at is null and a.commercial_id = ${c.id}
         and a.etape = 'gagnee' and (a.close_le at time zone (select tz from fuseau))::date between ${du}::date and ${au}::date) as gagne,
-      (select coalesce(sum(p.total_ht), 0) from pieces_commerciales p where p.organization_id = ${organizationId} and p.commercial_id = ${c.id}
+      (select coalesce(sum(p.total_ht - p.avoirs_partiels_ht), 0) from pieces_commerciales p where p.organization_id = ${organizationId} and p.commercial_id = ${c.id}
         and p.deleted_at is null and p.nature = 'facture' and p.statut not in ('brouillon', 'annulee') and p.date_piece between ${du}::date and ${au}::date) as ventes,
       (select coalesce(sum(r.montant), 0) from reglements_piece r join pieces_commerciales p on p.id = r.piece_id
         where r.organization_id = ${organizationId} and p.commercial_id = ${c.id} and r.deleted_at is null and r.annule_le is null
@@ -399,7 +399,7 @@ function valeursRepere(n: SaisieRepere, aujourdhui: string) {
   if (!intitule || intitule.length < 3) throw new Error("Nommez le chantier : « Immeuble R+4 à Cocody », « Extension d'école »…");
   if (!estSource(n.source)) throw new Error("Dites d'où vient l'information.");
   if (!estStade(n.stade)) throw new Error("Choisissez le stade du chantier.");
-  if (!Number.isInteger(n.montantEstime) || n.montantEstime < 0) throw new Error("Le montant estimé est un nombre entier de francs.");
+  if (!Number.isInteger(n.montantEstime) || n.montantEstime < 0) throw new Error("Le montant estimé est illisible.");
   if (!estDate(n.repereLe) || n.repereLe > aujourdhui) throw new Error("La date de repérage est aujourd'hui ou avant.");
   const dateLimite = propre(n.dateLimite, 10);
   if (dateLimite && !estDate(dateLimite)) throw new Error("Date limite invalide.");

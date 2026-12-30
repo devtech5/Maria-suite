@@ -16,11 +16,12 @@ import {
   modifierPrestataire,
   payerPrestation,
 } from "@/modules/prestataires/actions";
-import { referentielPays } from "@/lib/pays";
+import { referentielEntreprise, referentielPays } from "@/lib/pays";
 import { LIBELLE_NATURE_TIERS, NATURES_TIERS_AFFICHAGE } from "@/modules/tiers/natures";
 import type { OrigineTiers } from "@/modules/tiers/origine";
 import { COMPTES_CHARGE, METIERS_COURANTS, UNITES_TARIF, type CompteCharge, type StatutPrestation } from "@/modules/prestataires/calcul";
 import { symboleDevise } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie } from "@/lib/saisie-montant";
 
 export interface ProfilAffiche {
   metiers: string[];
@@ -57,7 +58,7 @@ function ChampsProfil({ initial }: { initial?: ProfilAffiche }) {
         <input name="zone" defaultValue={initial?.zone ?? ""} placeholder="Cocody, Plateau, Marcory" className={CLASSE_CHAMP} />
       </Champ>
       <Champ libelle={`Tarif indicatif (${symboleDevise()})`}>
-        <input name="tarif" inputMode="numeric" defaultValue={initial?.tarif ?? ""} className={`${CLASSE_CHAMP} chiffres`} />
+        <input name="tarif" inputMode={clavierMontant()} defaultValue={montantEnSaisie(initial?.tarif)} className={`${CLASSE_CHAMP} chiffres`} />
       </Champ>
       <Champ libelle="Par">
         <select name="uniteTarif" defaultValue={initial?.uniteTarif ?? "prestation"} className={CLASSE_CHAMP}>
@@ -73,7 +74,7 @@ function ChampsProfil({ initial }: { initial?: ProfilAffiche }) {
       </Champ>
       <label className="flex items-center gap-2 self-end pb-2 text-sm">
         <input type="checkbox" name="formel" defaultChecked={initial?.formel} className="size-4" />
-        Déclaré (NCC, RCCM)
+        Déclaré ({referentielEntreprise().identifiantFiscal}, {referentielEntreprise().registre})
       </label>
       {initial && (
         <Champ libelle="Disponibilité">
@@ -258,7 +259,7 @@ export function FormulairePrestation({ prestataires, fixe }: { prestataires: { i
           <input name="prevueLe" type="date" className={`${CLASSE_CHAMP} chiffres`} />
         </Champ>
         <Champ libelle={`Montant convenu (${symboleDevise()})`}>
-          <input name="montantConvenu" inputMode="numeric" className={`${CLASSE_CHAMP} chiffres`} />
+          <input name="montantConvenu" inputMode={clavierMontant()} className={`${CLASSE_CHAMP} chiffres`} />
         </Champ>
         <Champ libelle="Détails">
           <input name="description" className={CLASSE_CHAMP} />
@@ -359,7 +360,7 @@ export function ActionsPrestation({
           className="grid gap-2 rounded-lg bg-[var(--surface-creuse)] p-3 text-left sm:grid-cols-2"
         >
           <Champ libelle={`Montant payé (${symboleDevise()})`}>
-            <input name="montant" required inputMode="numeric" defaultValue={montantConvenu ?? ""} className={`${CLASSE_CHAMP} chiffres h-9`} />
+            <input name="montant" required inputMode={clavierMontant()} defaultValue={montantEnSaisie(montantConvenu)} className={`${CLASSE_CHAMP} chiffres h-9`} />
           </Champ>
           <Champ libelle="Retenue à la source (%)" precision="Selon le régime du prestataire — à vérifier avec votre comptable.">
             <input name="retenue" inputMode="decimal" defaultValue="0" className={`${CLASSE_CHAMP} chiffres h-9`} />

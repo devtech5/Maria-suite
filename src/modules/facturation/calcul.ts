@@ -139,6 +139,39 @@ export function totaliserPiece(lignes: LigneSaisie[]): TotauxPiece {
   };
 }
 
+export interface LigneAReprendre {
+  id: string;
+  quantite: number;
+  prixUnitaireHt: number;
+  remise: number;
+}
+
+/**
+ * Lignes d'un avoir partiel : pour chaque ligne de facture, la quantité reprise
+ * et sa part de la remise. La part se calcule sur le CUMUL déjà repris : trois
+ * avoirs d'un tiers rendent la remise entière, sans franc perdu en route.
+ */
+export function lignesAvoirPartiel<L extends LigneAReprendre>(
+  lignes: readonly L[],
+  dejaRepris: ReadonlyMap<string, number>,
+  demandes: readonly { ligneId: string; quantite: number }[],
+): { ligne: L; quantite: number; remise: number }[] {
+  const voulu = new Map(demandes.filter((d) => d.quantite !== 0).map((d) => [d.ligneId, d.quantite]));
+  if (voulu.size === 0) throw new Error("Indiquez la quantité à reprendre sur au moins une ligne.");
+  const remiseJusqua = (l: L, q: number) => Math.round((l.remise * q) / l.quantite);
+  const reprises = lignes.flatMap((ligne) => {
+    const quantite = voulu.get(ligne.id);
+    if (quantite === undefined) return [];
+    voulu.delete(ligne.id);
+    const deja = dejaRepris.get(ligne.id) ?? 0;
+    if (!Number.isInteger(quantite) || quantite < 0) throw new Error("Quantité à reprendre invalide.");
+    if (deja + quantite > ligne.quantite) throw new Error("Un avoir ne reprend pas plus que ce qui a été facturé.");
+    return [{ ligne, quantite, remise: remiseJusqua(ligne, deja + quantite) - remiseJusqua(ligne, deja) }];
+  });
+  if (voulu.size > 0) throw new Error("Une ligne à reprendre n'est pas sur cette facture.");
+  return reprises;
+}
+
 /** Reste dû sur une facture, d'après les règlements reçus. Jamais négatif. */
 export function resteDu(totalTtc: number, regle: number): number {
   return Math.max(0, totalTtc - regle);
@@ -160,18 +193,23 @@ export const PREFIXE_PIECE = { devis: "DEV", facture: "FAC", avoir: "AVO" } as c
 /**
  * Ce qu'on peut faire d'une facture client émise ou annulée. Qui annule les
  * factures le fait par avoir tant qu'aucun règlement n'est reçu ; qui
- * administre la rectifie, l'annule même réglée, la supprime.
+ * administre la rectifie, l'annule même réglée, la supprime. L'avoir partiel
+ * reprend une partie des quantités, dans la limite du reste dû ; une facture de
+ * situation n'en reçoit pas, elle se corrige par sa situation.
  */
 export function gestesFactureClient(
-  f: { nature: "devis" | "facture" | "avoir"; statut: string; regle: number },
+  f: { nature: "devis" | "facture" | "avoir"; statut: string; regle: number; avoirsPartiels: number; netAPayer: number; situationNumero: string | null },
   droits: { annuler: boolean; administrer: boolean },
-): { modifier: boolean; annuler: boolean; supprimer: boolean } {
-  if (f.nature !== "facture") return { modifier: false, annuler: false, supprimer: false };
+): { modifier: boolean; annuler: boolean; supprimer: boolean; avoirPartiel: boolean } {
+  if (f.nature !== "facture") return { modifier: false, annuler: false, supprimer: false, avoirPartiel: false };
   const emise = f.statut === "emise";
+  // Des avoirs partiels émis : ils s'annulent d'abord, sinon la marchandise serait reprise deux fois.
+  const entiere = f.avoirsPartiels === 0;
   return {
-    modifier: emise && droits.administrer,
-    annuler: emise && (droits.administrer || (droits.annuler && f.regle === 0)),
-    supprimer: (emise || f.statut === "annulee") && droits.administrer,
+    modifier: emise && entiere && droits.administrer,
+    annuler: emise && entiere && (droits.administrer || (droits.annuler && f.regle === 0)),
+    supprimer: ((emise && entiere) || f.statut === "annulee") && droits.administrer,
+    avoirPartiel: emise && f.situationNumero === null && f.netAPayer > f.regle && (droits.administrer || droits.annuler),
   };
 }
 
@@ -196,7 +234,7 @@ export function gestesDevis(
 /**
  * Ce qu'on peut faire d'un avoir : qui administre les avoirs annule un avoir
  * émis (la facture redevient à encaisser) et supprime un avoir émis ou annulé.
- * Un avoir ne se modifie pas : il annule toujours une facture entière.
+ * Un avoir ne se modifie pas : on l'annule et on en émet un autre.
  */
 export function gestesAvoir(
   a: { nature: "devis" | "facture" | "avoir"; statut: string },

@@ -1,5 +1,7 @@
 import { ecritureAchat, type CodeJournal, type Ecriture } from "@/lib/comptabilite/ecritures";
+import { fmt } from "@/lib/format";
 import { montantLigne } from "@/lib/quantite";
+import { symboleCourt } from "@/lib/reglages";
 
 /**
  * Achats : règles pures, sans base ni React. Importable depuis le navigateur.
@@ -224,7 +226,7 @@ export function etatDette(reste: number, echeance: string, aujourdhui: string): 
 /** Un règlement ne dépasse jamais ce qui reste dû : un trop-payé ne s'enregistre pas en silence. */
 export function refusReglement(reste: number, montant: number): string | null {
   if (!Number.isInteger(montant) || montant <= 0) return "Montant invalide.";
-  if (montant > reste) return `Le règlement dépasse le reste dû (${reste.toLocaleString("fr-FR")} F).`;
+  if (montant > reste) return `Le règlement dépasse le reste dû (${fmt(reste)} ${symboleCourt()}).`;
   return null;
 }
 
@@ -236,15 +238,41 @@ export function refusReglement(reste: number, montant: number): string | null {
  * l'annule même réglée et la supprime.
  */
 export function gestesFacture(
-  f: { statut: "comptabilisee" | "annulee"; regle: number },
+  f: { statut: "comptabilisee" | "annulee"; regle: number; totalAvoirs: number; reste: number },
   droits: { saisir: boolean; administrer: boolean },
-): { modifier: boolean; annuler: boolean; supprimer: boolean } {
+): { modifier: boolean; annuler: boolean; supprimer: boolean; avoir: boolean } {
   const active = f.statut === "comptabilisee";
+  // Un avoir en vigueur s'annule d'abord : sa part serait contrepassée deux fois.
+  const entiere = f.totalAvoirs === 0;
   return {
-    modifier: active && droits.administrer,
-    annuler: active && (droits.administrer || (droits.saisir && f.regle === 0)),
-    supprimer: droits.administrer,
+    modifier: active && entiere && droits.administrer,
+    annuler: active && entiere && (droits.administrer || (droits.saisir && f.regle === 0)),
+    supprimer: (!active || entiere) && droits.administrer,
+    avoir: active && f.reste > 0 && (droits.saisir || droits.administrer),
   };
+}
+
+/**
+ * Lignes d'un avoir du fournisseur : par ligne de facture, le montant HT
+ * repris, jamais au-delà de ce qui en reste après les avoirs précédents.
+ */
+export function lignesAvoirFournisseur<L extends Pick<LigneAchat, "designation" | "quantite" | "prixUnitaireHt" | "tauxTva" | "compteAchat"> & { ordre: number }>(
+  lignes: readonly L[],
+  dejaRepris: ReadonlyMap<number, number>,
+  demandes: readonly { ordre: number; montantHt: number }[],
+): { ordre: number; designation: string; montantHt: number; tauxTva: number; compteAchat: string }[] {
+  const voulus = new Map(demandes.filter((d) => d.montantHt !== 0).map((d) => [d.ordre, d.montantHt]));
+  if (voulus.size === 0) throw new Error("Indiquez le montant repris sur au moins une ligne.");
+  const reprises = lignes.flatMap((l) => {
+    const montant = voulus.get(l.ordre);
+    if (montant === undefined) return [];
+    voulus.delete(l.ordre);
+    if (!Number.isInteger(montant) || montant < 0) throw new Error("Montant repris invalide.");
+    if (montant > montantHt(l) - (dejaRepris.get(l.ordre) ?? 0)) throw new Error(`« ${l.designation} » : l'avoir reprend plus que ce qui a été facturé.`);
+    return [{ ordre: l.ordre, designation: l.designation, montantHt: montant, tauxTva: l.tauxTva, compteAchat: l.compteAchat }];
+  });
+  if (voulus.size > 0) throw new Error("Une ligne reprise n'est pas sur cette facture.");
+  return reprises;
 }
 
 /** Les lignes changent-elles l'écriture ? Désignation, quantité, prix, TVA, compte. */
@@ -259,7 +287,7 @@ export function lignesFactureChangent(
 /** Le nouveau total ne descend pas sous ce qui est déjà réglé : on ne rend pas d'argent en silence. */
 export function refusTotalFacture(totalTtc: number, regle: number): string | null {
   if (!Number.isInteger(totalTtc) || totalTtc <= 0) return "Une facture à zéro ne s'enregistre pas.";
-  if (totalTtc < regle) return `${regle.toLocaleString("fr-FR")} F sont déjà réglés : le total ne descend pas en dessous.`;
+  if (totalTtc < regle) return `${fmt(regle)} ${symboleCourt()} sont déjà réglés : le total ne descend pas en dessous.`;
   return null;
 }
 

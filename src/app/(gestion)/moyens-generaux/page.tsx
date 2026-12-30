@@ -12,6 +12,7 @@ import { ETATS_FOURNITURE, type EtatFourniture } from "@/modules/moyens-generaux
 import { listerFournitures } from "@/modules/moyens-generaux/creation";
 import { salariesEnPoste } from "@/modules/personnes/requetes";
 import { symboleDevise } from "@/lib/reglages";
+import { clavierMontant } from "@/lib/saisie-montant";
 
 export const metadata: Metadata = { title: "Fournitures de bureau" };
 
@@ -89,7 +90,7 @@ export default async function PageFournitures({ searchParams }: PageProps<"/moye
                         <input name="date" type="date" defaultValue={aujourdhui} required className={`${CLASSE_CHAMP} chiffres`} />
                       </Champ>
                       <Champ libelle={`Coût total (${symboleDevise()})`} precision="Facultatif : sert au coût moyen.">
-                        <input name="cout" inputMode="numeric" placeholder="0" className={`${CLASSE_CHAMP} chiffres`} />
+                        <input name="cout" inputMode={clavierMontant()} placeholder="0" className={`${CLASSE_CHAMP} chiffres`} />
                       </Champ>
                       <Champ libelle="Note">
                         <input name="note" placeholder="Fournisseur, n° de facture…" className={CLASSE_CHAMP} />

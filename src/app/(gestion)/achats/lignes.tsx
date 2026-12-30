@@ -2,7 +2,10 @@
 
 import { CLASSE_CHAMP } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
+import { symboleCourt, tauxTvaTexte } from "@/lib/reglages";
+import { decimaleEnPoint, clavierMontant, montantEnSaisie, montantSaisi } from "@/lib/saisie-montant";
 import { COMPTES_ACHAT, montantHt, totaux, type LigneAchat } from "@/modules/achats/calcul";
+import { nomTaxe } from "@/lib/pays";
 
 export interface ArticleAchat {
   id: string;
@@ -28,7 +31,7 @@ export interface LigneEditee {
 }
 
 const nombre = (v: string) => {
-  const propre = v.replace(/[\s  ]/g, "").replace(",", ".");
+  const propre = decimaleEnPoint(v.replace(/[\s  ]/g, ""));
   const n = Number(propre);
   return propre !== "" && Number.isFinite(n) ? n : null;
 };
@@ -37,19 +40,19 @@ let compteur = 0;
 export const nouvelleCle = () => `l${Date.now()}${compteur++}`;
 
 export function ligneVide(): LigneEditee {
-  return { cle: nouvelleCle(), articleId: null, designation: "", quantite: "1", prix: "", tva: "18", compteAchat: "601" };
+  return { cle: nouvelleCle(), articleId: null, designation: "", quantite: "1", prix: "", tva: tauxTvaTexte(), compteAchat: "601" };
 }
 
-/** Conversion vers le format du serveur : quantités en millièmes, TVA en points de base, francs entiers. */
+/** Conversion vers le format du serveur : quantités en millièmes, TVA en points de base, prix dans la plus petite unité de la devise. */
 export function versLignesAchat(lignes: LigneEditee[]): (LigneAchat & { articleId: string | null; ligneCommandeId: string | null })[] | string {
   const sortie = [];
   for (const [i, l] of lignes.entries()) {
     if (!l.designation.trim()) return `Ligne ${i + 1} : désignation manquante.`;
     const q = nombre(l.quantite);
-    const p = nombre(l.prix);
+    const p = montantSaisi(l.prix);
     const t = nombre(l.tva);
     if (q === null || q <= 0) return `Ligne ${i + 1} : quantité invalide.`;
-    if (p === null || p < 0 || !Number.isInteger(p)) return `Ligne ${i + 1} : prix en francs entiers.`;
+    if (p === null || Number.isNaN(p)) return `Ligne ${i + 1} : prix en chiffres.`;
     if (t === null || t < 0 || t > 100) return `Ligne ${i + 1} : taux de TVA invalide.`;
     sortie.push({
       articleId: l.articleId,
@@ -94,8 +97,8 @@ export function EditeurLignes({
       <div className="hidden grid-cols-[minmax(0,2.2fr)_minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,1.2fr)_auto] gap-2 text-xs font-semibold text-[var(--encre-faible)] md:grid">
         <span>Article ou désignation</span>
         <span>Quantité</span>
-        <span>Prix HT (F)</span>
-        <span>TVA %</span>
+        <span>Prix HT ({symboleCourt()})</span>
+        <span>{nomTaxe()} %</span>
         <span>Compte</span>
         <span className="w-8" />
       </div>
@@ -113,7 +116,7 @@ export function EditeurLignes({
                   maj(
                     l.cle,
                     a
-                      ? { articleId: a.id, designation: a.designation, prix: String(a.prixAchat), tva: String(a.tauxTva / 100), compteAchat: a.compteAchat }
+                      ? { articleId: a.id, designation: a.designation, prix: montantEnSaisie(a.prixAchat), tva: String(a.tauxTva / 100), compteAchat: a.compteAchat }
                       : { articleId: null },
                   );
                 }}
@@ -139,8 +142,8 @@ export function EditeurLignes({
               )}
             </div>
             <input aria-label={`Quantité, ligne ${i + 1}`} inputMode="decimal" value={l.quantite} onChange={(e) => maj(l.cle, { quantite: e.target.value })} className={`${CLASSE_CHAMP} chiffres h-9 text-right text-sm`} />
-            <input aria-label={`Prix HT, ligne ${i + 1}`} inputMode="numeric" value={l.prix} onChange={(e) => maj(l.cle, { prix: e.target.value })} className={`${CLASSE_CHAMP} chiffres h-9 text-right text-sm`} />
-            <input aria-label={`TVA, ligne ${i + 1}`} inputMode="decimal" value={l.tva} onChange={(e) => maj(l.cle, { tva: e.target.value })} className={`${CLASSE_CHAMP} chiffres h-9 text-right text-sm`} />
+            <input aria-label={`Prix HT, ligne ${i + 1}`} inputMode={clavierMontant()} value={l.prix} onChange={(e) => maj(l.cle, { prix: e.target.value })} className={`${CLASSE_CHAMP} chiffres h-9 text-right text-sm`} />
+            <input aria-label={`${nomTaxe()}, ligne ${i + 1}`} inputMode="decimal" value={l.tva} onChange={(e) => maj(l.cle, { tva: e.target.value })} className={`${CLASSE_CHAMP} chiffres h-9 text-right text-sm`} />
             <select aria-label={`Compte, ligne ${i + 1}`} value={l.compteAchat} onChange={(e) => maj(l.cle, { compteAchat: e.target.value })} className={`${CLASSE_CHAMP} h-9 text-sm`}>
               {!(l.compteAchat in COMPTES_ACHAT) && <option value={l.compteAchat}>{l.compteAchat}</option>}
               {Object.entries(COMPTES_ACHAT).map(([c, lib]) => (
@@ -150,7 +153,7 @@ export function EditeurLignes({
               ))}
             </select>
             <div className="flex items-center justify-between gap-2 md:justify-end">
-              <span className="chiffres text-xs text-[var(--encre-faible)] md:hidden">{montant === null ? "—" : `${fmt(montant)} F HT`}</span>
+              <span className="chiffres text-xs text-[var(--encre-faible)] md:hidden">{montant === null ? "—" : `${fmt(montant)} ${symboleCourt()} HT`}</span>
               <button
                 type="button"
                 onClick={() => onChange(lignes.filter((x) => x.cle !== l.cle))}
@@ -171,7 +174,7 @@ export function EditeurLignes({
         <p className="chiffres text-sm">
           {t ? (
             <>
-              HT <strong>{fmt(t.totalHt)}</strong> · TVA <strong>{fmt(t.totalTva)}</strong> · TTC <strong className="text-base">{fmt(t.totalTtc)} F</strong>
+              HT <strong>{fmt(t.totalHt)}</strong> · {nomTaxe()} <strong>{fmt(t.totalTva)}</strong> · TTC <strong className="text-base">{fmt(t.totalTtc)} {symboleCourt()}</strong>
             </>
           ) : (
             <span className="text-[var(--encre-faible)]">{typeof converties === "string" ? converties : "—"}</span>

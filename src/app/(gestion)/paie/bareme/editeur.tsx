@@ -7,13 +7,15 @@ import { CLASSE_CHAMP } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
 import { enregistrerBareme } from "@/modules/paie/actions";
 import { BAREME_ITS_2024, calculerBulletinPaie, type BaremePaie } from "@/modules/paie/calcul";
-import { reglages } from "@/lib/reglages";
+import { reglages, symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie, montantOuZero } from "@/lib/saisie-montant";
 
 const libelle = "mb-1 block text-xs font-semibold text-[var(--encre-faible)]";
 /** Saisie en pour cent (6,30), stockage en points de base (630). */
 const versBp = (v: string) => Math.round(Number(v.replace(",", ".")) * 100);
 const depuisBp = (bp: number) => String(bp / 100).replace(".", ",");
-const entier = (v: string) => Number(v.replace(/\s/g, "")) || 0;
+/** Illisible vaut zéro : l'exemple se recalcule à chaque frappe. */
+const entier = (v: string) => montantOuZero(v) || 0;
 
 function etatInitial(b: BaremePaie) {
   return {
@@ -22,17 +24,17 @@ function etatInitial(b: BaremePaie) {
       pat: depuisBp(b.cnpsRetraitePatronalBp),
       pf: depuisBp(b.prestationsFamilialesBp),
       at: depuisBp(b.accidentTravailBp),
-      plafond: String(b.cnpsPlafondMensuel),
-      plafondPf: b.plafondPrestationsMensuel !== undefined ? String(b.plafondPrestationsMensuel) : "",
-      cmuSal: String(b.cmuSalarie ?? 0),
-      cmuPat: String(b.cmuPatronal ?? 0),
-      ricf: String(b.reductionParDemiPart ?? 0),
+      plafond: montantEnSaisie(b.cnpsPlafondMensuel),
+      plafondPf: b.plafondPrestationsMensuel !== undefined ? montantEnSaisie(b.plafondPrestationsMensuel) : "",
+      cmuSal: montantEnSaisie(b.cmuSalarie ?? 0),
+      cmuPat: montantEnSaisie(b.cmuPatronal ?? 0),
+      ricf: montantEnSaisie(b.reductionParDemiPart ?? 0),
       ce: depuisBp(b.contributionEmployeurBp ?? 0),
       ta: depuisBp(b.taxeApprentissageBp ?? 0),
       fpc: depuisBp(b.formationContinueBp ?? 0),
     },
     surBrut: Boolean(b.impotSurBrut),
-    tranches: b.tranchesImpot.map((t) => ({ seuil: String(t.seuil), taux: depuisBp(t.tauxBp) })),
+    tranches: b.tranchesImpot.map((t) => ({ seuil: montantEnSaisie(t.seuil), taux: depuisBp(t.tauxBp) })),
   };
 }
 
@@ -55,7 +57,7 @@ export function EditeurBareme({ initial }: { initial: BaremePaie }) {
     setAtteste(false);
   };
   const [atteste, setAtteste] = useState(false);
-  const [exemple, setExemple] = useState("250000");
+  const [exemple, setExemple] = useState(() => montantEnSaisie(250_000));
 
   const bareme: BaremePaie = {
     cnpsRetraiteSalarieBp: versBp(taux.sal),
@@ -108,20 +110,20 @@ export function EditeurBareme({ initial }: { initial: BaremePaie }) {
             </label>
           ))}
           <label className="block sm:col-span-2">
-            <span className={libelle}>Plafond mensuel de l&apos;assiette retraite (F)</span>
-            <input inputMode="numeric" value={taux.plafond} onChange={(e) => setTaux({ ...taux, plafond: e.target.value })} className={`${CLASSE_CHAMP} chiffres`} />
+            <span className={libelle}>Plafond mensuel de l&apos;assiette retraite ({symboleCourt()})</span>
+            <input inputMode={clavierMontant()} value={taux.plafond} onChange={(e) => setTaux({ ...taux, plafond: e.target.value })} className={`${CLASSE_CHAMP} chiffres`} />
           </label>
           <label className="block sm:col-span-2">
-            <span className={libelle}>Plafond mensuel des prestations familiales et de l&apos;accident du travail (F, vide : pas de plafond)</span>
-            <input inputMode="numeric" value={taux.plafondPf} onChange={(e) => setTaux({ ...taux, plafondPf: e.target.value })} className={`${CLASSE_CHAMP} chiffres`} />
+            <span className={libelle}>Plafond mensuel des prestations familiales et de l&apos;accident du travail ({symboleCourt()}, vide : pas de plafond)</span>
+            <input inputMode={clavierMontant()} value={taux.plafondPf} onChange={(e) => setTaux({ ...taux, plafondPf: e.target.value })} className={`${CLASSE_CHAMP} chiffres`} />
           </label>
           <label className="block">
-            <span className={libelle}>CMU, forfait salarié (F par mois)</span>
-            <input inputMode="numeric" value={taux.cmuSal} onChange={(e) => setTaux({ ...taux, cmuSal: e.target.value })} className={`${CLASSE_CHAMP} chiffres`} />
+            <span className={libelle}>CMU, forfait salarié ({symboleCourt()} par mois)</span>
+            <input inputMode={clavierMontant()} value={taux.cmuSal} onChange={(e) => setTaux({ ...taux, cmuSal: e.target.value })} className={`${CLASSE_CHAMP} chiffres`} />
           </label>
           <label className="block">
-            <span className={libelle}>CMU, forfait employeur (F par mois)</span>
-            <input inputMode="numeric" value={taux.cmuPat} onChange={(e) => setTaux({ ...taux, cmuPat: e.target.value })} className={`${CLASSE_CHAMP} chiffres`} />
+            <span className={libelle}>CMU, forfait employeur ({symboleCourt()} par mois)</span>
+            <input inputMode={clavierMontant()} value={taux.cmuPat} onChange={(e) => setTaux({ ...taux, cmuPat: e.target.value })} className={`${CLASSE_CHAMP} chiffres`} />
           </label>
         </div>
 
@@ -148,15 +150,15 @@ export function EditeurBareme({ initial }: { initial: BaremePaie }) {
           <span>ITS (réforme 2024) : le barème frappe le brut imposable, sans déduire la retraite</span>
         </label>
         <label className="mb-3 block max-w-xs">
-          <span className={libelle}>RICF, réduction par demi-part au-delà d&apos;une part (F)</span>
-          <input inputMode="numeric" value={taux.ricf} onChange={(e) => setTaux({ ...taux, ricf: e.target.value })} className={`${CLASSE_CHAMP} chiffres`} />
+          <span className={libelle}>RICF, réduction par demi-part au-delà d&apos;une part ({symboleCourt()})</span>
+          <input inputMode={clavierMontant()} value={taux.ricf} onChange={(e) => setTaux({ ...taux, ricf: e.target.value })} className={`${CLASSE_CHAMP} chiffres`} />
         </label>
         <ul className="space-y-2">
           {tranches.map((t, i) => (
             <li key={i} className="flex flex-wrap items-end gap-2">
               <label className="block">
-                <span className={libelle}>Au-delà de (F)</span>
-                <input inputMode="numeric" value={t.seuil} onChange={(e) => setTranches(tranches.map((x, j) => (j === i ? { ...x, seuil: e.target.value } : x)))} className={`${CLASSE_CHAMP} chiffres w-40`} />
+                <span className={libelle}>Au-delà de ({symboleCourt()})</span>
+                <input inputMode={clavierMontant()} value={t.seuil} onChange={(e) => setTranches(tranches.map((x, j) => (j === i ? { ...x, seuil: e.target.value } : x)))} className={`${CLASSE_CHAMP} chiffres w-40`} />
               </label>
               <label className="block">
                 <span className={libelle}>Taux (%)</span>
@@ -190,8 +192,8 @@ export function EditeurBareme({ initial }: { initial: BaremePaie }) {
       <aside className="h-fit rounded-xl border border-[var(--filet)] bg-[var(--surface)] p-4 lg:sticky lg:top-6">
         <h2 className="text-base font-semibold">Bulletin d&apos;exemple</h2>
         <label className="mt-3 block">
-          <span className={libelle}>Salaire brut mensuel (F)</span>
-          <input inputMode="numeric" value={exemple} onChange={(e) => setExemple(e.target.value)} className={`${CLASSE_CHAMP} chiffres`} />
+          <span className={libelle}>Salaire brut mensuel ({symboleCourt()})</span>
+          <input inputMode={clavierMontant()} value={exemple} onChange={(e) => setExemple(e.target.value)} className={`${CLASSE_CHAMP} chiffres`} />
         </label>
         <label className="mt-2 block">
           <span className={libelle}>Parts fiscales</span>

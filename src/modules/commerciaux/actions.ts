@@ -7,6 +7,8 @@ import { db } from "@/db";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import type { Droit } from "@/lib/droits/catalogue";
 import { refusDroit } from "@/lib/droits/garde";
+import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 
 import { enregistrerCommercialDans, payerCommissionDans, reporterEnPaieDans, validerCommissionDans } from "./creation";
 
@@ -14,7 +16,7 @@ export type Resultat = { ok: true; message: string } | { ok: false; message: str
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MOIS = /^\d{4}-(0[1-9]|1[0-2])$/;
-const fr = (n: number) => n.toLocaleString("fr-FR");
+const fr = (n: number) => fmt(n);
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
 async function operer(droit: Droit, travail: (organizationId: string, userId: string) => Promise<Resultat>): Promise<Resultat> {
@@ -74,7 +76,7 @@ export async function validerCommission(commercialId: string, mois: string): Pro
   return operer("commercial.commission.gerer", async (organizationId, userId) => {
     if (!UUID.test(commercialId) || !MOIS.test(mois)) return { ok: false, message: "Demande invalide." };
     const r = await db.transaction((tx) => validerCommissionDans(tx, organizationId, commercialId, mois, aujourdhui(), userId));
-    return { ok: true, message: `Commission de ${mois} validée : ${fr(r.total)} F.` };
+    return { ok: true, message: `Commission de ${mois} validée : ${fr(r.total)} ${symboleCourt()}.` };
   });
 }
 
@@ -82,7 +84,7 @@ export async function payerCommission(commissionId: string, paiement: { compteTr
   return operer("commercial.commission.payer", async (organizationId, userId) => {
     if (!UUID.test(commissionId) || !UUID.test(paiement.compteTresorerieId) || !/^\d{4}-\d{2}-\d{2}$/.test(paiement.date)) return { ok: false, message: "Paiement invalide." };
     const r = await db.transaction((tx) => payerCommissionDans(tx, organizationId, commissionId, paiement, userId));
-    return { ok: true, message: `Commission payée : ${fr(r.montant)} F, écriture ${r.ecriture}.` };
+    return { ok: true, message: `Commission payée : ${fr(r.montant)} ${symboleCourt()}, écriture ${r.ecriture}.` };
   });
 }
 
@@ -90,6 +92,6 @@ export async function reporterEnPaie(commissionId: string, moisPaie: string): Pr
   return operer("commercial.commission.payer", async (organizationId, userId) => {
     if (!UUID.test(commissionId) || !MOIS.test(moisPaie)) return { ok: false, message: "Demande invalide." };
     const r = await db.transaction((tx) => reporterEnPaieDans(tx, organizationId, commissionId, moisPaie, userId));
-    return { ok: true, message: `Ajoutée aux primes de ${r.salarie} sur la paie de ${moisPaie} : net à payer ${fr(r.net)} F.` };
+    return { ok: true, message: `Ajoutée aux primes de ${r.salarie} sur la paie de ${moisPaie} : net à payer ${fr(r.net)} ${symboleCourt()}.` };
   });
 }

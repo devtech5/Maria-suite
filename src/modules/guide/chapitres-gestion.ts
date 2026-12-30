@@ -249,6 +249,16 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         ],
       },
       {
+        ancre: "avoir-partiel",
+        titre: "Avoir partiel : le client rend une partie",
+        chemin: "/commercial/factures",
+        texte: [
+          "Le client rend deux sacs sur dix ? « Avoir partiel » reprend cette quantité, à son prix et avec sa part de la remise. La marchandise suivie revient en stock, le reste dû et le chiffre d'affaires baissent, et la facture reste émise pour le reste. Plusieurs avoirs partiels peuvent se suivre.",
+          "Un avoir partiel ne dépasse pas le reste dû : une part déjà payée demande de rectifier la facture ou de l'annuler. Une facture qui porte un avoir partiel ne s'annule ni ne se modifie tant que cet avoir est en vigueur. Une facture de situation se corrige par sa situation.",
+        ],
+        etapes: ["Ouvrez la facture, puis « Avoir partiel ».", "Indiquez la quantité rendue sur chaque ligne et le motif.", "Vérifiez le montant et le nouveau reste dû, puis émettez."],
+      },
+      {
         ancre: "corriger-devis",
         titre: "Modifier, annuler, supprimer un devis envoyé",
         chemin: "/commercial/factures",
@@ -263,7 +273,17 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         chemin: "/commercial/factures",
         texte: [
           "Un avoir émis par erreur s'annule avec le droit « Administrer les avoirs » : son écriture est contrepassée et son retour en stock défait, datés du jour, et la facture qu'il annulait redevient à encaisser. Les règlements contrepassés à l'annulation de la facture se ressaisissent.",
-          "Un avoir ne se modifie pas : il annule toujours une facture entière. Pour changer un montant, on modifie la facture, qui émet elle-même l'avoir et la facture rectificative. L'avoir d'une facture rectifiée ne s'annule plus.",
+          "Annuler un avoir partiel rend simplement son montant au reste dû de la facture. Un avoir ne se modifie pas. Pour changer un montant, on modifie la facture, qui émet elle-même l'avoir et la facture rectificative. L'avoir d'une facture rectifiée ne s'annule plus.",
+        ],
+      },
+      {
+        ancre: "certifier-fne",
+        titre: "Certifier une facture auprès de la DGI (FNE)",
+        chemin: "/commercial/factures",
+        texte: [
+          "La certification est facultative et ne concerne que la Côte d'Ivoire. Elle s'allume dans Entreprise, onglet FNE, avec la clé de l'espace FNE. Éteinte, rien ne change.",
+          "Allumée, un bouton « Certifier la facture » paraît sous chaque facture émise, et l'onglet « À certifier » liste celles qui restent. Le numéro FNE et le code QR s'impriment ensuite sur la facture.",
+          "Si la DGI ne répond pas, la facture passe « À vérifier » : cherchez-la dans l'espace FNE avant de la renvoyer, pour ne pas la certifier deux fois. Une facture certifiée ne se supprime plus : elle s'annule par un avoir, certifié à son tour.",
         ],
       },
     ],
@@ -320,6 +340,7 @@ export const CHAPITRES_GESTION: Chapitre[] = [
         chemin: "/achats/factures",
         texte: [
           "La facture du fournisseur se contrôle face à la réception : on ne paie pas ce qu'on n'a pas reçu. Elle passe en comptabilité, puis se règle depuis la trésorerie.",
+          "Le fournisseur accorde un avoir (marchandise rendue, remise, erreur de prix) ? « Avoir », sur la ligne de la facture, réduit la dette du montant hors taxes repris, TVA comprise. Il ne dépasse pas le reste dû et ne touche pas au stock : la marchandise rendue sort par un mouvement de stock.",
           "L'onglet Dettes et règlements montre ce qui reste à payer, fournisseur par fournisseur.",
         ],
       },
@@ -1652,10 +1673,12 @@ export const CHAPITRES_GESTION: Chapitre[] = [
       },
       {
         ancre: "pays",
-        titre: "Pays et monnaie",
+        titre: "Pays, monnaie et langue",
         texte: [
           "Onglet « Pays » : choisir un pays propose sa monnaie, son taux de taxe et son heure locale. Chaque valeur reste modifiable ; faites confirmer le taux par votre comptable.",
           "La monnaie se fige dès le premier montant enregistré. La liste de droite dit ce que l'application couvre déjà dans ce pays, et ce qui reste à compléter.",
+          "Une monnaie à centimes (euro, dollar…) se saisit et s'imprime avec eux : « 12,50 » ou « 12.50 ». Le franc CFA n'en a pas, et une virgule y est refusée. Les prix de départ des ouvrages, établis en francs CFA, ne sont proposés que dans cette monnaie.",
+          "La langue des écrans se choisit au même endroit : français ou anglais, pour toute l'entreprise. Ce que vos équipes écrivent n'est jamais traduit. En anglais, les nombres s'écrivent à l'anglaise : « 12,500.75 ».",
         ],
       },
     ],

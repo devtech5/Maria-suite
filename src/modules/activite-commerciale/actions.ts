@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { montantOuZero } from "@/lib/saisie-montant";
 import { affaireDe, aujourdhuiPour } from "@/modules/crm/requetes";
 import { maintenantPour } from "@/modules/taches/rapports";
 
@@ -42,10 +43,9 @@ const uuidOuNul = (d: FormData, c: string): string | null => {
   return UUID.test(v) ? v : null;
 };
 /** « 1 500 000 » passe. Vide = 0 ; illisible = -1, refusé plus loin. */
-const nombre = (d: FormData, c: string): number => {
-  const brut = texte(d, c).replace(/\s/g, "");
-  if (brut === "") return 0;
-  return /^\d{1,15}$/.test(brut) ? Number(brut) : -1;
+const argent = (d: FormData, c: string): number => {
+  const v = montantOuZero(texte(d, c));
+  return Number.isNaN(v) ? -1 : v;
 };
 
 function lisible(erreur: unknown): string {
@@ -118,7 +118,7 @@ function lireRepere(d: FormData, commercialParDefaut: string | null, superviser:
     maitreOuvrage: texte(d, "maitreOuvrage"),
     telephone: texte(d, "telephone"),
     prescripteur: texte(d, "prescripteur"),
-    montantEstime: nombre(d, "montantEstime"),
+    montantEstime: argent(d, "montantEstime"),
     dateLimite: texte(d, "dateLimite"),
     repereLe: texte(d, "repereLe"),
     commercialId: superviser ? uuidOuNul(d, "commercialId") : commercialParDefaut,

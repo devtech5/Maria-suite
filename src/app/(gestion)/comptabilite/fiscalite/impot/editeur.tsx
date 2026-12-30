@@ -5,6 +5,8 @@ import { useState } from "react";
 import { Retour, useOperation } from "@/components/ui/operations";
 import { CLASSE_CHAMP } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
+import { clavierMontant, montantEnSaisie, montantOuZero } from "@/lib/saisie-montant";
 import { enregistrerRegleImpot } from "@/modules/fiscalite/actions";
 import { determinerImpot, fractionsImpot, type RegleImpotBenefices } from "@/modules/fiscalite/resultat";
 
@@ -12,7 +14,8 @@ const libelle = "mb-1 block text-xs font-semibold text-[var(--encre-faible)]";
 /** Saisie en pour cent (25), stockage en points de base (2500). */
 const versBp = (v: string) => Math.round(Number(v.replace(",", ".")) * 100);
 const depuisBp = (bp: number) => String(bp / 100).replace(".", ",");
-const entier = (v: string) => Number(v.replace(/\s/g, "")) || 0;
+/** Illisible vaut zéro : l'exemple se recalcule à chaque frappe. */
+const entier = (v: string) => montantOuZero(v) || 0;
 
 /**
  * Règle d'impôt de l'entreprise. Un exemple se recalcule à chaque frappe :
@@ -23,12 +26,12 @@ export function EditeurRegleImpot({ initial, sourcePays }: { initial: RegleImpot
   const [champs, setChamps] = useState({
     taux: depuisBp(initial.tauxBp),
     imfTaux: depuisBp(initial.imfTauxBp),
-    imfMin: String(initial.imfMinimum),
-    imfMax: String(initial.imfMaximum),
+    imfMin: montantEnSaisie(initial.imfMinimum),
+    imfMax: montantEnSaisie(initial.imfMaximum),
     echeances: initial.echeances.join(", "),
   });
   const [atteste, setAtteste] = useState(false);
-  const [exemple, setExemple] = useState({ resultat: "20000000", ca: "300000000" });
+  const [exemple, setExemple] = useState({ resultat: montantEnSaisie(20_000_000), ca: montantEnSaisie(300_000_000) });
 
   const regle: RegleImpotBenefices = {
     tauxBp: versBp(champs.taux),
@@ -62,12 +65,12 @@ export function EditeurRegleImpot({ initial, sourcePays }: { initial: RegleImpot
             <input inputMode="decimal" value={champs.imfTaux} onChange={(e) => setChamps({ ...champs, imfTaux: e.target.value })} className={`${CLASSE_CHAMP} chiffres`} />
           </label>
           <label className="block">
-            <span className={libelle}>Minimum forfaitaire plancher (F)</span>
-            <input inputMode="numeric" value={champs.imfMin} onChange={(e) => setChamps({ ...champs, imfMin: e.target.value })} className={`${CLASSE_CHAMP} chiffres`} />
+            <span className={libelle}>Minimum forfaitaire plancher ({symboleCourt()})</span>
+            <input inputMode={clavierMontant()} value={champs.imfMin} onChange={(e) => setChamps({ ...champs, imfMin: e.target.value })} className={`${CLASSE_CHAMP} chiffres`} />
           </label>
           <label className="block">
-            <span className={libelle}>Minimum forfaitaire plafond (F, 0 : sans plafond)</span>
-            <input inputMode="numeric" value={champs.imfMax} onChange={(e) => setChamps({ ...champs, imfMax: e.target.value })} className={`${CLASSE_CHAMP} chiffres`} />
+            <span className={libelle}>Minimum forfaitaire plafond ({symboleCourt()}, 0 : sans plafond)</span>
+            <input inputMode={clavierMontant()} value={champs.imfMax} onChange={(e) => setChamps({ ...champs, imfMax: e.target.value })} className={`${CLASSE_CHAMP} chiffres`} />
           </label>
           <label className="block sm:col-span-2">
             <span className={libelle}>Échéances des fractions dans l&apos;année suivante (MM-JJ, séparées par des virgules)</span>
@@ -94,12 +97,12 @@ export function EditeurRegleImpot({ initial, sourcePays }: { initial: RegleImpot
         <h2 className="text-base font-semibold">Exemple</h2>
         <div className="mt-3 grid gap-3">
           <label className="block">
-            <span className={libelle}>Résultat avant impôt (F)</span>
-            <input inputMode="numeric" value={exemple.resultat} onChange={(e) => setExemple({ ...exemple, resultat: e.target.value })} className={`${CLASSE_CHAMP} chiffres`} />
+            <span className={libelle}>Résultat avant impôt ({symboleCourt()})</span>
+            <input inputMode={clavierMontant()} value={exemple.resultat} onChange={(e) => setExemple({ ...exemple, resultat: e.target.value })} className={`${CLASSE_CHAMP} chiffres`} />
           </label>
           <label className="block">
-            <span className={libelle}>Chiffre d&apos;affaires (F)</span>
-            <input inputMode="numeric" value={exemple.ca} onChange={(e) => setExemple({ ...exemple, ca: e.target.value })} className={`${CLASSE_CHAMP} chiffres`} />
+            <span className={libelle}>Chiffre d&apos;affaires ({symboleCourt()})</span>
+            <input inputMode={clavierMontant()} value={exemple.ca} onChange={(e) => setExemple({ ...exemple, ca: e.target.value })} className={`${CLASSE_CHAMP} chiffres`} />
           </label>
         </div>
         {apercu ? (

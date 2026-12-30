@@ -1,3 +1,6 @@
+import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
+
 /**
  * Perdiem : les règles, sans base ni React.
  *
@@ -49,8 +52,8 @@ export function erreurJours(jours: number): string | null {
 
 /** Erreur lisible si le montant du jour ne tient pas, sinon nul. */
 export function erreurMontant(montant: number): string | null {
-  if (!Number.isInteger(montant) || montant < 1) return "Le montant du jour est un nombre entier de francs, supérieur à zéro.";
-  if (montant > MONTANT_MAX) return `Au-delà de ${MONTANT_MAX.toLocaleString("fr-FR")} F par jour, la saisie est sans doute fausse.`;
+  if (!Number.isInteger(montant) || montant < 1) return "Le montant du jour doit être supérieur à zéro.";
+  if (montant > MONTANT_MAX) return `Au-delà de ${fmt(MONTANT_MAX)} ${symboleCourt()} par jour, la saisie est sans doute fausse.`;
   return null;
 }
 

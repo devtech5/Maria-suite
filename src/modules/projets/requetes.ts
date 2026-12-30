@@ -144,7 +144,7 @@ function requeteProjets(organizationId: string, projetId?: string) {
            -- Coûts hors taxes : la TVA récupérée n'est pas une charge du projet.
            coalesce(sum(round(d.montant * 10000.0 / (10000 + d.taux_tva))) filter (where d.statut in ('approuvee', 'payee')), 0) as engage_ht,
            coalesce(sum(round(d.montant * 10000.0 / (10000 + d.taux_tva))) filter (where d.statut = 'payee'), 0) as paye_ht,
-           (select coalesce(sum(f.total_ht), 0) from pieces_commerciales f
+           (select coalesce(sum(f.total_ht - f.avoirs_partiels_ht), 0) from pieces_commerciales f
              where f.projet_id = p.id and f.nature = 'facture' and f.statut = 'emise' and f.deleted_at is null) as facture,
            (select coalesce(sum(r.montant), 0) from reglements_piece r join pieces_commerciales f on f.id = r.piece_id
              where f.projet_id = p.id and f.nature = 'facture' and f.statut = 'emise' and f.deleted_at is null and r.deleted_at is null and r.annule_le is null) as encaisse,

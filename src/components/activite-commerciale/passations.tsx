@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { EtatVide, Pastille } from "@/components/ui/primitives";
 import { fmt, fmtDateIso } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { LIBELLE_STATUT_PASSATION, piecesManquantes } from "@/modules/activite-commerciale/regles";
 import type { PassationVue } from "@/modules/activite-commerciale/requetes";
 
@@ -44,7 +45,7 @@ export function ListePassations({
                 <h3 className="font-semibold">{p.affaireTitre}</h3>
                 <p className="text-sm text-[var(--encre-douce)]">
                   {p.client}
-                  {voitMontant && p.montant > 0 && <span className="chiffres"> · {fmt(p.montant)} F</span>}
+                  {voitMontant && p.montant > 0 && <span className="chiffres"> · {fmt(p.montant)} {symboleCourt()}</span>}
                 </p>
               </div>
               <Pastille ton={TON[p.statut]}>{LIBELLE_STATUT_PASSATION[p.statut]}</Pastille>

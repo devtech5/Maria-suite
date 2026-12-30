@@ -116,6 +116,7 @@ describe("référentiel des pays", () => {
     expect(etat("CI", "Paie")).toBe("pret");
     expect(etat("SN", "Comptabilité")).toBe("pret");
     expect(etat("SN", "Paie")).toBe("a_construire");
+    expect(etat("FR", "Montants")).toBe("pret");
     expect(etat("FR", "Comptabilité")).toBe("a_construire");
   });
 });

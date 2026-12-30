@@ -16,6 +16,8 @@
  * Pur, sans dépendance : utilisable au navigateur comme en test.
  */
 
+import { decimalesDevise } from "@/lib/saisie-montant";
+
 const ZERO = BigInt(0);
 const UN = BigInt(1);
 const DIX = BigInt(10);
@@ -242,10 +244,13 @@ export function formater(f: Fraction, decimales = 6): { texte: string; exact: bo
   return { texte: texte === "−0" ? "0" : texte, exact };
 }
 
-/** Arrondi au franc, pour les outils qui produisent un montant. */
+/** Arrondi à la plus petite unité : le franc, ou le centime pour une devise qui en a. */
 export function auFranc(f: Fraction): number {
   return Number(arrondiEchelle(f, 0));
 }
+
+/** Un montant saisi en unités de la devise, dans sa plus petite unité : 12,5 donne 1250 en euros. */
+const montantDe = (f: Fraction): number => Number(arrondiEchelle(f, decimalesDevise()));
 
 /** Valeur décimale d'une saisie d'outil (« 25 000 », « 18 », « 12,5 »), ou null si vide ou illisible. */
 export function lireSaisie(texte: string): Fraction | null {
@@ -260,9 +265,9 @@ export function lireSaisie(texte: string): Fraction | null {
 
 // ------------------------------------------------------------- outils
 
-/** Hors taxes vers TTC : la taxe s'ajoute au franc près. */
+/** Hors taxes vers TTC : la taxe s'arrondit à la plus petite unité de la devise. */
 export function versTtc(ht: Fraction, tauxPourcent: Fraction): { ht: number; tva: number; ttc: number } {
-  const h = auFranc(ht);
+  const h = montantDe(ht);
   const tva = auFranc(fois(fraction(BigInt(h)), pourCent(tauxPourcent)));
   return { ht: h, tva, ttc: h + tva };
 }
@@ -272,14 +277,14 @@ export function versTtc(ht: Fraction, tauxPourcent: Fraction): { ht: number; tva
  * retombent exactement sur le TTC — comme `decomposerTTC` en comptabilité.
  */
 export function depuisTtc(ttc: Fraction, tauxPourcent: Fraction): { ht: number; tva: number; ttc: number } {
-  const t = auFranc(ttc);
+  const t = montantDe(ttc);
   const ht = auFranc(divise(fraction(BigInt(t)), plus(fraction(UN), pourCent(tauxPourcent))));
   return { ht, tva: t - ht, ttc: t };
 }
 
 /** Prix après remise. */
 export function remise(prix: Fraction, tauxPourcent: Fraction): { remise: number; net: number } {
-  const p = auFranc(prix);
+  const p = montantDe(prix);
   const r = auFranc(fois(fraction(BigInt(p)), pourCent(tauxPourcent)));
   return { remise: r, net: p - r };
 }
@@ -292,7 +297,7 @@ export function remise(prix: Fraction, tauxPourcent: Fraction): { remise: number
 export function marge(achat: Fraction, vente: Fraction): { marge: number; tauxMarge: string | null; tauxMarque: string | null } {
   const m = moins(vente, achat);
   const taux = (base: Fraction) => (base.n === ZERO ? null : `${formater(fois(divise(m, base), fraction(CENT)), 2).texte} %`);
-  return { marge: auFranc(m), tauxMarge: taux(achat), tauxMarque: taux(vente) };
+  return { marge: montantDe(m), tauxMarge: taux(achat), tauxMarque: taux(vente) };
 }
 
 /**

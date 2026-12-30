@@ -7,6 +7,7 @@ import { peut } from "@/lib/droits/garde";
 import { fmt, fmtTauxBp } from "@/lib/format";
 import { listerOuvrages } from "@/modules/projets/dqe";
 import { CLES_LOTS, LOTS, UNITES, debourseTotal, tauxMargeBp, type Lot, type Unite } from "@/modules/projets/dqe-regles";
+import { prixDepartDisponibles } from "@/modules/projets/generateur-regles";
 
 export const metadata: Metadata = { title: "Bibliothèque d'ouvrages" };
 
@@ -34,7 +35,7 @@ export default async function PageOuvrages({ searchParams }: PageProps<"/projets
         actions={
           gerer ? (
             <>
-              <ChargerDepart />
+              {prixDepartDisponibles() && <ChargerDepart />}
               <FormulaireOuvrage />
             </>
           ) : undefined

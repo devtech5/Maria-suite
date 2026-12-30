@@ -6,6 +6,7 @@ import { z } from "zod";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { refusDroit } from "@/lib/droits/garde";
 import { violeContrainte } from "@/lib/erreurs-pg";
+import { decimaleEnPoint, montantSaisi } from "@/lib/saisie-montant";
 
 import { completerVehiculePour, creerVehiculePour, enregistrerPleinPour, retirerPleinPour } from "./creation";
 
@@ -17,6 +18,11 @@ const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
 function texte(donnees: FormData, champ: string): string | null {
   const v = donnees.get(champ);
   return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
+}
+
+/** Montant saisi, dans la devise de l'entreprise. Nul si vide, NaN si illisible. */
+function argent(donnees: FormData, champ: string): number | null {
+  return montantSaisi(texte(donnees, champ) ?? "");
 }
 
 /** Entier saisi au clavier, espaces de milliers admis. Nul si vide. */
@@ -99,7 +105,7 @@ export async function creerVehicule(donnees: FormData): Promise<Resultat> {
   const ouverture = schemaOuverture.safeParse({
     site: texte(donnees, "site"),
     dateAcquisition: texte(donnees, "dateAcquisition"),
-    valeurAcquisition: entier(donnees, "valeurAcquisition"),
+    valeurAcquisition: argent(donnees, "valeurAcquisition"),
     kilometrage: entier(donnees, "kilometrage"),
     assuranceLe: texte(donnees, "assuranceLe"),
     visiteLe: texte(donnees, "visiteLe"),
@@ -141,7 +147,7 @@ const schemaPlein = z.object({
   actifId: z.string().regex(UUID, "Choisissez un véhicule."),
   faitLe: z.string().regex(DATE_ISO, "Date du plein invalide.").nullable(),
   volume: z.number().positive("Indiquez le volume en litres.").max(10_000, "Volume invraisemblable."),
-  montant: z.number().int("Montant en francs entiers.").min(0),
+  montant: z.number().int("Montant illisible : des chiffres seulement.").min(0),
   kilometrage: z.number().int().min(0).nullable(),
   complet: z.boolean(),
   station: facultatif(80),
@@ -159,8 +165,8 @@ export async function enregistrerPlein(donnees: FormData): Promise<Resultat> {
     actifId: texte(donnees, "actifId") ?? "",
     faitLe: texte(donnees, "faitLe"),
     // « 42,5 » au clavier français : la virgule est un séparateur décimal.
-    volume: volumeSaisi === null ? NaN : Number(volumeSaisi.replace(/\s/g, "").replace(",", ".")),
-    montant: entier(donnees, "montant") ?? NaN,
+    volume: volumeSaisi === null ? NaN : Number(decimaleEnPoint(volumeSaisi.replace(/\s/g, ""))),
+    montant: argent(donnees, "montant") ?? NaN,
     kilometrage: entier(donnees, "kilometrage"),
     complet: donnees.get("complet") === "on",
     station: texte(donnees, "station"),

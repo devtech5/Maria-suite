@@ -530,7 +530,7 @@ export function refusLigne(s: SaisieLigne): string | null {
   if (titre.length < 2 || titre.length > 200) return "Donnez un nom à la ligne, de 2 à 200 caractères.";
   if (!s.jalon && (!Number.isInteger(s.duree) || s.duree < 1 || s.duree > DUREE_MAX)) return `Durée : un nombre entier de jours ouvrés, de 1 à ${DUREE_MAX}.`;
   if (s.pasAvant !== null && !estJour(s.pasAvant)) return "« Pas avant le » : une date valide.";
-  if (s.cout !== null && (!Number.isSafeInteger(s.cout) || s.cout < 0)) return "Coût prévu : un montant en francs entiers.";
+  if (s.cout !== null && (!Number.isSafeInteger(s.cout) || s.cout < 0)) return "Coût prévu : un montant en chiffres.";
   if (s.notes.length > 2_000) return "Notes : 2 000 caractères au plus.";
   return null;
 }

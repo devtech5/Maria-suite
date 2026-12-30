@@ -9,6 +9,7 @@ import {
   type EtatMouvement,
 } from "@/modules/stock/actions";
 import { Fenetre } from "@/components/ui/fenetre";
+import { clavierMontant } from "@/lib/saisie-montant";
 
 export interface OptionDepot {
   id: string;
@@ -200,7 +201,7 @@ export function FormulaireMouvement({
               >
                 <input
                   name="coutUnitaire"
-                  inputMode="numeric"
+                  inputMode={clavierMontant()}
                   placeholder="0"
                   className={`${CLASSE_CHAMP} chiffres`}
                 />

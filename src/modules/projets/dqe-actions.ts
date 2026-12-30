@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import type { Droit } from "@/lib/droits/catalogue";
 import { refusDroit } from "@/lib/droits/garde";
+import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 
 import {
   ajouterPostePour,
@@ -17,7 +19,7 @@ import {
 } from "./dqe";
 import { rattacherDepensePour } from "./budget";
 import { chargerBibliothequeDepartPour, genererDqePour } from "./generateur";
-import { lireCoefficientBp, lireFrancs, lireQuantite } from "./dqe-regles";
+import { lireCoefficientBp, lirePrix, lireQuantite } from "./dqe-regles";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -54,8 +56,8 @@ const texte = (donnees: FormData, champ: string) => {
 function francs(donnees: FormData, champ: string, libelle: string, vide = 0): number {
   const t = texte(donnees, champ);
   if (t === "") return vide;
-  const v = lireFrancs(t);
-  if (v === null) throw new Error(`${libelle} : un montant en francs entiers.`);
+  const v = lirePrix(t);
+  if (v === null) throw new Error(`${libelle} : un montant en chiffres.`);
   return v;
 }
 
@@ -189,7 +191,7 @@ export async function genererDqe(donnees: FormData): Promise<Resultat> {
       },
       donnees.get("completer") === "on",
     );
-    return { message: `${postes} postes versés au DQE (${generation.totalHt.toLocaleString("fr-FR")} F HT).`, id: projetId };
+    return { message: `${postes} postes versés au DQE (${fmt(generation.totalHt)} ${symboleCourt()} HT).`, id: projetId };
   });
 }
 

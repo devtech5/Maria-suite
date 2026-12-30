@@ -4,6 +4,7 @@ import { ChoixFichiers } from "@/components/ui/fichiers";
 import { FormulaireRepliable } from "@/components/ui/operations";
 import { CLASSE_CHAMP, Pastille, type TonPastille } from "@/components/ui/primitives";
 import { fmt } from "@/lib/format";
+import { symboleCourt } from "@/lib/reglages";
 import { deposerPreuveBon } from "@/modules/archives/actions";
 import { NATURES_BON } from "@/modules/tresorerie/calcul";
 import type { BonVue } from "@/modules/tresorerie/requetes";
@@ -41,7 +42,7 @@ export function BonsDuDossier({ bons }: { bons: BonVue[] }) {
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="chiffres text-sm font-semibold">{b.numero}</span>
                 <span className="text-sm">{NATURES_BON[b.nature].libelle}</span>
-                <span className="chiffres text-sm font-bold">{fmt(b.montant)} F</span>
+                <span className="chiffres text-sm font-bold">{fmt(b.montant)} {symboleCourt()}</span>
                 <Pastille ton={STATUT[b.statut].ton}>{STATUT[b.statut].libelle}</Pastille>
                 {preuve && <Pastille ton={preuve.ton}>{preuve.libelle}</Pastille>}
               </p>
@@ -92,7 +93,7 @@ export function DeposerPreuve({ bons, bonId, libelle = "Déposer une preuve" }: 
               </option>
               {tries.map((b) => (
                 <option key={b.id} value={b.id}>
-                  {b.numero} · {fmt(b.montant)} F · {b.beneficiaire}
+                  {b.numero} · {fmt(b.montant)} {symboleCourt()} · {b.beneficiaire}
                   {b.preuveAttendue ? " · preuve attendue" : ""}
                 </option>
               ))}

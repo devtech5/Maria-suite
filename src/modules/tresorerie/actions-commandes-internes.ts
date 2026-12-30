@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { exigerEntreprise } from "@/lib/auth/dal";
 import type { Droit } from "@/lib/droits/catalogue";
 import { peut, refusDroit } from "@/lib/droits/garde";
+import { fmt } from "@/lib/format";
 import { notifier, notifierDetenteurs } from "@/modules/communication/notifications";
 import { servicesActifs } from "@/modules/personnes/referentiel-services";
 
@@ -67,7 +68,7 @@ function lireFiche(v: string | undefined): { employeId: string } | { userId: str
   return null;
 }
 
-const fmtF = (n: number) => `${n.toLocaleString("fr-FR")} ${symboleDevise()}`;
+const fmtF = (n: number) => `${fmt(n)} ${symboleDevise()}`;
 
 /** Relit l'en-tête, les lignes et le bénéficiaire saisis : la commande, ou le refus lisible. */
 async function lireSaisie(donnees: FormData, organizationId: string): Promise<NouvelleCommandeInterne | string> {

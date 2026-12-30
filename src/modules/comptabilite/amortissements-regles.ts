@@ -116,7 +116,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Pourquoi le plan ne tient pas ; nul s'il est bon. */
 export function refusPlan(p: PlanAmortissement): string | null {
-  if (!Number.isSafeInteger(p.valeur) || p.valeur <= 0) return "Indiquez la valeur d'acquisition, en francs entiers.";
+  if (!Number.isSafeInteger(p.valeur) || p.valeur <= 0) return "Indiquez la valeur d'acquisition.";
   if (!Number.isSafeInteger(p.valeurResiduelle) || p.valeurResiduelle < 0 || p.valeurResiduelle >= p.valeur) return "La valeur résiduelle doit rester sous la valeur d'acquisition.";
   if (!DATE.test(p.miseEnService)) return "Indiquez la date de mise en service.";
   if (!Number.isInteger(p.dureeMois) || p.dureeMois < 12 || p.dureeMois > 600) return "La durée va d'un an à cinquante ans.";

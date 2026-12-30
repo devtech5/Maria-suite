@@ -19,6 +19,7 @@ import {
 import { exigerEntreprise } from "@/lib/auth/dal";
 import { motifAdresseRefusee, adresseAutorisee, normaliserEmail } from "@/lib/auth/identifiants";
 import { collaborateursSansAcces, compteExclusifA, rattachementDe } from "@/lib/auth/membres";
+import { SANS_DOUBLE } from "@/lib/auth/double-verification";
 import { genererMotDePasseProvisoire, hacherMotDePasse } from "@/lib/auth/mot-de-passe";
 import { droitsDuRoleId } from "@/lib/auth/roles";
 import { droitsHorsPortee } from "@/lib/droits/catalogue";
@@ -326,6 +327,9 @@ export async function reinitialiserMotDePasse(
       .update(users)
       .set({
         passwordHash: empreinte,
+        // Téléphone perdu, codes de secours aussi : le nouveau mot de passe
+        // remis en main propre repart sans double vérification.
+        ...SANS_DOUBLE,
         mustChangePassword: true,
         failedLogins: 0,
         lockedUntil: null,
@@ -503,7 +507,7 @@ export async function supprimerMembre(membershipId: string): Promise<ResultatAcc
     if (exclusif) {
       await tx
         .update(users)
-        .set({ passwordHash: null, mustChangePassword: true, updatedAt: maintenant })
+        .set({ passwordHash: null, ...SANS_DOUBLE, mustChangePassword: true, updatedAt: maintenant })
         .where(eq(users.id, rattachement.userId));
       await tx
         .update(sessions)

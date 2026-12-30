@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { FormulaireRepliable } from "@/components/ui/operations";
 import { Champ, CLASSE_CHAMP } from "@/components/ui/primitives";
+import { clavierMontant } from "@/lib/saisie-montant";
 import { enregistrerMouvement } from "@/modules/tresorerie/actions-mouvements";
 import { NATURES_MOUVEMENT, tiersRequis, type NatureMouvement } from "@/modules/tresorerie/mouvements";
 
@@ -68,7 +69,7 @@ export function FormulaireMouvement({
           </Champ>
         )}
         <Champ libelle="Montant">
-          <input name="montant" required inputMode="numeric" placeholder="250 000" className={`${CLASSE_CHAMP} chiffres`} />
+          <input name="montant" required inputMode={clavierMontant()} placeholder="250 000" className={`${CLASSE_CHAMP} chiffres`} />
         </Champ>
         <Champ libelle="Date de l'opération">
           <input name="date" type="date" required max={aujourdhui} defaultValue={aujourdhui} className={CLASSE_CHAMP} />
