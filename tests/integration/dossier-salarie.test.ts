@@ -2,7 +2,8 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { db as Db } from "@/db";
-import { auditLogs } from "@/db/schema";
+import { auditLogs, memberships, roles, users } from "@/db/schema";
+import { newId } from "@/lib/ids";
 import { creerSalariePour } from "@/modules/personnes/creation";
 import {
   ajouterPiecePour,
@@ -10,6 +11,7 @@ import {
   changerPhotoPour,
   collegues,
   etatDossiers,
+  modifierEtatCivilPour,
   modifierEtatProfessionnelPour,
   ouvrirPiecePour,
   piecesDuSalarie,
@@ -66,6 +68,42 @@ describe("dossier du collaborateur en base", () => {
       .from(auditLogs)
       .where(and(eq(auditLogs.organizationId, org), eq(auditLogs.entityId, id)));
     expect(traces.map((t) => t.action)).toEqual(expect.arrayContaining(["piece_employe.ajouter", "piece_employe.retirer"]));
+  });
+
+  it("le nom corrigé suit sur le compte lié, sauf s'il sert aussi ailleurs", async () => {
+    const vide = {
+      civilite: null, dateNaissance: null, lieuNaissance: null, nationalite: null, sexe: null, situationFamiliale: null, enfantsACharge: null,
+      contactUrgence: null, contactUrgenceLien: null, contactUrgenceTelephone: null, telephone: null, email: null, adresse: null, numeroCnps: null, anniversaireAnnonce: true,
+    };
+    const compte = newId();
+    await db.insert(users).values({ id: compte, fullName: "Yoa Bernard", email: `${compte}@exemple.test` });
+    const { id } = await creerSalariePour(org, { nom: "Yoa Bernard", poste: "Assistant", debut: "2026-01-05", salaireBase: 0 }, user);
+    await db.update(employees).set({ userId: compte }).where(eq(employees.id, id));
+    const noms = async () => {
+      const [fiche] = await db.select({ nom: employees.nom }).from(employees).where(eq(employees.id, id));
+      const [acces] = await db.select({ nom: users.fullName }).from(users).where(eq(users.id, compte));
+      return [fiche.nom, acces.nom];
+    };
+
+    await modifierEtatCivilPour(org, user, id, { ...vide, nom: "Yao Bernard" });
+    expect(await noms()).toEqual(["Yao Bernard", "Yao Bernard"]);
+    const [trace] = await db
+      .select({ avant: auditLogs.before, apres: auditLogs.after })
+      .from(auditLogs)
+      .where(and(eq(auditLogs.entityId, id), eq(auditLogs.action, "salarie.etat_civil")));
+    expect(trace).toEqual({ avant: { salarie: "Yoa Bernard" }, apres: { salarie: "Yao Bernard" } });
+
+    // Sans nom dans la saisie, rien ne bouge.
+    await modifierEtatCivilPour(org, user, id, vide);
+    expect(await noms()).toEqual(["Yao Bernard", "Yao Bernard"]);
+
+    // Un accès dans une autre entreprise : seule la fiche d'ici change.
+    const { organizationId: ailleurs } = await semerEntreprise(db, "Ailleurs");
+    const roleId = newId();
+    await db.insert(roles).values({ id: roleId, organizationId: ailleurs, key: "essai", name: "Essai" });
+    await db.insert(memberships).values({ id: newId(), organizationId: ailleurs, userId: compte, roleId, status: "actif" });
+    await modifierEtatCivilPour(org, user, id, { ...vide, nom: "Yao Bernard Junior" });
+    expect(await noms()).toEqual(["Yao Bernard Junior", "Yao Bernard"]);
   });
 
   it("un collaborateur d'une autre entreprise est hors d'atteinte", async () => {

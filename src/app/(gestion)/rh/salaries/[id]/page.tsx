@@ -110,6 +110,7 @@ export default async function PageFicheSalarie({ params }: { params: Promise<{ i
   }
 
   const etatCivil = {
+    nom: salarie.nom,
     civilite: salarie.civilite,
     dateNaissance: salarie.dateNaissance,
     lieuNaissance: salarie.lieuNaissance,
