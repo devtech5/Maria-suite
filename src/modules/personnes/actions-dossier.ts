@@ -18,7 +18,7 @@ import {
   ouvrirPiecePour,
   retirerPiecePour,
 } from "./dossier";
-import { lienUrgenceConnu } from "./calcul";
+import { lienUrgenceConnu, nomComplet } from "./calcul";
 import { categoriesPermis, NATURES_PIECE, photoValide } from "./pieces";
 
 export type Resultat = { ok: true; message: string } | { ok: false; message: string };
@@ -108,6 +108,7 @@ export async function ouvrirPiece(pieceId: string): Promise<string | null> {
 const facultatif = (max: number) => z.string().trim().max(max).nullable();
 
 const schemaEtatCivil = z.object({
+  nom: z.string("Indiquez le nom du collaborateur.").min(2, "Indiquez le nom du collaborateur.").max(200, "Ce nom est trop long.").transform((v) => nomComplet(v)),
   civilite: z.enum(["M", "Mme", "Mlle"]).nullable(),
   dateNaissance: z.string().regex(DATE_ISO, "Date de naissance invalide.").nullable(),
   lieuNaissance: facultatif(120),
@@ -137,6 +138,7 @@ export async function modifierEtatCivil(employeeId: string, donnees: FormData): 
   if (!UUID.test(employeeId)) return { ok: false, message: "Collaborateur inconnu." };
 
   const analyse = schemaEtatCivil.safeParse({
+    nom: texte(donnees, "nom"),
     civilite: texte(donnees, "civilite"),
     dateNaissance: texte(donnees, "dateNaissance"),
     lieuNaissance: texte(donnees, "lieuNaissance"),
@@ -159,6 +161,8 @@ export async function modifierEtatCivil(employeeId: string, donnees: FormData): 
   try {
     await modifierEtatCivilPour(session.organizationId, session.userId, employeeId, analyse.data);
     revalidatePath("/rh", "layout");
+    // Le nom du compte lié se lit aussi dans « Utilisateurs ».
+    revalidatePath("/membres", "layout");
     return { ok: true, message: "État civil enregistré." };
   } catch (erreur) {
     return { ok: false, message: lisible(erreur) };

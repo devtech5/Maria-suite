@@ -290,6 +290,7 @@ export function FormulairePiece({
 }
 
 export interface EtatCivilAffiche {
+  nom: string;
   civilite: string | null;
   dateNaissance: string | null;
   lieuNaissance: string | null;
@@ -328,6 +329,9 @@ export function FormulaireEtatCivil({ employeeId, initial }: { employeeId: strin
       }}
       className="space-y-4"
     >
+      <Champ libelle="Nom et prénoms" precision="Corrige aussi le nom de son compte, s'il ouvre l'application.">
+        <input name="nom" required minLength={2} maxLength={200} defaultValue={v("nom")} className={CLASSE_CHAMP} />
+      </Champ>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <Champ libelle="Date de naissance">

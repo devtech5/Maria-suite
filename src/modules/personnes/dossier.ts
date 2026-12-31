@@ -3,7 +3,9 @@ import "server-only";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db";
+import { users } from "@/db/schema";
 import { tracerPour } from "@/lib/audit";
+import { compteExclusifA } from "@/lib/auth/membres";
 import { newId } from "@/lib/ids";
 import { cheminDe, deposer, supprimer } from "@/lib/stockage";
 import { refusTailleFichier } from "@/lib/taille-fichiers";
@@ -254,6 +256,8 @@ export async function ouvrirPiecePour(organizationId: string, userId: string, pi
 }
 
 export interface EtatCivil {
+  /** Nom et prénoms, tels qu'ils s'impriment. Absent : inchangé. */
+  nom?: string;
   civilite: "M" | "Mme" | "Mlle" | null;
   dateNaissance: string | null;
   lieuNaissance: string | null;
@@ -279,14 +283,23 @@ export async function modifierEtatCivilPour(
   etat: EtatCivil,
 ): Promise<void> {
   const { bareme } = await baremeDe(organizationId);
+  const avant = await salarieDe(organizationId, employeeId);
+  if (!avant) throw new Error("Collaborateur introuvable.");
+  const renomme = etat.nom !== undefined && etat.nom !== avant.nom;
+  // Le compte lié porte sa propre copie du nom : il suit la fiche, sauf s'il
+  // sert aussi dans une autre entreprise.
+  const compteId = renomme && avant.userId && (await compteExclusifA(organizationId, avant.userId)) ? avant.userId : null;
   const modifie = await db.transaction(async (tx) => {
     const [ligne] = await tx
       .update(employees)
-      .set({ ...etat, updatedAt: new Date() })
+      .set({ ...etat, updatedAt: new Date(), version: sql`${employees.version} + 1` })
       .where(and(isNull(employees.deletedAt), eq(employees.organizationId, organizationId), eq(employees.id, employeeId)))
       .returning({ nom: employees.nom });
     // Mariage ou naissance changent les parts : un net convenu garde son montant, son brut suit.
     if (ligne) await recalerBrutsDans(tx, organizationId, bareme, userId, employeeId);
+    if (ligne && compteId) {
+      await tx.update(users).set({ fullName: ligne.nom, updatedAt: new Date() }).where(eq(users.id, compteId));
+    }
     return ligne;
   });
   if (!modifie) throw new Error("Collaborateur introuvable.");
@@ -294,6 +307,7 @@ export async function modifierEtatCivilPour(
     action: "salarie.etat_civil",
     entite: "employe",
     entiteId: employeeId,
+    ...(renomme ? { avant: { salarie: avant.nom } } : {}),
     apres: { salarie: modifie.nom },
   });
 }
