@@ -20,7 +20,7 @@ export default async function PageClients() {
   return (
     <>
       <EnTetePage titre="Clients" sousTitre="Les entreprises qui utilisent l'application, leur version et leurs retours" />
-      <ClientsRelies clients={clients} version={VERSION_APPLICATION} adresse={(env.URL_PUBLIQUE ?? "https://").replace(/\/$/, "")} />
+      <ClientsRelies clients={clients} version={VERSION_APPLICATION} adresse={(env.URL_PUBLIQUE ?? "https://").replace(/\/$/, "")} relier={a.relier} />
       {retours.length > 0 && (
         <>
           <h2 className="mb-2 text-sm font-bold uppercase tracking-wider text-[var(--encre-faible)]">Retours reçus</h2>

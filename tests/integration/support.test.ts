@@ -2,7 +2,8 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { db as Db } from "@/db";
-import { memberships, notifications, organizations, roles } from "@/db/schema";
+import { memberships, notifications, organizations, roles, users } from "@/db/schema";
+import { utilisateursAyantDroit } from "@/lib/droits/destinataires";
 import { newId } from "@/lib/ids";
 import { reglages } from "@/lib/reglages";
 import { chargerReglages } from "@/lib/reglages-serveur";
@@ -80,15 +81,38 @@ describe("support entre un client et l'éditeur", () => {
     expect((await cloche(chef)).filter((t) => t.includes("Total absent"))).toHaveLength(1);
   });
 
-  it("la réponse revient à l'auteur, prévenu une seule fois ; seul le propriétaire la donne", async () => {
+  it("la réponse revient à l'auteur, prévenu une seule fois ; il faut le droit sur les clients", async () => {
     const [r] = await retoursClients(editeur);
-    await expect(repondrePour(editeur, { userId: chef, estProprietaire: false }, r.id, "prevu", "")).rejects.toThrow(/introuvable/);
-    await expect(repondrePour(editeur, { userId: chef, estProprietaire: true }, r.id, "refuse", "")).rejects.toThrow(/pourquoi/);
-    await repondrePour(editeur, { userId: chef, estProprietaire: true }, r.id, "prevu", "Corrigé dans la prochaine version.");
+    await expect(repondrePour(editeur, { userId: chef, interne: true, clients: false }, r.id, "prevu", "")).rejects.toThrow(/introuvable/);
+    await expect(repondrePour(editeur, { userId: chef, interne: true, clients: true }, r.id, "refuse", "")).rejects.toThrow(/pourquoi/);
+    await repondrePour(editeur, { userId: chef, interne: true, clients: true }, r.id, "prevu", "Corrigé dans la prochaine version.");
     await echangerPour(client, appel, ANCIENNE);
     await echangerPour(client, appel, ANCIENNE);
     expect((await mesRetours(client, auteur))[0]).toMatchObject({ statut: "prevu", reponse: "Corrigé dans la prochaine version." });
     expect((await cloche(auteur)).filter((t) => t.includes("prévu"))).toHaveLength(1);
+  });
+
+  it("l'avis d'un collaborateur atteint l'administrateur, qui lit aussi les clients ; le gérant ne lit que les siens", async () => {
+    const compte = async (nom: string, cleRole: string) => {
+      const [u] = await db.insert(users).values({ id: newId(), fullName: nom, email: `${cleRole}@exemple.test` }).returning();
+      const [role] = await db.insert(roles).values({ id: newId(), organizationId: editeur, key: cleRole, name: nom, isSystem: true }).returning();
+      await db.insert(memberships).values({ id: newId(), organizationId: editeur, userId: u.id, roleId: role.id, status: "actif", isOwner: false });
+      return u.id;
+    };
+    const admin = await compte("Administrateur", "responsable_informatique");
+    const gerant = await compte("Gérant", "gerant");
+    const employe = await compte("Employé", "collaborateur");
+
+    await creerRetourPour(editeur, employe, { ...saisie, nature: "avis", titre: "Menu trop long" });
+    for (const u of [chef, admin, gerant]) expect((await cloche(u)).filter((t) => t.includes("Avis : Menu trop long"))).toHaveLength(1);
+    expect(await utilisateursAyantDroit(editeur, "support.utiliser")).toContain(employe);
+    expect((await utilisateursAyantDroit(editeur, "support.clients")).sort()).toEqual([chef, admin].sort());
+
+    const [interne] = await retoursInternes(editeur);
+    await expect(repondrePour(editeur, { userId: admin, interne: false, clients: true }, interne.id, "prevu", "")).rejects.toThrow(/introuvable/);
+    await repondrePour(editeur, { userId: admin, interne: true, clients: true }, interne.id, "prevu", "Le menu sera raccourci.");
+    expect((await mesRetours(editeur, employe))[0]).toMatchObject({ statut: "prevu", reponse: "Le menu sera raccourci." });
+    expect((await cloche(employe)).filter((t) => t.includes("prévu"))).toHaveLength(1);
   });
 
   it("la demande de mise à jour arrive une fois, et tombe quand la version change", async () => {

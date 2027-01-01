@@ -62,7 +62,7 @@ export const retoursSupport = pgTable(
   (t) => [
     index("retours_support_liste_idx").on(t.organizationId, t.createdAt),
     index("retours_support_installation_idx").on(t.installationId, t.updatedAt),
-    check("retours_support_nature", sql`${t.nature} IN ('probleme', 'idee', 'question')`),
+    check("retours_support_nature", sql`${t.nature} IN ('probleme', 'idee', 'avis', 'question')`),
     check("retours_support_statut", sql`${t.statut} IN ('nouveau', 'etudie', 'prevu', 'regle', 'refuse')`),
     check("retours_support_origine", sql`(${t.installationId} IS NULL) <> (${t.auteurUserId} IS NULL)`),
     check("retours_support_refus_motive", sql`${t.statut} <> 'refuse' OR ${t.reponse} IS NOT NULL`),

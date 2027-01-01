@@ -16,7 +16,7 @@ const quandVersion = (v: string | null) => {
   return d ? QUAND.format(d) : "inconnue";
 };
 
-export function ClientsRelies({ clients, version, adresse }: { clients: ClientVue[]; version: string; adresse: string }) {
+export function ClientsRelies({ clients, version, adresse, relier }: { clients: ClientVue[]; version: string; adresse: string; relier: boolean }) {
   const op = useOperation();
   const [nouvelle, setNouvelle] = useState<{ nom: string; cle: string } | null>(null);
   const ajouter = async () => {
@@ -27,9 +27,11 @@ export function ClientsRelies({ clients, version, adresse }: { clients: ClientVu
     <section className="mb-6 rounded-2xl border border-[var(--filet)] bg-[var(--surface)] shadow-sm">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--filet)] px-4 py-3">
         <h2 className="font-semibold">Clients reliés</h2>
-        <button type="button" onClick={ajouter} disabled={op.enCours} className="h-cible rounded-lg bg-marque-600 px-3.5 text-sm font-semibold text-white hover:bg-marque-700 disabled:opacity-50">
-          Relier un client
-        </button>
+        {relier && (
+          <button type="button" onClick={ajouter} disabled={op.enCours} className="h-cible rounded-lg bg-marque-600 px-3.5 text-sm font-semibold text-white hover:bg-marque-700 disabled:opacity-50">
+            Relier un client
+          </button>
+        )}
       </header>
       {nouvelle && (
         <div className="border-b border-[var(--filet)] bg-[var(--surface-creuse)] px-4 py-3 text-sm">
@@ -61,19 +63,21 @@ export function ClientsRelies({ clients, version, adresse }: { clients: ClientVu
                 <Pastille ton="marque">Version plus ancienne</Pastille>
               ) : null}
               {!c.actif && <Pastille ton="danger">Liaison coupée</Pastille>}
-              <div className="actions-ligne flex">
-                <button
-                  type="button"
-                  disabled={op.enCours}
-                  onClick={async () => {
-                    setNouvelle(null);
-                    if (!c.actif || (await confirmer(`Couper la liaison avec ${c.nom} ? Ses retours n'arriveront plus.`, { action: "Couper", danger: true }))) op.lancer(() => basculerClient(c.id, !c.actif));
-                  }}
-                  className="h-9 rounded-lg border border-[var(--filet)] px-3 text-sm font-semibold hover:bg-[var(--surface-creuse)]"
-                >
-                  {c.actif ? "Couper" : "Rétablir"}
-                </button>
-              </div>
+              {relier && (
+                <div className="actions-ligne flex">
+                  <button
+                    type="button"
+                    disabled={op.enCours}
+                    onClick={async () => {
+                      setNouvelle(null);
+                      if (!c.actif || (await confirmer(`Couper la liaison avec ${c.nom} ? Ses retours n'arriveront plus.`, { action: "Couper", danger: true }))) op.lancer(() => basculerClient(c.id, !c.actif));
+                    }}
+                    className="h-9 rounded-lg border border-[var(--filet)] px-3 text-sm font-semibold hover:bg-[var(--surface-creuse)]"
+                  >
+                    {c.actif ? "Couper" : "Rétablir"}
+                  </button>
+                </div>
+              )}
             </li>
           ))}
         </ul>

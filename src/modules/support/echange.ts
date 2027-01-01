@@ -6,6 +6,7 @@ import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { env } from "@/env";
 import { tracerPour } from "@/lib/audit";
+import { utilisateursAyantDroit } from "@/lib/droits/destinataires";
 import { reglages } from "@/lib/reglages";
 import { VERSION_APPLICATION, versionPlusRecente } from "@/lib/version";
 import { notifier } from "@/modules/communication/notifications";
@@ -64,7 +65,7 @@ export async function recevoirPour(client: typeof installationsClientes.$inferSe
     .set({ versionClient: m.version || null, vueLe: maintenant, miseAJourDemandeeLe: m.demandeMiseAJour ? (client.miseAJourDemandeeLe ?? maintenant) : null })
     .where(eq(installationsClientes.id, client.id));
 
-  const a = nouveaux.length > 0 || (m.demandeMiseAJour && !client.miseAJourDemandeeLe) ? await proprietaires(org) : [];
+  const a = nouveaux.length > 0 || (m.demandeMiseAJour && !client.miseAJourDemandeeLe) ? await utilisateursAyantDroit(org, "support.clients") : [];
   if (nouveaux.length > 0) {
     const [r] = nouveaux;
     await notifier(org, a, {
