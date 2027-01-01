@@ -31,6 +31,7 @@ export const TABLES_GARDEES = [
   "acces_modules",
   "acces_modules_roles",
   "acces_bilan",
+  "acces_audit",
   // Référentiels de l'installation.
   "postes",
   "services",

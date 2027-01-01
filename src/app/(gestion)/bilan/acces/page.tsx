@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { ListeAcces } from "@/components/bilan/liste-acces";
+import { ListeAcces } from "@/components/ui/liste-acces";
 import { EnTetePage, EtatVide } from "@/components/ui/primitives";
 import { comptesBilan, sessionBilan } from "@/modules/bilan/acces";
+import { deciderAcces } from "@/modules/bilan/actions";
 
 export const metadata: Metadata = { title: "Qui voit le bilan" };
 
@@ -21,7 +22,7 @@ export default async function PageAccesBilan() {
         titre="Qui voit le bilan"
         sousTitre="D'office : la PDG, ses associés et l'administrateur. Vous ouvrez ou fermez le module à chaque compte, et votre choix passe avant son rôle."
       />
-      <ListeAcces comptes={comptes} />
+      <ListeAcces comptes={comptes} objet="le bilan" decider={deciderAcces} />
     </>
   );
 }

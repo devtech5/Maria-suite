@@ -173,8 +173,9 @@ export interface ModeleObligation {
 export const MODELES_OBLIGATION: readonly ModeleObligation[] = [
   { libelle: "Régularisation annuelle de l'impôt sur salaires", organisme: "DGI", periodicite: "annuelle", jour: "02-15", notes: "15 février pour les entreprises suivies par un centre des impôts." },
   { libelle: "Déclaration de résultat et états financiers", organisme: "DGI", periodicite: "annuelle", jour: "05-30", notes: "30 mai ; 30 juin quand un commissaire aux comptes est obligatoire." },
-  { libelle: "Déclaration annuelle des salaires (DISA)", organisme: "CNPS", periodicite: "annuelle", jour: null, notes: "Date à confirmer auprès de la CNPS." },
-  { libelle: "Patente", organisme: "DGI", periodicite: "annuelle", jour: null, notes: "Dates de paiement à confirmer auprès du centre des impôts." },
+  { libelle: "Déclaration annuelle des salaires (DISA)", organisme: "CNPS", periodicite: "annuelle", jour: "03-31", notes: "31 mars, à confirmer auprès de la CNPS." },
+  { libelle: "Patente", organisme: "DGI", periodicite: "annuelle", jour: "03-15", notes: "Déclaration et première moitié le 15 mars, seconde moitié le 15 juillet. À confirmer auprès du centre des impôts." },
+  { libelle: "Impôt foncier", organisme: "DGI", periodicite: "annuelle", jour: "01-15", notes: "Déclaration des immeubles le 15 janvier. À confirmer auprès du centre des impôts." },
 ];
 
 /** La prochaine date d'un jour et mois usuels. */

@@ -79,6 +79,15 @@ export const GROUPES_PARAMETRES = {
       absenceMaxJours: p("Durée d'une absence, au plus", "jours", 31, 1, 180, "Au-delà, c'est un congé."),
     },
   },
+  audit: {
+    titre: "Audit interne",
+    regles: {
+      avanceOuverteJours: p("Relever une avance non justifiée après", "jours", 30, 1, 365, "Sans date de retour convenue."),
+      arreteCaisseJours: p("Relever une caisse non comptée depuis", "jours", 31, 1, 365),
+      rapprochementJours: p("Relever une banque non rapprochée depuis", "jours", 45, 7, 365),
+      compteDormantJours: p("Relever un compte inutilisé depuis", "jours", 90, 15, 730),
+    },
+  },
   consultants: {
     titre: "Consultants",
     regles: {

@@ -465,6 +465,17 @@ export const MODULES: ModuleDefinition[] = [
   },
 
   {
+    key: "audit",
+    name: "Audit interne",
+    layer: "socle",
+    // Les contrôles se calculent sur les vraies pièces ; les déclarations
+    // couvrent ce que l'application ne voit pas ; les corrections se suivent
+    // jusqu'à ce que le contrôle les confirme ; un audit arrêté ne bouge plus.
+    status: "en_cours",
+    requires: [],
+    description: "Ce qui manque, est en retard ou ne concorde pas, avant un contrôle des impôts, de la CNPS ou de l'inspection du travail.",
+  },
+  {
     key: "consultants",
     name: "Cabinets consultants",
     layer: "socle",

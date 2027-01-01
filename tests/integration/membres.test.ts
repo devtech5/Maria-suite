@@ -24,6 +24,7 @@ vi.mock("@/lib/droits/garde", async () => {
   return {
     refusDroit: async () => null,
     bilanFerme: async () => session.bilanFerme,
+    auditFerme: async () => false,
     exigerDroit: async () => session.courante,
     // Le propriétaire détient tout ; un autre compte, les droits du gérant.
     droitsDuRoleCourant: async () => new Set(session.courante.estProprietaire ? TOUS_LES_DROITS : presetRole("gerant")!.droits),

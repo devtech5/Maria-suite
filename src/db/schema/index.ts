@@ -76,6 +76,7 @@ export * from "@/modules/communication/schema";
 export * from "@/modules/messagerie/schema";
 export * from "@/modules/prestataires/schema";
 export * from "@/modules/consultants/schema";
+export * from "@/modules/audit-interne/schema";
 export * from "@/modules/marches/schema";
 export * from "@/modules/boite-mail/schema";
 export * from "@/modules/presences/schema";
