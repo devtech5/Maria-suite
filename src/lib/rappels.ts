@@ -9,6 +9,7 @@ import { memberships } from "@/db/schema";
 import { env } from "@/env";
 import { erreursDepuis } from "@/lib/erreurs-recentes";
 import { rappelerActiviteApresReponse } from "@/modules/activite-commerciale/rappels";
+import { rappelerAuditApresReponse } from "@/modules/audit-interne/requetes";
 import { notifier } from "@/modules/communication/notifications";
 import { relancerDossierApresReponse } from "@/modules/comptabilite/dossier";
 import { rappelerEcheancesApresReponse } from "@/modules/comptabilite/programme";
@@ -54,6 +55,8 @@ export function lancerRappels(organizationId: string): void {
   rappelerEcheancesApresReponse(organizationId);
   // Contrat d'un cabinet à renouveler, mission ou recommandation en retard.
   rappelerConsultantsApresReponse(organizationId);
+  // Nouveau point critique de l'audit interne, correction en retard.
+  rappelerAuditApresReponse(organizationId);
   // Bon de caisse décaissé sans facture ni reçu.
   relancerPreuvesApresReponse(organizationId);
   relancerSignaturesApresReponse(organizationId);

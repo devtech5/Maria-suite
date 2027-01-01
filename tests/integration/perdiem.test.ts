@@ -39,7 +39,7 @@ describe("barème des perdiem : la comptable ajoute, modifie, supprime", () => {
     const [a] = await listerAttributions(org);
     expect(a).toMatchObject({ id, montantJournalier: 15_000, montantTotal: 60_000, baremeLibelle: "Abidjan" });
     // Une nouvelle attribution prend le nouveau montant.
-    expect((await attribuerPour(org, comptable, { employeeId: collaborateur, baremeId: abidjan.id, jours: 2 })).montantTotal).toBe(40_000);
+    expect((await attribuerPour(org, comptable, { employeeId: collaborateur, baremeId: abidjan.id, jours: 2, debut: "2026-11-20" })).montantTotal).toBe(40_000);
     const trace = await db.select().from(auditLogs).where(eq(auditLogs.action, "perdiem.bareme.modifier"));
     expect(trace[0].before).toMatchObject({ montant: 15_000 });
     expect(trace[0].after).toMatchObject({ montant: 20_000 });

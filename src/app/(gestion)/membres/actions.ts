@@ -24,7 +24,7 @@ import { genererMotDePasseProvisoire, hacherMotDePasse } from "@/lib/auth/mot-de
 import { droitsDuRoleId } from "@/lib/auth/roles";
 import { droitsHorsPortee } from "@/lib/droits/catalogue";
 import { estRoleAssocie } from "@/lib/droits/rubriques";
-import { bilanFerme, droitsDuRoleCourant, exigerDroit, refusDroit } from "@/lib/droits/garde";
+import { auditFerme, bilanFerme, droitsDuRoleCourant, exigerDroit, refusDroit } from "@/lib/droits/garde";
 import { newId } from "@/lib/ids";
 import { TOUTES_LES_ENTREES, entreeMasquable } from "@/lib/navigation";
 import { getModule } from "@/modules/registry";
@@ -38,6 +38,7 @@ async function refusRoleHorsPortee(organizationId: string, roleId: string, nom: 
   const [detenus, duRole] = [await droitsDuRoleCourant(), await droitsDuRoleId(organizationId, roleId)];
   // La PDG lui a fermé le bilan : il ne l'ouvre pas à un autre, ni à lui-même sous un autre compte.
   if (duRole.includes("bilan.consulter") && (await bilanFerme())) return `La PDG vous a retiré le bilan : vous ne pouvez pas attribuer le rôle « ${nom} », qui l'ouvre.`;
+  if (duRole.includes("audit.consulter") && (await auditFerme())) return `La PDG vous a retiré l'audit interne : vous ne pouvez pas attribuer le rôle « ${nom} », qui l'ouvre.`;
   const manquants = droitsHorsPortee(detenus, duRole);
   if (manquants.length === 0) return null;
   return `Le rôle « ${nom} » ouvre des droits que vous n'avez pas : seul qui les détient tous peut l'attribuer.`;

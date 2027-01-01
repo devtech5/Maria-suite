@@ -1755,6 +1755,62 @@ export const CHAPITRES_GESTION: Chapitre[] = [
     quiz: [],
   },
   {
+    cle: "audit",
+    titre: "Audit interne",
+    entree: "/audit",
+    resume: "Ce qu'un contrôle des impôts, de la CNPS ou de l'inspection du travail relèverait, et qui le corrige.",
+    sections: [
+      {
+        ancre: "constats",
+        titre: "Lire les constats",
+        chemin: "/audit",
+        texte: [
+          "L'application relit ses propres pièces : déclarations en retard, paiements en espèces au-dessus du plafond, bons sans facture, salariés sans numéro CNPS, caisse négative, comptes de personnes parties. Personne ne coche ces contrôles.",
+          "Ouvrez un constat : il dit le risque, ce qu'il faut faire, le texte de loi quand il y en a un, et chaque élément concerné. « Corriger » mène à l'écran où l'élément se règle ; il quitte la liste de lui-même une fois réglé.",
+          "« Non contrôlé » et « Rien à contrôler » ne veulent pas dire conforme : l'application n'a pas pu juger, ou n'a encore aucune donnée.",
+        ],
+      },
+      {
+        ancre: "justifier",
+        titre: "Justifier un élément normal",
+        texte: ["Un élément relevé peut être normal : une paie faite avant l'arrivée de l'application, une dépense approuvée par le seul dirigeant. « Justifier » le retire de la liste avec une explication, qui reste au rapport avec votre nom. Une vraie erreur se corrige, elle ne se justifie pas."],
+      },
+      {
+        ancre: "verifier",
+        titre: "Vérifier sur place",
+        chemin: "/audit/declarations",
+        texte: ["Affichages, registre d'employeur, extincteurs, patente payée : l'application ne peut pas les voir. Allez voir, puis répondez conforme, non conforme ou sans objet. Chaque réponse porte votre nom et se redemande après quelques mois."],
+      },
+      {
+        ancre: "corrections",
+        titre: "Confier une correction",
+        chemin: "/audit/corrections",
+        texte: [
+          "Depuis un constat, « Confier une correction » désigne une personne et une date. Elle est prévenue, puis rappelée si la date passe. Elle ne voit que ses corrections, pas l'audit.",
+          "Quand elle répond « C'est fait », l'application relit les pièces : si le problème est toujours là, la correction s'affiche « Faite, mais le problème persiste ».",
+        ],
+      },
+      {
+        ancre: "arreter",
+        titre: "Arrêter et imprimer un audit",
+        chemin: "/audit/historique",
+        texte: ["« Arrêter l'audit » fige l'état du jour sous un numéro. Le rapport s'imprime sur papier à en-tête, et l'audit suivant montre ce qui est réglé et ce qui est nouveau."],
+      },
+      {
+        ancre: "acces",
+        titre: "Choisir qui voit l'audit",
+        chemin: "/audit/acces",
+        texte: ["D'office, l'audit s'ouvre à la PDG et à l'administrateur. La PDG l'ouvre ou le ferme à chaque compte, par exemple à la comptable. Il montre des salaires et des noms."],
+      },
+      {
+        ancre: "limites",
+        titre: "Ce que l'audit ne fait pas",
+        texte: ["Il aide à trouver et à corriger avant un contrôle. Il ne remplace ni le comptable ni un conseil fiscal, et ne garantit pas l'absence de redressement. Les règles marquées « À confirmer » doivent être relues par le comptable."],
+      },
+    ],
+    quiz: [],
+  },
+  {
     cle: "entreprise",
     titre: "Entreprise",
     entree: "/entreprise",

@@ -124,7 +124,7 @@ describe("rôle d'un poste", () => {
 
   it("un poste de direction n'ouvre ni les caméras, ni le bilan, ni l'approbation des dépenses hors finance", () => {
     for (const p of ["DRH", "Directeur technique", "DSI", "RSI"]) {
-      for (const d of ["securite.visionner", "bilan.consulter", "depense.approuver", "tresorerie.bon.approuver", "organisation.membre.gerer"]) expect(droitsDuPoste(p), `${p} : ${d}`).not.toContain(d);
+      for (const d of ["securite.visionner", "bilan.consulter", "audit.consulter", "depense.approuver", "tresorerie.bon.approuver", "organisation.membre.gerer"]) expect(droitsDuPoste(p), `${p} : ${d}`).not.toContain(d);
     }
     expect(droitsDuPoste("Assistante de la PDG")).not.toContain("tresorerie.consulter");
   });

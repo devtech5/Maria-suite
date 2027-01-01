@@ -1132,6 +1132,32 @@ le droit `.valider` et un pouvoir de dépense, sans code.
 - Au planning, l'ordre validé donne « En mission » ; ses perdiems en sont
   exclus pour ne pas compter le déplacement deux fois.
 
+## Audit interne
+
+`src/modules/audit-interne/`. Deux sources jamais mêlées : les CONTRÔLES
+(`CONTROLES` dans `regles.ts`, un lecteur par clé dans `detection.ts`) se
+calculent sur les vraies pièces ; les POINTS sont déclarés par quelqu'un et
+expirent (`moisValables`). Un contrôle nouveau s'ajoute au catalogue, et le
+typage réclame son lecteur. Un lecteur qui échoue rend « panne » sans gêner
+les autres ; `examines: 0` rend « rien », et `impossible` dit pourquoi
+l'application ne peut pas conclure : aucun des trois ne compte comme conforme.
+
+La `cle` d'une cible ne change pas d'un jour à l'autre : une justification
+(`justifications_audit`) s'y accroche. Elle retire l'élément de la liste, pas
+du rapport. Une correction (COR-AAAA-NNNNN) déclarée faite est relue par son
+contrôle (`verifierCorrection`). Un audit arrêté (AUD-AAAA-NNNNN) garde le
+texte d'alors dans `contenu` et ne se recalcule jamais.
+
+Les règles propres à un pays portent `pays: "CI"`. Une règle lue ailleurs
+qu'au texte officiel porte `aConfirmer`, et l'écran le dit. Ne jamais écrire
+que l'audit protège d'un redressement, ni ajouter de quoi cacher ou antidater
+une pièce.
+
+Accès : administrateur et PDG, pas l'associé ni le gérant. La PDG décide
+compte par compte (`acces_audit`), par le même mécanisme que le bilan
+(`src/lib/droits/acces-pdg.ts`). Le responsable d'une correction la voit et y
+répond sans ce droit.
+
 ## Cabinets consultants
 
 `src/modules/consultants/` (règles pures dans `regles.ts`). Un cabinet suit

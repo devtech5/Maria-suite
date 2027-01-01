@@ -58,6 +58,9 @@ export const TABLES_LECTURE_SEULE: ReadonlySet<string> = new Set([
   "acces_modules",
   "acces_modules_roles",
   "acces_bilan",
+  "acces_audit",
+  "audits_internes",
+  "alertes_audit",
   "organization_modules",
   "sync_cursors",
 ]);

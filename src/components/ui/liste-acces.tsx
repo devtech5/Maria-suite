@@ -1,10 +1,10 @@
 "use client";
 
 import { Retour, useOperation } from "@/components/ui/operations";
-import type { CompteBilan } from "@/modules/bilan/acces";
-import { deciderAcces } from "@/modules/bilan/actions";
+import type { CompteDecide } from "@/lib/droits/acces-pdg";
 
-export function ListeAcces({ comptes }: { comptes: CompteBilan[] }) {
+/** Ouvrir ou fermer un module à chaque compte. `objet` : « le bilan », « l'audit ». */
+export function ListeAcces({ comptes, objet, decider }: { comptes: CompteDecide[]; objet: string; decider: (userId: string, ouvert: boolean) => Promise<{ ok: boolean; message: string }> }) {
   const op = useOperation();
   return (
     <div className="max-w-3xl">
@@ -15,7 +15,7 @@ export function ListeAcces({ comptes }: { comptes: CompteBilan[] }) {
             <div className="min-w-0">
               <p className="font-semibold">{c.nom}</p>
               <p className="text-xs text-[var(--encre-faible)]">
-                {c.role}, {c.ouvert ? "voit le bilan" : "ne voit pas le bilan"}
+                {c.role}, {c.ouvert ? `voit ${objet}` : `ne voit pas ${objet}`}
                 {c.decide && " (votre choix)"}
               </p>
             </div>
@@ -26,9 +26,9 @@ export function ListeAcces({ comptes }: { comptes: CompteBilan[] }) {
                 type="button"
                 role="switch"
                 aria-checked={c.ouvert}
-                aria-label={`Bilan ouvert à ${c.nom}`}
+                aria-label={`Ouvrir ${objet} à ${c.nom}`}
                 disabled={op.enCours}
-                onClick={() => op.lancer(() => deciderAcces(c.userId, !c.ouvert))}
+                onClick={() => op.lancer(() => decider(c.userId, !c.ouvert))}
                 className="flex h-11 w-14 shrink-0 items-center justify-center disabled:opacity-50"
               >
                 <span className={`flex h-6 w-11 items-center rounded-full p-0.5 transition-colors ${c.ouvert ? "justify-end bg-valide-500" : "justify-start bg-ardoise-300"}`}>

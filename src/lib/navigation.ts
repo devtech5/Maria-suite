@@ -16,7 +16,7 @@ export const CLES_ICONE = [
   "projets", "calculs", "missions", "actifs", "parc-auto", "parc-informatique",
   "comptabilite", "tresorerie",
   "personnel", "presences", "planning", "anniversaires", "contacts", "reglement", "guide", "support", "visiteurs", "courrier", "transmissions", "taches", "meeting", "messagerie", "boite-mail", "documents", "archives",
-  "utilisateurs", "entreprise", "demarrage", "communication", "rapports", "journal", "bilan",
+  "utilisateurs", "entreprise", "demarrage", "communication", "rapports", "journal", "bilan", "audit",
 ] as const;
 export type CleIcone = (typeof CLES_ICONE)[number];
 
@@ -217,6 +217,7 @@ export const GROUPES_MODULES: GroupeModules[] = [
     modules: [
       // La vue d'ensemble de la PDG et de ses associés ; le bilan comptable (actif, passif) reste dans Comptabilité › États financiers.
       { href: "/bilan", racine: "/bilan", icone: "bilan", libelle: "Bilan", description: "L'entreprise d'un seul regard : chantiers, finances, clients, équipe et pôles, comparés au point précédent.", droit: "bilan.consulter" },
+      { href: "/audit", racine: "/audit", icone: "audit", libelle: "Audit interne", description: "Ce qu'un contrôle des impôts, de la CNPS ou du travail relèverait, et qui le corrige.", droit: "audit.consulter" },
       { href: "/entreprise", racine: "/entreprise", icone: "entreprise", libelle: "Entreprise", description: "Identité, numérotation et sécurité.", droit: "organisation.parametres.gerer" },
       { href: "/consultants", racine: "/consultants", icone: "prestataires", libelle: "Consultants", description: "Cabinet comptable, QHSE, juridique : contrats, missions, rapports et recommandations à appliquer.", droit: "consultants.consulter" },
       { href: "/marches", racine: "/marches", icone: "marches", libelle: "Marchés et conventions", description: "Appels d'offres, consultations et conventions.", droit: "marches.consulter" },

@@ -1010,6 +1010,15 @@ export const DROITS = [
       "la PDG l'ouvre aux autres comptes depuis Bilan › Accès.",
   },
   {
+    cle: "audit.consulter",
+    moduleKey: "audit",
+    libelle: "Tenir l'audit interne",
+    description:
+      "Tout ce qui manque, est en retard ou ne concorde pas dans l'entreprise, avant un contrôle fiscal, social ou du travail : " +
+      "lire les constats, y répondre, confier les corrections, arrêter un audit. Coché ici, ce droit ne vaut que pour la PDG et " +
+      "l'administrateur : la PDG l'ouvre aux autres comptes depuis Audit interne › Accès.",
+  },
+  {
     cle: "budgets.comptabilite.valider",
     moduleKey: "budgets",
     libelle: "Valider les budgets pour la comptabilité",
@@ -1583,17 +1592,36 @@ export const roleVoitBilan = (cleRole: string | null | undefined): boolean =>
   cleRole ? new RegExp(`^(poste )?(proprietaire|associe|responsable informatique|${PDG})( modifie( \\d+)?)?$`).test(motsDeCle(cleRole)) : false;
 
 /** La décision de la PDG pour un compte passe avant son rôle ; sans décision, le rôle décide. */
-export function appliquerDecisionBilan(droits: ReadonlySet<Droit>, ouvert: boolean | undefined, moduleCoupe: boolean): Set<Droit> {
+export const appliquerDecisionBilan = (droits: ReadonlySet<Droit>, ouvert: boolean | undefined, moduleCoupe: boolean): Set<Droit> =>
+  appliquerDecisions(droits, { bilan: ouvert }, new Set(moduleCoupe ? ["bilan"] : []));
+
+/**
+ * Qui tient l'audit interne sans rien demander : l'administrateur et la PDG.
+ * Il montre des salaires et des noms : un associé, qui lit le bilan, n'y entre
+ * pas. Même règle pour le reste : la PDG décide compte par compte (`acces_audit`).
+ */
+export const roleVoitAudit = (cleRole: string | null | undefined): boolean =>
+  cleRole ? new RegExp(`^(poste )?(proprietaire|responsable informatique|${PDG})( modifie( \\d+)?)?$`).test(motsDeCle(cleRole)) : false;
+
+/** Les modules dont la PDG règle l'accès compte par compte, et le droit que sa décision touche. */
+export const ACCES_DECIDES = { bilan: "bilan.consulter", audit: "audit.consulter" } as const satisfies Record<string, Droit>;
+export type ModuleDecide = keyof typeof ACCES_DECIDES;
+export type DecisionsPdg = Partial<Record<ModuleDecide, boolean>>;
+
+/** Applique toutes les décisions de la PDG pour un compte. */
+export function appliquerDecisions(droits: ReadonlySet<Droit>, decisions: DecisionsPdg, modulesCoupes: ReadonlySet<string>): Set<Droit> {
   const effectifs = new Set(droits);
-  if (ouvert === false) effectifs.delete("bilan.consulter");
-  if (ouvert === true && !moduleCoupe) effectifs.add("bilan.consulter");
+  for (const cle of Object.keys(ACCES_DECIDES) as ModuleDecide[]) {
+    if (decisions[cle] === false) effectifs.delete(ACCES_DECIDES[cle]);
+    if (decisions[cle] === true && !modulesCoupes.has(cle)) effectifs.add(ACCES_DECIDES[cle]);
+  }
   return effectifs;
 }
 
-/** Les droits sans les caméras ni le bilan général, sauf pour les rôles qui les tiennent. */
+/** Les droits sans les caméras, le bilan général ni l'audit interne, sauf pour les rôles qui les tiennent. */
 function sansDroitsReserves(cleRole: string | null | undefined, droits: readonly Droit[]): Droit[] {
-  const [cameras, bilan] = [rolePeutVoirCameras(cleRole), roleVoitBilan(cleRole)];
-  return droits.filter((d) => (cameras || !CAMERAS.has(d)) && (bilan || d !== "bilan.consulter"));
+  const [cameras, bilan, audit] = [rolePeutVoirCameras(cleRole), roleVoitBilan(cleRole), roleVoitAudit(cleRole)];
+  return droits.filter((d) => (cameras || !CAMERAS.has(d)) && (bilan || d !== "bilan.consulter") && (audit || d !== "audit.consulter"));
 }
 
 /** Chacun archive ce qui le concerne ; l'administration — propriétaire et gérant — voit tout. */
@@ -1686,10 +1714,11 @@ export const PRESETS_ROLES = [
     // responsable informatique et communication (`DROITS_CAMERAS`).
     // Ni la validation des budgets pour la direction : c'est le geste de la PDG.
     // Ni le bilan général : la PDG et ses associés (29 décembre 2026).
+    // Ni l'audit interne, qui relève aussi ce que la gérance a approuvé.
     // Ni l'agenda de la Présidente, dont certains rendez-vous sont confidentiels.
     // Ni le circuit des ordres de mission : l'assistant(e), la PDG, la comptable.
     droits: TOUS_LES_DROITS.filter(
-      (cle) => cle !== "missions.ordre.reviser" && cle !== "missions.ordre.valider" && cle !== "missions.ordre.regler" && cle !== "organisation.parametres.gerer" && cle !== "budgets.direction.valider" && cle !== "planning.direction.gerer" && cle !== "bilan.consulter" && !CAMERAS.has(cle),
+      (cle) => cle !== "missions.ordre.reviser" && cle !== "missions.ordre.valider" && cle !== "missions.ordre.regler" && cle !== "organisation.parametres.gerer" && cle !== "budgets.direction.valider" && cle !== "planning.direction.gerer" && cle !== "bilan.consulter" && cle !== "audit.consulter" && !CAMERAS.has(cle),
     ),
   },
   {

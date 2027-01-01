@@ -18,6 +18,7 @@ import * as besoins from "@/modules/besoins/schema";
 import * as support from "@/modules/support/schema";
 import * as courriersImputes from "@/modules/courriers/schema";
 import * as boiteMail from "@/modules/boite-mail/schema";
+import * as auditInterne from "@/modules/audit-interne/schema";
 import * as bilan from "@/modules/bilan/schema";
 import * as ordresMission from "@/modules/ordres-mission/schema";
 import * as budgets from "@/modules/budgets/schema";
@@ -107,6 +108,7 @@ const GROUPES: { libelle: string; schemas: Record<string, unknown>[] }[] = [
   { libelle: "Trésorerie", schemas: [tresorerie, plafonds] },
   { libelle: "Budgets des départements", schemas: [budgets] },
   { libelle: "Bilan général", schemas: [bilan] },
+  { libelle: "Audit interne", schemas: [auditInterne] },
   { libelle: "Fiscalité", schemas: [fiscalite] },
   { libelle: "Personnel", schemas: [personnes] },
   { libelle: "Paie", schemas: [paie] },

@@ -73,6 +73,7 @@ const ICONES: Record<CleIcone, { teinte: Teinte; dessin: ReactNode }> = {
     ),
   },
   bilan: { teinte: T.ambre, dessin: <>{L("M3 3v16a2 2 0 0 0 2 2h16")}{L("m7 15 4-4 3 3 6-7")}{L("M16 7h4v4")}</> },
+  audit: { teinte: T.rouge, dessin: <>{C(11, 11, 8)}{L("m21 21-4.3-4.3")}{L("m8 11 2 2 4-4")}</> },
   enquetes: { teinte: T.indigo, dessin: <>{PRESSE_PAPIERS}{L("M12 11h4M12 16h4M8 11h.01M8 16h.01")}</> },
   securite: {
     teinte: T.ardoise,
