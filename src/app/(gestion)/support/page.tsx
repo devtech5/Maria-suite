@@ -18,7 +18,7 @@ export default async function PageSupport() {
   const ecrans = [...new Set(groupesVisibles(await droitsActifs(), modulesOuverts(), a.session.entreesMasquees).flatMap((g) => g.modules.map((m) => m.libelle)))].sort((x, y) => x.localeCompare(y, "fr"));
   return (
     <>
-      <EnTetePage titre="Support" sousTitre="Signalez un problème, proposez une idée : vos retours améliorent l'application" actions={<FormulaireRetour ecrans={ecrans} reliee={a.reliee} />} />
+      <EnTetePage titre="Support" sousTitre="Donnez votre avis, proposez une idée, signalez un problème : vos retours améliorent l'application" actions={<FormulaireRetour ecrans={ecrans} reliee={a.reliee} />} />
       {liste.length === 0 ? <EtatVide titre="Aucun retour envoyé" message="Un écran qui bloque, un calcul étonnant, une fonction qui vous manque : écrivez-le, la réponse arrivera ici." /> : <ListeRetours liste={liste} reliee={a.reliee} />}
     </>
   );

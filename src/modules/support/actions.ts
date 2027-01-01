@@ -48,14 +48,14 @@ export async function repondreRetour(id: string, statut: string, reponse: string
   if (!a.traiter && !a.clients) return { ok: false, message: "Vous ne traitez pas les retours." };
   return agir(async () => {
     if (!UUID.test(id)) throw new Error("Retour introuvable.");
-    const s = await repondrePour(a.session.organizationId, a.session, id, statut, reponse);
+    const s = await repondrePour(a.session.organizationId, { userId: a.session.userId, interne: a.traiter, clients: a.clients }, id, statut, reponse);
     return { ok: true, message: `Enregistré : ${STATUTS[s].toLowerCase()}.` };
   });
 }
 
 export async function ajouterClient(nom: string): Promise<Resultat & { cle?: string }> {
   const a = await accesSupport();
-  if (!a.clients) return { ok: false, message: "Réservé au propriétaire." };
+  if (!a.relier) return { ok: false, message: "Réservé au propriétaire." };
   return agir(async () => {
     const { cle } = await ajouterClientPour(a.session.organizationId, a.session.userId, String(nom));
     return { ok: true, message: "Client ajouté.", cle };
@@ -64,7 +64,7 @@ export async function ajouterClient(nom: string): Promise<Resultat & { cle?: str
 
 export async function basculerClient(id: string, actif: boolean): Promise<Resultat> {
   const a = await accesSupport();
-  if (!a.clients) return { ok: false, message: "Réservé au propriétaire." };
+  if (!a.relier) return { ok: false, message: "Réservé au propriétaire." };
   return agir(async () => {
     if (!UUID.test(id)) throw new Error("Client introuvable.");
     await basculerClientPour(a.session.organizationId, a.session.userId, id, actif === true);

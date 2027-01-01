@@ -110,18 +110,18 @@ async function lire(organizationId: string, condition: SQL | undefined): Promise
 export const mesRetours = (organizationId: string, userId: string) => lire(organizationId, eq(retoursSupport.auteurUserId, userId));
 /** Les retours écrits dans cette entreprise. */
 export const retoursInternes = (organizationId: string) => lire(organizationId, isNull(retoursSupport.installationId));
-/** Ceux des entreprises clientes : le propriétaire de l'éditeur seulement. */
+/** Ceux des entreprises clientes : `support.clients`, chez l'éditeur. */
 export const retoursClients = (organizationId: string) => lire(organizationId, isNotNull(retoursSupport.installationId));
 
 /**
- * Répond à un retour. Celui d'un client ne se lit et ne se traite que par le
- * propriétaire ; sa réponse part au prochain échange avec le client.
+ * Répond à un retour. Celui d'un client demande `support.clients`, celui d'un
+ * collaborateur d'ici `support.traiter` ; la réponse à un client part au prochain échange avec le client.
  */
-export async function repondrePour(organizationId: string, acteur: { userId: string; estProprietaire: boolean }, id: string, statut: unknown, reponse: unknown, maintenant = new Date()): Promise<Statut> {
+export async function repondrePour(organizationId: string, acteur: { userId: string; interne: boolean; clients: boolean }, id: string, statut: unknown, reponse: unknown, maintenant = new Date()): Promise<Statut> {
   if (estReliee()) throw new Error("Les réponses viennent de l'éditeur de l'application.");
   const lu = lireReponse(statut, reponse);
   const [r] = await db.select().from(retoursSupport).where(and(eq(retoursSupport.organizationId, organizationId), eq(retoursSupport.id, id), isNull(retoursSupport.deletedAt)));
-  if (!r || (r.installationId && !acteur.estProprietaire)) throw new Error("Retour introuvable.");
+  if (!r || !(r.installationId ? acteur.clients : acteur.interne)) throw new Error("Retour introuvable.");
   await db
     .update(retoursSupport)
     .set({ ...lu, traiteParUserId: acteur.userId, traiteLe: maintenant, updatedAt: maintenant, version: sql`${retoursSupport.version} + 1` })

@@ -1973,7 +1973,8 @@ Demande du propriétaire (30 décembre 2026).
   d'écran. En ajouter un change ce que le formulaire promet. Même identifiant
   des deux côtés, donc un renvoi ne fait pas de doublon.
 - L'éditeur est l'installation de MARIA GROUP (`estEditeur`) ; l'onglet
-  « Clients » n'y est ouvert qu'au propriétaire. **Une installation cliente ne
+  « Clients » y suit `support.clients` (propriétaire, responsable informatique ;
+  pas le gérant), et seul le propriétaire relie ou coupe un client. **Une installation cliente ne
   se met pas à jour elle-même** : elle demande, l'éditeur sauvegarde et déploie.
   Lui donner une clé de Dokploy lui donnerait la main sur tous les clients.
 

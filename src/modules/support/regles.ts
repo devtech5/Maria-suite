@@ -1,7 +1,7 @@
 /**
  * Support : les règles, sans base ni React.
  *
- * Un collaborateur signale un problème, propose une idée ou pose une question
+ * Un collaborateur signale un problème, propose une idée, donne son avis ou pose une question
  * sur l'APPLICATION (un besoin de matériel va dans « Expression de besoins »).
  * Deux installations selon le cas (`src/env.ts`, `SUPPORT_URL`) :
  *
@@ -13,7 +13,7 @@
  */
 import { z } from "zod";
 
-export const NATURES = { probleme: "Problème", idee: "Idée", question: "Question" } as const;
+export const NATURES = { probleme: "Problème", idee: "Idée", avis: "Avis", question: "Question" } as const;
 export type Nature = keyof typeof NATURES;
 
 export const STATUTS = { nouveau: "Reçu", etudie: "À l'étude", prevu: "Prévu", regle: "Réglé", refuse: "Non retenu" } as const;
@@ -39,7 +39,7 @@ export type SaisieRetour = z.infer<typeof saisie>;
 
 export function lireSaisie(brut: Record<string, unknown>): SaisieRetour {
   const lu = saisie.safeParse(brut);
-  if (!lu.success) throw new Error(lu.error.issues[0].path[0] === "nature" ? "Choisissez : problème, idée ou question." : lu.error.issues[0].message);
+  if (!lu.success) throw new Error(lu.error.issues[0].path[0] === "nature" ? "Choisissez : problème, idée, avis ou question." : lu.error.issues[0].message);
   return lu.data;
 }
 

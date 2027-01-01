@@ -934,6 +934,12 @@ export const DROITS = [
     libelle: "Traiter les retours de l'entreprise",
     description: "Lire les retours de tous les comptes de l'entreprise et y répondre.",
   },
+  {
+    cle: "support.clients",
+    moduleKey: "support",
+    libelle: "Traiter les retours des clients",
+    description: "Chez l'éditeur de l'application : lire les retours des entreprises clientes et y répondre. Sans effet dans les autres installations.",
+  },
 
   // ------------------------------------------------------- procès-verbaux
   {
@@ -1716,9 +1722,10 @@ export const PRESETS_ROLES = [
     // Ni le bilan général : la PDG et ses associés (29 décembre 2026).
     // Ni l'audit interne, qui relève aussi ce que la gérance a approuvé.
     // Ni l'agenda de la Présidente, dont certains rendez-vous sont confidentiels.
+    // Ni les retours des entreprises clientes : le propriétaire et l'administrateur.
     // Ni le circuit des ordres de mission : l'assistant(e), la PDG, la comptable.
     droits: TOUS_LES_DROITS.filter(
-      (cle) => cle !== "missions.ordre.reviser" && cle !== "missions.ordre.valider" && cle !== "missions.ordre.regler" && cle !== "organisation.parametres.gerer" && cle !== "budgets.direction.valider" && cle !== "planning.direction.gerer" && cle !== "bilan.consulter" && cle !== "audit.consulter" && !CAMERAS.has(cle),
+      (cle) => cle !== "support.clients" && cle !== "missions.ordre.reviser" && cle !== "missions.ordre.valider" && cle !== "missions.ordre.regler" && cle !== "organisation.parametres.gerer" && cle !== "budgets.direction.valider" && cle !== "planning.direction.gerer" && cle !== "bilan.consulter" && cle !== "audit.consulter" && !CAMERAS.has(cle),
     ),
   },
   {

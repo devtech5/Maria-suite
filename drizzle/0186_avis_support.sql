@@ -1,0 +1,2 @@
+ALTER TABLE "retours_support" DROP CONSTRAINT "retours_support_nature";--> statement-breakpoint
+ALTER TABLE "retours_support" ADD CONSTRAINT "retours_support_nature" CHECK ("retours_support"."nature" IN ('probleme', 'idee', 'avis', 'question'));

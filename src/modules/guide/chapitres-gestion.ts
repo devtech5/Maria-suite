@@ -1399,17 +1399,17 @@ export const CHAPITRES_GESTION: Chapitre[] = [
     cle: "support",
     titre: "Support",
     entree: "/support",
-    resume: "Signaler un problème ou proposer une idée sur l'application.",
+    resume: "Donner votre avis sur l'application, proposer une idée ou signaler un problème.",
     sections: [
       {
         ancre: "ecrire",
         titre: "Écrire au support",
         chemin: "/support",
         texte: [
-          "Un écran qui bloque, un calcul étonnant, une fonction qui manque : écrivez-le avec l'écran concerné. Chaque retour reçoit un numéro, et la cloche vous prévient de la réponse.",
+          "Un écran qui bloque, un calcul étonnant, une fonction qui manque, un avis : écrivez-le avec l'écran concerné. Chaque retour reçoit un numéro, et la cloche vous prévient de la réponse.",
           "Le support ne concerne que l'application. Pour du matériel ou des fournitures, passez par « Expression de besoins ».",
         ],
-        etapes: ["« Écrire au support ».", "Choisir problème, idée ou question, et l'écran concerné.", "« Envoyer », puis suivre la réponse au même endroit."],
+        etapes: ["« Donner mon avis ».", "Choisir problème, idée, avis ou question, et l'écran concerné.", "« Envoyer », puis suivre la réponse au même endroit."],
       },
     ],
     quiz: [
